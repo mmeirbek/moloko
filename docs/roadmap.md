@@ -140,7 +140,7 @@ Tasks:
 **Done when:** a spoken question gets a spoken answer on the phone in under ~3 s after the
 model finishes; nothing leaves the server for speech.
 
-## Sprint 16 — Teacher mode
+## Sprint 16 — Teacher mode ✅ (2026-12-01)
 
 Tasks:
 - moloko notices what the user struggles with (repeated errors in chats, review comments, failed

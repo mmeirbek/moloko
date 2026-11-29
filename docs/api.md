@@ -155,6 +155,11 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET / PUT | `/learning`, `/learning/settings` | Teacher mode overview `{enabled, due, reviewed_week, topics, topics_week}`; switch `{enabled}` |
+| GET / POST | `/learning/topics` | Topics (`?archived=true`); add `{title, notes?}` (writes cards) |
+| PATCH / DELETE | `/learning/topics/{id}` | `{title?, notes?, status?}`; delete with cards |
+| GET | `/learning/topics/{id}/cards`, `/learning/due` | A topic's cards; cards due now |
+| POST | `/learning/cards/{id}/review` | `{rating: 1–4}` → next due date (FSRS) |
 | POST | `/voice/speak` | `{message_id}` or `{text}` → MP3 (`X-Voice-Engine: local|provider`); 409 `tts_unavailable` = use the device's voice |
 | GET | `/outreach` | moloko writes first: settings, sent today, last check, its chat, Telegram status |
 | PUT | `/outreach/settings` | `{enabled, timezone, interval_minutes, quiet_start, quiet_end, daily_cap, digest_enabled, digest_time, telegram, pause_until}` |

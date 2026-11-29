@@ -6,6 +6,7 @@ from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.event import AgentEvent
+from app.models.learning import LearningTopic, ReviewCard, ReviewLog
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
@@ -41,6 +42,7 @@ __all__ = [
     "Conversation",
     "IdempotencyKey",
     "Integration",
+    "LearningTopic",
     "McpServer",
     "Memory",
     "MemoryRevision",
@@ -51,6 +53,8 @@ __all__ = [
     "ProfileBlockRevision",
     "Provider",
     "PushSubscription",
+    "ReviewCard",
+    "ReviewLog",
     "SavedAgentTemplate",
     "Schedule",
     "SearchChunk",

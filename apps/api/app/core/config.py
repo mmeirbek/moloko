@@ -236,6 +236,11 @@ class Settings(BaseSettings):
     # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
     # else your default model.
     outreach_model: str = ""
+    # Sprint 16: teacher mode — topics the owner learns or struggles with, review cards with
+    # FSRS spaced repetition. The owner switches it in the Learning page; false = off everywhere.
+    teacher_enabled: bool = True
+    teacher_desired_retention: float = Field(0.9, ge=0.7, le=0.99)
+    teacher_max_topics_per_message: int = Field(2, ge=0, le=5)
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.
