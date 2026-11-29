@@ -8,6 +8,7 @@ from app.models.chat import Attachment, Conversation, Message
 from app.models.event import AgentEvent
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
+from app.models.persona import Persona
 from app.models.profile import ProfileBlock, ProfileBlockRevision
 from app.models.provider import ModelConfig, Provider
 from app.models.schedule import Schedule
@@ -45,6 +46,7 @@ __all__ = [
     "MemoryRevision",
     "Message",
     "ModelConfig",
+    "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
     "Provider",

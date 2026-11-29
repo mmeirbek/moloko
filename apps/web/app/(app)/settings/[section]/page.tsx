@@ -12,6 +12,7 @@ import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
 import { MascotSection } from "@/features/settings/mascot-section";
 import { MemorySection } from "@/features/settings/memory-section";
+import { PersonasSection } from "@/features/settings/personas-section";
 import { ProfileSection } from "@/features/settings/profile-section";
 import { NotificationsSection } from "@/features/settings/notifications-section";
 import { PasskeysCard } from "@/features/settings/passkeys-card";
@@ -46,6 +47,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <FullAccessForAllCard />
       <KillSwitchCard />
       <ProfileSection />
+      <PersonasSection />
       <MemorySection />
     </>
   ),

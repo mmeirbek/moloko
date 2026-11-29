@@ -44,6 +44,10 @@ class Conversation(UUIDPrimaryKey, Timestamps, Base):
     # Sprint 11: moloko learns facts about the owner from this chat's messages (owner can
     # switch it off per chat).
     learn_memory: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Sprint 13: the role moloko takes in this chat (NULL = none).
+    persona_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("personas.id", ondelete="SET NULL")
+    )
 
 
 class Message(UUIDPrimaryKey, Timestamps, Base):
