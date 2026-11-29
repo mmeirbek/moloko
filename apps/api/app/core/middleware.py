@@ -16,6 +16,7 @@ from app.core.errors import CsrfFailed, error_body
 from app.core.security import csrf_binding, verify_csrf_token
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+TOKEN_ONLY_PREFIX = "/api/v1/ide/"  # noqa: S105 — a path, not a secret
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 
@@ -64,6 +65,9 @@ class CSRFMiddleware:
             scope["type"] != "http"
             or scope["method"] in SAFE_METHODS
             or not scope["path"].startswith("/api/")
+            # Sprint 17: the IDE bridge uses a bearer token and ignores cookies, so a forged
+            # cross-site request has nothing to ride on (app/api/v1/ide.py).
+            or scope["path"].startswith(TOKEN_ONLY_PREFIX)
         ):
             await self.app(scope, receive, send)
             return
