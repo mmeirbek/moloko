@@ -1,0 +1,153 @@
+"""The owner's switches for moloko writing first (Sprint 14), and its bookkeeping.
+
+Stored in ``system_settings``: ``outreach`` (what the owner chose) and ``outreach_state``
+(when it last checked, how many it sent today, the digest date, the Telegram cursor, the chat
+the messages go to). Off by default: every check is a model call the owner pays for.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import date, datetime, time
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.system import SystemSetting
+
+SETTINGS_KEY = "outreach"
+STATE_KEY = "outreach_state"
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class OutreachSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    timezone: str = "UTC"
+    interval_minutes: int = Field(60, ge=15, le=24 * 60)
+    quiet_start: str = "22:00"
+    quiet_end: str = "08:00"
+    daily_cap: int = Field(3, ge=0, le=20)
+    digest_enabled: bool = False
+    digest_time: str = "08:30"
+    telegram: bool = Field(False, description="Also send to Telegram (when connected)")
+    pause_until: date | None = Field(None, description="'Don't write today': silent until then")
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("unknown time zone") from None
+        return v
+
+    @field_validator("quiet_start", "quiet_end", "digest_time")
+    @classmethod
+    def _hhmm(cls, v: str) -> str:
+        if not _HHMM.match(v):
+            raise ValueError("use HH:MM")
+        return v
+
+
+class OutreachState(BaseModel):
+    last_check_at: datetime | None = None
+    sent_date: date | None = None
+    sent_count: int = 0
+    digest_date: date | None = None
+    conversation_id: uuid.UUID | None = None
+    telegram_offset: int = 0
+    telegram_link_code: str | None = None
+
+
+async def _row(db: AsyncSession, user_id: uuid.UUID, key: str, lock: bool) -> SystemSetting | None:
+    q = select(SystemSetting).where(SystemSetting.user_id == user_id, SystemSetting.key == key)
+    if lock:
+        q = q.with_for_update()
+    return (await db.execute(q)).scalar_one_or_none()
+
+
+async def _put(db: AsyncSession, user_id: uuid.UUID, key: str, value: dict[str, Any]) -> None:
+    row = await _row(db, user_id, key, True)
+    if row is None:
+        db.add(SystemSetting(user_id=user_id, key=key, value=value))
+    else:
+        row.value = value
+    await db.flush()
+
+
+async def get_settings(db: AsyncSession, user_id: uuid.UUID) -> OutreachSettings:
+    row = await _row(db, user_id, SETTINGS_KEY, False)
+    try:
+        return OutreachSettings.model_validate(row.value if row else {})
+    except ValueError:
+        return OutreachSettings()
+
+
+async def save_settings(db: AsyncSession, user_id: uuid.UUID, value: OutreachSettings) -> None:
+    await _put(db, user_id, SETTINGS_KEY, value.model_dump(mode="json"))
+
+
+async def get_state(db: AsyncSession, user_id: uuid.UUID, *, lock: bool = False) -> OutreachState:
+    row = await _row(db, user_id, STATE_KEY, lock)
+    try:
+        return OutreachState.model_validate(row.value if row else {})
+    except ValueError:
+        return OutreachState()
+
+
+async def save_state(db: AsyncSession, user_id: uuid.UUID, state: OutreachState) -> None:
+    await _put(db, user_id, STATE_KEY, state.model_dump(mode="json"))
+
+
+def _hm(value: str) -> time:
+    h, m = value.split(":")
+    return time(int(h), int(m))
+
+
+def local_now(s: OutreachSettings, now: datetime) -> datetime:
+    return now.astimezone(ZoneInfo(s.timezone))
+
+
+def in_quiet_hours(s: OutreachSettings, now: datetime) -> bool:
+    t = local_now(s, now).time()
+    start, end = _hm(s.quiet_start), _hm(s.quiet_end)
+    if start == end:
+        return False
+    return start <= t < end if start < end else (t >= start or t < end)
+
+
+def sent_today(s: OutreachSettings, state: OutreachState, now: datetime) -> int:
+    return state.sent_count if state.sent_date == local_now(s, now).date() else 0
+
+
+def digest_due(s: OutreachSettings, state: OutreachState, now: datetime) -> bool:
+    local = local_now(s, now)
+    return (
+        s.enabled
+        and s.digest_enabled
+        and state.digest_date != local.date()
+        and local.time() >= _hm(s.digest_time)
+        # a digest more than 3 hours late (the server was off) is skipped for the day
+        and (local.hour * 60 + local.minute)
+        - (_hm(s.digest_time).hour * 60 + _hm(s.digest_time).minute)
+        <= 180
+    )
+
+
+def check_due(s: OutreachSettings, state: OutreachState, now: datetime) -> bool:
+    local_day = local_now(s, now).date()
+    if not s.enabled or s.daily_cap == 0 or in_quiet_hours(s, now):
+        return False
+    if s.pause_until is not None and local_day <= s.pause_until:
+        return False
+    if sent_today(s, state, now) >= s.daily_cap:
+        return False
+    if state.last_check_at is None:
+        return True
+    return (now - state.last_check_at).total_seconds() >= s.interval_minutes * 60

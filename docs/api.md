@@ -155,6 +155,10 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET | `/outreach` | moloko writes first: settings, sent today, last check, its chat, Telegram status |
+| PUT | `/outreach/settings` | `{enabled, timezone, interval_minutes, quiet_start, quiet_end, daily_cap, digest_enabled, digest_time, telegram, pause_until}` |
+| POST | `/outreach/check-now` / `/outreach/digest-now` | One heartbeat / the digest now → `{sent, message}` |
+| PUT / DELETE | `/outreach/telegram` | `{token}` from @BotFather (checked with getMe, stored encrypted) → link code; disconnect |
 | GET / POST | `/personas` | Roles for chats (built-ins created on first read); create `{name, emoji?, summary?, instructions}` |
 | PATCH / DELETE | `/personas/{id}` | Edit `{name?, emoji?, summary?, instructions?, is_default?}`; delete (own roles only; chats keep going without a role) |
 | POST | `/personas/{id}/reset` | Bring moloko's text of a built-in role back |

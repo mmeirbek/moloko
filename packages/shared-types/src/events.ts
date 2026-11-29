@@ -27,7 +27,8 @@ export type EventType =
   | "schedule.updated"
   | "schedule.deleted"
   | "schedule.fired"
-  | "schedule.skipped";
+  | "schedule.skipped"
+  | "moloko.reached_out";
 
 export interface EventEnvelope<P = Record<string, unknown>> {
   id: string;

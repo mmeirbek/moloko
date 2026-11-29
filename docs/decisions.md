@@ -528,6 +528,27 @@ tokens (~65k per call), none of them using the prompt cache.
   sits next to the model picker.
 - Agents keep their own system prompts: roles are for chats only for now.
 
+## Sprint 14 — moloko writes first (2026-11-30)
+
+- **Off by default** (`system_settings.outreach.enabled`): every check is a paid model call.
+  `OUTREACH_ENABLED` is the server switch; `OUTREACH_MODEL` → `CHAT_SUMMARY_MODEL` → default model.
+- **Heartbeat** (worker, every minute decides if due): `interval_minutes`, quiet hours in the
+  owner's time zone, `daily_cap`, "don't write today" (`pause_until`). The model gets the profile,
+  current facts with dates, top-level tasks finished since the last check, pending approvals and
+  moloko's own last 5 messages (so it does not repeat), all fenced; it answers JSON
+  `{"send": false}` or a message. Anything else = silence. The default role's text sets the voice.
+- **Morning digest** once a day at `digest_time`; skipped for the day if more than 3 h late
+  (server was off); not counted in the cap.
+- **Delivery**: an assistant message in the owner's "moloko" chat (created on demand, id in
+  `outreach_state`), `chat.message_completed` + `moloko.reached_out` events → in-app toast and Web
+  Push (new kind `moloko`, on by default per device), and Telegram when linked and chosen.
+- **Telegram** (official Bot API, the owner's own bot): token checked with `getMe`, encrypted in
+  `integrations` (kind `telegram`). The chat is linked by sending `/start <6-digit code>` shown in
+  Settings; only that chat is served, others are ignored. Polling `getUpdates` every 10 s from the
+  worker (no public webhook needed behind Tailscale). A Telegram message goes into the moloko chat
+  and is answered with the same instructions and data as a chat answer (non-streaming).
+- Ledger: checks and digests as `outreach`, Telegram answers as `chat`.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

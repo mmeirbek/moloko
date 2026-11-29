@@ -1504,7 +1504,8 @@
         "approval": "An agent needs your approval",
         "taskDone": "A task is done (with a short result) or an agent waits for your answer",
         "taskFailed": "A task broke",
-        "budget": "The cost limit is used up — agents stopped"
+        "budget": "The cost limit is used up — agents stopped",
+        "moloko": "moloko writes to you (check-ins, morning digest)"
       },
       "system": "System notifications while moloko is in the background",
       "allow": "Allow system notifications",
@@ -2075,5 +2076,40 @@
     "delete": "Delete",
     "deleteConfirm": "Delete the role \"{name}\"? Chats that use it continue without a role.",
     "show": "Show the full text"
+  },
+  "outreach": {
+    "title": "moloko writes first",
+    "description": "moloko looks at your plans, goals and the agents' work every so often and writes to you when it is really worth it: a follow-up, a reminder, finished work. Silence is the default. Each check is a small model call (it shows in Costs).",
+    "serverOff": "Switched off on this server (OUTREACH_ENABLED).",
+    "enabled": "Let moloko write to me first",
+    "enabledHint": "Messages appear in the “moloko” chat and as a notification; with Telegram linked, there too.",
+    "interval": "How often to check",
+    "everyMinutes": "{count, plural, =30 {every 30 minutes} =60 {every hour} other {every {count} minutes}}",
+    "cap": "At most messages a day",
+    "quiet": "Quiet hours",
+    "quietFrom": "Quiet from",
+    "quietTo": "Quiet until",
+    "timezone": "Time zone",
+    "digest": "Morning digest at",
+    "digestTime": "Digest time",
+    "toTelegram": "Also send to Telegram",
+    "pauseToday": "Don't write today",
+    "save": "Save",
+    "checkNow": "Check now",
+    "digestNow": "Digest now",
+    "ranSent": "moloko wrote to you — see the moloko chat.",
+    "ranSilent": "moloko looked and decided there is nothing worth writing now.",
+    "status": "Today: {sent} of {cap}",
+    "lastCheck": "last check {date}",
+    "openChat": "open the moloko chat",
+    "telegram": {
+      "title": "Telegram",
+      "how": "Create a bot with @BotFather in Telegram (command /newbot), copy its token and paste it here. Only you will be able to talk to it.",
+      "token": "Bot token",
+      "connect": "Connect",
+      "link": "Now send this to @{bot} in Telegram:",
+      "linked": "Linked: @{bot}. Write to it — moloko answers in Telegram and in the moloko chat.",
+      "disconnect": "Disconnect Telegram"
+    }
   }
 }

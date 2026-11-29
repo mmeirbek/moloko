@@ -1186,6 +1186,92 @@ export interface paths {
         patch: operations["update_model_api_v1_models__model_id__patch"];
         trace?: never;
     };
+    "/api/v1/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Outreach */
+        get: operations["get_outreach_api_v1_outreach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outreach/check-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run one heartbeat now */
+        post: operations["check_now_api_v1_outreach_check_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outreach/digest-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write the digest now */
+        post: operations["digest_now_api_v1_outreach_digest_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outreach/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Settings */
+        put: operations["put_settings_api_v1_outreach_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outreach/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect your Telegram bot */
+        put: operations["connect_telegram_api_v1_outreach_telegram_put"];
+        post?: never;
+        /** Disconnect Telegram */
+        delete: operations["disconnect_telegram_api_v1_outreach_telegram_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/personas": {
         parameters: {
             query?: never;
@@ -3537,6 +3623,86 @@ export interface components {
             /** Repository */
             repository?: string | null;
         };
+        /** OutreachOut */
+        OutreachOut: {
+            /**
+             * Available
+             * @description False when the server switched it off
+             */
+            available: boolean;
+            /**
+             * Conversation Id
+             * @description The chat moloko writes into
+             */
+            conversation_id: string | null;
+            /** Last Check At */
+            last_check_at: string | null;
+            /** Sent Today */
+            sent_today: number;
+            settings: components["schemas"]["OutreachSettings"];
+            telegram: components["schemas"]["TelegramStatus"];
+        };
+        /** OutreachRunOut */
+        OutreachRunOut: {
+            /** Message */
+            message: string | null;
+            /** Sent */
+            sent: boolean;
+        };
+        /** OutreachSettings */
+        OutreachSettings: {
+            /**
+             * Daily Cap
+             * @default 3
+             */
+            daily_cap?: number;
+            /**
+             * Digest Enabled
+             * @default false
+             */
+            digest_enabled?: boolean;
+            /**
+             * Digest Time
+             * @default 08:30
+             */
+            digest_time?: string;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
+            /**
+             * Interval Minutes
+             * @default 60
+             */
+            interval_minutes?: number;
+            /**
+             * Pause Until
+             * @description 'Don't write today': silent until then
+             */
+            pause_until?: string | null;
+            /**
+             * Quiet End
+             * @default 08:00
+             */
+            quiet_end?: string;
+            /**
+             * Quiet Start
+             * @default 22:00
+             */
+            quiet_start?: string;
+            /**
+             * Telegram
+             * @description Also send to Telegram (when connected)
+             * @default false
+             */
+            telegram?: boolean;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone?: string;
+        };
         /** Page[AgentMessageItem] */
         Page_AgentMessageItem_: {
             /** Items */
@@ -4518,6 +4684,39 @@ export interface components {
             priority?: number | null;
             /** Title */
             title?: string | null;
+        };
+        /** TelegramConnect */
+        TelegramConnect: {
+            /**
+             * Token
+             * @description From @BotFather
+             */
+            token: string;
+        };
+        /** TelegramStatus */
+        TelegramStatus: {
+            /**
+             * Bot
+             * @description The bot's @username
+             */
+            bot: string | null;
+            /**
+             * Connected
+             * @description A bot token is saved
+             */
+            connected: boolean;
+            /**
+             * Link Code
+             * @description Send '/start <code>' to the bot to link the chat
+             */
+            link_code: string | null;
+            /**
+             * Linked
+             * @description The owner's chat is linked (sent /start <code>)
+             */
+            linked: boolean;
+            /** Token Hint */
+            token_hint?: string | null;
         };
         /** ToolCallOut */
         ToolCallOut: {
@@ -7342,6 +7541,150 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    get_outreach_api_v1_outreach_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachOut"];
+                };
+            };
+        };
+    };
+    check_now_api_v1_outreach_check_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachRunOut"];
+                };
+            };
+        };
+    };
+    digest_now_api_v1_outreach_digest_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachRunOut"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_outreach_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutreachSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connect_telegram_api_v1_outreach_telegram_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramConnect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_telegram_api_v1_outreach_telegram_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

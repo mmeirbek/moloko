@@ -230,6 +230,12 @@ class Settings(BaseSettings):
     persona_max_chars: int = Field(4000, ge=200, le=50_000)
     # New chats start with the owner's default role (false = no role unless chosen).
     chat_default_persona: bool = True
+    # Sprint 14: moloko writes first (heartbeat, morning digest, Telegram). The owner turns it
+    # on in Settings → Notifications; false here switches it off for the whole server.
+    outreach_enabled: bool = True
+    # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
+    # else your default model.
+    outreach_model: str = ""
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.

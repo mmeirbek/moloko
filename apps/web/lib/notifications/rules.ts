@@ -2,7 +2,7 @@ import type { EventEnvelope } from "@moloko/shared-types";
 
 import { approvalOp, ownerQuestion, resultSummary, shortText, TASK_IN_TITLE_MAX } from "./text";
 
-export type NotificationKind = "approval" | "taskDone" | "taskFailed" | "budget";
+export type NotificationKind = "approval" | "taskDone" | "taskFailed" | "budget" | "moloko";
 export type NotificationPrefs = Record<NotificationKind, boolean> & { system: boolean; push: boolean };
 
 export const DEFAULT_PREFS: NotificationPrefs = {
@@ -10,6 +10,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   taskDone: true,
   taskFailed: true,
   budget: true,
+  moloko: true,
   system: false,
   push: false,
 };
@@ -93,6 +94,18 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       agentName: a.agent_name ?? undefined,
       op: a.tool_name ? approvalOp(a.tool_name, a.args) : undefined,
       tag: a.task_id ? `approval:task:${a.task_id}` : undefined,
+    };
+  }
+  // Sprint 14: moloko wrote first (a check-in or the morning digest).
+  if (event.type === "moloko.reached_out") {
+    if (!p.message_id) return null;
+    return {
+      kind: "moloko",
+      key: `moloko:${String(p.message_id)}`,
+      title: "moloko",
+      subject: shortText(String(p.text ?? ""), 300),
+      url: `/chat/${String(p.conversation_id ?? "")}`,
+      tag: "moloko",
     };
   }
   // Only a used-up budget stops agents (owner: notify when something broke).
