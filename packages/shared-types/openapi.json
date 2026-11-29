@@ -1953,6 +1953,13 @@
             ],
             "title": "Monthly Limit Usd"
           },
+          "timezone": {
+            "default": "UTC",
+            "description": "e.g. Asia/Almaty",
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          },
           "warn_percent": {
             "default": 80,
             "maximum": 99.0,
@@ -1991,6 +1998,12 @@
               }
             ],
             "title": "Percent"
+          },
+          "timezone": {
+            "default": "UTC",
+            "description": "The month starts at midnight on the 1st here.",
+            "title": "Timezone",
+            "type": "string"
           },
           "warn_percent": {
             "title": "Warn Percent",
@@ -2364,6 +2377,12 @@
             "title": "Agent Warn Percent",
             "type": "integer"
           },
+          "backfill_usd": {
+            "default": "0",
+            "description": "Old calls priced later (reprice-usage): shown, not counted.",
+            "title": "Backfill Usd",
+            "type": "string"
+          },
           "budget": {
             "$ref": "#/components/schemas/BudgetOut"
           },
@@ -2392,6 +2411,12 @@
             "title": "Calls",
             "type": "integer"
           },
+          "estimated_usd": {
+            "default": "0",
+            "description": "Part of spent_usd estimated for answers cut off mid-way.",
+            "title": "Estimated Usd",
+            "type": "string"
+          },
           "input_tokens": {
             "title": "Input Tokens",
             "type": "integer"
@@ -2404,8 +2429,27 @@
             "title": "Output Tokens",
             "type": "integer"
           },
+          "resets_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the month (and the limit) renews",
+            "title": "Resets At"
+          },
           "spent_usd": {
+            "description": "What counts against the limit (live + estimate).",
             "title": "Spent Usd",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "UTC",
+            "title": "Timezone",
             "type": "string"
           },
           "unpriced_calls": {
