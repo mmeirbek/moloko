@@ -27,6 +27,7 @@ import {
   FileDown as LucideFileDown,
   FileText as LucideFileText,
   Folder as LucideFolder,
+  GraduationCap as LucideGraduationCap,
   GripVertical as LucideGripVertical,
   History as LucideHistory,
   Info as LucideInfo,
@@ -113,6 +114,7 @@ export const File = icon(LucideFile, "File");
 export const FileDown = icon(LucideFileDown, "FileDown");
 export const FileText = icon(LucideFileText, "FileText");
 export const Folder = icon(LucideFolder, "Folder");
+export const GraduationCap = icon(LucideGraduationCap, "GraduationCap");
 export const GripVertical = icon(LucideGripVertical, "GripVertical");
 export const History = icon(LucideHistory, "History");
 export const Info = icon(LucideInfo, "Info");

@@ -569,6 +569,22 @@ tokens (~65k per call), none of them using the prompt cache.
   containers (defaults applied). All of them are passed now.
 - Provider speech is listed in Costs as `voice` with unknown cost (like transcription).
 
+## Sprint 16 — Teacher mode (2026-12-01)
+
+- **Topics come from the same learning call** as facts (Sprint 11): its JSON may carry `topics`
+  (at most `TEACHER_MAX_TOPICS_PER_MESSAGE`), so noticing what the owner learns or got wrong adds
+  no extra call. Source is still only the owner's own message. New topics (case-insensitive
+  dedupe among active ones) get 2–4 cards from one more cheap call. Needs memory learning on.
+- **FSRS** via `fsrs` (py-fsrs 6.3.4, MIT, USE as planned): card state as JSON, `due` indexed,
+  `TEACHER_DESIRED_RETENTION` (0.9). Ratings Again/Hard/Good/Easy; Again counts a lapse.
+- **moloko writes about it**: the heartbeat and digest get a `<learning>` block (due cards, topics
+  this week, reviews in 7 days); a short review nudge at most once a day; the digest says what was
+  learned.
+- **Learning page** (`/learn`, in the sidebar sections): today's review (question → answer →
+  rating), topics (✨ = noticed in a chat), add/archive/delete, the switch.
+- Not in this sprint: quizzes inside Telegram (the review page works on the phone), mining
+  agents' failed tests and review comments for topics.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -667,6 +683,7 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | openai/codex (Codex CLI, release binary in the `codex` image) | 0.166.0 (sha256 amd64 `a0bf572d…`, arm64 `94eb7076…`) | Apache-2.0 | Agents' coding tasks with the owner's ChatGPT sign-in | 8+ | 2026-11-04 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
+| fsrs (py-fsrs) | 6.3.4 | MIT | Spaced-repetition scheduling (teacher mode) | 16 | 2026-12-01 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |
