@@ -220,6 +220,12 @@ class Settings(BaseSettings):
     memory_learn_input_max_chars: int = Field(4000, ge=200, le=50_000)
     memory_learn_known_max: int = Field(80, ge=0, le=500)  # current facts shown to the model
     memory_learn_min_chars: int = Field(12, ge=0, le=1000)  # shorter messages are skipped
+    # Sprint 12: the owner's profile — five short blocks always in chat and agent prompts.
+    profile_enabled: bool = True
+    profile_block_max_chars: int = Field(1200, ge=100, le=10_000)
+    # moloko rewrites unlocked blocks from the current facts at most this often (hours),
+    # and only when facts changed since.
+    profile_consolidate_hours: int = Field(24, ge=1, le=24 * 30)
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.

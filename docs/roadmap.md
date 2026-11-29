@@ -91,7 +91,7 @@ Tasks:
 **Done when:** telling moloko "I moved from Python to Go at work" closes the Python fact, adds
 the Go one, shows both in history; an injected instruction in a web page never becomes a fact.
 
-## Sprint 12 — Profile the agent maintains itself
+## Sprint 12 — Profile the agent maintains itself ✅ (2026-11-30)
 
 Tasks:
 - Core blocks about the user (Letta idea): *who I am*, *goals*, *current projects*, *skills
@@ -99,7 +99,8 @@ Tasks:
   fenced as data (`app/memory/context.py`).
 - A `profile_update` tool for moloko and agents: replace or append within a block; every
   change is a revision; the user can lock a block or roll back.
-- A periodic consolidation job merges duplicate facts into the blocks and drops stale ones.
+- A periodic job (hourly check, at most every `PROFILE_CONSOLIDATE_HOURS`, only after facts
+  changed) rewrites the unlocked blocks from the current facts; facts themselves stay as they are.
 **Done when:** after a week of normal use the profile reads like a correct short description of
 the user; a locked block is never changed by an agent.
 

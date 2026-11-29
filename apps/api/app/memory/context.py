@@ -107,8 +107,14 @@ async def build_memory_context(db: AsyncSession, agent: Agent, settings: Setting
     ).scalars()
 
     ctx = MemoryContext(enabled=True, max_chars=budget)
+    from app.memory.profile import profile_context
+
+    # The owner's profile (Sprint 12) comes first: it is short and always relevant.
+    profile = await profile_context(db, agent.user_id, settings) if ms.include_shared else ""
+    if len(profile) > budget:
+        profile = ""
     blocks: list[str] = []
-    used = len(HEADER)
+    used = len(HEADER) + (len(profile) + 2 if profile else 0)
     for memory in rows:
         block = render_entry(memory)
         if used + 1 + len(block) > budget:
@@ -117,8 +123,8 @@ async def build_memory_context(db: AsyncSession, agent: Agent, settings: Setting
         blocks.append(block)
         used += 1 + len(block)
         ctx.included.append(memory.id)
-    if blocks:
-        ctx.text = "\n".join([HEADER, *blocks])
+    facts = "\n".join([HEADER, *blocks]) if blocks else ""
+    ctx.text = "\n\n".join(part for part in (profile, facts) if part)
     return ctx
 
 
@@ -128,8 +134,11 @@ async def build_owner_context(db: AsyncSession, user_id: uuid.UUID, settings: Se
     pinned first, then the newest, fenced as DATA exactly like an agent's memory and within
     MEMORY_CONTEXT_MAX_CHARS (the header says to use it quietly). "" when CHAT_PINNED_MEMORY
     is off or there is none."""
+    from app.memory.profile import profile_context
+
+    profile = await profile_context(db, user_id, settings)
     if not settings.chat_pinned_memory:
-        return ""
+        return profile
     rows = (
         await db.execute(
             select(Memory)
@@ -151,7 +160,8 @@ async def build_owner_context(db: AsyncSession, user_id: uuid.UUID, settings: Se
             continue
         blocks.append(block)
         used += 1 + len(block)
-    return "\n".join([HEADER, *blocks]) if blocks else ""
+    facts = "\n".join([HEADER, *blocks]) if blocks else ""
+    return "\n\n".join(part for part in (profile, facts) if part)
 
 
 # --- "Your recent work" ------------------------------------------------------------------
