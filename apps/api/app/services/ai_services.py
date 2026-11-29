@@ -24,7 +24,7 @@ from app.models.provider import Provider
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
 from app.providers.gateway import ModelGateway
-from app.providers.registry import env_api_key
+from app.providers.registry import env_api_key, paid_blocked
 from app.services.stt import AudioTooLarge, LocalStt, LocalSttFailed
 
 logger = logging.getLogger("moloko.voice")
@@ -113,8 +113,14 @@ async def resolve(
         provider = (
             await db.execute(query.where(Provider.id == uuid.UUID(chosen["provider_id"])))
         ).scalar_one_or_none()
+    if provider is not None and paid_blocked(settings, provider.kind, provider.base_url):
+        provider = None  # chosen earlier, now switched off
     if provider is None:  # the first suitable provider (real ones before the mock)
-        rows = list((await db.execute(query.order_by(Provider.created_at))).scalars())
+        rows = [
+            p
+            for p in (await db.execute(query.order_by(Provider.created_at))).scalars()
+            if not paid_blocked(settings, p.kind, p.base_url)
+        ]
         provider = next((p for p in rows if p.kind != "mock"), rows[0] if rows else None)
     if provider is None:
         raise AiServiceUnavailable()
