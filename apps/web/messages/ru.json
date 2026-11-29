@@ -729,7 +729,10 @@
         "search": "Codex искал: {what}",
         "tool": "Codex: {what}",
         "error": "Codex: ошибка — {what}"
-      }
+      },
+      "specGoal": "Спецификация — цель: {goal}",
+      "specAcceptance": "Критерии приёмки (по ним проверяется результат):",
+      "specOut": "Не входит: {items}"
     },
     "chat": {
       "label": "Переписка по задаче",

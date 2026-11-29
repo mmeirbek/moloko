@@ -729,7 +729,10 @@
         "search": "Codex searched: {what}",
         "tool": "Codex: {what}",
         "error": "Codex: error — {what}"
-      }
+      },
+      "specGoal": "Spec — goal: {goal}",
+      "specAcceptance": "Acceptance criteria (the result is checked against them):",
+      "specOut": "Out of scope: {items}"
     },
     "chat": {
       "label": "The task's conversation",
