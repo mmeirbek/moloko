@@ -209,7 +209,7 @@ refused, so nothing can slip past it.
 - Commands run in fresh, locked-down containers with limits; downloads only from package registries
   when allowed.
 - API keys are encrypted and never reach the browser. Everything agents do is in the audit log
-  (Settings → System).
+  (Settings → *Audit log*).
 - An emergency **stop** for all agents: Settings → Agents.
 
 More: [security.md](security.md).
