@@ -397,6 +397,19 @@ class Settings(BaseSettings):
     # --- Semantic search and provider voice (through the owner's OpenAI provider) ----
     # Model names are defaults; the owner can change them in Settings → Voice & search.
     transcription_model: str = "gpt-4o-mini-transcribe"
+    # --- Speech output (Sprint 15): the local Kokoro service first (no key; its languages
+    # only), else the owner's OpenAI provider, else the browser's own voice (in the app).
+    tts_url: str | None = None
+    tts_local_model: str = "kokoro"
+    tts_local_voice: str = "af_heart"
+    # Kokoro's languages (ISO codes); text in another language goes to the provider.
+    tts_local_languages: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["en", "es", "fr", "hi", "it", "ja", "pt", "zh"]
+    )
+    tts_provider_model: str = "gpt-4o-mini-tts"
+    tts_provider_voice: str = "coral"
+    tts_max_chars: int = Field(4000, ge=100, le=20_000)
+    tts_timeout_seconds: float = Field(60.0, gt=0, le=600)
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = Field(1536, ge=64, le=4096)
     search_chunk_chars: int = Field(1200, ge=200, le=8000)
@@ -468,6 +481,7 @@ class Settings(BaseSettings):
         "push_allowed_hosts",
         "webauthn_origins",
         "chat_recall_types",
+        "tts_local_languages",
         mode="before",
     )
     @classmethod

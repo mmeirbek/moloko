@@ -26,3 +26,6 @@ class Persona(UUIDPrimaryKey, Timestamps, Base):
     # Tone, values, what it never does, example replies — written by the owner (or ours).
     instructions: Mapped[str] = mapped_column(Text)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Sprint 15: the voice when answers are read aloud (the provider's voice name; "" = the
+    # server's TTS_PROVIDER_VOICE).
+    voice: Mapped[str] = mapped_column(String(40), default="", server_default="")

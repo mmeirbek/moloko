@@ -17,6 +17,7 @@ class PersonaOut(BaseModel):
     summary: str
     instructions: str
     is_default: bool
+    voice: str = ""
     updated_at: datetime
 
 
@@ -38,3 +39,4 @@ class PersonaUpdate(BaseModel):
     summary: str | None = Field(default=None, max_length=200)
     instructions: str | None = Field(default=None, min_length=1, max_length=50_000)
     is_default: bool | None = Field(default=None, description="The role new chats start with")
+    voice: str | None = Field(default=None, max_length=40, description="Voice for reading aloud")

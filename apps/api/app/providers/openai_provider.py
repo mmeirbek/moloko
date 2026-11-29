@@ -181,6 +181,24 @@ class OpenAIProvider:
         except openai.OpenAIError as exc:
             raise _map_error(exc) from exc
 
+    async def speak(
+        self, text: str, model: str, voice: str, instructions: str | None = None
+    ) -> bytes:
+        """Text to speech (Sprint 15): MP3 bytes."""
+        try:
+            kwargs: dict[str, Any] = {
+                "model": model,
+                "voice": voice,
+                "input": text,
+                "response_format": "mp3",
+            }
+            if instructions:
+                kwargs["instructions"] = instructions
+            resp = await self._client.audio.speech.create(**kwargs)
+            return bytes(resp.content)
+        except openai.OpenAIError as exc:
+            raise _map_error(exc) from exc
+
     async def embed(
         self, texts: list[str], model: str, dimensions: int | None = None
     ) -> tuple[list[list[float]], int | None]:

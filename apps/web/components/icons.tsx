@@ -72,6 +72,7 @@ import {
   Terminal as LucideTerminal,
   Trash2 as LucideTrash2,
   UserPlus as LucideUserPlus,
+  Volume2 as LucideVolume2,
   WifiOff as LucideWifiOff,
   X as LucideX,
 } from "lucide-react";
@@ -157,5 +158,6 @@ export const Sun = icon(LucideSun, "Sun");
 export const Terminal = icon(LucideTerminal, "Terminal");
 export const Trash2 = icon(LucideTrash2, "Trash2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
+export const Volume2 = icon(LucideVolume2, "Volume2");
 export const WifiOff = icon(LucideWifiOff, "WifiOff");
 export const X = icon(LucideX, "X");

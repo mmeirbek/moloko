@@ -354,7 +354,9 @@
     "pondering": "Pondering",
     "composing": "Working out the answer",
     "stillThinking": "Still thinking",
-    "writing": "Writing"
+    "writing": "Writing",
+    "readAloud": "Read aloud",
+    "stopReading": "Stop reading"
   },
   "settings": {
     "providers": {
@@ -1736,7 +1738,8 @@
       "auto": "Auto",
       "ru": "RU",
       "en": "EN"
-    }
+    },
+    "autoRead": "Read answers to spoken questions aloud on this device"
   },
   "search": {
     "title": "Search",
@@ -2075,7 +2078,10 @@
     "resetConfirm": "Replace your changes to \"{name}\" with moloko's original text?",
     "delete": "Delete",
     "deleteConfirm": "Delete the role \"{name}\"? Chats that use it continue without a role.",
-    "show": "Show the full text"
+    "show": "Show the full text",
+    "voice": "Voice for reading aloud",
+    "voiceDefault": "Server default",
+    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud."
   },
   "outreach": {
     "title": "moloko writes first",

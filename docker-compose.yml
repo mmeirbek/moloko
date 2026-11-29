@@ -86,6 +86,30 @@ x-backend-env: &backend-env
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
   # Voice: the local Whisper service (`stt`), else the OpenAI provider.
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
+  # Speech output (Sprint 15): the optional local Kokoro service (`tts`, profile "tts"),
+  # else the OpenAI provider, else the browser's voice. Empty = no local service.
+  TTS_URL: ${TTS_URL-}
+  TTS_LOCAL_VOICE: ${TTS_LOCAL_VOICE:-af_heart}
+  TTS_PROVIDER_MODEL: ${TTS_PROVIDER_MODEL:-gpt-4o-mini-tts}
+  TTS_PROVIDER_VOICE: ${TTS_PROVIDER_VOICE:-coral}
+  TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
+  # Costs (Sprint 9)
+  PRICE_CATALOG_PATH: ${PRICE_CATALOG_PATH-}
+  ANTHROPIC_PROMPT_CACHE: ${ANTHROPIC_PROMPT_CACHE:-true}
+  # Memory v2, profile, roles, moloko writes first (Sprints 11–14)
+  MEMORY_LEARN_ENABLED: ${MEMORY_LEARN_ENABLED:-true}
+  MEMORY_LEARN_MODEL: ${MEMORY_LEARN_MODEL-}
+  MEMORY_LEARN_MAX_FACTS: ${MEMORY_LEARN_MAX_FACTS:-5}
+  MEMORY_LEARN_INPUT_MAX_CHARS: ${MEMORY_LEARN_INPUT_MAX_CHARS:-4000}
+  MEMORY_LEARN_KNOWN_MAX: ${MEMORY_LEARN_KNOWN_MAX:-80}
+  MEMORY_LEARN_MIN_CHARS: ${MEMORY_LEARN_MIN_CHARS:-12}
+  PROFILE_ENABLED: ${PROFILE_ENABLED:-true}
+  PROFILE_BLOCK_MAX_CHARS: ${PROFILE_BLOCK_MAX_CHARS:-1200}
+  PROFILE_CONSOLIDATE_HOURS: ${PROFILE_CONSOLIDATE_HOURS:-24}
+  PERSONA_MAX_CHARS: ${PERSONA_MAX_CHARS:-4000}
+  CHAT_DEFAULT_PERSONA: ${CHAT_DEFAULT_PERSONA:-true}
+  OUTREACH_ENABLED: ${OUTREACH_ENABLED:-true}
+  OUTREACH_MODEL: ${OUTREACH_MODEL-}
   # Codex signed in with the owner's ChatGPT account (service `codex`); empty in .env = off
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
@@ -370,6 +394,27 @@ services:
       timeout: 6s
       retries: 5
       start_period: 20s
+    logging: *logging
+
+  # Speech output (Sprint 15, optional): Kokoro-FastAPI (Apache-2.0) on the CPU with an
+  # OpenAI-compatible /v1/audio/speech. Internal network only, no port. Turn it on with
+  # COMPOSE_PROFILES=tts and TTS_URL=http://tts:8880 in .env (install.sh --tts does both).
+  # Kokoro has no Russian: Russian text is read by the provider or the device instead.
+  tts:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
+    profiles: ["tts"]
+    restart: unless-stopped
+    <<: *hardening
+    cap_drop: [ALL]
+    cpus: ${TTS_CPUS:-4}
+    mem_limit: ${TTS_MEMORY:-3g}
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8880/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 120s
     logging: *logging
 
   # Downloads STT_MODEL once (pinned Hugging Face commit, SHA-256 checked) into the

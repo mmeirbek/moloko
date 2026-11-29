@@ -32,6 +32,7 @@ from app.api.v1 import (
     runs,
     schedules,
     search,
+    speech,
     system,
     tasks,
     tooling,
@@ -58,6 +59,7 @@ protected.include_router(memories.router)
 protected.include_router(profile.router)
 protected.include_router(personas.router)
 protected.include_router(outreach.router)
+protected.include_router(speech.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
 protected.include_router(ai_services.router)

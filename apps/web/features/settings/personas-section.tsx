@@ -22,6 +22,9 @@ import {
   updatePersona,
 } from "@/lib/api/personas";
 
+/** The OpenAI speech voices (the provider reads answers aloud with the role's voice). */
+const VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"];
+
 const textareaClass = "bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
 
 function PersonaEditor({ persona, onDone }: { persona?: PersonaOut; onDone: () => void }) {
@@ -33,11 +36,12 @@ function PersonaEditor({ persona, onDone }: { persona?: PersonaOut; onDone: () =
   const [emoji, setEmoji] = useState(persona?.emoji ?? "");
   const [summary, setSummary] = useState(persona?.summary ?? "");
   const [instructions, setInstructions] = useState(persona?.instructions ?? "");
+  const [voice, setVoice] = useState(persona?.voice ?? "");
   const valid = Boolean(name.trim() && instructions.trim());
   const save = useMutation({
     mutationFn: () => {
       const body = { name: name.trim(), emoji: emoji.trim(), summary: summary.trim(), instructions };
-      return persona ? updatePersona(persona.id, body) : createPersona(body);
+      return persona ? updatePersona(persona.id, { ...body, voice }) : createPersona(body);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: personaKeys.all });
@@ -75,6 +79,25 @@ function PersonaEditor({ persona, onDone }: { persona?: PersonaOut; onDone: () =
           className={textareaClass}
         />
       </div>
+      {persona && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${uid}-voice`}>{t("voice")}</Label>
+          <select
+            id={`${uid}-voice`}
+            value={voice}
+            onChange={(e) => setVoice(e.target.value)}
+            className="h-10 bg-background px-2 text-sm pixel-frame pixel-sunken"
+          >
+            <option value="">{t("voiceDefault")}</option>
+            {VOICES.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t("voiceHint")}</p>
+        </div>
+      )}
       {save.error && (
         <p role="alert" className="text-sm text-destructive">
           {toMessage(save.error).message}

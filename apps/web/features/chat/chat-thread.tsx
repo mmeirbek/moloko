@@ -15,15 +15,16 @@ import type { AttachmentOut, MessageOut } from "@moloko/shared-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
-import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles } from "@/components/icons";
+import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles, Square, Volume2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import type { VoiceMessage } from "@/features/voice/mic-button";
+import { autoReadEnabled, readAloud, speakingNow, stopSpeaking, subscribeSpeaking } from "@/features/voice/read-aloud";
 import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
@@ -107,6 +108,26 @@ function UserMessage() {
   );
 }
 
+/** Read an answer aloud (Sprint 15): the server's voice, else the device's own. */
+function ReadAloudButton({ id, text }: { id: string; text: string }) {
+  const t = useTranslations("chat");
+  const speaking = useSyncExternalStore(subscribeSpeaking, speakingNow, () => null) === id;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-8 text-muted-foreground"
+      aria-label={speaking ? t("stopReading") : t("readAloud")}
+      title={speaking ? t("stopReading") : t("readAloud")}
+      aria-pressed={speaking}
+      onClick={() => (speaking ? stopSpeaking() : void readAloud(id, text).catch(() => undefined))}
+      data-testid="read-aloud"
+    >
+      {speaking ? <Square /> : <Volume2 />}
+    </Button>
+  );
+}
+
 function AssistantMessage() {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
@@ -155,6 +176,7 @@ function AssistantMessage() {
                 <Check className="hidden [[data-copied]_&]:block" />
               </Button>
             </ActionBarPrimitive.Copy>
+            <ReadAloudButton id={message.id} text={message.content} />
             {message.model && (
               <span>
                 {message.model}
@@ -189,6 +211,14 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const thread = useChatThread(chatId);
+  // Sprint 15: an answer to a spoken question is read aloud (unless switched off on the device).
+  const spokenQuestion = useRef(false);
+  const lastAnswer = [...thread.messages].reverse().find((m) => m.role === "assistant");
+  useEffect(() => {
+    if (!spokenQuestion.current || !lastAnswer || lastAnswer.status !== "completed") return;
+    spokenQuestion.current = false;
+    if (autoReadEnabled()) void readAloud(lastAnswer.id, lastAnswer.content).catch(() => undefined);
+  }, [lastAnswer?.id, lastAnswer?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatTitle = useChatTitle();
   const chat = useQuery({ queryKey: chatKeys.detail(chatId), queryFn: ({ signal }) => getChat(chatId, signal) });
   useDocumentTitle(chat.data ? chatTitle(chat.data.title) : null);
@@ -337,6 +367,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
   /** A voice message: the recording is attached, its text is the message (in line if busy). */
   async function sendVoice(voice: VoiceMessage) {
     setHandoffError(null);
+    spokenQuestion.current = true; // voice conversation: read the answer aloud
     let audio: AttachmentOut;
     try {
       audio = await uploadAttachment(chatId, new File([voice.audio], voice.filename, { type: voice.audio.type }));

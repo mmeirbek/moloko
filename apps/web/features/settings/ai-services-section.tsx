@@ -3,7 +3,7 @@
 import type { ProviderOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { listProviders, providerKeys } from "@/lib/api/providers";
 import { getAiServices, searchKeys, searchStatus, updateAiServices } from "@/lib/api/search";
+import { autoReadEnabled, setAutoRead } from "@/features/voice/read-aloud";
 
 /** Settings → Voice & search: which provider turns speech into text and builds the search index. */
 export function AiServicesSection() {
@@ -134,7 +135,28 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
             {save.isSuccess ? t("saved") : t("save")}
           </Button>
         </form>
+        <AutoReadSwitch />
       </CardContent>
     </Card>
+  );
+}
+
+/** Sprint 15: answers to spoken questions are read aloud (this device only). */
+function AutoReadSwitch() {
+  const t = useTranslations("voice");
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(autoReadEnabled()), []); // eslint-disable-line react-hooks/set-state-in-effect
+  return (
+    <label className="mt-4 flex items-center gap-2 border-t pt-4 text-sm">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setAutoRead(e.target.checked);
+          setOn(e.target.checked);
+        }}
+      />
+      {t("autoRead")}
+    </label>
   );
 }

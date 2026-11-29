@@ -45,6 +45,7 @@ async def ensure_personas(db: AsyncSession, user_id: uuid.UUID) -> list[Persona]
                 emoji=b.emoji,
                 summary=b.summary,
                 instructions=b.instructions,
+                voice=b.voice,
                 is_default=(b.key == DEFAULT_KEY and not any_default),
             )
             db.add(p)
@@ -117,6 +118,7 @@ def reset_builtin(persona: Persona) -> None:
         if b.key == persona.key:
             persona.name, persona.emoji = b.name, b.emoji
             persona.summary, persona.instructions = b.summary, b.instructions
+            persona.voice = b.voice
             return
     raise PersonaInvalid("Only moloko's own roles can be reset.")
 
