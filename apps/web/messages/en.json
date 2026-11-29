@@ -1728,7 +1728,9 @@
       "hardStop": "Stop new model requests when the limit is used up",
       "save": "Save",
       "saved": "Saved.",
-      "agentHint": "A single agent's limit is set in its settings (\"Monthly budget, $\"): you are warned at {warn}%, at 100% the agent stops."
+      "agentHint": "A single agent's limit is set in its settings (\"Monthly budget, $\"): you are warned at {warn}%, at 100% the agent stops.",
+      "timezone": "Time zone",
+      "timezoneHint": "The month (and the limit) starts at midnight on the 1st in this zone, e.g. Asia/Almaty."
     },
     "prices": {
       "title": "Model prices",
@@ -1741,7 +1743,10 @@
     },
     "withSubagents": "incl. old subagents: {cost}",
     "agentLimit": "limit {limit}",
-    "agentLimitLine": "{percent}% of {limit}"
+    "agentLimitLine": "{percent}% of {limit}",
+    "resets": "The month and the limit renew on {date} ({zone}).",
+    "estimated": "Includes {amount} estimated for answers stopped mid-way.",
+    "backfill": "Not counted against the limit: {amount} for older calls priced later (already paid before the limit applied)."
   },
   "voice": {
     "start": "Speak",

@@ -3152,6 +3152,12 @@ export interface components {
             /** Monthly Limit Usd */
             monthly_limit_usd?: number | string | null;
             /**
+             * Timezone
+             * @description e.g. Asia/Almaty
+             * @default UTC
+             */
+            timezone?: string;
+            /**
              * Warn Percent
              * @default 80
              */
@@ -3165,6 +3171,12 @@ export interface components {
             monthly_limit_usd: string | null;
             /** Percent */
             percent: number | null;
+            /**
+             * Timezone
+             * @description The month starts at midnight on the 1st here.
+             * @default UTC
+             */
+            timezone?: string;
             /** Warn Percent */
             warn_percent: number;
         };
@@ -3322,6 +3334,12 @@ export interface components {
              * @description Warning threshold of per-agent budgets.
              */
             agent_warn_percent: number;
+            /**
+             * Backfill Usd
+             * @description Old calls priced later (reprice-usage): shown, not counted.
+             * @default 0
+             */
+            backfill_usd?: string;
             budget: components["schemas"]["BudgetOut"];
             /** By Agent */
             by_agent: components["schemas"]["AgentCost"][];
@@ -3331,14 +3349,33 @@ export interface components {
             by_model: components["schemas"]["ModelCost"][];
             /** Calls */
             calls: number;
+            /**
+             * Estimated Usd
+             * @description Part of spent_usd estimated for answers cut off mid-way.
+             * @default 0
+             */
+            estimated_usd?: string;
             /** Input Tokens */
             input_tokens: number;
             /** Month */
             month: string;
             /** Output Tokens */
             output_tokens: number;
-            /** Spent Usd */
+            /**
+             * Resets At
+             * @description When the month (and the limit) renews
+             */
+            resets_at?: string | null;
+            /**
+             * Spent Usd
+             * @description What counts against the limit (live + estimate).
+             */
             spent_usd: string;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone?: string;
             /** Unpriced Calls */
             unpriced_calls: number;
         };

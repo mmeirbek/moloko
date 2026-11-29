@@ -183,6 +183,20 @@ function SpentTile({ data, locale, isThisMonth }: { data: CostSummary; locale: s
         ) : (
           <p>{isThisMonth ? t("noLimit") : t("pastMonth")}</p>
         )}
+        {isThisMonth && data.resets_at && (
+          <p data-testid="costs-resets">
+            {t("resets", {
+              date: new Date(data.resets_at).toLocaleDateString(locale, { timeZone: data.timezone, dateStyle: "long" }),
+              zone: data.timezone ?? "UTC",
+            })}
+          </p>
+        )}
+        {Number(data.estimated_usd ?? 0) > 0 && <p>{t("estimated", { amount: usd(data.estimated_usd ?? "0", locale) })}</p>}
+        {Number(data.backfill_usd ?? 0) > 0 && (
+          <p className="border-t pt-2" data-testid="costs-backfill">
+            {t("backfill", { amount: usd(data.backfill_usd ?? "0", locale) })}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -345,12 +359,17 @@ function BudgetCard({ data }: { data: CostSummary }) {
   const [limit, setLimit] = useState(data.budget.monthly_limit_usd ?? "");
   const [warn, setWarn] = useState(String(data.budget.warn_percent));
   const [hardStop, setHardStop] = useState(data.budget.hard_stop);
+  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const [zone, setZone] = useState(
+    !data.budget.timezone || data.budget.timezone === "UTC" ? deviceZone : data.budget.timezone,
+  );
   const save = useMutation({
     mutationFn: () =>
       updateBudget({
         monthly_limit_usd: limit.trim() === "" ? null : limit.trim().replace(",", "."),
         warn_percent: Number(warn) || 80,
         hard_stop: hardStop,
+        timezone: zone.trim() || "UTC",
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: costKeys.all }),
   });
@@ -378,6 +397,11 @@ function BudgetCard({ data }: { data: CostSummary }) {
               <Label htmlFor="budget-warn">{t("warn")}</Label>
               <Input id="budget-warn" type="number" min={10} max={99} value={warn} onChange={(e) => setWarn(e.target.value)} />
             </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="budget-zone">{t("timezone")}</Label>
+            <Input id="budget-zone" value={zone} onChange={(e) => setZone(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{t("timezoneHint")}</p>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4" checked={hardStop} onChange={(e) => setHardStop(e.target.checked)} />
