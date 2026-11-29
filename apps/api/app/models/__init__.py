@@ -6,7 +6,7 @@ from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.event import AgentEvent
-from app.models.ide import Skill
+from app.models.ide import AccessToken, Skill
 from app.models.learning import LearningTopic, ReviewCard, ReviewLog
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
@@ -32,6 +32,7 @@ from app.models.usage import UsageRecord
 from app.models.user import User
 
 __all__ = [
+    "AccessToken",
     "Agent",
     "AgentEvent",
     "AgentMessage",

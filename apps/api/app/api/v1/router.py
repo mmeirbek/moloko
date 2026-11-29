@@ -22,6 +22,7 @@ from app.api.v1 import (
     costs,
     events,
     health,
+    ide,
     learning,
     memories,
     outreach,
@@ -37,6 +38,7 @@ from app.api.v1 import (
     speech,
     system,
     tasks,
+    tokens,
     tooling,
 )
 
@@ -63,6 +65,7 @@ protected.include_router(personas.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)
 protected.include_router(learning.router)
+protected.include_router(tokens.router)
 protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
@@ -79,7 +82,10 @@ protected.include_router(tooling.task_tools_router)
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(public)
 api_router.include_router(protected)
-
+# Sprint 17: the IDE bridge authenticates every route with a personal access token
+# (Authorization: Bearer), not the session cookie — still never anonymous (the route test checks
+# 401 without credentials). CSRF does not apply to it (core/middleware.py).
+api_router.include_router(ide.router)
 
 # Paths (method, path) that may be called without a session.
 PUBLIC_ROUTES = frozenset(
