@@ -1,13 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Check, FileDown, FileText, Link2 } from "@/components/icons";
+import { Check, FileDown, FileText, Link2, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { ApiError } from "@/lib/api/errors";
 import { exportTaskPdf, taskMarkdownUrl } from "@/lib/api/export";
+import { draftSkillFromTask, SKILL_DRAFT_KEY } from "@/lib/api/ide";
 
 /** Download the result as Markdown or PDF, or copy a link to it (opens after sign-in). */
 export function ExportMenu({ taskId, title }: { taskId: string; title: string }) {
@@ -16,6 +18,23 @@ export function ExportMenu({ taskId, title }: { taskId: string; title: string })
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const ts = useTranslations("skills");
+
+  /** Sprint 17: moloko drafts a SKILL.md from this task; the owner reviews it in Skills. */
+  async function asSkill() {
+    setBusy(true);
+    setError(null);
+    try {
+      const draft = await draftSkillFromTask(taskId);
+      window.sessionStorage.setItem(SKILL_DRAFT_KEY, draft.markdown);
+      router.push("/integrations#skills");
+    } catch (e) {
+      setError(toMessage(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function pdf() {
     setBusy(true);
@@ -56,6 +75,9 @@ export function ExportMenu({ taskId, title }: { taskId: string; title: string })
       </Button>
       <Button size="sm" variant="outline" onClick={() => void pdf()} disabled={busy}>
         <FileDown /> PDF
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => void asSkill()} disabled={busy}>
+        <Sparkles /> {ts("fromTask")}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => void copy()}>
         {copied ? <Check /> : <Link2 />} {copied ? t("copied") : t("link")}

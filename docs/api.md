@@ -155,6 +155,10 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET / POST / DELETE | `/tokens`, `/tokens/{id}` | Personal access tokens for the IDE bridge (the token is returned once) |
+| GET / POST / PATCH / DELETE | `/skills`, `/skills/{id}` | Skills: import `{markdown, source_ref?}` (SKILL.md; same name = update), edit `{description?, body?, enabled?}` |
+| POST | `/skills/draft-from-task/{task_id}` | moloko drafts a SKILL.md from a finished task (not saved) |
+| GET / POST | `/ide/context`, `/ide/search`, `/ide/remember`, `/ide/session`, `/ide/ask`, `/ide/tasks` | The IDE bridge (Bearer token only, no cookies, no CSRF): who the owner is, search, save, session log, ask, hand off / list tasks |
 | GET / PUT | `/learning`, `/learning/settings` | Teacher mode overview `{enabled, due, reviewed_week, topics, topics_week}`; switch `{enabled}` |
 | GET / POST | `/learning/topics` | Topics (`?archived=true`); add `{title, notes?}` (writes cards) |
 | PATCH / DELETE | `/learning/topics/{id}` | `{title?, notes?, status?}`; delete with cards |

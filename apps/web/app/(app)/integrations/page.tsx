@@ -4,8 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/layout/page-header";
 import { GitHubSection } from "@/features/integrations/github-section";
+import { IdeSection } from "@/features/integrations/ide-section";
 import { McpSection } from "@/features/integrations/mcp-section";
 import { SandboxSection } from "@/features/integrations/sandbox-section";
+import { SkillsSection } from "@/features/integrations/skills-section";
 import { ToolsSection } from "@/features/integrations/tools-section";
 import { WorkspacesSection } from "@/features/integrations/workspaces-section";
 
@@ -23,6 +25,8 @@ export default async function IntegrationsPage() {
         {/* What the owner connects first; the tool catalogue and housekeeping after it. */}
         <GitHubSection />
         <McpSection />
+        <IdeSection />
+        <SkillsSection />
         <ToolsSection />
         <SandboxSection />
         <WorkspacesSection />

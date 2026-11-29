@@ -2157,5 +2157,42 @@
     "restore": "Restore",
     "delete": "Delete",
     "deleteConfirm": "Delete the topic \"{title}\" and its cards?"
+  },
+  "ide": {
+    "title": "IDE and coding agents",
+    "description": "Connect Claude Code, opencode, Cline or Cursor to moloko: they can read who you are, search your memory and past work, save decisions and hand tasks to moloko's agents. Each device gets its own token; revoke it any time.",
+    "newToken": "New token",
+    "namePlaceholder": "e.g. work laptop",
+    "create": "Create",
+    "copyNow": "Copy it now — it is shown only once:",
+    "copy": "Copy",
+    "lastUsed": "last used {date}",
+    "neverUsed": "not used yet",
+    "revoke": "Revoke",
+    "mcpTitle": "MCP server for Claude Code",
+    "mcpHint": "Needs uv and a copy of moloko's apps/mcp folder on that computer. Other clients: a stdio server with the same command and variables.",
+    "hookTitle": "Session log (Claude Code hook)",
+    "hookHint": "Add to ~/.claude/settings.json: at the end of each session moloko writes a short work-log note into the project's memory."
+  },
+  "skills": {
+    "title": "Skills",
+    "description": "Reusable how-tos for your agents in the SKILL.md format (agentskills.io). Agents see the list and read a skill before that kind of work.",
+    "add": "Add a skill",
+    "markdown": "SKILL.md",
+    "sourceRef": "Where it comes from (optional link)",
+    "trust": "A skill is an instruction your agents follow: add only text you have read and trust.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "enabled": "On",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the skill \"{name}\"?",
+    "show": "Show the instructions",
+    "none": "No skills yet. Add one, or save a finished task as a skill.",
+    "fromTask": "Save as a skill",
+    "source": {
+      "manual": "yours",
+      "import": "imported",
+      "task": "from a task"
+    }
   }
 }

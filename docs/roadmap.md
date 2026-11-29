@@ -151,7 +151,7 @@ Tasks:
 **Done when:** a topic the user got wrong comes back for review on schedule; answers update the
 schedule; the summary matches what happened.
 
-## Sprint 17 — moloko inside the IDE
+## Sprint 17 — moloko inside the IDE ✅ (2026-12-01)
 
 Tasks:
 - moloko as an **MCP server**: memory search, profile, tasks, "ask moloko", "hand this to an
