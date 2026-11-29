@@ -8,6 +8,7 @@ real providers. Steered by directives in the task text:
   [[mock:assign:X]]   the last part goes to the owner's agent X
   [[mock:chain]]      each part depends on the previous one
   [[mock:review]]     the Orchestrator checks the combined result
+  [[mock:spec]]       a coding plan with a spec (Sprint 18)
   [[mock:badplan]]    the first planning answer is not JSON (exercises plan retry)
   [[mock:alwaysbad]]  every planning answer is invalid
   [[mock:failpart:K]] part K fails with a provider error
@@ -78,6 +79,15 @@ def _plan(task_text: str, already_retried: bool) -> str:
             "mode": "delegate",
             "summary": f"Split into {n} parts",
             "review": "[[mock:review]]" in task_text,
+            "spec": (
+                {
+                    "goal": "Add a login form",
+                    "acceptance": ["Wrong password shows an error", "Tests pass"],
+                    "out_of_scope": ["Password reset"],
+                }
+                if "[[mock:spec]]" in task_text
+                else None
+            ),
             "new_agents": new_agents,
             "subtasks": subtasks,
         }

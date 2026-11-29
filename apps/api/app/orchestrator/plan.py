@@ -68,6 +68,34 @@ class SubtaskSpec(BaseModel):
         return value
 
 
+class CodeSpec(BaseModel):
+    """Sprint 18 (spec-kit / OpenSpec idea): what a coding task must achieve, written by the
+    Orchestrator before any code — the parts work to it and the merge checks against it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    goal: str = Field(min_length=1, max_length=1000)
+    acceptance: list[str] = Field(default_factory=list, max_length=12)
+    out_of_scope: list[str] = Field(default_factory=list, max_length=12)
+    risks: list[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator("acceptance", "out_of_scope", "risks")
+    @classmethod
+    def _lines(cls, value: list[str]) -> list[str]:
+        return [" ".join(str(v).split())[:300] for v in value if str(v).strip()]
+
+    def render(self) -> str:
+        lines = [f"Goal: {self.goal}"]
+        if self.acceptance:
+            lines.append("Acceptance criteria:")
+            lines += [f"{i}. {a}" for i, a in enumerate(self.acceptance, start=1)]
+        if self.out_of_scope:
+            lines.append("Out of scope: " + "; ".join(self.out_of_scope))
+        if self.risks:
+            lines.append("Risks: " + "; ".join(self.risks))
+        return "\n".join(lines)
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -77,6 +105,7 @@ class Plan(BaseModel):
     new_agents: list[NewAgentSpec] = Field(default_factory=list)
     subtasks: list[SubtaskSpec] = Field(default_factory=list)
     review: bool = False  # the Orchestrator checks the combined result itself
+    spec: CodeSpec | None = None  # coding tasks: the spec first (Sprint 18)
 
     @model_validator(mode="after")
     def _consistent(self) -> Plan:
@@ -99,6 +128,10 @@ class Plan(BaseModel):
             if sub.key in sub.depends_on:
                 raise ValueError(f"subtask '{sub.key}' depends on itself")
         _check_acyclic(self.subtasks)
+        if self.spec is not None:
+            self.review = True  # a spec is always checked at the merge
+            if not self.spec.acceptance:
+                raise ValueError("a spec needs at least one acceptance criterion")
         return self
 
 

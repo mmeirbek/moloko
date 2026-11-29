@@ -29,13 +29,29 @@ type Item =
   | { kind: "owner"; id: string; text: string }
   /** A step Codex took (it works with its own tools in its container): a command, files, a search. */
   | { kind: "codex"; id: string; what: string; title: string; detail: string; ok: boolean; exitCode: number | null }
-  | { kind: "plan"; id: string; mode: string; summary: string; parts: { title: string; agent: string }[] };
+  | {
+      kind: "plan";
+      id: string;
+      mode: string;
+      summary: string;
+      parts: { title: string; agent: string }[];
+      /** Sprint 18: a coding plan's spec. */
+      spec?: { goal: string; acceptance: string[]; out_of_scope: string[] };
+    };
 
 const CODEX_KINDS = ["command", "files", "search", "tool", "error"] as const;
 type CodexKind = (typeof CODEX_KINDS)[number];
 const codexKind = (what: string): CodexKind => (CODEX_KINDS as readonly string[]).includes(what) ? (what as CodexKind) : "tool";
 
 /** The Orchestrator's planning reply is JSON — shown as its plan instead of raw text. */
+/** A plan event's spec (Sprint 18), or undefined. */
+function specOf(value: unknown): { goal: string; acceptance: string[]; out_of_scope: string[] } | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
+  return { goal: String(v.goal ?? ""), acceptance: list(v.acceptance), out_of_scope: list(v.out_of_scope) };
+}
+
 const PLAN_JSON = /^\s*(```(json)?\s*)?\{[\s\S]*"mode"\s*:/;
 
 const RUNNING = new Set(["running", "pending"]);
@@ -260,6 +276,7 @@ export function AgentSteps({
           mode: String(p.mode ?? ""),
           summary: String(p.summary ?? ""),
           parts: parts.map((s) => ({ title: String(s.title ?? ""), agent: String(s.agent ?? "") })),
+          spec: specOf(p.spec),
         });
       } else if (e.type === "agent.message" && p.kind === undefined && typeof p.step === "number") {
         const text = String(p.text ?? "").trim();
@@ -370,6 +387,20 @@ export function AgentSteps({
                     ))}
                   </ul>
                 ) : null}
+                {item.spec && (
+                  <div className="mt-2 flex flex-col gap-1 border-l pl-3" data-testid="plan-spec">
+                    <p className="font-medium">{t("specGoal", { goal: item.spec.goal })}</p>
+                    <p className="text-muted-foreground">{t("specAcceptance")}</p>
+                    <ol className="list-decimal pl-5">
+                      {item.spec.acceptance.map((a, i) => (
+                        <li key={i}>{a}</li>
+                      ))}
+                    </ol>
+                    {item.spec.out_of_scope.length > 0 && (
+                      <p className="text-muted-foreground">{t("specOut", { items: item.spec.out_of_scope.join("; ") })}</p>
+                    )}
+                  </div>
+                )}
               </StepRow>
             );
           if (item.kind === "codex")
