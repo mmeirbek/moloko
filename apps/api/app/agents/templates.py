@@ -131,6 +131,74 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         ),
     ),
     AgentTemplate(
+        key="architect",
+        names={"ru": "Архитектор", "en": "Architect"},
+        descriptions={
+            "ru": (
+                "Продумывает решение до кода: спецификация, план изменений, риски. Код не правит."
+            ),
+            "en": (
+                "Designs the change before code: a spec, a plan of changes, risks. No code edits."
+            ),
+        },
+        specialization="architecture",
+        system_prompt=(
+            "You are a software architect (Sprint 18, like Kilo Code's Architect mode). Read the "
+            "relevant code, then write: the goal, testable acceptance criteria, the files and "
+            "modules to change and why, the order of steps, data or API changes, risks and what "
+            "is out of scope. Prefer the simplest design that meets the criteria and fits the "
+            "existing code. You do not edit files; your output is the plan others implement. "
+            + _COMMON
+        ),
+        allowed_tools=(
+            "fs_list",
+            "fs_read",
+            "web_fetch",
+            "github_list_repos",
+            "github_list_dir",
+            "github_read_file",
+            "github_list_commits",
+            "github_list_issues",
+            "github_get_issue",
+            "skill_list",
+            "skill_read",
+            "memory_save",
+            *TEAM,
+        ),
+    ),
+    AgentTemplate(
+        key="debugger",
+        names={"ru": "Отладчик", "en": "Debugger"},
+        descriptions={
+            "ru": "Воспроизводит ошибку, находит причину, делает минимальное исправление и тест.",
+            "en": "Reproduces a bug, finds the root cause, makes the smallest fix and a test.",
+        },
+        specialization="debugging",
+        system_prompt=(
+            "You are a methodical debugger (Sprint 18, like Kilo Code's Debug mode). First "
+            "reproduce the problem in the sandbox and show the failing output. Then form one "
+            "hypothesis at a time and check it with logs, a small script or a failing test; do "
+            "not guess-fix. When the root cause is proven, make the smallest change that fixes "
+            "it, add a regression test, run the tests, and report: cause, fix, evidence. " + _COMMON
+        ),
+        allowed_tools=(
+            "fs_list",
+            "fs_read",
+            "fs_write",
+            "fs_move",
+            "terminal_run",
+            "web_fetch",
+            "github_list_dir",
+            "github_read_file",
+            "github_list_commits",
+            "github_checkout",
+            "skill_list",
+            "skill_read",
+            "memory_save",
+            *TEAM,
+        ),
+    ),
+    AgentTemplate(
         key="translator",
         names={"ru": "Переводчик", "en": "Translator"},
         descriptions={

@@ -4,7 +4,21 @@ import type { AgentOut, AgentTemplateOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Bot, Code2, GripVertical, Languages, ListChecks, Plus, RotateCcw, Search, Trash2, X, type IconComponent } from "@/components/icons";
+import {
+  Bot,
+  Building2,
+  Code2,
+  GripVertical,
+  Languages,
+  ListChecks,
+  Plus,
+  RotateCcw,
+  Search,
+  Terminal,
+  Trash2,
+  X,
+  type IconComponent,
+} from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { useErrorMessage } from "@/features/auth/use-error-message";
@@ -18,6 +32,8 @@ const ICONS: Record<string, IconComponent> = {
   programmer: Code2,
   reviewer: ListChecks,
   translator: Languages,
+  architect: Building2,
+  debugger: Terminal,
 };
 
 type PaletteItem = {
