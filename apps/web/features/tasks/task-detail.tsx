@@ -14,6 +14,7 @@ import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { AgentSteps } from "@/features/tasks/agent-steps";
 import { ExportMenu } from "@/features/tasks/export-menu";
+import { PlanApproval } from "@/features/tasks/plan-approval";
 import { TaskComposer } from "@/features/tasks/task-composer";
 import { ACTIVE_TASK } from "@/features/tasks/task-control";
 import { useTaskError } from "@/features/tasks/task-error";
@@ -384,6 +385,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
                 </p>
               </section>
             )}
+            {task.status === "waiting" && task.status_reason === "plan_approval" && <PlanApproval taskId={task.id} />}
             {task.status === "waiting" && task.status_reason === "unknown_outcome" && (
               <section role="alert" className="border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
                 {t("unknownOutcome")}

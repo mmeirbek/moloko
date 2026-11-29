@@ -813,6 +813,18 @@
       "commit": "Commit {sha} in {repo} ({branch})",
       "branch": "Branch {branch} in {repo}",
       "files": "{count, plural, one {# file} other {# files}} in the work folder — tap to open"
+    },
+    "planApproval": {
+      "title": "The plan waits for your approval",
+      "hint": "The spec is in the plan step above: the goal and the acceptance criteria. No code is written until you approve.",
+      "approve": "Approve the plan",
+      "reject": "Send back with notes",
+      "feedback": "What should change?",
+      "sendBack": "Send back",
+      "cancel": "Cancel",
+      "settingsTitle": "Coding tasks: spec first",
+      "settingsDescription": "For tasks that change code the Orchestrator writes a spec (goal, acceptance criteria) and checks the result against it.",
+      "settingsSwitch": "Wait for my approval of the plan before any code (skipped with full access for all agents)"
     }
   },
   "agents": {
@@ -1560,6 +1572,9 @@
     "taskQuestion": {
       "title": "An agent is waiting for your answer",
       "titleNamed": "{name} is waiting for your answer"
+    },
+    "planApproval": {
+      "title": "A plan needs your approval"
     }
   },
   "backups": {
