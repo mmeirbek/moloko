@@ -28,6 +28,7 @@ function noticeText(notice: Notice, name: string | undefined, t: Translate): { h
     const detail = notice.summary ?? "";
     return { heading, text: name && detail ? `${name}: ${detail}` : name || detail };
   }
+  if (notice.kind === "moloko") return { heading: "moloko", text: notice.subject };
   return { heading: t("budget.title"), text: notice.subject };
 }
 

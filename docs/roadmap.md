@@ -116,7 +116,7 @@ Tasks:
 **Done when:** the same question gets a different, consistent style per persona; persona
 survives reload and works on the phone.
 
-## Sprint 14 — moloko reaches out first
+## Sprint 14 — moloko reaches out first ✅ (2026-11-30)
 
 Tasks:
 - A **heartbeat** (OpenClaw idea): every N minutes a cheap check reads the profile, goals,

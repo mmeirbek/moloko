@@ -35,15 +35,24 @@ describe("notifications", () => {
     const old = ev("approval.required", { approval: { id: "a", summary: "x" } }, "2026-11-01T09:00:00Z");
     expect(noticeFor(old, now)).toBeNull();
   });
+
+  it("announces moloko's own messages", () => {
+    const n = noticeFor({
+      type: "moloko.reached_out",
+      payload: { message_id: "m1", conversation_id: "c1", text: "How did the interview go?", kind: "heartbeat" },
+    } as never);
+    expect(n).toMatchObject({ kind: "moloko", key: "moloko:m1", url: "/chat/c1", subject: "How did the interview go?" });
+  });
 });
 
 describe("web push helpers", () => {
   it("decodes the VAPID key and picks the chosen kinds", async () => {
     const { kindsOf, urlBase64ToUint8Array } = await import("./push");
     expect([...urlBase64ToUint8Array("AQID_-8")]).toEqual([1, 2, 3, 255, 239]);
-    expect(kindsOf({ approval: true, taskDone: false, taskFailed: true, budget: false, system: false, push: true })).toEqual([
+    expect(kindsOf({ approval: true, taskDone: false, taskFailed: true, budget: false, moloko: true, system: false, push: true })).toEqual([
       "approval",
       "taskFailed",
+      "moloko",
     ]);
   });
 });

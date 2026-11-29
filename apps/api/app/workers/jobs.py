@@ -153,6 +153,23 @@ async def profile_consolidation(ctx: dict[str, Any]) -> None:
         logger.info("profile_consolidated", extra={"count": done})
 
 
+async def outreach(ctx: dict[str, Any]) -> None:
+    """Every minute: moloko's heartbeats and morning digests that are due (Sprint 14)."""
+    from app.outreach.engine import run_due
+
+    sent = await run_due(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+    if sent:
+        logger.info("outreach_sent", extra={"count": sent})
+
+
+async def telegram_poll(ctx: dict[str, Any]) -> None:
+    """Every 10 seconds: messages the owner wrote to their moloko bot in Telegram."""
+    from app.outreach.engine import poll_telegram
+
+    if ctx["settings"].outreach_enabled:
+        await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+
+
 async def housekeeping(ctx: dict[str, Any]) -> None:
     """Hourly: delete files of old finished task workspaces (spec 16)."""
     async with ctx["db"].sessionmaker() as db:

@@ -4492,6 +4492,155 @@
         "title": "OffsiteStatus",
         "type": "object"
       },
+      "OutreachOut": {
+        "properties": {
+          "available": {
+            "description": "False when the server switched it off",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chat moloko writes into",
+            "title": "Conversation Id"
+          },
+          "last_check_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check At"
+          },
+          "sent_today": {
+            "title": "Sent Today",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/OutreachSettings"
+          },
+          "telegram": {
+            "$ref": "#/components/schemas/TelegramStatus"
+          }
+        },
+        "required": [
+          "available",
+          "settings",
+          "sent_today",
+          "last_check_at",
+          "conversation_id",
+          "telegram"
+        ],
+        "title": "OutreachOut",
+        "type": "object"
+      },
+      "OutreachRunOut": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent",
+          "message"
+        ],
+        "title": "OutreachRunOut",
+        "type": "object"
+      },
+      "OutreachSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_cap": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Daily Cap",
+            "type": "integer"
+          },
+          "digest_enabled": {
+            "default": false,
+            "title": "Digest Enabled",
+            "type": "boolean"
+          },
+          "digest_time": {
+            "default": "08:30",
+            "title": "Digest Time",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "interval_minutes": {
+            "default": 60,
+            "maximum": 1440.0,
+            "minimum": 15.0,
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "pause_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'Don't write today': silent until then",
+            "title": "Pause Until"
+          },
+          "quiet_end": {
+            "default": "08:00",
+            "title": "Quiet End",
+            "type": "string"
+          },
+          "quiet_start": {
+            "default": "22:00",
+            "title": "Quiet Start",
+            "type": "string"
+          },
+          "telegram": {
+            "default": false,
+            "description": "Also send to Telegram (when connected)",
+            "title": "Telegram",
+            "type": "boolean"
+          },
+          "timezone": {
+            "default": "UTC",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "title": "OutreachSettings",
+        "type": "object"
+      },
       "Page_AgentMessageItem_": {
         "properties": {
           "items": {
@@ -7336,6 +7485,80 @@
           }
         },
         "title": "TaskUpdate",
+        "type": "object"
+      },
+      "TelegramConnect": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "From @BotFather",
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TelegramConnect",
+        "type": "object"
+      },
+      "TelegramStatus": {
+        "properties": {
+          "bot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bot's @username",
+            "title": "Bot"
+          },
+          "connected": {
+            "description": "A bot token is saved",
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "link_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Send '/start <code>' to the bot to link the chat",
+            "title": "Link Code"
+          },
+          "linked": {
+            "description": "The owner's chat is linked (sent /start <code>)",
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "token_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Hint"
+          }
+        },
+        "required": [
+          "connected",
+          "bot",
+          "linked",
+          "link_code"
+        ],
+        "title": "TelegramStatus",
         "type": "object"
       },
       "ToolCallOut": {
@@ -11739,6 +11962,163 @@
         "summary": "Update Model",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/outreach": {
+      "get": {
+        "operationId": "get_outreach_api_v1_outreach_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutreachOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Outreach",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/outreach/check-now": {
+      "post": {
+        "operationId": "check_now_api_v1_outreach_check_now_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutreachRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run one heartbeat now",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/outreach/digest-now": {
+      "post": {
+        "operationId": "digest_now_api_v1_outreach_digest_now_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutreachRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Write the digest now",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/outreach/settings": {
+      "put": {
+        "operationId": "put_settings_api_v1_outreach_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutreachSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutreachOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/outreach/telegram": {
+      "delete": {
+        "operationId": "disconnect_telegram_api_v1_outreach_telegram_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Disconnect Telegram",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "put": {
+        "operationId": "connect_telegram_api_v1_outreach_telegram_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramConnect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutreachOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect your Telegram bot",
+        "tags": [
+          "notifications"
         ]
       }
     },

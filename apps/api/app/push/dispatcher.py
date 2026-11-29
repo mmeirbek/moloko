@@ -31,7 +31,13 @@ logger = logging.getLogger("moloko.push")
 
 CURSOR_KEY = "push_cursor"
 MAX_AGE = timedelta(minutes=15)
-TYPES = ("approval.required", "task.completed", "task.failed", "budget.warning")
+TYPES = (
+    "approval.required",
+    "task.completed",
+    "task.failed",
+    "budget.warning",
+    "moloko.reached_out",
+)
 TITLES = {
     "ru": {
         "approval": "Нужно ваше одобрение",
@@ -43,6 +49,7 @@ TITLES = {
         "taskQuestion": "Агент ждёт вашего ответа",
         "taskQuestionNamed": "{name} ждёт вашего ответа",
         "budget": "Месячный лимит расходов исчерпан",
+        "moloko": "moloko",
         "agentBudget": "«{name}»: бюджет агента на месяц исчерпан",
     },
     "en": {
@@ -55,6 +62,7 @@ TITLES = {
         "taskQuestion": "An agent is waiting for your answer",
         "taskQuestionNamed": "{name} is waiting for your answer",
         "budget": "The monthly cost limit is used up",
+        "moloko": "moloko",
         "agentBudget": "{name}: the agent's monthly budget is used up",
     },
 }
@@ -97,6 +105,16 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
             args=dict(approval.get("args") or {}),
             # one notification per task: the next request replaces the previous one
             tag=f"approval:task:{task_id}" if task_id else "",
+        )
+    if event.type == "moloko.reached_out":  # Sprint 14: moloko writes first
+        if not payload.get("message_id"):
+            return None
+        return Notice(
+            "moloko",
+            f"moloko:{payload['message_id']}",
+            str(payload.get("text", "")),
+            f"/chat/{payload.get('conversation_id', '')}",
+            tag="moloko",
         )
     if event.type == "budget.warning" and int(payload.get("percent", 0)) < 100:
         return None  # only a used-up budget stops agents (owner: notify when something broke)
@@ -269,6 +287,8 @@ def render(notice: Notice, locale: str) -> tuple[str, str]:
         )
         body = f"{notice.name}: {detail}" if notice.name and detail else notice.name or detail
         return title, body
+    if notice.kind == "moloko":
+        return titles["moloko"], texts.short_text(notice.subject, 300)
     title = titles[notice.title or notice.kind].format(percent=notice.percent, name=notice.name)
     return title, texts.short_text(notice.subject, 300)
 
