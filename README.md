@@ -2,48 +2,109 @@
 **English** · [Русский](docs/i18n/README.ru.md) · [Қазақша](docs/i18n/README.kk.md) · [O‘zbekcha](docs/i18n/README.uz.md) · [Українська](docs/i18n/README.uk.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Português (BR)](docs/i18n/README.pt-BR.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Türkçe](docs/i18n/README.tr.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Bahasa Indonesia](docs/i18n/README.id.md)
 <!-- /i18n:langbar -->
 
+<div align="center">
+
+<img src="apps/web/public/icons/icon-192.png" alt="moloko — a pixel cow on a meadow" width="120" />
+
 # moloko
 
-**Your own AI companion and AI office, on your own computer.** moloko chats with you, remembers
-what matters to you, and runs a team of AI agents that do real work in the background: research,
-code, reviews, translations. Everything runs on a machine you own; you reach it from your phone and
-laptop over your private network.
+**Your own AI companion and AI office — on your own computer.**
 
-moloko is open source (Apache-2.0) and self-hosted: there is no moloko cloud and no account with us.
-You bring your own AI provider keys, or use free providers, and you see what every call costs.
+It remembers you, talks to you as a friend, mentor or teacher, writes first when it matters,<br/>
+and runs a team of AI agents that do real work in the background.
 
-## What it does today
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?logo=nextdotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-- **Chat** with any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter,
-  and more) or Codex with your ChatGPT sign-in. Streaming, history, files and pictures, voice input.
-- **Memory**: pinned facts about you, a running summary of long chats, and search across all your
-  past chats, tasks and files. Memory is always passed to models as data, never as instructions.
-- **Agents**: an Orchestrator splits a big task between temporary helpers; your own permanent agents
-  have their own model, instructions, memory, tools and monthly budget.
-- **Tools with permission checks**: files, terminal in an isolated Docker sandbox, web, browser,
-  GitHub and MCP servers. Risky actions wait for your approval; everything is audit-logged.
-- **Pixel office**: every character is a real agent and moves according to its real state.
-- **Works everywhere**: start a task on the laptop, watch it finish on the phone (installable web app,
-  push notifications).
-- **Costs under control**: built-in prices, prompt caching, a monthly limit that can stop spending.
-- **Local speech recognition** (Whisper on your CPU): voice input without sending audio anywhere.
+[Install](#install) · [Features](#what-moloko-does) · [How it works](#how-it-works) · [Docs](docs/README.md) · [Roadmap](docs/roadmap.md)
 
-Coming next ([roadmap](docs/roadmap.md)): moloko learns facts about you on its own, keeps a profile
-it maintains itself, takes on roles (friend, mentor, teacher, coach), writes first when it matters,
-answers by voice, helps you learn with spaced repetition, and plugs into your IDE as an MCP server.
+</div>
+
+---
+
+## Why moloko
+
+Most "personal" AI assistants live on someone else's server and forget you between chats.
+moloko is different:
+
+- 🏠 **It is yours.** It runs on a machine you own (a home server, an old laptop, a VPS). Your chats,
+  memory and files stay in your own database. There is no moloko cloud and no account with us.
+- 🧠 **It remembers.** It learns facts about you from what *you* write, keeps a short profile of who
+  you are, and recalls past chats and work when they are relevant.
+- 🤝 **It is a companion, not just a chatbot.** Pick a role — friend, mentor, teacher, coach, code
+  reviewer — and it can check in with you on its own, read answers aloud and help you learn.
+- 🛠️ **It gets work done.** An Orchestrator splits big tasks between AI agents that use real tools
+  (files, a sandboxed terminal, the web, GitHub) — with your approval for anything risky.
+- 💸 **You see every cent.** Built-in prices, prompt caching and a monthly limit that can stop
+  spending.
+
+moloko is open source under the [Apache License 2.0](LICENSE).
+
+## What moloko does
+
+| | Feature | In short |
+|---|---|---|
+| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in. Files, pictures, voice input. |
+| 🧠 | **Memory** | Learns facts from your messages, keeps them with dates ("used to… now…"), every change can be undone. |
+| 🪪 | **Profile** | Five short notes about you (who you are, goals, projects, skills, how you like help) that every chat and agent sees. |
+| 🎭 | **Roles** | Friend, mentor, teacher, coach, code reviewer, or your own — chosen per chat, each with its own voice. |
+| 📨 | **Writes first** | A gentle check-in when something matters, a morning digest, quiet hours, a daily cap. In the app, as a push notification, or in Telegram. |
+| 🔊 | **Voice** | Speak your question, hear the answer. Local speech recognition; speech output locally, through your provider or on your device. |
+| 🎓 | **Teacher** | Notices what you are learning or got wrong, makes review cards and brings them back at the right time (spaced repetition). |
+| 🤖 | **Agents** | An Orchestrator plans, hands parts to your agents, merges the results. For code: a spec first, your approval, then the work. |
+| 🧩 | **In your IDE** | An MCP server for Claude Code, opencode, Cline, Cursor: your memory, search and "hand this to moloko" right in the editor. |
+| 🐄 | **Pixel office** | Every character is a real agent, moving according to its real state. |
+| 🔒 | **Safety** | Agents act through permission checks and approvals, in isolated containers; keys are encrypted; everything is audit-logged. |
+
+👉 A guided tour of every feature: **[docs/features.md](docs/features.md)**.
+
+## How it works
+
+```mermaid
+flowchart LR
+    you(["📱 💻 You — phone, laptop,<br/>IDE, Telegram"])
+    subgraph server ["🏠 Your server (Docker Compose)"]
+        web["Web app<br/>Next.js"]
+        api["Backend<br/>FastAPI"]
+        worker["Worker<br/>agents · schedules · check-ins"]
+        db[("PostgreSQL<br/>+ pgvector")]
+        sandbox["Sandbox<br/>isolated containers"]
+        speech["Speech<br/>Whisper · Kokoro"]
+    end
+    models(["☁️ AI providers<br/>your keys"])
+
+    you -- "private network (Tailscale)" --> web
+    web --> api
+    api --> db
+    worker --> db
+    worker --> sandbox
+    api --> speech
+    api -- "only what you send" --> models
+    worker --> models
+```
+
+- Everything durable lives in **your PostgreSQL**. AI providers only see the messages you send them.
+- moloko listens on `127.0.0.1` only; your devices reach it through your private
+  [Tailscale](https://tailscale.com) network.
+- Memory, files and web pages are always given to models **as data, never as instructions**.
+
+More: [architecture](docs/architecture.md) · [security](docs/security.md).
 
 ## Install
 
-You need a Linux machine (a home server, an old laptop or a VPS) with **Docker**, 4 GB of memory or
-more (8 GB+ recommended) and about 15 GB of free disk.
+**You need:** a Linux machine with **Docker**, 4 GB of memory or more (8 GB+ recommended) and about
+15 GB of free disk.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 ```
 
 The installer checks your machine, downloads moloko to `~/moloko`, generates secrets, picks a speech
-model that fits your memory, builds and starts everything, and asks for your owner name and password.
-Run the same command again to update.
+model that fits your memory, builds and starts everything, and asks for your name and password.
+**Run the same command again to update.**
 
 To use moloko from your phone and other devices, install [Tailscale](https://tailscale.com/download)
 and add `--tailscale`:
@@ -52,19 +113,50 @@ and add `--tailscale`:
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
 ```
 
-Other options: `--stt small|medium|large-v3-turbo`, `--tts` (local speech output), `--no-browser`, `--dir PATH`, `--ref TAG`.
-Detailed guide (Ubuntu and Manjaro, backups, access rules): [docs/deployment.md](docs/deployment.md).
+| Option | What it does |
+|---|---|
+| `--tailscale` | Opens moloko to your Tailscale devices (needs sudo) |
+| `--stt small\|medium\|large-v3-turbo` | Choose the speech-recognition model (default: by memory) |
+| `--tts` | Also install local speech output (Kokoro, ~3 GB; no Russian voice) |
+| `--no-browser` | Skip the agents' web browser image (faster first install) |
+| `--dir PATH`, `--ref TAG` | Install somewhere else, or a specific version |
 
-After installing: open **Settings → AI providers** and add a key (or a free provider), then
-**Settings → Costs** and set a monthly limit with "stop at the limit".
+Step-by-step guide, updates and backups: **[docs/getting-started.md](docs/getting-started.md)**.
 
-## Privacy and safety
+## First steps
 
-- Your data stays in your PostgreSQL database on your machine. Model providers see only what you
-  send to them.
-- moloko listens on `127.0.0.1` only. Remote access goes through your private Tailscale network.
-- Agents run commands in isolated containers with limits; API keys are encrypted and never reach the
-  browser.
+1. **Add an AI provider** — Settings → AI → *AI providers*: paste an API key, or add a free provider.
+2. **Set a monthly limit** — Settings → *Costs*: a limit with "stop at the limit" on.
+3. **Say hello** — open a chat. Tell moloko a bit about yourself; it learns as you talk.
+4. **Pick a role** — next to the model in the chat: friend, mentor, teacher, coach or reviewer.
+5. **Optional** — let moloko write first (Settings → Notifications), connect Telegram, connect your
+   IDE (Integrations → IDE).
+
+## moloko in your editor
+
+Create a token in **Integrations → IDE**, then:
+
+```bash
+claude mcp add moloko --scope user \
+  -e MOLOKO_URL=https://moloko.<your-tailnet>.ts.net -e MOLOKO_TOKEN=mlk_... \
+  -- uv run --script ~/moloko/apps/mcp/moloko_mcp.py
+```
+
+Your coding agent can now read who you are, search your memory and past work, save decisions and
+hand long tasks to moloko's agents. Details: [apps/mcp/README.md](apps/mcp/README.md).
+
+## Documentation
+
+| | |
+|---|---|
+| 📖 [Documentation index](docs/README.md) | Where everything is |
+| 🚀 [Getting started](docs/getting-started.md) | Install, first steps, updates, backups |
+| ✨ [Features](docs/features.md) | What each feature does and how to use it |
+| 🏗️ [Architecture](docs/architecture.md) | How the pieces fit together |
+| 🔒 [Security](docs/security.md) | What protects your data and your machine |
+| 🔌 [API](docs/api.md) | Every endpoint |
+| 🗺️ [Roadmap](docs/roadmap.md) | What is done and what comes next |
+| 🧭 [Decisions](docs/decisions.md) | Why things are the way they are |
 
 ## Development
 
@@ -83,31 +175,31 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
 The app opens on http://localhost:3000, the API docs on http://localhost:8000/api/docs.
-All checks (what CI runs): `infrastructure/scripts/check.sh`. Notes for coding agents: [CLAUDE.md](CLAUDE.md).
+All checks (what CI runs): `infrastructure/scripts/check.sh`.
 
-```
-apps/api/               FastAPI backend: routers → services → repositories → models; Alembic; tests
-apps/web/               Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl
-apps/stt/               local speech recognition service (faster-whisper)
-apps/mac-island/        optional macOS "Dynamic Island" companion
-packages/shared-types/  TypeScript types generated from the API
-infrastructure/         Dockerfiles, Caddy, scripts
-docs/                   architecture, API, database, security, deployment, decisions, roadmap
-```
+<details>
+<summary><b>Repository layout</b></summary>
 
-## Documentation
+| Path | What is there |
+|---|---|
+| `apps/api/` | FastAPI backend: routers → services → repositories → models; Alembic migrations; tests |
+| `apps/web/` | Next.js app (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/stt/` | Local speech recognition service (faster-whisper) |
+| `apps/mcp/` | MCP server and Claude Code hook for your IDE |
+| `apps/mac-island/` | Optional macOS "Dynamic Island" companion |
+| `packages/shared-types/` | TypeScript types generated from the API |
+| `infrastructure/` | Dockerfiles, Caddy, scripts (install, deploy, backups, checks) |
+| `docs/` | Documentation |
 
-[Architecture](docs/architecture.md) · [API](docs/api.md) · [Database](docs/database.md) ·
-[Security](docs/security.md) · [Deployment](docs/deployment.md) · [Decisions](docs/decisions.md) ·
-[Roadmap](docs/roadmap.md) · [External repositories](docs/external-repositories.md) ·
-[Third-party licenses](THIRD_PARTY_NOTICES.md)
+</details>
 
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security
-problems privately: see [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md). Report
+security problems privately: [SECURITY.md](SECURITY.md). Notes for coding agents:
+[CLAUDE.md](CLAUDE.md).
 
 ## License
 
 [Apache License 2.0](LICENSE). The moloko name and the pixel cow logo identify this project; please
-don't use them for a different product.
+don't use them for a different product. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
