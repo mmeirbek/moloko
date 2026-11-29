@@ -143,6 +143,16 @@ async def search_index(ctx: dict[str, Any]) -> None:
         logger.info("search_indexed", extra={"count": done})
 
 
+async def profile_consolidation(ctx: dict[str, Any]) -> None:
+    """Hourly: moloko rewrites the owner's unlocked profile blocks from changed facts
+    (Sprint 12; at most every PROFILE_CONSOLIDATE_HOURS)."""
+    from app.memory.profile import consolidate_due
+
+    done = await consolidate_due(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+    if done:
+        logger.info("profile_consolidated", extra={"count": done})
+
+
 async def housekeeping(ctx: dict[str, Any]) -> None:
     """Hourly: delete files of old finished task workspaces (spec 16)."""
     async with ctx["db"].sessionmaker() as db:

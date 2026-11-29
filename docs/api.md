@@ -155,6 +155,11 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET | `/profile` | The owner's profile: five blocks `{key, label, content, locked, revision, updated_by}`, limits, last rewrite |
+| PATCH | `/profile/{key}` | `{content?, locked?}` (the owner may write a locked block) |
+| GET | `/profile/{key}/revisions` | Block history, newest first |
+| POST | `/profile/{key}/restore` | `{revision}`: bring a version back |
+| POST | `/profile/rewrite` | moloko rewrites the unlocked blocks from the current facts now |
 | GET | `/tasks?agent_id={id}&status=all` | Per-agent task history (already available since Sprint 3) |
 
 ## Endpoints — tools & integrations (Sprint 7)

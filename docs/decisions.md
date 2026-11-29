@@ -495,6 +495,24 @@ tokens (~65k per call), none of them using the prompt cache.
   picker). Default on. Tests default it off (`tests/conftest.py`) so other tests' call counts
   stay exact.
 
+## Sprint 12 — The owner's profile (2026-11-30)
+
+- **Five fixed blocks** (`about`, `goals`, `projects`, `skills`, `help_style`), each at most
+  `PROFILE_BLOCK_MAX_CHARS`, in a new table (`profile_blocks` + revisions) rather than a new
+  memory type: blocks are always-in-prompt and edited in place, facts are many and dated.
+- **In prompts first**, fenced as untrusted data: the chat's owner context (even with
+  `CHAT_PINNED_MEMORY` off) and every agent whose memory includes shared facts; counted in the
+  agent's memory budget, dropped whole if it does not fit.
+- **Writers**: the owner (Settings → Agents → Your profile; may write a locked block), agents via
+  `profile_update` (`write` category, so supervised agents ask; subagents never; locked blocks
+  refused), and moloko: an hourly worker job rewrites unlocked blocks from current facts when facts
+  changed and `PROFILE_CONSOLIDATE_HOURS` passed (default 24), skipped when learning is off for
+  the owner. Model: `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → the owner's default; ledger
+  `memory`; budget guard applies. "Update from my facts now" runs it on demand.
+- Every change is a revision; any version can be restored.
+- The web messages namespace is `ownerProfile` (`profile` already holds the account's form of
+  address).
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

@@ -90,4 +90,75 @@ class MemorySave(BaseTool):
         return ToolOutput(f"Saved to memory: {args['title']}")
 
 
-MEMORY_TOOLS: tuple[BaseTool, ...] = (MemorySave(),)
+class ProfileUpdate(BaseTool):
+    """Sprint 12: an agent keeps the owner's profile current (``write``: a supervised agent
+    needs approval). A block the owner locked is never changed."""
+
+    name = "profile_update"
+    title = "Update the owner's profile"
+    description = (
+        "Update one part of the owner's profile (always shown to you as <profile>): "
+        "about, goals, projects, skills or help_style. Use it when you learn something "
+        "lasting about the owner. mode=append adds a line; mode=replace rewrites the part."
+    )
+    group = "memory"
+    category = ToolCategory.WRITE
+    input_schema = object_schema(
+        {
+            "block": {
+                "type": "string",
+                "enum": ["about", "goals", "projects", "skills", "help_style"],
+                "description": "Which part of the profile",
+            },
+            "mode": {"type": "string", "enum": ["append", "replace"], "description": "How"},
+            "text": string_prop("The new text (replace) or the line to add (append)"),
+        },
+        ["block", "mode", "text"],
+    )
+
+    async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
+        if ctx.agent.agent_type == AgentType.SUBAGENT.value:
+            raise ScopeError("subagents cannot change the owner's profile")
+        if not ctx.settings.profile_enabled:
+            raise ScopeError("the profile is switched off on this server")
+        if len(args["text"]) > ctx.settings.profile_block_max_chars:
+            raise ScopeError(f"at most {ctx.settings.profile_block_max_chars} characters")
+
+    def describe(self, args: dict[str, Any]) -> OperationInfo:
+        return OperationInfo(
+            summary=f"Profile → {args['block']}: {args['mode']}",
+            resources=["owner profile"],
+            consequences="The owner's profile, shown to the chat and every agent, changes.",
+        )
+
+    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
+        from app.memory.profile import ProfileLocked, ProfileTooLong, ensure_blocks, write_block
+
+        async with ctx.sessionmaker() as db:
+            blocks = await ensure_blocks(db, ctx.user_id, for_update=True)
+            block = blocks[args["block"]]
+            text = args["text"].strip()
+            if args["mode"] == "append" and block.content:
+                text = f"{block.content}\n{text}"
+            try:
+                changed = write_block(db, block, text, by="agent", settings=ctx.settings)
+            except ProfileLocked:
+                return ToolOutput("The owner locked this part of the profile.", is_error=True)
+            except ProfileTooLong as exc:
+                return ToolOutput(f"Too long: {exc.message} Shorten it.", is_error=True)
+            if changed:
+                await AuditService(db).record(
+                    "profile.updated",
+                    "success",
+                    actor_type="agent",
+                    actor_id=ctx.agent.id,
+                    user_id=ctx.user_id,
+                    resource_type="profile",
+                    resource_id=args["block"],
+                    details={"mode": args["mode"]},
+                )
+            await db.commit()
+        return ToolOutput("Profile updated." if changed else "Nothing changed.")
+
+
+MEMORY_TOOLS: tuple[BaseTool, ...] = (MemorySave(), ProfileUpdate())

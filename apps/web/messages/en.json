@@ -2011,5 +2011,47 @@
     "mandrill": "Mandrill",
     "emperor_tamarin": "Emperor tamarin",
     "cow": "The moloko cow"
+  },
+  "ownerProfile": {
+    "title": "Your profile",
+    "description": "Five short notes about you that the chat and every agent always see, as data. moloko keeps them up to date from what it learns; you can edit them and lock any part.",
+    "off": "The profile is switched off on this server (PROFILE_ENABLED).",
+    "lastRewrite": "moloko last updated it from your facts: {date}",
+    "neverRewritten": "moloko has not updated it from your facts yet.",
+    "rewrite": "Update from my facts now",
+    "locked": "Locked (only you change it)",
+    "empty": "Nothing yet",
+    "chars": "{count} of {max} characters",
+    "save": "Save",
+    "history": "Change history",
+    "version": "version {n}",
+    "restore": "Bring this version back",
+    "by": {
+      "user": "you",
+      "agent": "an agent",
+      "moloko": "moloko"
+    },
+    "blocks": {
+      "about": {
+        "title": "Who I am",
+        "hint": "Name, where you live, family, work."
+      },
+      "goals": {
+        "title": "Goals",
+        "hint": "What you want to achieve, with dates when you know them."
+      },
+      "projects": {
+        "title": "Current projects",
+        "hint": "What you are working on now and how it is going."
+      },
+      "skills": {
+        "title": "Skills and gaps",
+        "hint": "What you know well, what you are learning."
+      },
+      "help_style": {
+        "title": "How I like to be helped",
+        "hint": "Tone, level of detail, language, what annoys you."
+      }
+    }
   }
 }
