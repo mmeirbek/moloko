@@ -37,6 +37,7 @@ from app.api.v1 import (
     speech,
     system,
     tasks,
+    tokens,
     tooling,
 )
 
@@ -63,6 +64,7 @@ protected.include_router(personas.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)
 protected.include_router(learning.router)
+protected.include_router(tokens.router)
 protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
