@@ -838,6 +838,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coding/spec-gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gate */
+        get: operations["get_gate_api_v1_coding_spec_gate_get"];
+        /** Put Gate */
+        put: operations["put_gate_api_v1_coding_spec_gate_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/costs": {
         parameters: {
             query?: never;
@@ -2200,6 +2218,40 @@ export interface paths {
         put?: never;
         /** Write to the agent while it works (read before its next step) */
         post: operations["message_task_agent_api_v1_tasks__task_id__message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/plan/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a coding plan */
+        post: operations["approve_plan_api_v1_tasks__task_id__plan_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/plan/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send it back with notes */
+        post: operations["reject_plan_api_v1_tasks__task_id__plan_reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4361,6 +4413,15 @@ export interface components {
              */
             voice?: string | null;
         };
+        /** PlanDecision */
+        PlanDecision: {
+            /**
+             * Feedback
+             * @description What to change (reject)
+             * @default
+             */
+            feedback?: string;
+        };
         /** ProfileBlockOut */
         ProfileBlockOut: {
             /** Content */
@@ -4996,6 +5057,18 @@ export interface components {
              * @description …or this text
              */
             text?: string | null;
+        };
+        /** SpecGateIn */
+        SpecGateIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** SpecGateOut */
+        SpecGateOut: {
+            /** Available */
+            available: boolean;
+            /** Enabled */
+            enabled: boolean;
         };
         /** StartedRun */
         StartedRun: {
@@ -7360,6 +7433,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodexStatusOut"];
+                };
+            };
+        };
+    };
+    get_gate_api_v1_coding_spec_gate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecGateOut"];
+                };
+            };
+        };
+    };
+    put_gate_api_v1_coding_spec_gate_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecGateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecGateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -10409,6 +10535,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskOwnerMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_plan_api_v1_tasks__task_id__plan_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_plan_api_v1_tasks__task_id__plan_reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanDecision"];
             };
         };
         responses: {

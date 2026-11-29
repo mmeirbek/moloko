@@ -11,7 +11,7 @@ from app.models import Task, User
 from app.orchestrator.parts import with_spec
 from app.orchestrator.plan import CodeSpec, Plan
 from app.orchestrator.prompts import synthesis_system
-from tests.conftest import RecordingQueue, add_mock_model, drain, logged_in_client
+from tests.conftest import RecordingQueue, add_mock_model, csrf_headers, drain, logged_in_client
 from tests.test_orchestrator import start_run, tree
 
 
@@ -51,6 +51,10 @@ async def test_parts_of_a_coding_plan_get_the_spec(
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
+        # The approval step is tested in test_plan_approval.py; here the plan runs at once.
+        await client.put(
+            "/api/v1/coding/spec-gate", json={"enabled": False}, headers=await csrf_headers(client)
+        )
         started = await start_run(client, "Login form", "[[mock:plan:2]] [[mock:spec]]")
         await drain(app, queue)
         await tree(client, started["run"]["id"])

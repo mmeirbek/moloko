@@ -37,6 +37,7 @@ TYPES = (
     "task.failed",
     "budget.warning",
     "moloko.reached_out",
+    "plan.approval_required",
 )
 TITLES = {
     "ru": {
@@ -50,6 +51,7 @@ TITLES = {
         "taskQuestionNamed": "{name} ждёт вашего ответа",
         "budget": "Месячный лимит расходов исчерпан",
         "moloko": "moloko",
+        "planApproval": "План ждёт вашего одобрения",
         "agentBudget": "«{name}»: бюджет агента на месяц исчерпан",
     },
     "en": {
@@ -63,6 +65,7 @@ TITLES = {
         "taskQuestionNamed": "{name} is waiting for your answer",
         "budget": "The monthly cost limit is used up",
         "moloko": "moloko",
+        "planApproval": "A plan needs your approval",
         "agentBudget": "{name}: the agent's monthly budget is used up",
     },
 }
@@ -105,6 +108,18 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
             args=dict(approval.get("args") or {}),
             # one notification per task: the next request replaces the previous one
             tag=f"approval:task:{task_id}" if task_id else "",
+        )
+    if event.type == "plan.approval_required":  # Sprint 18: spec first
+        task = payload.get("task") or {}
+        if not task.get("id"):
+            return None
+        return Notice(
+            "approval",
+            f"plan:{task['id']}",
+            str(task.get("title", "")),
+            f"/tasks/{task['id']}",
+            title="planApproval",
+            tag=f"approval:task:{task['id']}",
         )
     if event.type == "moloko.reached_out":  # Sprint 14: moloko writes first
         if not payload.get("message_id"):
@@ -258,6 +273,8 @@ def render(notice: Notice, locale: str) -> tuple[str, str]:
     """The notification's title and text in the owner's language: who, and what in plain
     words — never a raw command, file contents or a long path."""
     titles = TITLES.get(texts.lang(locale), TITLES["ru"])
+    if notice.kind == "approval" and notice.title == "planApproval":
+        return titles["planApproval"], texts.short_text(notice.subject)
     if notice.kind == "approval":
         title = (
             titles["approvalNamed"].format(name=notice.name) if notice.name else titles["approval"]

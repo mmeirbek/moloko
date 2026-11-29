@@ -5464,6 +5464,20 @@
         "title": "PersonaUpdate",
         "type": "object"
       },
+      "PlanDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "feedback": {
+            "default": "",
+            "description": "What to change (reject)",
+            "maxLength": 4000,
+            "title": "Feedback",
+            "type": "string"
+          }
+        },
+        "title": "PlanDecision",
+        "type": "object"
+      },
       "ProfileBlockOut": {
         "properties": {
           "content": {
@@ -7329,6 +7343,38 @@
           }
         },
         "title": "SpeakIn",
+        "type": "object"
+      },
+      "SpecGateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SpecGateIn",
+        "type": "object"
+      },
+      "SpecGateOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "available"
+        ],
+        "title": "SpecGateOut",
         "type": "object"
       },
       "StartedRun": {
@@ -11520,6 +11566,66 @@
         "summary": "Whether Codex is signed in with ChatGPT on the server",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/coding/spec-gate": {
+      "get": {
+        "operationId": "get_gate_api_v1_coding_spec_gate_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecGateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Gate",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "put_gate_api_v1_coding_spec_gate_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecGateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecGateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Gate",
+        "tags": [
+          "agents"
         ]
       }
     },
@@ -15972,6 +16078,102 @@
           }
         },
         "summary": "Write to the agent while it works (read before its next step)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/tasks/{task_id}/plan/approve": {
+      "post": {
+        "operationId": "approve_plan_api_v1_tasks__task_id__plan_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve a coding plan",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/tasks/{task_id}/plan/reject": {
+      "post": {
+        "operationId": "reject_plan_api_v1_tasks__task_id__plan_reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send it back with notes",
         "tags": [
           "tasks"
         ]
