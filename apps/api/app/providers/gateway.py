@@ -58,6 +58,15 @@ class NoModelConfigured(AppError):
     message = "No AI model is available. Add a provider and enable a model in Settings."
 
 
+class PaidKeysDisabled(AppError):
+    status_code = 409
+    code = "paid_keys_disabled"
+    message = (
+        "Paid API keys are switched off on this server (ALLOW_PAID_API_KEYS): use Codex with "
+        "your ChatGPT sign-in, a free platform or a local model."
+    )
+
+
 class ModelUnavailable(AppError):
     status_code = 409
     code = "model_unavailable"
@@ -152,6 +161,10 @@ class ModelGateway:
 
     def target_for(self, config: ModelConfig) -> ModelTarget:
         provider = config.provider
+        from app.providers.registry import paid_blocked
+
+        if paid_blocked(self.settings, provider.kind, provider.base_url):
+            raise PaidKeysDisabled()
         api_key = (
             self.secrets.decrypt(provider.api_key_encrypted)
             if provider.api_key_encrypted

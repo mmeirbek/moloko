@@ -634,6 +634,18 @@ tokens (~65k per call), none of them using the prompt cache.
   agents' own budgets and schedules.
 - Messages say how much was spent, the limit and when it renews (chat, Telegram, costs page).
 
+## Paid API keys switch (issue #42, 2026-12-01)
+
+- `ALLOW_PAID_API_KEYS` (default true; the owner's server: false). Off = Anthropic and the
+  official OpenAI API cannot be added, enabled, given a key or called (`paid_keys_disabled`),
+  and `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` are ignored. Free platforms of `free_catalog`, local
+  addresses (localhost, `host.docker.internal`, private IPs, `.local`) and Codex with the ChatGPT
+  sign-in keep working; any other public OpenAI-compatible endpoint counts as paid.
+- **No "sign in with your Claude account"**: Anthropic does not allow third-party apps to use a
+  claude.ai subscription login. The supported way to use a Claude subscription together with
+  moloko is Claude Code on the owner's computer plus moloko's MCP bridge (Sprint 17). ChatGPT
+  sign-in is supported through the Codex service (decided 2026-11-04).
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

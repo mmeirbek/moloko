@@ -14379,6 +14379,31 @@
         ]
       }
     },
+    "/api/v1/providers/policy": {
+      "get": {
+        "operationId": "provider_policy_api_v1_providers_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Provider Policy Api V1 Providers Policy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whether paid API keys may be used on this server",
+        "tags": [
+          "models"
+        ]
+      }
+    },
     "/api/v1/providers/{provider_id}": {
       "patch": {
         "operationId": "update_provider_api_v1_providers__provider_id__patch",

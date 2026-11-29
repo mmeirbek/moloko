@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     anthropic_prompt_cache: bool = True
     # Deterministic offline provider for tests and demos. Never enable in production.
     enable_mock_provider: bool = False
+    # False = no paid API keys at all: Anthropic and the official OpenAI API cannot be added,
+    # enabled or called, and OPENAI_API_KEY / ANTHROPIC_API_KEY are ignored. Codex with the
+    # ChatGPT sign-in, local models and the free platforms keep working (owner, 2026-12-01).
+    allow_paid_api_keys: bool = True
 
     # --- Chat -----------------------------------------------------------------
     chat_context_max_messages: int = Field(40, ge=1, le=500)

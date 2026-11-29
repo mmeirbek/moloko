@@ -19,7 +19,12 @@ export const providerKeys = {
   models: ["models", "all"] as const,
   free: ["providers", "free"] as const,
   codex: ["codex", "status"] as const,
+  policy: ["providers", "policy"] as const,
 };
+
+/** Whether paid API keys (Anthropic, the official OpenAI API) may be used on this server. */
+export const getProviderPolicy = (signal?: AbortSignal) =>
+  api.request<{ paid_api_keys: boolean }>("/providers/policy", { signal });
 
 export const getProviderKinds = (signal?: AbortSignal) =>
   api.request<string[]>("/providers/kinds", { signal });
