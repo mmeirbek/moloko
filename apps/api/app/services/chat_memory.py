@@ -331,7 +331,7 @@ async def _plan(
     conversation_id: uuid.UUID,
     chat_target: ModelTarget,
 ) -> _Round | None:
-    from app.services.usage import BudgetExceeded, ensure_within_budget
+    from app.services.usage import BudgetExceeded, ModelUnpriced, ensure_within_budget
 
     window = max(1, settings.chat_context_max_messages - 1)
     keep = max(1, window // 2)
@@ -371,12 +371,12 @@ async def _plan(
             pieces.append(piece)
             size += len(piece) + 2
         last = fold[len(pieces) - 1]
+        target = await summary_target(db, gateway, settings, conv.user_id, chat_target)
         try:
-            await ensure_within_budget(db, conv.user_id)
-        except BudgetExceeded:
+            await ensure_within_budget(db, conv.user_id, target)
+        except (BudgetExceeded, ModelUnpriced):
             logger.info("chat_summary_skipped", extra={"conversation_id": str(conversation_id)})
             return None
-        target = await summary_target(db, gateway, settings, conv.user_id, chat_target)
         return _Round(
             user_id=conv.user_id,
             target=target,

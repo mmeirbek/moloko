@@ -158,12 +158,53 @@ async def spent_this_month(
     return Decimal(str(total or 0))
 
 
+def is_free(target: ModelTarget | None) -> bool:
+    """A call that costs nothing (Codex with the ChatGPT sign-in, local models, the free
+    platforms, or a price the owner set to 0): limits never stop it (owner, 2026-12-01)."""
+    if target is None:
+        return False
+    price = target_price(target)
+    return price is not None and not (
+        price.input or price.output or price.cache_write or price.cache_read
+    )
+
+
+async def model_config_is_free(
+    db: AsyncSession, user_id: uuid.UUID, model_config_id: uuid.UUID | None
+) -> bool:
+    """The same question for a model config (or the owner's default model when None)."""
+    from app.models.provider import ModelConfig, Provider
+    from app.providers.pricing import load_catalog, price_for
+
+    query = select(ModelConfig, Provider).join(Provider, Provider.id == ModelConfig.provider_id)
+    if model_config_id is not None:
+        query = query.where(ModelConfig.id == model_config_id)
+    else:
+        query = query.where(ModelConfig.user_id == user_id, ModelConfig.is_default.is_(True))
+    row = (await db.execute(query.limit(1))).first()
+    if row is None:
+        return False
+    config, provider = row
+    price = price_for(
+        provider_kind=provider.kind,
+        model=config.model,
+        base_url=provider.base_url,
+        input_price_per_mtok=config.input_price_per_mtok,
+        output_price_per_mtok=config.output_price_per_mtok,
+        catalog=load_catalog(),
+    )
+    return price is not None and not (price.input or price.output)
+
+
 async def ensure_within_budget(
     db: AsyncSession, user_id: uuid.UUID, target: ModelTarget | None = None
 ) -> None:
     """Called before a model call: refuse only when the owner asked to stop at the limit.
-    With ``target``: a model whose price is unknown is refused too, because its calls would
-    never count against the limit (the 2026-11 Anthropic bill that the costs page missed)."""
+    With ``target``: a free model always goes through (the limit is about money); a model
+    whose price is unknown is refused, because its calls would never count against the limit
+    (the 2026-11 Anthropic bill that the costs page missed)."""
+    if is_free(target):
+        return
     budget = await get_budget(db, user_id)
     if not budget.hard_stop or budget.monthly_limit_usd is None:
         return
@@ -248,9 +289,14 @@ async def agent_budget_status(db: AsyncSession, agent_id: uuid.UUID) -> AgentBud
     )
 
 
-async def ensure_within_agent_budget(db: AsyncSession, agent_id: uuid.UUID) -> None:
+async def ensure_within_agent_budget(
+    db: AsyncSession, agent_id: uuid.UUID, target: ModelTarget | None = None
+) -> None:
     """Called before an agent's model call: refuse it once the agent (or, for a subagent,
-    the agent above it) has used its own monthly budget. Always a hard stop."""
+    the agent above it) has used its own monthly budget. Always a hard stop — except for a
+    free model, which never costs anything."""
+    if is_free(target):
+        return
     status = await agent_budget_status(db, agent_id)
     if status.exceeded:
         assert status.limit is not None
