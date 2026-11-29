@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     ForeignKey,
     Index,
     Integer,
@@ -40,6 +41,9 @@ class Conversation(UUIDPrimaryKey, Timestamps, Base):
     summary_upto_at: Mapped[datetime | None]
     summary_messages: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     summary_updated_at: Mapped[datetime | None]
+    # Sprint 11: moloko learns facts about the owner from this chat's messages (owner can
+    # switch it off per chat).
+    learn_memory: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
 class Message(UUIDPrimaryKey, Timestamps, Base):

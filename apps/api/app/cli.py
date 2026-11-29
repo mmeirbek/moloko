@@ -123,6 +123,7 @@ async def _remember(args: argparse.Namespace) -> None:
                         Memory.agent_id.is_(None),
                         Memory.memory_type == MemoryType.USER.value,
                         Memory.title == args.title.strip(),
+                        Memory.valid_to.is_(None),
                     )
                 )
             ).scalar_one_or_none()

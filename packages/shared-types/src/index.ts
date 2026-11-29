@@ -94,6 +94,7 @@ export type AgentLimits = Schemas["AgentLimits"];
 export type MemorySettings = Schemas["MemorySettings"];
 export type MemoryType = MemoryCreate["memory_type"];
 export type MemoryOut = Schemas["MemoryOut"];
+export type MemoryLearning = Schemas["MemoryLearning"];
 export type MemoryCreate = Schemas["MemoryCreate"];
 export type MemoryUpdate = Schemas["MemoryUpdate"];
 export type MemoryRevisionOut = Schemas["MemoryRevisionOut"];

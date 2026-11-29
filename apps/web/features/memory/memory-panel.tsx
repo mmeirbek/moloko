@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
-import { History, Pencil, Pin, PinOff, Plus, Trash2 } from "@/components/icons";
+import { History, Pencil, Pin, PinOff, Plus, RotateCcw, Sparkles, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,9 +16,12 @@ import {
   agentMemoryContext,
   createMemory,
   deleteMemory,
+  getLearning,
   listMemories,
   memoryKeys,
   memoryRevisions,
+  setLearning,
+  undoLearned,
   updateMemory,
   type MemoryScope,
 } from "@/lib/api/memories";
@@ -180,11 +183,20 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
     onSuccess: invalidate,
   });
   const remove = useMutation({ mutationFn: () => deleteMemory(memory.id), onSuccess: invalidate });
-  const error = pin.error ?? remove.error;
+  const undo = useMutation({ mutationFn: () => undoLearned(memory.id), onSuccess: invalidate });
+  const error = pin.error ?? remove.error ?? undo.error;
+  const past = memory.valid_to != null;
+  const learned = memory.created_by === "learned";
+  // Undo: a current learned fact (and what it replaced comes back), or a fact moloko closed.
+  const canUndo = (learned && !past) || (past && !memory.superseded_by);
 
   if (editing) return <MemoryEditor scope={scope} memory={memory} onDone={() => setEditing(false)} />;
   return (
-    <li className="flex flex-col gap-2 bg-card p-4 pixel-frame" data-memory-id={memory.id}>
+    <li
+      className={cn("flex flex-col gap-2 bg-card p-4 pixel-frame", past && "opacity-60")}
+      data-memory-id={memory.id}
+      data-past={past || undefined}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-medium">
@@ -196,8 +208,34 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
             {memory.project ? ` · ${memory.project}` : ""} · {t("version", { n: memory.revision })} ·{" "}
             {format.dateTime(new Date(memory.updated_at), { dateStyle: "short", timeStyle: "short" })}
           </p>
+          {(learned || past) && (
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              {learned && (
+                <span className="inline-flex items-center gap-1" data-testid="memory-learned">
+                  <Sparkles className="size-3.5" aria-hidden /> {t("learned")}
+                </span>
+              )}
+              {past && (
+                <span>
+                  {t("pastSince", { date: format.dateTime(new Date(memory.valid_to!), { dateStyle: "medium" }) })}
+                </span>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex gap-1">
+          {canUndo && (
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={past ? t("undoClose") : t("undoLearned")}
+              title={past ? t("undoClose") : t("undoLearned")}
+              disabled={undo.isPending}
+              onClick={() => undo.mutate()}
+            >
+              <RotateCcw />
+            </Button>
+          )}
           <Button size="icon" variant="ghost" aria-label={t("edit")} onClick={() => setEditing(true)}>
             <Pencil />
           </Button>
@@ -278,12 +316,47 @@ export function MemoryContextPreview({ agentId }: { agentId: string }) {
   );
 }
 
+/** Settings → Memory: moloko learns facts about the owner from chats (Sprint 11). */
+function LearningSwitch() {
+  const t = useTranslations("memory");
+  const toMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const learning = useQuery({ queryKey: memoryKeys.learning, queryFn: ({ signal }) => getLearning(signal) });
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => setLearning(enabled),
+    onSuccess: (data) => queryClient.setQueryData(memoryKeys.learning, data),
+  });
+  if (!learning.data) return null;
+  const { enabled, available } = learning.data;
+  return (
+    <div className="flex flex-col gap-1 border border-dashed p-3 text-sm">
+      <label className="flex items-center gap-2 font-medium">
+        <input
+          type="checkbox"
+          checked={enabled && available}
+          disabled={!available || save.isPending}
+          onChange={(e) => save.mutate(e.target.checked)}
+          data-testid="memory-learning"
+        />
+        <Sparkles className="size-4" aria-hidden /> {t("learning")}
+      </label>
+      <p className="text-xs text-muted-foreground">{available ? t("learningHint") : t("learningOff")}</p>
+      {save.error && (
+        <p role="alert" className="text-xs text-destructive">
+          {toMessage(save.error).message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function MemoryPanel({ scope }: { scope: MemoryScope }) {
   const t = useTranslations("memory");
   const [adding, setAdding] = useState(false);
+  const [showPast, setShowPast] = useState(false);
   const memories = useQuery({
-    queryKey: memoryKeys.list(scope),
-    queryFn: ({ signal }) => listMemories(scope, signal),
+    queryKey: memoryKeys.list(scope, showPast),
+    queryFn: ({ signal }) => listMemories(scope, signal, showPast),
   });
   return (
     <div className="flex flex-col gap-4">
@@ -297,7 +370,11 @@ export function MemoryPanel({ scope }: { scope: MemoryScope }) {
           </Button>
         )}
       </div>
-      {"agentId" in scope && <MemoryContextPreview agentId={scope.agentId} />}
+      {"agentId" in scope ? <MemoryContextPreview agentId={scope.agentId} /> : <LearningSwitch />}
+      <label className="flex items-center gap-2 self-start text-sm text-muted-foreground">
+        <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
+        {t("showPast")}
+      </label>
       {adding && <MemoryEditor scope={scope} onDone={() => setAdding(false)} />}
       {memories.isPending && <LoadingState />}
       {memories.isError && !memories.data && <ErrorState error={memories.error} onRetry={() => memories.refetch()} />}

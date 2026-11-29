@@ -149,7 +149,9 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/system/limits` | Global limits: `max_steps_per_run, run_timeout_seconds, max_active_parts_per_run, orchestrator_max_new_agents, memory_context_max_chars, memory_entry_max_chars` |
 | POST / PATCH | `/agents` · `/agents/{id}` | `limits` and `memory_settings {enabled, include_shared, projects[], max_context_chars}` are validated; values above the global limits → `422 limit_too_high` |
 | GET | `/agents/{id}/memory-context` | `{enabled, text, included[], omitted[], chars, max_chars}` — exactly what the agent's prompt receives |
-| GET | `/memories?agent_id&shared&memory_type&project&q&limit` | Memory entries, pinned first then newest |
+| GET | `/memories?agent_id&shared&memory_type&project&q&limit&include_past` | Memory entries: current first (pinned, then newest); `include_past=true` adds facts that are no longer true |
+| GET / PUT | `/memories/learning` | `{enabled, available}`: learn facts about the owner from chats (Sprint 11) |
+| POST | `/memories/{id}/undo` | Undo what moloko learned: a learned fact is deleted and the fact it replaced is current again; a fact moloko closed is current again |
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
