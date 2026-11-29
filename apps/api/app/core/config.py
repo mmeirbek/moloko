@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     provider_timeout_seconds: float = Field(120.0, gt=0)
     provider_max_retries: int = Field(2, ge=0, le=10)
     provider_retry_base_delay_seconds: float = Field(1.0, ge=0)
+    # Built-in model prices (USD per million tokens) used when the owner entered none;
+    # unset = the list shipped with moloko (app/providers/prices.json).
+    price_catalog_path: str | None = None
+    # Anthropic prompt caching: repeated prefixes (agent loops, long chats) cost ~10x less.
+    anthropic_prompt_cache: bool = True
     # Deterministic offline provider for tests and demos. Never enable in production.
     enable_mock_provider: bool = False
 

@@ -448,6 +448,30 @@ The owner answered a questionnaire on what makes moloko convenient (phone and la
 | 2026-11-05 | **Codex models answer in the chat too; a text-only model gets the chat without its pictures** (owner: «Провайдер отклонил запрос… кодекс модели не работают»). The owner had made `gpt-6-sol` (Codex) the default model, and the chat refused Codex models (they were for agents' tasks only). Now a chat answer with a Codex model runs `codex exec` in a scratch folder `.codex-chat` of the workspaces volume: the conversation goes as one prompt (Codex keeps no chat history between calls), Codex's messages stream back as they come (whole messages, not tokens), its usage is counted; moloko's chat tools are not passed (Codex has its own); it waits at most 90 s for an agent's Codex run to finish (one run at a time), else «busy». Codex models are shown in the chat's pickers again. Separately, a free model that takes text only (Groq's GPT-OSS answered 400 «messages[1].content must be a string» to a picture) now gets the same request once more with the pictures replaced by a note, instead of failing. | Owner's bug report. |
 | 2026-11-05 | **Codex's commands work, and Codex acts on GitHub as the owner** (a Codex agent wrote: «инструмент не запустился: codex-code-mode-host: No such file or directory»; owner: «молоко надо дать разрешение в мой GitHub-аккаунт, чтоб он мог использовать его смело от моего имени»). (1) Codex 0.166 runs its commands through a helper `codex-code-mode-host`, looked up next to its own binary — now installed from the same release (SHA-256 pinned per architecture), plus `gh` (GitHub CLI, Debian package) and `openssh-client` in the image. (2) The GitHub token the owner saves in Settings → Integrations → GitHub (encrypted in PostgreSQL, as before) is also sent to the codex service (`PUT /v1/github`, internal network + token) when saved and at startup, and removed there when the owner disconnects or turns it off; the service keeps it in `codex-home/moloko-github.json` (0600, not backed up) and gives each Codex run `GH_TOKEN`/`GITHUB_TOKEN`, a git credential helper for https://github.com and the owner's GitHub login as git author (`<login>@users.noreply.github.com`). Codex's commands never see `CODEX_SERVICE_TOKEN`; GitHub tokens are redacted from stderr. The token's own repository and permission choice on GitHub is the limit for Codex (moloko's per-repository allow-list applies to its own GitHub tools only). The settings text now says which permissions to grant: Contents, Issues, Pull requests, Workflows — Read and write; Metadata — Read. | Owner's request. |
 
+## Sprint 9 — Costs under control (owner request, 2026-11-30)
+
+The owner's Anthropic bill for 2026-11-02…03 was ~$140 while Settings → Costs showed nothing.
+Found in the ledger: all 189 models had no price, so every `usage_records.cost_usd` was NULL and
+the monthly limit could never trigger; `claude-opus-5-5` alone took 382 calls with 24.7M input
+tokens (~65k per call), none of them using the prompt cache.
+
+- **Built-in price list** `apps/api/app/providers/prices.json` (Anthropic first-party list
+  prices, checked 2026-11-30); `PRICE_CATALOG_PATH` replaces it. Order: owner price → list →
+  free (Codex sign-in, local STT, the free platforms of `free_catalog`) → unknown. Only
+  Anthropic is listed: those prices come from Anthropic's own pricing table; other paid
+  providers keep owner-entered prices until a checked source is added.
+- **Prompt caching** for Anthropic: top-level `cache_control: {type: "ephemeral"}` on every
+  Messages request (`ANTHROPIC_PROMPT_CACHE`, default on). Agent loops re-send the same tools +
+  system + earlier steps; cached reads cost 0.05–0.1× input.
+- **Cache tokens counted**: `Usage.cache_write_tokens` / `cache_read_tokens`, new ledger
+  columns (migration 0020), priced apart (writes 1.25× input unless listed, reads as listed or
+  0.1×).
+- **Unpriced guard**: with "stop at the limit" on, a model with no known price is refused
+  before the call (`model_unpriced`), because its calls would never count against the limit.
+- **`python -m app.cli reprice-usage [--dry-run]`** fills in `cost_usd` for old rows from the
+  list. ⚠ Owner: run it once on the server after deploying, then set a monthly limit with
+  "stop at the limit" in Settings → Costs.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

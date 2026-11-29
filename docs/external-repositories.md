@@ -81,6 +81,12 @@ You are the implementing coding agent for the project "shvluup". The full specif
 > The owner's decision on spec 13.5 / 26.1 (subscription access), after the official terms were checked (docs/decisions.md).
 - USE (release binary, not a library): `openai/codex` (Apache-2.0; release rust-v0.166.0, 2026-10-29) — the `codex` CLI from the GitHub release archives `codex-{x86_64,aarch64}-unknown-linux-musl.tar.gz`, SHA-256 pinned in `infrastructure/docker/codex.Dockerfile`; driven only through its documented `codex exec --json` and `codex login` / `codex debug models` commands. No token is ever read out of it; the sign-in stays in its own volume.
 
+### Companion roadmap (added 2026-11-30)
+> The repositories behind `docs/roadmap.md` (Sprints 11–18) and their labels are listed there in
+> "Ideas borrowed from other projects". All are REFERENCE unless the sprint says USE; the AVOID
+> list there (AGPL/GPL/FSL projects) means ideas only, never code. Same rules as above: verify
+> license and activity at the start of the sprint that uses them.
+
 ## What to do now
 1. Read `shvluup-spec.md` fully.
 2. Create `docs/decisions.md` with an empty "Dependency register" table and `THIRD_PARTY_NOTICES.md`.

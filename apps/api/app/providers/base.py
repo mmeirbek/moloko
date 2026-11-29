@@ -69,8 +69,10 @@ class ChatRequest:
 
 @dataclass(frozen=True)
 class Usage:
-    input_tokens: int | None = None
+    input_tokens: int | None = None  # uncached input (Anthropic reports cache tokens apart)
     output_tokens: int | None = None
+    cache_write_tokens: int | None = None  # prompt-cache writes (priced above plain input)
+    cache_read_tokens: int | None = None  # prompt-cache reads (priced far below input)
 
 
 @dataclass(frozen=True)

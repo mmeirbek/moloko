@@ -535,7 +535,7 @@ class ChatService:
         )
         from app.services.usage import ensure_within_budget
 
-        await ensure_within_budget(self.db, user_id)
+        await ensure_within_budget(self.db, user_id, target)
         user_msg = Message(
             conversation_id=conversation_id,
             user_id=user_id,
@@ -585,7 +585,7 @@ class ChatService:
             target = await self.gateway.resolve(self.db, user_id, requested or conv.model_config_id)
             from app.services.usage import ensure_within_budget
 
-            await ensure_within_budget(self.db, user_id)
+            await ensure_within_budget(self.db, user_id, target)
         except AppError as exc:
             waiting.status, waiting.completed_at = "completed", now
             failed = Message(
