@@ -1080,6 +1080,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memories/learning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learn facts from chats: on/off */
+        get: operations["get_learning_api_v1_memories_learning_get"];
+        /** Put Learning */
+        put: operations["put_learning_api_v1_memories_learning_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memories/{memory_id}": {
         parameters: {
             query?: never;
@@ -1110,6 +1128,23 @@ export interface paths {
         get: operations["memory_revisions_api_v1_memories__memory_id__revisions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memories/{memory_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo what moloko learned (the replaced fact becomes current again) */
+        post: operations["undo_learned_api_v1_memories__memory_id__undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2584,6 +2619,11 @@ export interface components {
              * Format: date-time
              */
             last_message_at: string;
+            /**
+             * Learn Memory
+             * @default true
+             */
+            learn_memory?: boolean;
             /** Model Config Id */
             model_config_id: string | null;
             /**
@@ -2617,6 +2657,11 @@ export interface components {
         };
         /** ConversationUpdate */
         ConversationUpdate: {
+            /**
+             * Learn Memory
+             * @description moloko learns facts about you from this chat
+             */
+            learn_memory?: boolean | null;
             /** Model Config Id */
             model_config_id?: string | null;
             /** Title */
@@ -2968,6 +3013,20 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * MemoryLearning
+         * @description Settings → Memory: learn facts about the owner from chats automatically.
+         */
+        MemoryLearning: {
+            /**
+             * Available
+             * @description False when the server switched learning off (MEMORY_LEARN_ENABLED).
+             * @default true
+             */
+            available?: boolean;
+            /** Enabled */
+            enabled: boolean;
+        };
         /** MemoryOut */
         MemoryOut: {
             /** Agent Id */
@@ -2979,7 +3038,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Created By */
+            /**
+             * Created By
+             * @description user | agent | system | learned (moloko learned it)
+             */
             created_by: string;
             /**
              * Id
@@ -2994,6 +3056,16 @@ export interface components {
             project: string | null;
             /** Revision */
             revision: number;
+            /**
+             * Source Message Id
+             * @description A learned fact: the owner's chat message it came from.
+             */
+            source_message_id: string | null;
+            /**
+             * Superseded By
+             * @description The fact that replaced this one.
+             */
+            superseded_by: string | null;
             /** Title */
             title: string;
             /**
@@ -3001,6 +3073,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /**
+             * Valid To
+             * @description Set = no longer true (kept as history).
+             */
+            valid_to: string | null;
         };
         /** MemoryRevisionOut */
         MemoryRevisionOut: {
@@ -6619,6 +6701,8 @@ export interface operations {
                 project?: string | null;
                 q?: string | null;
                 limit?: number;
+                /** @description Also facts that are no longer true */
+                include_past?: boolean;
             };
             header?: never;
             path?: never;
@@ -6666,6 +6750,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_learning_api_v1_memories_learning_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryLearning"];
+                };
+            };
+        };
+    };
+    put_learning_api_v1_memories_learning_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryLearning"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryLearning"];
                 };
             };
             /** @description Validation Error */
@@ -6792,6 +6929,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryRevisionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_learned_api_v1_memories__memory_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"] | null;
                 };
             };
             /** @description Validation Error */

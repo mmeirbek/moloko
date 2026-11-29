@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     provider_timeout_seconds: float = Field(120.0, gt=0)
     provider_max_retries: int = Field(2, ge=0, le=10)
     provider_retry_base_delay_seconds: float = Field(1.0, ge=0)
+    # Built-in model prices (USD per million tokens) used when the owner entered none;
+    # unset = the list shipped with moloko (app/providers/prices.json).
+    price_catalog_path: str | None = None
+    # Anthropic prompt caching: repeated prefixes (agent loops, long chats) cost ~10x less.
+    anthropic_prompt_cache: bool = True
     # Deterministic offline provider for tests and demos. Never enable in production.
     enable_mock_provider: bool = False
 
@@ -204,6 +209,17 @@ class Settings(BaseSettings):
     # Max characters of saved memory put into one agent's prompt (per-agent may be lower).
     memory_context_max_chars: int = Field(8000, ge=500, le=200_000)
     memory_entry_max_chars: int = Field(4000, ge=100, le=100_000)
+    # Sprint 11: after a chat answer, a model reads the owner's own new messages and adds,
+    # updates or closes facts about the owner. The owner switches it in Settings → Memory
+    # and per chat; this is the server-wide master switch.
+    memory_learn_enabled: bool = True
+    # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
+    # else the chat's own model.
+    memory_learn_model: str = ""
+    memory_learn_max_facts: int = Field(5, ge=1, le=20)  # changes per message at most
+    memory_learn_input_max_chars: int = Field(4000, ge=200, le=50_000)
+    memory_learn_known_max: int = Field(80, ge=0, le=500)  # current facts shown to the model
+    memory_learn_min_chars: int = Field(12, ge=0, le=1000)  # shorter messages are skipped
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.

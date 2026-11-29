@@ -91,7 +91,17 @@ def _messages(req: ChatRequest) -> list[dict[str, Any]]:
     return out
 
 
-def _kwargs(req: ChatRequest) -> dict[str, Any]:
+def _usage(u: Any) -> Usage:
+    """Anthropic reports cache writes/reads apart from ``input_tokens``."""
+    return Usage(
+        u.input_tokens,
+        u.output_tokens,
+        cache_write_tokens=getattr(u, "cache_creation_input_tokens", None),
+        cache_read_tokens=getattr(u, "cache_read_input_tokens", None),
+    )
+
+
+def _kwargs(req: ChatRequest, *, prompt_cache: bool = True) -> dict[str, Any]:
     kwargs: dict[str, Any] = {
         "model": req.model,
         "messages": _messages(req),
@@ -106,6 +116,11 @@ def _kwargs(req: ChatRequest) -> dict[str, Any]:
             {"name": t.name, "description": t.description, "input_schema": t.input_schema}
             for t in req.tools
         ]
+    if prompt_cache:
+        # Automatic caching: the API caches up to the last cacheable block, so the next
+        # step of an agent loop (same tools + system + earlier messages) reads that prefix
+        # at the cache price instead of paying full input price again.
+        kwargs["cache_control"] = {"type": "ephemeral"}
     return kwargs
 
 
@@ -124,7 +139,9 @@ class AnthropicProvider:
         base_url: str | None = None,
         timeout: float = 120.0,
         http_client: httpx2.AsyncClient | None = None,
+        prompt_cache: bool = True,
     ) -> None:
+        self._prompt_cache = prompt_cache
         self._client = anthropic.AsyncAnthropic(
             api_key=api_key,
             base_url=base_url or OFFICIAL_BASE_URL,
@@ -149,7 +166,9 @@ class AnthropicProvider:
 
     async def complete(self, req: ChatRequest) -> ChatResult:
         try:
-            resp = await self._client.messages.create(**_kwargs(req))
+            resp = await self._client.messages.create(
+                **_kwargs(req, prompt_cache=self._prompt_cache)
+            )
         except anthropic.AnthropicError as exc:
             raise _map_error(exc) from exc
         texts: list[str] = []
@@ -163,7 +182,7 @@ class AnthropicProvider:
         return ChatResult(
             text="".join(texts),
             tool_calls=tuple(calls),
-            usage=Usage(resp.usage.input_tokens, resp.usage.output_tokens),
+            usage=_usage(resp.usage),
             stop_reason=resp.stop_reason,
             model=resp.model,
         )
@@ -176,17 +195,19 @@ class AnthropicProvider:
             yield ChatChunk(result=result)
             return
         parts: list[str] = []
-        input_tokens: int | None = None
+        start_usage: Usage = Usage()
         output_tokens: int | None = None
         stop: str | None = None
         model: str | None = None
         try:
-            stream = await self._client.messages.create(**_kwargs(req), stream=True)
+            stream = await self._client.messages.create(
+                **_kwargs(req, prompt_cache=self._prompt_cache), stream=True
+            )
             async for event in stream:
                 if event.type == "message_start":
                     model = event.message.model
-                    input_tokens = event.message.usage.input_tokens
-                    output_tokens = event.message.usage.output_tokens
+                    start_usage = _usage(event.message.usage)
+                    output_tokens = start_usage.output_tokens
                 elif event.type == "content_block_delta" and event.delta.type == "text_delta":
                     parts.append(event.delta.text)
                     yield ChatChunk(text=event.delta.text)
@@ -199,7 +220,12 @@ class AnthropicProvider:
         yield ChatChunk(
             result=ChatResult(
                 text="".join(parts),
-                usage=Usage(input_tokens, output_tokens),
+                usage=Usage(
+                    start_usage.input_tokens,
+                    output_tokens,
+                    cache_write_tokens=start_usage.cache_write_tokens,
+                    cache_read_tokens=start_usage.cache_read_tokens,
+                ),
                 stop_reason=stop,
                 model=model,
             )

@@ -56,7 +56,18 @@ sudo reboot
 
 ## 2. Установка moloko
 
-**Одной командой** (и для первой установки, и для обновлений):
+**Самый простой путь — установщик** (проверит Docker, скачает moloko в `~/moloko`, подберёт
+модель распознавания речи под объём памяти, всё соберёт и спросит имя и пароль владельца):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
+# с доступом через Tailscale:
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
+```
+
+Опции: `--stt small|medium|large-v3-turbo`, `--no-browser`, `--dir PATH`, `--ref TAG`, `--yes`.
+
+**Вручную** (то же самое по шагам; и для первой установки, и для обновлений):
 
 ```bash
 git clone -b main https://github.com/mmeirbek/moloko.git
@@ -464,6 +475,8 @@ docker compose --profile browser build browser
    ```
    Откройте показанную ссылку на телефоне или компьютере, войдите в ChatGPT и введите код.
 3. В moloko: **Настройки → ИИ-модели → Codex — вход через ChatGPT → Подключить**. Модели подписки появятся в списке; выберите одну в настройках агента (например, «Кодера») — или Оркестратор сам отдаст ей части с кодом.
+
+GitHub: токен из **Настройки → Интеграции → GitHub** moloko сам передаёт в контейнер `codex` — Codex делает `git push`, работает с issues и pull request через `gh` от вашего имени.
 
 Что важно (условия OpenAI): вход через ChatGPT для автоматизации — для частных доверенных машин; файл входа (`auth.json`) — как пароль, он лежит только в томе `codex-home` и не попадает в резервные копии (после восстановления войдите заново). Один вход нельзя делить между параллельными запусками, поэтому задачи Codex идут по одной. Выйти: `docker compose exec codex codex logout`. Выключить совсем: `CODEX_URL=` в `.env`.
 

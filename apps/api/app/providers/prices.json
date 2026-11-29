@@ -1,0 +1,23 @@
+{
+  "_about": "Built-in list prices, USD per million tokens, used when the owner has not entered a price for a model (Settings -> Models). Owner-entered prices always win. Override the whole file with PRICE_CATALOG_PATH. Keys are model ids; a dated id (claude-haiku-4-5-20251001) matches its undated key. cache_write / cache_read are optional: by default cache_write = 1.25 x input (5-minute cache) and cache_read = 0.1 x input.",
+  "checked": "2026-11-30",
+  "source": "Anthropic first-party API list prices (platform.claude.com pricing), as of the date above",
+  "providers": {
+    "anthropic": {
+      "claude-fable-5-2": {"input": 8, "output": 40, "cache_read": 0.2},
+      "claude-fable-5-1": {"input": 10, "output": 50},
+      "claude-fable-5": {"input": 10, "output": 50},
+      "claude-opus-5-5": {"input": 4, "output": 20, "cache_read": 0.2},
+      "claude-opus-5": {"input": 5, "output": 25},
+      "claude-opus-4-8": {"input": 5, "output": 25},
+      "claude-opus-4-7": {"input": 5, "output": 25},
+      "claude-opus-4-6": {"input": 5, "output": 25},
+      "claude-sonnet-5-5": {"input": 2, "output": 10, "cache_read": 0.1},
+      "claude-sonnet-5": {"input": 2, "output": 10},
+      "claude-sonnet-4-6": {"input": 3, "output": 15},
+      "claude-haiku-5-5": {"input": 0.1, "output": 0.5},
+      "claude-haiku-4-5": {"input": 1, "output": 5}
+    }
+  },
+  "free_provider_kinds": ["codex", "local"]
+}

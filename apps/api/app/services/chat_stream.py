@@ -89,6 +89,7 @@ class ChatStreamManager:
         self._background: set[asyncio.Task[None]] = set()
         self._summarizing: set[uuid.UUID] = set()
         self._summarize_again: set[uuid.UUID] = set()
+        self._learning: set[uuid.UUID] = set()  # chats with a memory-learning run going
 
     def get(self, message_id: uuid.UUID) -> StreamState | None:
         return self._streams.get(message_id)
@@ -157,6 +158,48 @@ class ChatStreamManager:
         """Wait until background work (summaries) is done — for tests and shutdown."""
         while self._background:
             await asyncio.gather(*list(self._background), return_exceptions=True)
+
+    def learn_after_answer(
+        self, conversation_id: uuid.UUID, answer_id: uuid.UUID, target: ModelTarget
+    ) -> None:
+        """Learn facts about the owner from the message this answer replied to (Sprint 11),
+        in the background; one run per chat at a time (a busy chat skips this message)."""
+        if not self.gateway.settings.memory_learn_enabled or conversation_id in self._learning:
+            return
+        self._learning.add(conversation_id)
+        task = asyncio.create_task(
+            self._learn(conversation_id, answer_id, target), name=f"memory-learn:{conversation_id}"
+        )
+        self._background.add(task)
+        task.add_done_callback(self._background.discard)
+
+    async def _learn(
+        self, conversation_id: uuid.UUID, answer_id: uuid.UUID, target: ModelTarget
+    ) -> None:
+        from app.memory.learn import learn_from_message
+
+        try:
+            await learn_from_message(
+                self.sessionmaker,
+                self.gateway,
+                self.gateway.settings,
+                conversation_id,
+                answer_id,
+                target,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — learning is best-effort
+            logger.warning(
+                "memory_learn_failed",
+                extra={
+                    "conversation_id": str(conversation_id),
+                    "error": type(exc).__name__,
+                    "kind": getattr(exc, "kind", None),
+                },
+            )
+        finally:
+            self._learning.discard(conversation_id)
 
     def after_answer(self, conversation_id: uuid.UUID, target: ModelTarget) -> None:
         """Start the conversation's summary in the background (one at a time per chat;
@@ -388,6 +431,7 @@ class ChatStreamManager:
         await self._emit(state, (name, {"message": payload}))
         if status == "completed":
             self.after_answer(state.conversation_id, target)
+            self.learn_after_answer(state.conversation_id, state.message_id, target)
         if state.cancel_reason != "shutdown":
             self.next_in_line(state.user_id, state.conversation_id)
 

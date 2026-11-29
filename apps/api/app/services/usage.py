@@ -31,7 +31,7 @@ from app.models.agent import Agent
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
 from app.providers.base import Usage
-from app.providers.gateway import ModelTarget, estimate_cost
+from app.providers.gateway import ModelTarget, estimate_cost, target_price
 
 BUDGET_KEY = "budget"
 ALERTS_KEY = "budget_alerts"
@@ -43,6 +43,15 @@ class BudgetExceeded(AppError):
     status_code = 409
     code = "budget_exceeded"
     message = "The monthly budget is used up. Raise the limit in Settings → Costs."
+
+
+class ModelUnpriced(AppError):
+    status_code = 409
+    code = "model_unpriced"
+    message = (
+        "This model has no known price, so the monthly limit cannot protect you. "
+        'Enter its prices in Settings → Models, or turn off "stop at the limit".'
+    )
 
 
 class AgentBudgetExceeded(AppError):
@@ -118,11 +127,17 @@ async def spent_this_month(db: AsyncSession, user_id: uuid.UUID) -> Decimal:
     return Decimal(str(total or 0))
 
 
-async def ensure_within_budget(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Called before a model call: refuse only when the owner asked to stop at the limit."""
+async def ensure_within_budget(
+    db: AsyncSession, user_id: uuid.UUID, target: ModelTarget | None = None
+) -> None:
+    """Called before a model call: refuse only when the owner asked to stop at the limit.
+    With ``target``: a model whose price is unknown is refused too, because its calls would
+    never count against the limit (the 2026-11 Anthropic bill that the costs page missed)."""
     budget = await get_budget(db, user_id)
     if not budget.hard_stop or budget.monthly_limit_usd is None:
         return
+    if target is not None and target_price(target) is None:
+        raise ModelUnpriced()
     if await spent_this_month(db, user_id) >= budget.monthly_limit_usd:
         raise BudgetExceeded()
 
@@ -292,6 +307,8 @@ async def record(
             model=target.model,
             input_tokens=usage.input_tokens or 0,
             output_tokens=usage.output_tokens or 0,
+            cache_write_tokens=usage.cache_write_tokens or 0,
+            cache_read_tokens=usage.cache_read_tokens or 0,
             cost_usd=estimate_cost(target, usage),
         )
     )

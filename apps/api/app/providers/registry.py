@@ -51,6 +51,10 @@ def build_provider(
         return OpenAIProvider(api_key, base_url=base_url, timeout=timeout, http_client=http_client)
     if kind == "anthropic":
         return AnthropicProvider(
-            api_key, base_url=base_url, timeout=timeout, http_client=http_client
+            api_key,
+            base_url=base_url,
+            timeout=timeout,
+            http_client=http_client,
+            prompt_cache=settings.anthropic_prompt_cache,
         )
     raise ValueError(f"unknown provider kind: {kind}")
