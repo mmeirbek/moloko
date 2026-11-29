@@ -54,6 +54,10 @@ class AuxProvider(Protocol):
         self, texts: list[str], model: str, dimensions: int | None = None
     ) -> tuple[list[list[float]], int | None]: ...
 
+    async def speak(
+        self, text: str, model: str, voice: str, instructions: str | None = None
+    ) -> bytes: ...
+
     async def aclose(self) -> None: ...
 
 

@@ -13,6 +13,7 @@
 #   --ref REF            branch or tag to install (default: main, or $MOLOKO_REF)
 #   --stt MODEL          speech model: auto | small | medium | large-v3-turbo (default: auto)
 #   --tailscale          also open moloko to your Tailscale network (needs sudo)
+#   --tts                also install local speech output (Kokoro, ~3 GB; no Russian voice)
 #   --no-browser         skip the agents' browser image (faster first install)
 #   --yes                no questions: create the owner later yourself
 set -euo pipefail
@@ -22,6 +23,7 @@ DIR="${MOLOKO_DIR:-$HOME/moloko}"
 REF="${MOLOKO_REF:-main}"
 STT="auto"
 TAILSCALE=0
+TTS=0
 NO_BROWSER=0
 ASSUME_YES=0
 
@@ -31,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --ref) REF="$2"; shift 2 ;;
     --stt) STT="$2"; shift 2 ;;
     --tailscale) TAILSCALE=1; shift ;;
+    --tts) TTS=1; shift ;;
     --no-browser) NO_BROWSER=1; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     -h|--help) sed -n '2,20p' "$0" 2>/dev/null || true; exit 0 ;;
@@ -113,6 +116,12 @@ if [[ "$first_install" == "1" || "$STT" != "auto" ]]; then
   set_env STT_CPU_THREADS "$threads"
   set_env STT_CPUS "$threads"
   echo "Speech model: $model (memory limit $mem, $threads threads). Change it later: --stt <model>"
+fi
+
+if [[ "$TTS" == "1" ]]; then
+  set_env COMPOSE_PROFILES tts
+  set_env TTS_URL http://tts:8880
+  echo "Speech output: local Kokoro service on (English and other languages; Russian uses your provider or the device's voice)."
 fi
 
 say "Building and starting (the first time takes 10–20 minutes)"

@@ -5010,6 +5010,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "voice": {
+            "default": "",
+            "title": "Voice",
+            "type": "string"
           }
         },
         "required": [
@@ -5090,6 +5095,19 @@
               }
             ],
             "title": "Summary"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice for reading aloud",
+            "title": "Voice"
           }
         },
         "title": "PersonaUpdate",
@@ -6767,6 +6785,39 @@
           "password"
         ],
         "title": "SessionSettingsUpdate",
+        "type": "object"
+      },
+      "SpeakIn": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Read this chat message",
+            "title": "Message Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "…or this text",
+            "title": "Text"
+          }
+        },
+        "title": "SpeakIn",
         "type": "object"
       },
       "StartedRun": {
@@ -14407,6 +14458,46 @@
         "summary": "Update Tool",
         "tags": [
           "tools"
+        ]
+      }
+    },
+    "/api/v1/voice/speak": {
+      "post": {
+        "operationId": "speak_endpoint_api_v1_voice_speak_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "audio/mpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Text to speech: MP3 (409 tts_unavailable = use the device's voice)",
+        "tags": [
+          "voice"
         ]
       }
     },

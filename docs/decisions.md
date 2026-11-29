@@ -549,6 +549,26 @@ tokens (~65k per call), none of them using the prompt cache.
   and is answered with the same instructions and data as a chat answer (non-streaming).
 - Ledger: checks and digests as `outreach`, Telegram answers as `chat`.
 
+## Sprint 15 — Voice both ways (2026-12-01)
+
+- **Speech output chain**: local Kokoro (`tts` service, optional compose profile `tts`, internal
+  network, image pinned by digest) for its languages → the owner's OpenAI provider
+  (`TTS_PROVIDER_MODEL`, the role's `voice`, the role's one-line summary as speaking manner) →
+  409 `tts_unavailable` and the app speaks with the device's Web Speech voice. Kokoro v1 has no
+  Russian, so Russian always goes to the provider or the device. Markdown and code blocks are not
+  read; at most `TTS_MAX_CHARS`.
+- **Language guess** by script (Cyrillic/kana/Han/else English) on both sides; enough to pick an
+  engine and the device voice.
+- **Voice conversation**: an answer to a message sent by voice is read aloud automatically
+  (per-device switch in Settings → AI, on by default). Hands-free listening with voice activity
+  detection and interruption (pipecat ideas) is left for later: it needs a streaming audio path.
+- **Roles have a voice** (`personas.voice`, migration 0024): friend coral, mentor onyx, teacher
+  sage, coach nova, reviewer ash.
+- **Compose env gap fixed**: the backend's environment is an explicit list (`x-backend-env`); the
+  settings added in Sprints 9–14 were missing there, so `.env` values for them never reached the
+  containers (defaults applied). All of them are passed now.
+- Provider speech is listed in Costs as `voice` with unknown cost (like transcription).
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -645,6 +665,8 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | python (sandbox command image base) | 3.12.16-slim (Debian trixie) | PSF-2.0 | Base of `moloko-sandbox:local` | 8+ | 2026-11-02 |
 | git, make (Debian packages in the sandbox command image) | trixie (git 2.47.3, make 4.4.1 at build time) | GPL-2.0 / GPL-3.0+ (programs run, not linked) | Version control and build scripts in the sandbox | 8+ | 2026-11-02 |
 | openai/codex (Codex CLI, release binary in the `codex` image) | 0.166.0 (sha256 amd64 `a0bf572d…`, arm64 `94eb7076…`) | Apache-2.0 | Agents' coding tasks with the owner's ChatGPT sign-in | 8+ | 2026-11-04 |
+| **Sprint 15 (2026-12-01)** | | | | | |
+| remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

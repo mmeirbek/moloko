@@ -71,6 +71,8 @@ async def edit_persona(
         p.summary = body.summary.strip()
     if body.instructions is not None:
         p.instructions = body.instructions.strip()
+    if body.voice is not None:
+        p.voice = body.voice.strip()
     if body.is_default is True:
         await set_default(db, ctx.user.id, p)
     elif body.is_default is False and p.is_default:

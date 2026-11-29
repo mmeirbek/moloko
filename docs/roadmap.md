@@ -129,7 +129,7 @@ Tasks:
 **Done when:** a dated fact produces exactly one well-timed follow-up; quiet hours and the cap
 are respected after a restart; the heartbeat's cost shows in Costs.
 
-## Sprint 15 — Voice both ways
+## Sprint 15 — Voice both ways ✅ (2026-12-01; hands-free mode with voice activity detection is left for later)
 
 Tasks:
 - Speech output: an optional `tts` service (Kokoro-FastAPI, Apache-2.0, CPU) behind our own

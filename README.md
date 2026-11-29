@@ -52,7 +52,7 @@ and add `--tailscale`:
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
 ```
 
-Other options: `--stt small|medium|large-v3-turbo`, `--no-browser`, `--dir PATH`, `--ref TAG`.
+Other options: `--stt small|medium|large-v3-turbo`, `--tts` (local speech output), `--no-browser`, `--dir PATH`, `--ref TAG`.
 Detailed guide (Ubuntu and Manjaro, backups, access rules): [docs/deployment.md](docs/deployment.md).
 
 After installing: open **Settings → AI providers** and add a key (or a free provider), then

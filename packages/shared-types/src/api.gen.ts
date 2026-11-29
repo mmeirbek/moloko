@@ -2014,6 +2014,23 @@ export interface paths {
         patch: operations["update_tool_api_v1_tools__name__patch"];
         trace?: never;
     };
+    "/api/v1/voice/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Text to speech: MP3 (409 tts_unavailable = use the device's voice) */
+        post: operations["speak_endpoint_api_v1_voice_speak_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces": {
         parameters: {
             query?: never;
@@ -3866,6 +3883,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Voice
+             * @default
+             */
+            voice?: string;
         };
         /** PersonaUpdate */
         PersonaUpdate: {
@@ -3882,6 +3904,11 @@ export interface components {
             name?: string | null;
             /** Summary */
             summary?: string | null;
+            /**
+             * Voice
+             * @description Voice for reading aloud
+             */
+            voice?: string | null;
         };
         /** ProfileBlockOut */
         ProfileBlockOut: {
@@ -4448,6 +4475,19 @@ export interface components {
              * @description Hours between min_hours and max_hours; null = back to the default.
              */
             ttl_hours: number | null;
+        };
+        /** SpeakIn */
+        SpeakIn: {
+            /**
+             * Message Id
+             * @description Read this chat message
+             */
+            message_id?: string | null;
+            /**
+             * Text
+             * @description …or this text
+             */
+            text?: string | null;
         };
         /** StartedRun */
         StartedRun: {
@@ -9245,6 +9285,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    speak_endpoint_api_v1_voice_speak_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "audio/mpeg": unknown;
                 };
             };
             /** @description Validation Error */

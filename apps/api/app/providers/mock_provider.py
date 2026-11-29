@@ -151,6 +151,14 @@ class MockProvider:
             raise ProviderError("bad_request", "empty audio", provider="mock")
         return "Привет, moloko" if (language or "ru").startswith("ru") else "Hello, moloko"
 
+    async def speak(
+        self, text: str, model: str, voice: str, instructions: str | None = None
+    ) -> bytes:
+        """Offline stand-in: a few bytes that start like an MP3 file."""
+        if not text.strip():
+            raise ProviderError("bad_request", "empty text", provider="mock")
+        return b"ID3" + f"mock:{voice}:{len(text)}".encode()
+
     async def embed(
         self, texts: list[str], model: str, dimensions: int | None = None
     ) -> tuple[list[list[float]], int | None]:
