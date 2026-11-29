@@ -14,6 +14,7 @@ import { MascotSection } from "@/features/settings/mascot-section";
 import { MemorySection } from "@/features/settings/memory-section";
 import { PersonasSection } from "@/features/settings/personas-section";
 import { ProfileSection } from "@/features/settings/profile-section";
+import { SpecGateCard } from "@/features/settings/spec-gate-card";
 import { OutreachSection } from "@/features/settings/outreach-section";
 import { NotificationsSection } from "@/features/settings/notifications-section";
 import { PasskeysCard } from "@/features/settings/passkeys-card";
@@ -52,6 +53,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
     <>
       <FullAccessForAllCard />
       <KillSwitchCard />
+      <SpecGateCard />
       <ProfileSection />
       <PersonasSection />
       <MemorySection />
