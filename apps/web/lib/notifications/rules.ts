@@ -96,6 +96,19 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       tag: a.task_id ? `approval:task:${a.task_id}` : undefined,
     };
   }
+  // Sprint 18: a coding plan waits for the owner's yes.
+  if (event.type === "plan.approval_required") {
+    const task = p.task as { id?: string; title?: string } | undefined;
+    if (!task?.id) return null;
+    return {
+      kind: "approval",
+      key: `plan:${task.id}`,
+      title: "planApproval",
+      subject: shortText(String(task.title ?? "")),
+      url: `/tasks/${task.id}`,
+      tag: `approval:task:${task.id}`,
+    };
+  }
   // Sprint 14: moloko wrote first (a check-in or the morning digest).
   if (event.type === "moloko.reached_out") {
     if (!p.message_id) return null;
