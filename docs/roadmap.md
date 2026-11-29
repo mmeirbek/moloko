@@ -163,7 +163,7 @@ Tasks:
 **Done when:** in Claude Code, asking "what did I decide about auth last week?" answers from
 moloko's memory; a saved skill is used by an agent on the next similar task.
 
-## Sprint 18 — Spec-first coding tasks
+## Sprint 18 — Spec-first coding tasks ✅ (2026-12-01)
 
 Tasks:
 - For coding tasks: spec → plan → tasks, each shown to the user before code (spec-kit /

@@ -155,6 +155,8 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| POST | `/tasks/{id}/plan/approve`, `/tasks/{id}/plan/reject` | A coding plan waiting for the owner (`waiting / plan_approval`): approve, or send back `{feedback}` (re-plan) |
+| GET / PUT | `/coding/spec-gate` | `{enabled, available}`: wait for approval of coding plans before any code |
 | GET / POST / DELETE | `/tokens`, `/tokens/{id}` | Personal access tokens for the IDE bridge (the token is returned once) |
 | GET / POST / PATCH / DELETE | `/skills`, `/skills/{id}` | Skills: import `{markdown, source_ref?}` (SKILL.md; same name = update), edit `{description?, body?, enabled?}` |
 | POST | `/skills/draft-from-task/{task_id}` | moloko drafts a SKILL.md from a finished task (not saved) |

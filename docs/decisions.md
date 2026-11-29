@@ -602,6 +602,23 @@ tokens (~65k per call), none of them using the prompt cache.
   skill" on a finished task drafts a SKILL.md (Hermes idea) that the owner reviews before saving.
 - Not in this sprint: automatic skill proposals without the owner clicking, MCP over HTTP.
 
+## Sprint 18 — Spec-first coding tasks (2026-12-01)
+
+- **The plan carries the spec** (`Plan.spec`: goal, ≥1 acceptance criterion, out of scope, risks;
+  spec-kit / OpenSpec ideas). The planner writes it only for tasks that change code. A spec forces
+  the review step; every part's instructions end with the spec; the merge prompt checks each
+  criterion and ends with an "Acceptance" list (✅ / ❌ / ❓).
+- **Gate**: a plan with a spec waits (`waiting`, reason `plan_approval`, run phase
+  `awaiting_plan`) and the Orchestrator is released for other tasks. Approve → phase `approved`;
+  reject with feedback → phase `planning` and the feedback goes to the run's owner inbox (read by
+  the next planning). Both set reason `plan_decided`, and the existing line
+  (`app/agents/waiting.py`, like `parts_done`) resumes the same run when the Orchestrator is free.
+  Skipped when `CODING_SPEC_GATE=false`, the owner's switch is off, or full access for all agents
+  is on (approvals off by the owner's choice). Events `plan.approval_required` / `plan.decided`;
+  push and in-app notice as an approval.
+- **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
+  the cause → smallest fix → regression test), both with skills.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
