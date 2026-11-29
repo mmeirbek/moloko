@@ -2,70 +2,162 @@
 [English](../../README.md) · [Русский](README.ru.md) · [Қазақша](README.kk.md) · [O‘zbekcha](README.uz.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Bahasa Indonesia](README.id.md)
 <!-- /i18n:langbar -->
 
-*이 문서는 번역본입니다. 영어 README와 내용이 다르면 영어 버전이 최신입니다.*
+*이 문서는 번역본입니다. 영어 README와 내용이 다르다면 영어 버전이 최신입니다.*
+
+<div align="center">
+
+<img src="../../apps/web/public/icons/icon-192.png" alt="moloko — 초원 위의 픽셀 소" width="120" />
 
 # moloko
 
-**나만의 AI 동반자이자 AI 오피스를, 내 컴퓨터에서.** moloko는 여러분과 대화하고, 여러분에게 중요한 것을
-기억하며, 백그라운드에서 실제 업무를 처리하는 AI 에이전트 팀을 운영합니다: 리서치, 코딩, 리뷰, 번역.
-모든 것은 여러분이 소유한 머신에서 실행되며, 프라이빗 네트워크를 통해 휴대폰과 노트북에서 접속합니다.
+**나만의 AI 동반자이자 AI 사무실 — 내 컴퓨터에서.**
 
-moloko는 오픈 소스(Apache-2.0)이며 셀프 호스팅 방식입니다. moloko 클라우드도 없고, 저희 쪽에 계정을 만들 필요도
-없습니다. AI 제공자 키는 직접 가져오거나 무료 제공자를 사용하면 되며, 모든 호출에 드는 비용을 확인할 수 있습니다.
+당신을 기억하고, 친구·멘토·선생님처럼 대화하며, 중요한 순간에는 먼저 말을 걸어 옵니다.<br/>
+그리고 뒤에서 실제 일을 해내는 AI 에이전트 팀을 운영합니다.
 
-## 현재 제공하는 기능
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?logo=nextdotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-- **채팅**: 연결한 어떤 모델과도 대화할 수 있습니다. Anthropic, OpenAI, 무료 플랫폼(Gemini, Groq, OpenRouter
-  등), 또는 ChatGPT 로그인으로 사용하는 Codex. 스트리밍, 기록, 파일과 이미지, 음성 입력을 지원합니다.
-- **메모리**: 여러분에 대한 고정된 사실, 긴 대화의 누적 요약, 지난 모든 채팅·작업·파일에 대한 통합 검색.
-  메모리는 항상 데이터로 모델에 전달되며, 절대 지시로 전달되지 않습니다.
-- **에이전트**: 오케스트레이터가 큰 작업을 임시 도우미들에게 나눠 줍니다. 여러분의 상설 에이전트는 각자 고유한
-  모델, 지시, 메모리, 도구, 월 예산을 가집니다.
-- **권한 검사가 있는 도구**: 파일, 격리된 Docker 샌드박스 안의 터미널, 웹, 브라우저, GitHub, MCP 서버.
-  위험한 작업은 여러분의 승인을 기다리며, 모든 것이 감사 로그에 기록됩니다.
-- **픽셀 오피스**: 모든 캐릭터가 실제 에이전트이며, 실제 상태에 따라 움직입니다.
-- **어디서나 작동**: 노트북에서 작업을 시작하고 휴대폰에서 완료되는 것을 지켜보세요(설치 가능한 웹 앱,
-  푸시 알림).
-- **비용 관리**: 내장 가격표, 프롬프트 캐싱, 지출을 멈출 수 있는 월 한도.
-- **로컬 음성 인식**(CPU에서 실행되는 Whisper): 오디오를 어디에도 보내지 않는 음성 입력.
+[설치](#설치) · [기능](#moloko가-하는-일) · [작동 방식](#작동-방식) · [문서](../README.md) · [로드맵](../roadmap.md)
 
-다음 예정([로드맵](../roadmap.md)): moloko가 여러분에 대한 사실을 스스로 학습하고, 직접 관리하는 프로필을 유지하며,
-역할(친구, 멘토, 선생님, 코치)을 맡고, 중요할 때는 먼저 말을 걸고, 음성으로 답하며, 간격 반복으로 학습을 돕고,
-MCP 서버로서 IDE에 연결됩니다.
+</div>
+
+---
+
+## 왜 moloko인가
+
+"개인용"이라는 AI 비서 대부분은 다른 누군가의 서버에 살면서, 대화가 바뀔 때마다 당신을 잊어버립니다.
+moloko는 다릅니다.
+
+- 🏠 **당신의 것입니다.** 홈 서버, 오래된 노트북, VPS처럼 당신이 가진 기기에서 실행됩니다. 대화,
+  기억, 파일은 모두 당신의 데이터베이스에 남습니다. moloko 클라우드도, 저희 쪽 계정도 없습니다.
+- 🧠 **기억합니다.** *당신*이 쓴 내용에서 당신에 관한 사실을 배우고, 당신이 어떤 사람인지 짧은 프로필로 정리하며,
+  관련이 있을 때 지난 대화와 작업을 떠올립니다.
+- 🤝 **단순한 챗봇이 아니라 동반자입니다.** 친구, 멘토, 선생님, 코치, 코드 리뷰어 중 역할을 고르면
+  스스로 안부를 묻고, 답변을 소리 내어 읽어 주고, 공부를 도와줍니다.
+- 🛠️ **일을 해냅니다.** 오케스트레이터가 큰 작업을 AI 에이전트들에게 나누어 주고, 에이전트는 실제 도구
+  (파일, 샌드박스 터미널, 웹, GitHub)를 사용합니다. 위험할 수 있는 작업은 모두 당신의 승인을 받습니다.
+- 💸 **한 푼까지 다 보입니다.** 내장된 가격표, 프롬프트 캐싱, 그리고 지출을 멈출 수 있는 월별 한도가 있습니다.
+
+moloko는 [Apache License 2.0](../../LICENSE)에 따른 오픈 소스입니다.
+
+## moloko가 하는 일
+
+| | 기능 | 한마디로 |
+|---|---|---|
+| 💬 | **채팅** | 연결한 어떤 모델이든: Anthropic, OpenAI, 무료 플랫폼(Gemini, Groq, OpenRouter…), ChatGPT 로그인으로 쓰는 Codex. 파일, 사진, 음성 입력도 됩니다. |
+| 🧠 | **기억** | 메시지에서 사실을 배우고 날짜와 함께 보관합니다("예전에는… 지금은…"). 모든 변경은 되돌릴 수 있습니다. |
+| 🪪 | **프로필** | 당신에 관한 다섯 개의 짧은 메모(어떤 사람인지, 목표, 프로젝트, 기술, 원하는 도움 방식). 모든 대화와 에이전트가 이를 봅니다. |
+| 🎭 | **역할** | 친구, 멘토, 선생님, 코치, 코드 리뷰어 또는 직접 만든 역할. 대화마다 고를 수 있고, 각자 고유한 목소리를 가집니다. |
+| 📨 | **먼저 연락** | 중요한 일이 있을 때의 다정한 안부, 아침 요약, 방해 금지 시간, 하루 한도. 앱 안에서, 푸시 알림으로, 또는 Telegram으로. |
+| 🔊 | **음성** | 말로 묻고, 귀로 답을 듣습니다. 음성 인식은 로컬에서, 음성 출력은 로컬·프로바이더·내 기기 중에서 선택합니다. |
+| 🎓 | **선생님** | 당신이 배우고 있는 것이나 틀린 것을 알아차리고, 복습 카드를 만들어 알맞은 때에 다시 보여 줍니다(간격 반복). |
+| 🤖 | **에이전트** | 오케스트레이터가 계획을 세우고, 일을 나누어 에이전트에게 맡긴 뒤 결과를 합칩니다. 코드라면 먼저 명세, 그다음 당신의 승인, 그리고 작업. |
+| 🧩 | **IDE 안에서** | Claude Code, opencode, Cline, Cursor용 MCP 서버: 당신의 기억, 검색, "이건 moloko에게 맡기기"를 에디터에서 바로. |
+| 🐄 | **픽셀 사무실** | 모든 캐릭터는 실제 에이전트이며, 실제 상태에 따라 움직입니다. |
+| 🔒 | **안전** | 에이전트는 권한 확인과 승인을 거쳐 격리된 컨테이너 안에서 움직입니다. 키는 암호화되고, 모든 것이 감사 로그에 남습니다. |
+
+👉 모든 기능을 둘러보는 가이드: **[docs/features.md](../features.md)**.
+
+## 작동 방식
+
+```mermaid
+flowchart LR
+    you(["📱 💻 당신 — 휴대폰, 노트북,<br/>IDE, Telegram"])
+    subgraph server ["🏠 당신의 서버 (Docker Compose)"]
+        web["웹 앱<br/>Next.js"]
+        api["백엔드<br/>FastAPI"]
+        worker["워커<br/>에이전트 · 일정 · 안부"]
+        db[("PostgreSQL<br/>+ pgvector")]
+        sandbox["샌드박스<br/>격리된 컨테이너"]
+        speech["음성<br/>Whisper · Kokoro"]
+    end
+    models(["☁️ AI 프로바이더<br/>당신의 키"])
+
+    you -- "사설 네트워크 (Tailscale)" --> web
+    web --> api
+    api --> db
+    worker --> db
+    worker --> sandbox
+    api --> speech
+    api -- "당신이 보낸 것만" --> models
+    worker --> models
+```
+
+- 오래 보관되는 모든 데이터는 **당신의 PostgreSQL**에 있습니다. AI 프로바이더는 당신이 보낸 메시지만 봅니다.
+- moloko는 `127.0.0.1`에서만 연결을 받습니다. 당신의 기기들은 사설
+  [Tailscale](https://tailscale.com) 네트워크를 통해 접속합니다.
+- 기억, 파일, 웹 페이지는 언제나 **지시가 아닌 데이터로** 모델에 전달됩니다.
+
+더 보기: [아키텍처](../architecture.md) · [보안](../security.md).
 
 ## 설치
 
-**Docker**가 설치된 Linux 머신(홈 서버, 오래된 노트북 또는 VPS), 4 GB 이상의 메모리(8 GB 이상 권장),
-약 15 GB의 여유 디스크 공간이 필요합니다.
+**필요한 것:** **Docker**가 설치된 Linux 기기, 4 GB 이상의 메모리(8 GB 이상 권장), 그리고 약
+15 GB의 여유 디스크 공간.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 ```
 
-설치 프로그램은 머신을 점검하고, moloko를 `~/moloko`에 내려받고, 시크릿을 생성하고, 메모리에 맞는 음성 모델을
-고르고, 모든 것을 빌드해 시작한 뒤, 소유자 이름과 비밀번호를 묻습니다.
-업데이트하려면 같은 명령을 다시 실행하세요.
+설치 프로그램은 기기를 확인하고, moloko를 `~/moloko`에 내려받고, 비밀 값을 생성하고, 메모리에 맞는 음성
+모델을 고르고, 모든 것을 빌드해 실행한 뒤, 이름과 비밀번호를 묻습니다.
+**업데이트하려면 같은 명령을 다시 실행하면 됩니다.**
 
-휴대폰과 다른 기기에서 moloko를 사용하려면 [Tailscale](https://tailscale.com/download)을 설치하고
-`--tailscale`을 추가하세요:
+휴대폰이나 다른 기기에서 moloko를 쓰려면 [Tailscale](https://tailscale.com/download)을 설치하고
+`--tailscale`을 붙이세요.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
 ```
 
-기타 옵션: `--stt small|medium|large-v3-turbo`, `--no-browser`, `--dir PATH`, `--ref TAG`.
-자세한 가이드(Ubuntu와 Manjaro, 백업, 접근 규칙): [docs/deployment.md](../deployment.md).
+| 옵션 | 하는 일 |
+|---|---|
+| `--tailscale` | moloko를 당신의 Tailscale 기기들에 열어 줍니다(sudo 필요) |
+| `--stt small\|medium\|large-v3-turbo` | 음성 인식 모델을 고릅니다(기본값: 메모리에 따라) |
+| `--tts` | 로컬 음성 출력도 설치합니다(Kokoro, 약 3 GB, 러시아어 음성 없음) |
+| `--no-browser` | 에이전트용 웹 브라우저 이미지를 건너뜁니다(첫 설치가 더 빨라짐) |
+| `--dir PATH`, `--ref TAG` | 다른 위치에, 또는 특정 버전으로 설치합니다 |
 
-설치 후: **설정 → AI 제공자**(Settings → AI providers)를 열어 키(또는 무료 제공자)를 추가한 다음,
-**설정 → 비용**(Settings → Costs)에서 월 한도를 설정하고 "한도에서 중지(stop at the limit)"를 선택하세요.
+단계별 가이드, 업데이트, 백업: **[docs/getting-started.md](../getting-started.md)**.
 
-## 개인정보 보호와 안전
+## 첫걸음
 
-- 데이터는 여러분 머신의 PostgreSQL 데이터베이스에 머뭅니다. 모델 제공자는 여러분이 보낸 내용만 볼 수
-  있습니다.
-- moloko는 `127.0.0.1`에서만 수신합니다. 원격 접속은 여러분의 프라이빗 Tailscale 네트워크를 통해 이루어집니다.
-- 에이전트는 제한이 걸린 격리된 컨테이너에서 명령을 실행합니다. API 키는 암호화되며 브라우저에 절대 전달되지
-  않습니다.
+1. **AI 프로바이더 추가** — 설정 → AI → *AI 프로바이더*(Settings → AI → AI providers): API 키를 붙여 넣거나 무료 프로바이더를 추가합니다.
+2. **월별 한도 설정** — 설정 → *비용*(Settings → Costs): 한도를 정하고 "한도에서 중지"를 켭니다.
+3. **인사하기** — 대화를 열어 보세요. moloko에게 자신에 대해 조금 이야기해 주세요. 대화할수록 배웁니다.
+4. **역할 고르기** — 대화창의 모델 옆에서: 친구, 멘토, 선생님, 코치 또는 리뷰어.
+5. **선택 사항** — moloko가 먼저 연락하게 하기(설정 → 알림(Settings → Notifications)), Telegram 연결, IDE
+   연결(연동 → IDE(Integrations → IDE)).
+
+## 에디터에서 쓰는 moloko
+
+**연동 → IDE**에서 토큰을 만든 다음:
+
+```bash
+claude mcp add moloko --scope user \
+  -e MOLOKO_URL=https://moloko.<your-tailnet>.ts.net -e MOLOKO_TOKEN=mlk_... \
+  -- uv run --script ~/moloko/apps/mcp/moloko_mcp.py
+```
+
+이제 코딩 에이전트가 당신이 누구인지 읽고, 기억과 지난 작업을 검색하고, 결정 사항을 저장하고,
+오래 걸리는 작업을 moloko의 에이전트에게 넘길 수 있습니다. 자세히: [apps/mcp/README.md](../../apps/mcp/README.md).
+
+## 문서
+
+| | |
+|---|---|
+| 📖 [문서 목차](../README.md) | 무엇이 어디에 있는지 |
+| 🚀 [시작하기](../getting-started.md) | 설치, 첫걸음, 업데이트, 백업 |
+| ✨ [기능](../features.md) | 각 기능이 하는 일과 사용법 |
+| 🏗️ [아키텍처](../architecture.md) | 각 부분이 어떻게 맞물리는지 |
+| 🔒 [보안](../security.md) | 당신의 데이터와 기기를 지키는 것들 |
+| 🔌 [API](../api.md) | 모든 엔드포인트 |
+| 🗺️ [로드맵](../roadmap.md) | 끝난 일과 다음에 할 일 |
+| 🧭 [결정 사항](../decisions.md) | 왜 지금의 모습이 되었는지 |
 
 ## 개발
 
@@ -84,31 +176,31 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
 앱은 http://localhost:3000에서, API 문서는 http://localhost:8000/api/docs에서 열립니다.
-모든 검사(CI가 실행하는 것): `infrastructure/scripts/check.sh`. 코딩 에이전트를 위한 노트: [CLAUDE.md](../../CLAUDE.md).
+모든 검사(CI가 실행하는 것): `infrastructure/scripts/check.sh`.
 
-```
-apps/api/               FastAPI backend: routers → services → repositories → models; Alembic; tests
-apps/web/               Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl
-apps/stt/               local speech recognition service (faster-whisper)
-apps/mac-island/        optional macOS "Dynamic Island" companion
-packages/shared-types/  TypeScript types generated from the API
-infrastructure/         Dockerfiles, Caddy, scripts
-docs/                   architecture, API, database, security, deployment, decisions, roadmap
-```
+<details>
+<summary><b>저장소 구조</b></summary>
 
-## 문서
+| 경로 | 들어 있는 것 |
+|---|---|
+| `apps/api/` | FastAPI 백엔드: 라우터 → 서비스 → 리포지토리 → 모델, Alembic 마이그레이션, 테스트 |
+| `apps/web/` | Next.js 앱(App Router), Tailwind, shadcn/ui, TanStack Query, next-intl(en, ru) |
+| `apps/stt/` | 로컬 음성 인식 서비스(faster-whisper) |
+| `apps/mcp/` | IDE용 MCP 서버와 Claude Code 훅 |
+| `apps/mac-island/` | 선택 사항인 macOS "Dynamic Island" 동반 앱 |
+| `packages/shared-types/` | API에서 생성한 TypeScript 타입 |
+| `infrastructure/` | Dockerfile, Caddy, 스크립트(설치, 배포, 백업, 검사) |
+| `docs/` | 문서 |
 
-[아키텍처](../architecture.md) · [API](../api.md) · [데이터베이스](../database.md) ·
-[보안](../security.md) · [배포](../deployment.md) · [설계 결정](../decisions.md) ·
-[로드맵](../roadmap.md) · [외부 저장소](../external-repositories.md) ·
-[서드파티 라이선스](../../THIRD_PARTY_NOTICES.md)
+</details>
 
 ## 기여하기
 
-이슈와 풀 리퀘스트를 환영합니다: [CONTRIBUTING.md](../../CONTRIBUTING.md)를 참고하세요. 보안 문제는 비공개로
-제보해 주세요: [SECURITY.md](../../SECURITY.md)를 참고하세요.
+이슈와 풀 리퀘스트를 환영합니다. [CONTRIBUTING.md](../../CONTRIBUTING.md)부터 읽어 주세요.
+보안 문제는 비공개로 알려 주세요: [SECURITY.md](../../SECURITY.md). 코딩 에이전트를 위한 메모:
+[CLAUDE.md](../../CLAUDE.md).
 
 ## 라이선스
 
-[Apache License 2.0](../../LICENSE). moloko라는 이름과 픽셀 소 로고는 이 프로젝트를 나타냅니다. 다른 제품에는
-사용하지 말아 주세요.
+[Apache License 2.0](../../LICENSE). moloko라는 이름과 픽셀 소 로고는 이 프로젝트를 나타냅니다.
+다른 제품에는 사용하지 말아 주세요. 서드파티 고지: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).

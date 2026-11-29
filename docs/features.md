@@ -1,0 +1,215 @@
+# Features
+
+A tour of what moloko can do, where to find each thing and what to know about it.
+New here? Install first: [getting-started.md](getting-started.md).
+
+| | |
+|---|---|
+| **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
+| **Know you** | [Memory](#-memory) · [Profile](#-profile) |
+| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Learning](#-learning) |
+| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
+| **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
+| **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
+
+---
+
+## 💬 Chat
+
+**Where:** the sidebar → *New*, or any chat in the list.
+
+- Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
+  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in).
+- Attach files and pictures (drop them on the chat), or hold the microphone to speak.
+- Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
+  bits of your other chats, tasks and memory (it shows what it used).
+- When a request is real work, moloko hands it to its agents and the chat shows the task.
+
+## 🎭 Roles
+
+**Where:** the role picker next to the model picker · Settings → Agents → *Roles*.
+
+| Role | Good for |
+|---|---|
+| 🐄 Friend (default) | Talking things through, honest and warm |
+| 🧭 Mentor | Decisions, trade-offs, career, what to learn next |
+| 📚 Teacher | Explanations step by step, checking you understood |
+| 🎯 Coach | Goals, focus, the next small step |
+| 🔍 Code reviewer | Direct reviews: bugs first, then design |
+
+Write your own role in Settings (tone, values, what it never does, an example reply). New chats
+start with the default role; each role has its own voice for reading aloud. moloko may suggest a
+better-fitting role in one short line.
+
+## 🔊 Voice
+
+- **Speak:** hold the microphone in the chat. Recognition runs on your server (Whisper); nothing
+  is sent anywhere unless the local model is off and you use your OpenAI provider instead.
+- **Listen:** the 🔊 button under any answer. An answer to a spoken question is read aloud
+  automatically (switch: Settings → AI, per device).
+- **Which voice:** the local Kokoro service if installed (`install.sh --tts`; English and several
+  other languages), otherwise your OpenAI provider in the role's voice, otherwise your device's own
+  voice.
+
+## 🧠 Memory
+
+**Where:** Settings → Agents → *Memory*.
+
+moloko learns facts about you from **your own messages** — never from web pages, files or agents'
+text, so nothing can plant a "fact" about you.
+
+```mermaid
+flowchart LR
+    msg["Your message"] --> learn{"moloko reads it<br/>after answering"}
+    learn -- "new" --> add["➕ add a fact"]
+    learn -- "changed" --> upd["✏️ close the old fact,<br/>start a new one"]
+    learn -- "no longer true" --> close["🗄️ close the fact"]
+    learn -- "nothing lasting" --> skip["— nothing"]
+```
+
+- ✨ marks what moloko learned; *Undo* brings back what it replaced.
+- Facts keep their dates: "Show facts that are no longer true" shows the history.
+- Switch it off for everything (Settings) or for one chat (the ✨ button next to the model picker).
+
+## 🪪 Profile
+
+**Where:** Settings → Agents → *Your profile*.
+
+Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
+projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts at
+most once a day; agents can update them too. Edit any part, **lock** what must not change, and bring
+back any older version.
+
+## 📨 moloko writes first
+
+**Where:** Settings → Notifications → *moloko writes first* (off until you turn it on).
+
+Every so often moloko looks at your profile, dated plans, finished work and what it said recently,
+and decides whether a message is worth it — silence is the default. Examples: "How did the interview
+go?", "The report you asked for is ready", "5 minutes of review?".
+
+- **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone**.
+- **Morning digest** at a time you choose: what finished, what waits for you, today's plans,
+  what you are learning.
+- Messages arrive in the **moloko** chat, as a notification, and in Telegram if connected.
+
+## ✈️ Telegram
+
+**Where:** Settings → Notifications → *moloko writes first* → Telegram.
+
+1. In Telegram, create a bot with **@BotFather** (`/newbot`) and copy its token.
+2. Paste the token in moloko and press *Connect*.
+3. Send the bot the `/start <code>` moloko shows you. Only that chat is served.
+
+Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
+
+## 🎓 Learning
+
+**Where:** the sidebar → *Learning*.
+
+When you ask about something you are learning or got wrong, moloko notes the topic (✨) and writes a
+few review cards. Cards come back at the right time (spaced repetition, FSRS): answer, show the
+answer, then *Forgot / Hard / Good / Easy*. You can add topics yourself, archive them, or switch the
+noticing off. moloko mentions due reviews and the week's topics in its digest.
+
+## 🤖 Agents and tasks
+
+**Where:** the sidebar (your work list), *Agent Office*, task pages.
+
+- The **Orchestrator** decides: answer directly, or split the task into parts for your agents and
+  merge the results.
+- **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
+  budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
+  **debugger**.
+- Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
+  Markdown or PDF.
+
+## 📐 Coding tasks: spec first
+
+For a task that changes code, the Orchestrator first writes a **spec**: the goal, acceptance
+criteria, what is out of scope, risks.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant O as Orchestrator
+    participant A as Agents
+    You->>O: "Add a login form"
+    O->>O: plan + spec (goal, acceptance criteria)
+    O-->>You: The plan waits for your approval
+    alt approve
+        You->>O: Approve
+        O->>A: parts, each with the spec
+        A-->>O: results
+        O-->>You: result + ✅/❌ for every criterion
+    else send back
+        You->>O: "Use the existing auth module"
+        O->>O: plans again with your notes
+    end
+```
+
+Switch the approval step in Settings → Agents → *Coding tasks: spec first* (it is skipped when you
+gave all agents full access).
+
+## 🧩 Skills
+
+**Where:** Integrations → *Skills*.
+
+Reusable how-tos in the [SKILL.md](https://agentskills.io) format: a name, one line on when to use
+it, the steps. Agents see the list and read a skill before that kind of work. Add your own, import
+one you trust, or press **Save as a skill** on a finished task — moloko drafts it, you review it.
+
+## ⏰ Schedules
+
+**Where:** the sidebar → *Schedule*.
+
+Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
+runs (server off) run once when it is back.
+
+## 🐄 Pixel office
+
+**Where:** *Agent Office*.
+
+Every character is one of your real agents: it walks to its desk when working, waits when it needs
+you, celebrates when done. Click one to see what it is doing, pause or stop it.
+
+## 🧑‍💻 Your IDE
+
+**Where:** Integrations → *IDE and coding agents*.
+
+1. Create a token for the computer you code on (shown once).
+2. Run the `claude mcp add moloko …` command shown there (other clients: a stdio MCP server with the
+   same command).
+3. Optionally add the Claude Code hook: after each session moloko writes a short work-log note into
+   the project's memory.
+
+Your coding agent gets six tools: who you are, search your memory and work, remember, ask moloko,
+hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md](../apps/mcp/README.md).
+
+## 🔌 Tools and integrations
+
+**Where:** *Integrations*.
+
+GitHub (read, branch, commit, pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
+git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
+
+## 💸 Costs
+
+**Where:** Settings → *Costs*.
+
+Every model call is in the ledger, with its cost — built-in Claude prices (others: enter the price
+on the model). Prompt caching cuts the cost of long agent work. Set a **monthly limit** with "stop
+at the limit"; agents can have their own budgets. With the limit on, a model with no known price is
+refused, so nothing can slip past it.
+
+## 🔒 Safety and approvals
+
+- Agents use tools only through permission checks; sensitive actions wait for your **approval**
+  (with the exact action shown), unless you grant full access.
+- Commands run in fresh, locked-down containers with limits; downloads only from package registries
+  when allowed.
+- API keys are encrypted and never reach the browser. Everything agents do is in the audit log
+  (Settings → *Audit log*).
+- An emergency **stop** for all agents: Settings → Agents.
+
+More: [security.md](security.md).

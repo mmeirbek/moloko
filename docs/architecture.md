@@ -1,22 +1,31 @@
 # Architecture
 
-Status: **Sprint 4** (orchestrator & subagents) done. See `shvluup-spec.md` §5 for the target
-architecture; this file describes what exists now and the conventions to follow.
+How moloko is built: the services, the backend and frontend modules, and the main flows.
+Status: **all MVP sprints and Sprints 9–18 done** (2026-12-01). The original target architecture is
+in `shvluup-spec.md` §5; this file describes what exists now and the conventions to follow.
+New to the project? Read [features.md](features.md) first, then come back.
+
+**On this page:** [Services](#runtime-topology) · [Backend](#backend-appsapi) ·
+[Frontend](#frontend-appsweb) · [Chat](#model-gateway--chat-sprint-2) ·
+[Agent engine](#agent-engine-sprint-3) · [Tools](#tools-approvals-sandbox-sprint-7) ·
+[Companion features](#companion-features-sprints-918)
 
 ## Runtime topology
 
-```
-Phone / laptops ──(tailnet, HTTPS)──► Tailscale Serve on the server
-                                          │ http://127.0.0.1:8080
-                                          ▼
-                                   caddy (Docker, :80)
-                         /api/*, /ws/* │            │ everything else
-                                       ▼            ▼
-                                 backend:8000   frontend:3000
-                                 (FastAPI)      (Next.js standalone)
-                                   │     │
-                     internal net  ▼     ▼
-                             postgres   redis
+```mermaid
+flowchart TB
+    dev(["Phone / laptops"]) -- "tailnet, HTTPS" --> ts["Tailscale Serve<br/>on the server"]
+    ts -- "http://127.0.0.1:8080" --> caddy["caddy :80"]
+    caddy -- "/api/*, /ws/*" --> backend["backend :8000<br/>FastAPI"]
+    caddy -- "everything else" --> frontend["frontend :3000<br/>Next.js"]
+    backend --> pg[("postgres<br/>+ pgvector")]
+    backend --> valkey[("valkey<br/>Redis-compatible")]
+    worker["worker<br/>ARQ: agent runs, cron jobs"] --> pg
+    worker --> valkey
+    worker -- "HTTP + token" --> sandbox["sandbox runner<br/>→ fresh containers"]
+    backend --> stt["stt<br/>Whisper"]
+    backend -.-> tts["tts (optional)<br/>Kokoro"]
+    worker -.-> codex["codex (optional)"]
 ```
 
 - Only Caddy publishes a port, bound to loopback. TLS is Tailscale's.
@@ -75,14 +84,14 @@ the UI only reflects it — there is no server-side redirect in Next.js (see dec
 
 ## Model Gateway & chat (Sprint 2)
 
-```
-ChatService.send ──► ModelGateway.resolve (model → provider, decrypt key)
-       │                     │
-       │                     ▼
-       │          provider adapter (openai_provider / anthropic_provider / mock_provider)
-       ▼                     │  official SDK, base URL pinned, SDK retries off
-ChatStreamManager ◄──────────┘  stream() → ChatChunk(text…) … ChatChunk(result)
-  background task per answer: fan-out to SSE subscribers, persist final message
+```mermaid
+flowchart LR
+    send["ChatService.send"] --> resolve["ModelGateway.resolve<br/>model → provider, decrypt key, price"]
+    resolve --> adapter["provider adapter<br/>openai · anthropic · codex · mock"]
+    adapter -- "stream(): ChatChunk… result" --> streams["ChatStreamManager<br/>one task per answer"]
+    streams --> sse["SSE subscribers"]
+    streams --> save["persist the message<br/>+ usage ledger"]
+    streams -. "after the answer" .-> bg["summary · memory learning"]
 ```
 
 - `app/providers/` is the only place that imports a provider SDK (invariant 7). The shared types (`ChatRequest`, `ChatMessage`, `ToolCall`, `ToolSpec`, `ChatResult`) already carry tool calls for the agent runtime.
@@ -90,11 +99,21 @@ ChatStreamManager ◄──────────┘  stream() → ChatChunk(t
 
 ## Agent engine (Sprint 3)
 
-```
-POST /agents/{id}/run ─► TaskService.start: task created→queued, run row, agent reserved ─► COMMIT ─► ARQ enqueue(task_id)
-                                                                                                │
-worker: Executor.execute(task_id) ─ claim (row lock, queued→running) ─► runtime.start(ctx) ◄────┘
-        NativeRuntime: [control.check → model step (guarded) → checkpoint + agent.message] × n → reviewing → completed
+```mermaid
+sequenceDiagram
+    participant API as POST /agents/:id/run
+    participant DB as PostgreSQL
+    participant Q as ARQ queue
+    participant W as Worker (Executor)
+    API->>DB: task created → queued, run row, agent reserved
+    API->>Q: enqueue(task_id) after COMMIT
+    Q->>W: execute(task_id)
+    W->>DB: claim (row lock, queued → running)
+    loop each step
+        W->>W: control.check → model step → tool calls
+        W->>DB: checkpoint + agent.message event
+    end
+    W->>DB: reviewing → completed
 ```
 
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
@@ -109,10 +128,12 @@ Frontend: `features/runs/subagent-office.tsx` (runs, live subagents, messages, r
 
 ## Pixel Office (Sprint 5)
 
-```
-realtime store (Zustand) ─► OfficeView (React) ─► OfficeBus ─► OfficeScene (Phaser 4)
-        ▲                        │ Agent Inspector (React) ─► REST (pause/resume/stop/logs)
-        └── WebSocket events ────┘
+```mermaid
+flowchart LR
+    ws["WebSocket events"] --> store["realtime store<br/>Zustand"]
+    store --> view["OfficeView<br/>React"]
+    view --> bus["OfficeBus"] --> scene["OfficeScene<br/>Phaser 4"]
+    view --> inspector["Agent Inspector"] -- "pause · resume · stop" --> rest["REST API"]
 ```
 
 `apps/web/features/office/engine/`: `map.ts` (640×360 floor plan, 16 px tiles, desks and zones), `pathfinding.ts` (A*), `behavior.ts` (status → place/pose/indicator, spec 18.4), `assign.ts` (stable desk/spot assignment), `sprites.ts` (original pixel art drawn in code), `bus.ts` (typed React ⇄ Phaser bus), `OfficeScene.ts` (rendering, movement, camera), `createGame.ts`. `office-view.tsx` loads Phaser only in the browser (dynamic import), filters agents by mode and feeds the bus; `agent-inspector.tsx` shows details and actions. The scene only renders: it never changes agent state.
@@ -126,15 +147,16 @@ Frontend: `features/agents/agent-form.tsx` (+ `agent-form-model.ts`, pure and un
 
 ## Tools, approvals, sandbox (Sprint 7)
 
-```
-model → tool call → ToolRunner ─ authorize() ─┬─ DENY ──────────────► result "denied"
-                    (tool_calls row)          ├─ REQUIRE_APPROVAL ─► approvals row, task waiting_approval,
-                                              │                      approval.required → owner decides → re-queue
-                                              └─ ALLOW ─► tool.run() ─► fenced result → model
-terminal_run ─► RunnerSandbox (worker) ─HTTP+token─► sandbox runner ─docker.sock─► fresh locked-down container
-                                                                    (moloko-sandbox:local: Python, Node.js, git)
-  network "packages" (sensitive) ─► container on PACKAGES_NETWORK ─► egress-packages ─► npm / PyPI only
-github_checkout / github_commit_files ─► worker (owner's token) ─► GitHub API ⇄ workspace folder (no token in a container)
+```mermaid
+flowchart TB
+    call["model asks for a tool"] --> runner["ToolRunner<br/>tool_calls row"]
+    runner --> auth{"authorize()"}
+    auth -- "DENY" --> denied["result: denied"]
+    auth -- "REQUIRE_APPROVAL" --> appr["approval row, task waiting_approval<br/>→ the owner decides → re-queue"]
+    auth -- "ALLOW" --> run["tool.run()"] --> fenced["fenced result → model"]
+    run -. "terminal_run" .-> sb["sandbox runner → fresh locked-down container<br/>Python · Node.js · git"]
+    sb -. "network: packages" .-> egress["egress proxy → npm / PyPI only"]
+    run -. "github_*" .-> gh["worker with the owner's token ⇄ GitHub<br/>(no token inside a container)"]
 ```
 
 `app/tools/`: `base.py` (tool contract, categories, `args_hash`), `policy.py` (`authorize`), `registry.py` (catalog), `runner.py` (`ToolRunner`: records, approvals, execution, fencing), `mcp.py`, `builtin/` (files, terminal, web, github, memory). `app/sandbox/`: `base.py` (`Sandbox` interface), `client.py` (worker side), `runner.py` + `docker_api.py` (runner service), `egress.py` (the browser's and the package downloads' egress proxies). `app/workspaces/paths.py` (safe paths), `app/workspaces/archive.py` (safe unpacking of a repository archive), `app/services/{approvals,tools,integrations,mcp,workspaces}.py`.
@@ -158,3 +180,32 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 - **Mascot** (`apps/web/features/mascot/`): one art file (`cow-art.json`) for the UI, the office (`engine/cow.ts`) and the icons.
 - **Scheduled tasks** (`app/schedules/recurrence.py` rules → next run, `app/services/schedules.py`): the worker's `schedules` cron (every minute and at start-up) locks due rows (`FOR UPDATE SKIP LOCKED`) and starts each occurrence in one transaction through `prepare_start`, like a manual start; missed runs collapse into one catch-up run.
 
+## Companion features (Sprints 9–18)
+
+```mermaid
+flowchart LR
+    owner(["the owner's message"]) --> chat["chat answer"]
+    chat -. "background" .-> learn["memory/learn.py<br/>facts · study topics"]
+    learn --> facts[("memories<br/>valid_from / valid_to")]
+    facts -- "hourly" --> profile[("profile_blocks")]
+    learn --> cards[("learning topics<br/>review cards (FSRS)")]
+    facts & profile & cards --> beat["outreach/engine.py<br/>heartbeat · digest"]
+    beat --> out["moloko chat · push · Telegram"]
+    profile --> prompts["every chat and agent prompt<br/>(fenced data)"]
+```
+
+| Area | Where | What it does |
+|---|---|---|
+| Costs (9) | `app/providers/pricing.py`, `prices.json`, `services/usage.py` | Prices (owner → built-in list → free → unknown), prompt-cache tokens, unpriced-model guard, `reprice-usage` CLI |
+| Memory v2 (11) | `app/memory/learn.py` | After an answer, one call reads the owner's own message: add / update / close facts (time-valid), study topics |
+| Profile (12) | `app/memory/profile.py`, `api/v1/profile.py` | Five always-in-prompt blocks; owner edits and locks; `profile_update` tool; hourly rewrite from facts |
+| Roles (13) | `app/personas/`, `api/v1/personas.py` | Built-in and own personas; the chat's role is the first instruction of its prompt |
+| Writes first (14) | `app/outreach/` | Heartbeat and digest (worker, every minute decides if due), delivery to chat / push / Telegram, Telegram polling |
+| Voice (15) | `app/services/tts.py`, `api/v1/speech.py` | Speech output: local Kokoro → provider → device |
+| Teacher (16) | `app/learning/service.py`, `api/v1/learning.py` | Topics, cards, FSRS reviews (`fsrs`) |
+| IDE (17) | `app/ide/`, `api/v1/{tokens,ide,skills}.py`, `apps/mcp/` | Personal access tokens, the token-only `/api/v1/ide/*` API, the stdio MCP bridge, skills |
+| Spec first (18) | `orchestrator/plan.py`, `plan_approval.py`, `runtime.py` | A coding plan carries a spec; it waits for the owner's approval before parts are created |
+
+Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, push notifications, search
+index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every
+10 s).
