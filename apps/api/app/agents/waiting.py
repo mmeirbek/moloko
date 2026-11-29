@@ -57,6 +57,8 @@ def max_plans() -> int:
 WAITING_FOR_AGENT = "waiting_for_agent"
 # A plan whose parts are all done, waiting for its Orchestrator to merge them.
 PARTS_DONE = "parts_done"
+# Sprint 18: the owner approved or rejected a coding plan; it waits for its Orchestrator.
+PLAN_DECIDED = "plan_decided"
 # The Orchestrator's plans that count toward ORCHESTRATOR_MAX_TASKS_AT_ONCE.
 IN_FLIGHT = (
     TaskStatus.QUEUED.value,
@@ -123,7 +125,10 @@ def _in_line(user_id: uuid.UUID | None) -> Any:
         .where(
             Task.agent_id.is_not(None),
             ((Task.status == TaskStatus.CREATED.value) & (Task.status_reason == WAITING_FOR_AGENT))
-            | ((Task.status == TaskStatus.WAITING.value) & (Task.status_reason == PARTS_DONE)),
+            | (
+                (Task.status == TaskStatus.WAITING.value)
+                & Task.status_reason.in_((PARTS_DONE, PLAN_DECIDED))
+            ),
         )
         # merging a finished plan first, then by priority, then the oldest
         .order_by(
@@ -157,10 +162,13 @@ async def dispatch(
                 continue  # the kill switch: nothing new starts
             task = await lock_task(db, task_id)
             agent = await lock_agent(db, agent_id)
-            if task.status == TaskStatus.WAITING.value and task.status_reason == PARTS_DONE:
+            if task.status == TaskStatus.WAITING.value and task.status_reason in (
+                PARTS_DONE,
+                PLAN_DECIDED,
+            ):
                 if agent_is_busy(agent):
                     continue
-                await resume_merge(db, task, agent)
+                await resume_merge(db, task, agent)  # the same run continues (its phase says how)
             elif (
                 task.status == TaskStatus.CREATED.value and task.status_reason == WAITING_FOR_AGENT
             ):

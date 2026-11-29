@@ -75,6 +75,11 @@ class OrchestratorRuntime(NativeRuntime):
         async with asyncio.timeout(setup.remaining):
             if setup.run.phase in (None, "planning"):
                 await self._plan(ctx, setup, segment_started)
+            elif setup.run.phase == "approved":  # Sprint 18: the owner approved the plan
+                plan = Plan.model_validate(
+                    {k: v for k, v in (setup.run.plan or {}).items() if k != "warnings"}
+                )
+                await self._delegate(ctx, plan)
             else:
                 await self._aggregate(ctx, setup, segment_started)
 
@@ -171,7 +176,45 @@ class OrchestratorRuntime(NativeRuntime):
         if plan.mode == "direct":
             await self._complete(ctx, plan.answer or "")
             return
+        if plan.spec is not None and await self._gate(ctx):
+            await self._wait_for_approval(ctx, plan)
+            return
         await self._delegate(ctx, plan)
+
+    async def _gate(self, ctx: RunContext) -> bool:
+        from app.orchestrator.plan_approval import gate_enabled
+
+        async with ctx.sessionmaker() as db:
+            return await gate_enabled(db, ctx.user_id, ctx.settings)
+
+    async def _wait_for_approval(self, ctx: RunContext, plan: Plan) -> None:
+        """Sprint 18: no code before the owner's yes. The Orchestrator is free meanwhile."""
+        from app.orchestrator.plan_approval import PLAN_APPROVAL
+
+        async with ctx.sessionmaker() as db:
+            agent = await lock_agent(db, ctx.agent_id)
+            task = await lock_task(db, ctx.task_id)
+            run = await lock_run(db, ctx.run_id)
+            if TaskStatus(task.status) != TaskStatus.RUNNING:
+                return
+            run.phase = "awaiting_plan"
+            await set_task_status(db, task, TaskStatus.WAITING, reason=PLAN_APPROVAL, run=run)
+            if agent.current_task_id == task.id:
+                await release_agent(db, agent, to=AgentStatus.IDLE, reason="plan_needs_approval")
+            await bus.emit(
+                db,
+                user_id=ctx.user_id,
+                type="plan.approval_required",
+                agent_id=ctx.agent_id,
+                task_id=ctx.task_id,
+                run_id=ctx.run_id,
+                payload={
+                    "task": {"id": str(task.id), "title": task.title},
+                    "summary": plan.summary,
+                    "spec": plan.spec.model_dump() if plan.spec is not None else None,
+                },
+            )
+            await bus.commit(db)
 
     async def _store_plan(self, ctx: RunContext, plan: Plan, warnings: list[str]) -> None:
         async with ctx.sessionmaker() as db:
