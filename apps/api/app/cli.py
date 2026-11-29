@@ -6,6 +6,7 @@ python -m app.cli wait-for-db --timeout 60
 python -m app.cli has-owner              # exit 0 if the owner account exists (deploy script)
 python -m app.cli set-address --username me --address "Мейрбек Максатович"
 python -m app.cli set-address --username me --clear
+python -m app.cli reprice-usage          # fill in unknown costs from the built-in price list
 """
 
 from __future__ import annotations
@@ -198,6 +199,58 @@ async def _wait_for_migrations(args: argparse.Namespace) -> None:
         await engine.dispose()
 
 
+async def _reprice_usage(args: argparse.Namespace) -> None:
+    """Old ledger rows without a cost: price them now (owner price → built-in list → free).
+    Rows that already have a cost are left alone; rows still unknown stay NULL."""
+    from sqlalchemy import select
+
+    from app.models.provider import ModelConfig, Provider
+    from app.models.usage import UsageRecord
+    from app.providers.pricing import cost_of, load_catalog, price_for
+
+    settings = get_settings()
+    catalog = load_catalog(settings.price_catalog_path)
+    db = Database(settings)
+    priced = still_unknown = 0
+    try:
+        async with db.sessionmaker() as session:
+            rows = (
+                await session.execute(
+                    select(UsageRecord, ModelConfig, Provider)
+                    .outerjoin(ModelConfig, ModelConfig.id == UsageRecord.model_config_id)
+                    .outerjoin(Provider, Provider.id == ModelConfig.provider_id)
+                    .where(UsageRecord.cost_usd.is_(None))
+                )
+            ).all()
+            for record, config, provider in rows:
+                price = price_for(
+                    provider_kind=record.provider_kind or "",
+                    model=record.model,
+                    base_url=provider.base_url if provider is not None else None,
+                    input_price_per_mtok=config.input_price_per_mtok if config else None,
+                    output_price_per_mtok=config.output_price_per_mtok if config else None,
+                    catalog=catalog,
+                )
+                cost = cost_of(
+                    price,
+                    input_tokens=record.input_tokens,
+                    output_tokens=record.output_tokens,
+                    cache_write_tokens=record.cache_write_tokens,
+                    cache_read_tokens=record.cache_read_tokens,
+                )
+                if cost is None:
+                    still_unknown += 1
+                    continue
+                record.cost_usd = cost
+                priced += 1
+            if not args.dry_run:
+                await session.commit()
+    finally:
+        await db.dispose()
+    verb = "would price" if args.dry_run else "priced"
+    print(f"{verb} {priced} calls; {still_unknown} still have no known price")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -240,6 +293,12 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("wait-for-migrations", help="Block until the schema is at the latest head")
     p.add_argument("--timeout", type=float, default=120)
     p.set_defaults(func=_wait_for_migrations)
+
+    p = sub.add_parser(
+        "reprice-usage", help="Fill in unknown costs of past model calls from the price list"
+    )
+    p.add_argument("--dry-run", action="store_true", help="Only count, change nothing")
+    p.set_defaults(func=_reprice_usage)
 
     args = parser.parse_args(argv)
     try:

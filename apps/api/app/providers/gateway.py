@@ -4,7 +4,8 @@
 * decrypts credentials just-in-time (never logged, never returned to clients),
 * bounded retries with exponential backoff for retryable errors — before the first
   streamed token only (a half-streamed answer is never silently restarted),
-* token usage and approximate cost (when the owner entered prices).
+* token usage and approximate cost (owner prices, else the built-in list — see
+  ``providers/pricing.py``).
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from app.providers.base import (
     ProviderError,
     Usage,
 )
+from app.providers.pricing import Price, cost_of, load_catalog, price_for
 from app.providers.registry import build_provider, env_api_key
 
 logger = logging.getLogger("moloko.gateway")
@@ -76,18 +78,31 @@ class ModelTarget:
     output_price_per_mtok: Decimal | None
     params: dict[str, Any]
     api_key: str | None = field(default=None, repr=False)
+    # Resolved by the gateway (owner price → built-in list → free); None = unknown.
+    price: Price | None = None
+
+
+def target_price(target: ModelTarget, catalog_path: str | None = None) -> Price | None:
+    if target.price is not None:
+        return target.price
+    return price_for(
+        provider_kind=target.provider_kind,
+        model=target.model,
+        base_url=target.base_url,
+        input_price_per_mtok=target.input_price_per_mtok,
+        output_price_per_mtok=target.output_price_per_mtok,
+        catalog=load_catalog(catalog_path),
+    )
 
 
 def estimate_cost(target: ModelTarget, usage: Usage) -> Decimal | None:
-    if target.input_price_per_mtok is None or target.output_price_per_mtok is None:
-        return None
-    if usage.input_tokens is None or usage.output_tokens is None:
-        return None
-    million = Decimal(1_000_000)
-    return (
-        Decimal(usage.input_tokens) * target.input_price_per_mtok / million
-        + Decimal(usage.output_tokens) * target.output_price_per_mtok / million
-    ).quantize(Decimal("0.000001"))
+    return cost_of(
+        target_price(target),
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+    )
 
 
 class ModelGateway:
@@ -153,6 +168,14 @@ class ModelGateway:
             output_price_per_mtok=config.output_price_per_mtok,
             params=dict(config.params or {}),
             api_key=api_key,
+            price=price_for(
+                provider_kind=provider.kind,
+                model=config.model,
+                base_url=provider.base_url,
+                input_price_per_mtok=config.input_price_per_mtok,
+                output_price_per_mtok=config.output_price_per_mtok,
+                catalog=load_catalog(self.settings.price_catalog_path),
+            ),
         )
 
     def adapter(self, kind: str, api_key: str | None, base_url: str | None) -> ModelProvider:

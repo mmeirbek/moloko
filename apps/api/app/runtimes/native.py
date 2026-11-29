@@ -482,7 +482,7 @@ class NativeRuntime:
                     "max_steps_exceeded", f"The agent used all {max_steps} steps without finishing."
                 )
             await self._ensure_working(ctx)
-            await self._budget_gate(ctx)
+            await self._budget_gate(ctx, target)
             await self._take_owner_messages(
                 ctx, transcript, elapsed + time.monotonic() - segment_started
             )
@@ -590,22 +590,23 @@ class NativeRuntime:
                 await set_agent_status(db, agent, AgentStatus.WORKING)
                 await bus.commit(db)
 
-    async def _budget_gate(self, ctx: RunContext) -> None:
+    async def _budget_gate(self, ctx: RunContext, target: ModelTarget | None = None) -> None:
         """Before every model call: stop if the owner set "stop at the monthly limit", and
         always at the agent's own monthly budget (a subagent: the budget of the agent
         above it)."""
         from app.services.usage import (
             AgentBudgetExceeded,
             BudgetExceeded,
+            ModelUnpriced,
             ensure_within_agent_budget,
             ensure_within_budget,
         )
 
         async with ctx.sessionmaker() as db:
             try:
-                await ensure_within_budget(db, ctx.user_id)
+                await ensure_within_budget(db, ctx.user_id, target)
                 await ensure_within_agent_budget(db, ctx.agent_id)
-            except (BudgetExceeded, AgentBudgetExceeded) as exc:
+            except (BudgetExceeded, AgentBudgetExceeded, ModelUnpriced) as exc:
                 raise LimitExceeded(exc.code, exc.message) from None
 
     async def _checkpoint(
@@ -624,6 +625,8 @@ class NativeRuntime:
             usage["output_tokens"] = usage.get("output_tokens", 0) + (
                 result.usage.output_tokens or 0
             )
+            for key in ("cache_write_tokens", "cache_read_tokens"):
+                usage[key] = usage.get(key, 0) + (getattr(result.usage, key) or 0)
             cost = estimate_cost(target, result.usage)
             if cost is not None:
                 usage["cost_usd"] = float(usage.get("cost_usd", 0.0)) + float(cost)

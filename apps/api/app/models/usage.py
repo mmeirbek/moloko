@@ -12,8 +12,8 @@ from app.models.base import Base, UUIDPrimaryKey
 
 class UsageRecord(UUIDPrimaryKey, Base):
     """One model call: who used which model, how many tokens, and the approximate cost
-    (from the owner's prices; NULL when the model has no prices). Append-only ledger
-    behind Settings → Costs and the monthly budget."""
+    (owner prices, else the built-in list — ``providers/pricing.py``; NULL = unknown).
+    Append-only ledger behind Settings → Costs and the monthly budget."""
 
     __tablename__ = "usage_records"
     __table_args__ = (
@@ -38,5 +38,8 @@ class UsageRecord(UUIDPrimaryKey, Base):
     model: Mapped[str] = mapped_column(String(128))
     input_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
     output_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Prompt-cache tokens (Anthropic reports them apart from input_tokens).
+    cache_write_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
