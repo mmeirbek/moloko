@@ -585,6 +585,23 @@ tokens (~65k per call), none of them using the prompt cache.
 - Not in this sprint: quizzes inside Telegram (the review page works on the phone), mining
   agents' failed tests and review comments for topics.
 
+## Sprint 17 — moloko inside the IDE (2026-12-01)
+
+- **Bridge as a local stdio MCP server** (`apps/mcp/moloko_mcp.py`, `mcp` 2.x `MCPServer`, run with
+  `uv run --script`) that calls a small token-authenticated REST API (`/api/v1/ide/*`), rather than
+  serving MCP over HTTP from the backend: the app's auth is cookie-based, stdio works in every MCP
+  client, and the server side stays plain FastAPI with the usual tests.
+- **Tools**: context (profile, facts, skills), search (the existing semantic/keyword search),
+  remember (owner fact or project note, `created_by = "ide"`), ask (chat instructions + owner
+  context + recall, one answer), hand off (an Orchestrator task), recent tasks.
+- **Session log** (claude-mem idea): a Claude Code `SessionEnd` hook sends the last 20 000
+  characters of user/assistant text (no tool output); a cheap model writes a ≤8-line note into
+  the project's memory (`MEMORY_LEARN_MODEL` chain).
+- **Skills** in the SKILL.md shape (agentskills.io): front matter `name`/`description` + body;
+  same name re-import updates. Agents get `skill_list` / `skill_read` (`read` tools). "Save as a
+  skill" on a finished task drafts a SKILL.md (Hermes idea) that the owner reviews before saving.
+- Not in this sprint: automatic skill proposals without the owner clicking, MCP over HTTP.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

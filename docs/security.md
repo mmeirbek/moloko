@@ -95,3 +95,15 @@ Residual risks (accepted, documented): the sandbox runner holds the Docker socke
 ## Reporting
 
 This is a private, single-owner project. Report problems to the owner directly.
+
+## Personal access tokens (Sprint 17)
+
+- Only `/api/v1/ide/*` accepts them (`Authorization: Bearer mlk_…`); every other route still
+  needs the session cookie, and the IDE routes ignore cookies. Because nothing ambient
+  authenticates there, CSRF does not apply to that prefix (`TOKEN_ONLY_PREFIX` in
+  `core/middleware.py`).
+- Tokens are 256-bit random, shown once, stored as SHA-256; revoking is immediate. Creating and
+  revoking are audit-logged. The IDE API can read memory and start Orchestrator tasks — the same
+  as the owner in the chat — so treat a token like a password.
+- Skills are instructions agents follow (`skill_read`). Importing one is an owner action; the UI
+  says to add only text the owner has read.
