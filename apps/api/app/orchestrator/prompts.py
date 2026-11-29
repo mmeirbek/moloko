@@ -79,7 +79,7 @@ Rules:
 - "key" is a short slug; "depends_on" lists keys whose results this subtask needs;
 - "instructions" must be self-contained: the agent sees only them, the task and its inputs;
 - set "review": true when the combined result should be checked critically;
-- when the task changes code (a feature, a fix, a refactor), write "spec" FIRST: the goal, 2–8
+- when the task changes code (a feature, a fix, a refactor), write "spec" FIRST: the goal, 2 to 8
   testable acceptance criteria, what is out of scope, the main risks — the parts get it and the
   result is checked against it; leave "spec" out for anything else.{models_block}"""
 
