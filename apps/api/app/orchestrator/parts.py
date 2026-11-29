@@ -152,6 +152,16 @@ async def owner_models(
     return out
 
 
+def with_spec(instructions: str, plan: Plan) -> str:
+    """Sprint 18: every part of a coding plan works to the same spec."""
+    if plan.spec is None:
+        return instructions
+    return (
+        f"{instructions.rstrip()}\n\nThe task's spec (the whole result is checked against it; "
+        f"do your part of it and say which criteria your part covers):\n{plan.spec.render()}"
+    )
+
+
 async def create_subtasks(
     db: AsyncSession, *, orchestrator: Agent, parent_task: Task, plan: Plan
 ) -> list[Task]:
@@ -168,7 +178,7 @@ async def create_subtasks(
         task = Task(
             user_id=orchestrator.user_id,
             title=spec.title,
-            description=spec.instructions,
+            description=with_spec(spec.instructions, plan),
             task_type=TaskType.SUBTASK.value,
             status=TaskStatus.CREATED.value,
             priority=parent_task.priority,
