@@ -16,6 +16,7 @@ import {
   createModel,
   createProvider,
   getProviderKinds,
+  getProviderPolicy,
   listAllModels,
   listProviders,
   providerKeys,
@@ -336,6 +337,7 @@ export function ProvidersSection() {
   const kinds = useQuery({ queryKey: providerKeys.kinds, queryFn: ({ signal }) => getProviderKinds(signal) });
   const providers = useQuery({ queryKey: providerKeys.list, queryFn: ({ signal }) => listProviders(signal) });
   const models = useQuery({ queryKey: providerKeys.models, queryFn: ({ signal }) => listAllModels(signal) });
+  const policy = useQuery({ queryKey: providerKeys.policy, queryFn: ({ signal }) => getProviderPolicy(signal) });
 
   return (
     <>
@@ -347,6 +349,11 @@ export function ProvidersSection() {
           <CardDescription>{t("providers.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {policy.data && !policy.data.paid_api_keys && (
+            <p className="border border-dashed p-3 text-sm" data-testid="paid-keys-off">
+              {t("providers.paidOff")}
+            </p>
+          )}
           {/* Codex is connected from its own card (it signs in on the server, no key) */}
           {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => k !== "codex")} />}
           <ul className="divide-y">

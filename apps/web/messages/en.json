@@ -388,7 +388,8 @@
       "testOk": "Works — {count} models available.",
       "synced": "{added} new models imported.",
       "mockKind": "Test model (offline)",
-      "clearKeyConfirm": "Delete the saved API key? This provider's models stop answering until you add a key again."
+      "clearKeyConfirm": "Delete the saved API key? This provider's models stop answering until you add a key again.",
+      "paidOff": "Paid API keys are switched off on this server: Anthropic and the official OpenAI API cannot be used. Use Codex with your ChatGPT sign-in, a free platform or a local model (an OpenAI-compatible address on your network)."
     },
     "models": {
       "title": "Models",
