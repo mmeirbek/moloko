@@ -27,7 +27,21 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, server_default="false")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
-    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system
+    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned
+    # Time validity (Sprint 11, Graphiti idea): a fact that stopped being true is closed
+    # (valid_to set) instead of deleted, so "what was true then" stays answerable. Prompts
+    # and search see only current facts (valid_to IS NULL).
+    valid_from: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    valid_to: Mapped[datetime | None]
+    superseded_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memories.id", ondelete="SET NULL")
+    )
+    # A fact learned automatically: the owner's message it came from (shown in the UI).
+    source_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL")
+    )
 
 
 class MemoryRevision(UUIDPrimaryKey, Base):

@@ -104,7 +104,9 @@ async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) 
     from app.services.workspaces import workspace_dir
 
     out: list[Source] = []
-    for m in (await db.execute(select(Memory).where(Memory.user_id == user_id))).scalars():
+    for m in (
+        await db.execute(select(Memory).where(Memory.user_id == user_id, Memory.valid_to.is_(None)))
+    ).scalars():
         out.append(
             Source(
                 "memory",

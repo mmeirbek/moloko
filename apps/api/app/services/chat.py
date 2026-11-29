@@ -162,6 +162,8 @@ class ChatService:
         if "model_config_id" in data.model_fields_set:
             await self._check_model(user_id, data.model_config_id)
             conv.model_config_id = data.model_config_id
+        if data.learn_memory is not None:
+            conv.learn_memory = data.learn_memory
         await self.db.commit()
         await self.db.refresh(conv)
         return conv

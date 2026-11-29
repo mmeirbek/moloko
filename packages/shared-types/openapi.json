@@ -2117,6 +2117,11 @@
             "title": "Last Message At",
             "type": "string"
           },
+          "learn_memory": {
+            "default": true,
+            "title": "Learn Memory",
+            "type": "boolean"
+          },
           "model_config_id": {
             "anyOf": [
               {
@@ -2222,6 +2227,18 @@
       "ConversationUpdate": {
         "additionalProperties": false,
         "properties": {
+          "learn_memory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "moloko learns facts about you from this chat",
+            "title": "Learn Memory"
+          },
           "model_config_id": {
             "anyOf": [
               {
@@ -3178,6 +3195,27 @@
         "title": "MemoryCreate",
         "type": "object"
       },
+      "MemoryLearning": {
+        "additionalProperties": false,
+        "description": "Settings → Memory: learn facts about the owner from chats automatically.",
+        "properties": {
+          "available": {
+            "default": true,
+            "description": "False when the server switched learning off (MEMORY_LEARN_ENABLED).",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "MemoryLearning",
+        "type": "object"
+      },
       "MemoryOut": {
         "properties": {
           "agent_id": {
@@ -3202,6 +3240,7 @@
             "type": "string"
           },
           "created_by": {
+            "description": "user | agent | system | learned (moloko learned it)",
             "title": "Created By",
             "type": "string"
           },
@@ -3233,6 +3272,32 @@
             "title": "Revision",
             "type": "integer"
           },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A learned fact: the owner's chat message it came from.",
+            "title": "Source Message Id"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fact that replaced this one.",
+            "title": "Superseded By"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -3241,6 +3306,24 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set = no longer true (kept as history).",
+            "title": "Valid To"
           }
         },
         "required": [
@@ -3254,7 +3337,11 @@
           "revision",
           "created_by",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "valid_from",
+          "valid_to",
+          "superseded_by",
+          "source_message_id"
         ],
         "title": "MemoryOut",
         "type": "object"
@@ -10790,6 +10877,18 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Also facts that are no longer true",
+            "in": "query",
+            "name": "include_past",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also facts that are no longer true",
+              "title": "Include Past",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -10858,6 +10957,66 @@
           }
         },
         "summary": "Create Memory",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memories/learning": {
+      "get": {
+        "operationId": "get_learning_api_v1_memories_learning_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryLearning"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Learn facts from chats: on/off",
+        "tags": [
+          "memory"
+        ]
+      },
+      "put": {
+        "operationId": "put_learning_api_v1_memories_learning_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryLearning"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryLearning"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Learning",
         "tags": [
           "memory"
         ]
@@ -11033,6 +11192,57 @@
           }
         },
         "summary": "Memory Revisions",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memories/{memory_id}/undo": {
+      "post": {
+        "operationId": "undo_learned_api_v1_memories__memory_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MemoryOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Undo Learned Api V1 Memories  Memory Id  Undo Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo what moloko learned (the replaced fact becomes current again)",
         "tags": [
           "memory"
         ]

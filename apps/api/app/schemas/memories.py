@@ -19,9 +19,26 @@ class MemoryOut(BaseModel):
     content: str
     pinned: bool
     revision: int
-    created_by: str
+    created_by: str = Field(description="user | agent | system | learned (moloko learned it)")
     created_at: datetime
     updated_at: datetime
+    valid_from: datetime
+    valid_to: datetime | None = Field(description="Set = no longer true (kept as history).")
+    superseded_by: uuid.UUID | None = Field(description="The fact that replaced this one.")
+    source_message_id: uuid.UUID | None = Field(
+        description="A learned fact: the owner's chat message it came from."
+    )
+
+
+class MemoryLearning(BaseModel):
+    """Settings → Memory: learn facts about the owner from chats automatically."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    available: bool = Field(
+        True, description="False when the server switched learning off (MEMORY_LEARN_ENABLED)."
+    )
 
 
 class MemoryCreate(BaseModel):

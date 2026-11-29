@@ -21,6 +21,7 @@ class ConversationOut(BaseModel):
     # GET /chats/{id}/summary). NULL = no summary (or summaries are turned off).
     summary_updated_at: datetime | None = None
     summary_messages: int = 0
+    learn_memory: bool = True
 
 
 class ConversationSummaryOut(BaseModel):
@@ -44,6 +45,9 @@ class ConversationUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     model_config_id: uuid.UUID | None = None
+    learn_memory: bool | None = Field(
+        default=None, description="moloko learns facts about you from this chat"
+    )
 
 
 class AttachmentOut(BaseModel):

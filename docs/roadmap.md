@@ -75,7 +75,7 @@ Tasks:
 **Done when:** on a clean Ubuntu or Manjaro machine with Docker, one command gives a working
 moloko; CI runs the installer in a container; every README links to every other.
 
-## Sprint 11 — Memory v2: moloko learns facts about the user
+## Sprint 11 — Memory v2: moloko learns facts about the user ✅ (2026-11-30)
 
 Tasks:
 - After a chat answer (in the background, never while the user waits) a small model reads only

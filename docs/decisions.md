@@ -472,6 +472,29 @@ tokens (~65k per call), none of them using the prompt cache.
   list. ⚠ Owner: run it once on the server after deploying, then set a monthly limit with
   "stop at the limit" in Settings → Costs.
 
+## Sprint 11 — Memory v2: facts learned from chats, valid in time (2026-11-30)
+
+- **Source = the owner's own message only** (plus the assistant's previous reply, for context,
+  marked as such). Tool output, web pages, files and agents' text are never a source, so a
+  planted instruction cannot become a fact. All inputs fenced as untrusted data, fence tags
+  neutralised (`app/memory/learn.py`).
+- **One call per answered message**, in the background after the answer (never while the owner
+  waits), one run per chat at a time; messages shorter than `MEMORY_LEARN_MIN_CHARS` skipped;
+  budget and the unpriced guard apply; ledger `source = "memory"`. Model:
+  `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → the chat's model.
+- **Operations** add / update / close (mem0 idea, our own code). The model sees known facts by
+  number (1…N), never ids; at most `MEMORY_LEARN_MAX_FACTS` changes; a fact changed meanwhile by
+  the owner is skipped; if the list shifted, only adds are applied.
+- **Time validity** (Graphiti idea): `valid_from`, `valid_to`, `superseded_by`. Update = close
+  the old row + new row; close = `valid_to`. Nothing learned is ever hard-deleted by the model.
+  Prompts, owner context and search use current rows only.
+- **Undo** (`POST /memories/{id}/undo`): a learned fact is deleted and the replaced one is current
+  again; a closed fact is current again.
+- **Switches**: `MEMORY_LEARN_ENABLED` (server), Settings → Memory (`system_settings`
+  key `memory_learning`), per chat (`conversations.learn_memory`, the ✨ button next to the model
+  picker). Default on. Tests default it off (`tests/conftest.py`) so other tests' call counts
+  stay exact.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

@@ -95,7 +95,8 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 ## Tables (revision 0005 — Sprint 6)
 
-- **`memories`** — `user_id, agent_id? (NULL = shared; FK → agents, cascade), memory_type (user|agent|project|task_context|conversation_context), project?, title, content, pinned, revision, created_by (user|agent|system), created_at, updated_at`; index `(user_id, agent_id)`.
+- **`memories`** — `user_id, agent_id? (NULL = shared; FK → agents, cascade), memory_type (user|agent|project|task_context|conversation_context), project?, title, content, pinned, revision, created_by (user|agent|system|learned), created_at, updated_at, valid_from, valid_to? (set = no longer true, kept as history), superseded_by? (FK → memories, set null), source_message_id? (a learned fact's chat message; FK → messages, set null)`; index `(user_id, agent_id)`. Prompts and search use only rows with `valid_to IS NULL`.
+- **`conversations.learn_memory`** — moloko learns facts about the owner from this chat (default true; Sprint 11).
 - **`memory_revisions`** — one row per saved version: `memory_id (FK → memories, cascade), user_id, revision, memory_type, agent_id, project, title, content, pinned, changed_by, created_at`; unique `(memory_id, revision)`. Forgetting a memory deletes its revisions too.
 - `agents.memory_settings` is validated: `{enabled, include_shared, projects[], max_context_chars}` (defaults omitted).
 

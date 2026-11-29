@@ -1139,7 +1139,17 @@
       "omitted": "Did not fit: {count}. Pin the important ones or raise the size in the agent's settings.",
       "show": "Show what the model sees",
       "disabled": "Memory is turned off for this agent."
-    }
+    },
+    "learned": "moloko learned this from your chat",
+    "pastSince": "No longer true since {date}",
+    "undoLearned": "Undo: forget what moloko learned",
+    "undoClose": "Undo: this is still true",
+    "learning": "Learn about me from chats",
+    "learningHint": "After answering, moloko reads only your own messages and adds, updates or closes facts about you. Facts from web pages, files or agents are never used. You can undo any change.",
+    "learningOff": "Switched off on this server (MEMORY_LEARN_ENABLED).",
+    "showPast": "Show facts that are no longer true",
+    "chatLearn": "Learn about me in this chat",
+    "chatLearnOff": "moloko does not learn facts from this chat"
   },
   "approvals": {
     "title": "Approvals",

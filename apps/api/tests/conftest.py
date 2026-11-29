@@ -56,6 +56,9 @@ def make_settings(**overrides: Any) -> Settings:
         "worker_control_poll_seconds": 0.05,
         "file_storage_root": FILES_ROOT,
         "chat_upload_min_free_bytes": 0,
+        # Off unless a test turns it on (tests/test_memory_learn.py): it adds a model call
+        # after every answer, which other tests' call counts don't expect.
+        "memory_learn_enabled": False,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)

@@ -18,7 +18,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
-import { ArrowDown, Check, Clock, Copy, Network, RotateCcw } from "@/components/icons";
+import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +27,7 @@ import type { VoiceMessage } from "@/features/voice/mic-button";
 import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
@@ -180,6 +181,7 @@ function DraftRestorer({ draft, onRestored }: { draft: string | null; onRestored
 
 export function ChatThread({ chatId }: { chatId: string }) {
   const t = useTranslations("chat");
+  const tMemory = useTranslations("memory");
   const tc = useTranslations("common");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -238,6 +240,17 @@ export function ChatThread({ chatId }: { chatId: string }) {
       queryClient.setQueryData(chatKeys.detail(chatId), updated);
     } catch (error) {
       setModelOverride(previous); // show the model the server really has
+      setModelError(error);
+    }
+  }
+
+  async function toggleLearning() {
+    if (!chat.data) return;
+    setModelError(null);
+    try {
+      const updated = await updateChat(chatId, { learn_memory: !chat.data.learn_memory });
+      queryClient.setQueryData(chatKeys.detail(chatId), updated);
+    } catch (error) {
       setModelError(error);
     }
   }
@@ -454,7 +467,24 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onVoice={agentsMode ? undefined : sendVoice}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      <ModelPicker models={models.data} value={selectedModel} onChange={chooseModel} />
+                      <div className="flex items-center gap-1">
+                        <ModelPicker models={models.data} value={selectedModel} onChange={chooseModel} />
+                        {chat.data && (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-pressed={chat.data.learn_memory !== false}
+                            aria-label={tMemory("chatLearn")}
+                            title={chat.data.learn_memory !== false ? tMemory("chatLearn") : tMemory("chatLearnOff")}
+                            onClick={() => void toggleLearning()}
+                            className={cn(chat.data.learn_memory === false && "opacity-40")}
+                            data-testid="chat-learn-memory"
+                          >
+                            <Sparkles />
+                          </Button>
+                        )}
+                      </div>
                     ) : undefined
                   }
                 />

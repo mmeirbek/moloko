@@ -55,8 +55,11 @@ class MemoryService:
         project: str | None,
         q: str | None,
         limit: int,
+        include_past: bool = False,
     ) -> list[Memory]:
         query = select(Memory).where(Memory.user_id == user_id)
+        if not include_past:
+            query = query.where(Memory.valid_to.is_(None))
         if agent_id is not None:
             query = query.where(Memory.agent_id == agent_id)
         if shared is True:
@@ -70,7 +73,9 @@ class MemoryService:
         if q:
             pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             query = query.where(or_(Memory.title.ilike(pattern), Memory.content.ilike(pattern)))
-        query = query.order_by(Memory.pinned.desc(), Memory.updated_at.desc()).limit(limit)
+        query = query.order_by(
+            Memory.valid_to.is_not(None), Memory.pinned.desc(), Memory.updated_at.desc()
+        ).limit(limit)
         return list((await self.db.execute(query)).scalars())
 
     def _check_content(self, content: str) -> str:
@@ -200,6 +205,40 @@ class MemoryService:
         await self._audit("memory.deleted", user_id, memory)
         await self.db.delete(memory)
         await bus.commit(self.db)
+
+    async def undo_learned(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> Memory | None:
+        """Undo what moloko learned: a learned fact is deleted, and the fact it replaced (if
+        any) is current again. Returns the restored fact. Closing a fact by learning is undone
+        on the closed fact itself."""
+        memory = (
+            await self.db.execute(select(Memory).where(Memory.id == memory_id).with_for_update())
+        ).scalar_one_or_none()
+        if memory is None or memory.user_id != user_id:
+            raise NotFound("Memory not found.")
+        restored: Memory | None = None
+        if memory.created_by == "learned" and memory.valid_to is None:
+            restored = (
+                await self.db.execute(
+                    select(Memory)
+                    .where(Memory.superseded_by == memory.id, Memory.user_id == user_id)
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if restored is not None:
+                restored.valid_to = None
+                restored.superseded_by = None
+                restored.updated_at = datetime.now(UTC)
+            await self._audit("memory.learn_undone", user_id, memory)
+            await self.db.delete(memory)
+        elif memory.valid_to is not None and memory.superseded_by is None:
+            memory.valid_to = None  # a fact moloko closed: current again
+            memory.updated_at = datetime.now(UTC)
+            restored = memory
+            await self._audit("memory.learn_undone", user_id, memory)
+        else:
+            raise InvalidMemory("Only what moloko learned or closed can be undone.")
+        await bus.commit(self.db)
+        return restored
 
     async def revisions(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> list[MemoryRevision]:
         await self.get(user_id, memory_id)
