@@ -33,6 +33,7 @@ from app.api.v1 import (
     runs,
     schedules,
     search,
+    skills,
     speech,
     system,
     tasks,
@@ -62,6 +63,7 @@ protected.include_router(personas.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)
 protected.include_router(learning.router)
+protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
 protected.include_router(ai_services.router)
@@ -77,6 +79,7 @@ protected.include_router(tooling.task_tools_router)
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(public)
 api_router.include_router(protected)
+
 
 # Paths (method, path) that may be called without a session.
 PUBLIC_ROUTES = frozenset(
