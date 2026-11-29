@@ -199,6 +199,7 @@ class OrchestratorRuntime(NativeRuntime):
                     ],
                     "new_agents": [a.name for a in plan.new_agents],
                     "review": plan.review,
+                    "spec": plan.spec.model_dump() if plan.spec is not None else None,
                     "warnings": warnings,
                 },
             )
@@ -261,7 +262,8 @@ class OrchestratorRuntime(NativeRuntime):
         if notes := await self._owner_notes(ctx):
             prompt += f"\n\n{notes}"
         transcript = [ChatMessage(role="user", content=prompt)]
-        system = with_owner_context(synthesis_system(review=plan.review), setup)
+        spec = plan.spec.render() if plan.spec is not None else ""
+        system = with_owner_context(synthesis_system(review=plan.review, spec=spec), setup)
         result = await self._call(ctx, setup, system, transcript, segment_started)
         await self._complete(ctx, result.text)
 
