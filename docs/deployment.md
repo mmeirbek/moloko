@@ -56,7 +56,18 @@ sudo reboot
 
 ## 2. Установка moloko
 
-**Одной командой** (и для первой установки, и для обновлений):
+**Самый простой путь — установщик** (проверит Docker, скачает moloko в `~/moloko`, подберёт
+модель распознавания речи под объём памяти, всё соберёт и спросит имя и пароль владельца):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
+# с доступом через Tailscale:
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
+```
+
+Опции: `--stt small|medium|large-v3-turbo`, `--no-browser`, `--dir PATH`, `--ref TAG`, `--yes`.
+
+**Вручную** (то же самое по шагам; и для первой установки, и для обновлений):
 
 ```bash
 git clone -b main https://github.com/mmeirbek/moloko.git

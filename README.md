@@ -1,117 +1,113 @@
+<!-- i18n:langbar -->
+**English** · [Русский](docs/i18n/README.ru.md) · [Қазақша](docs/i18n/README.kk.md) · [O‘zbekcha](docs/i18n/README.uz.md) · [Українська](docs/i18n/README.uk.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Español](docs/i18n/README.es.md) · [Português (BR)](docs/i18n/README.pt-BR.md) · [Français](docs/i18n/README.fr.md) · [Deutsch](docs/i18n/README.de.md) · [Türkçe](docs/i18n/README.tr.md) · [العربية](docs/i18n/README.ar.md) · [हिन्दी](docs/i18n/README.hi.md) · [Bahasa Indonesia](docs/i18n/README.id.md)
+<!-- /i18n:langbar -->
+
 # moloko
 
-Личная ИИ-платформа, «ИИ-офис». Это одностраничное веб-приложение (PWA) для одного
-владельца, которое работает на домашнем сервере и доступно только через Tailscale.
+**Your own AI companion and AI office, on your own computer.** moloko chats with you, remembers
+what matters to you, and runs a team of AI agents that do real work in the background: research,
+code, reviews, translations. Everything runs on a machine you own; you reach it from your phone and
+laptop over your private network.
 
-- **Чат** с ИИ-моделями: потоковые ответы и история.
-- **Движок агентов**: Оркестратор делит сложную задачу между временными субагентами. Есть и постоянные автономные агенты со своей памятью и инструментами.
-- **Пиксельный офис**: каждый персонаж — настоящий агент, и его анимация показывает реальное состояние на сервере.
-- **Работа с нескольких устройств**: задачу можно начать на ноутбуке и продолжить смотреть с телефона, потому что всё выполняется на сервере.
+moloko is open source (Apache-2.0) and self-hosted: there is no moloko cloud and no account with us.
+You bring your own AI provider keys, or use free providers, and you see what every call costs.
 
-Полное ТЗ: [`shvluup-spec.md`](shvluup-spec.md) (проект переименован в moloko).
+## What it does today
 
-## Статус
+- **Chat** with any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter,
+  and more) or Codex with your ChatGPT sign-in. Streaming, history, files and pictures, voice input.
+- **Memory**: pinned facts about you, a running summary of long chats, and search across all your
+  past chats, tasks and files. Memory is always passed to models as data, never as instructions.
+- **Agents**: an Orchestrator splits a big task between temporary helpers; your own permanent agents
+  have their own model, instructions, memory, tools and monthly budget.
+- **Tools with permission checks**: files, terminal in an isolated Docker sandbox, web, browser,
+  GitHub and MCP servers. Risky actions wait for your approval; everything is audit-logged.
+- **Pixel office**: every character is a real agent and moves according to its real state.
+- **Works everywhere**: start a task on the laptop, watch it finish on the phone (installable web app,
+  push notifications).
+- **Costs under control**: built-in prices, prompt caching, a monthly limit that can stop spending.
+- **Local speech recognition** (Whisper on your CPU): voice input without sending audio anywhere.
 
-| Спринт | Содержание | Состояние |
-|---|---|---|
-| 1 | Инфраструктура: монорепозиторий, Docker Compose, FastAPI, Next.js, PostgreSQL + Alembic, Valkey (совместим с Redis), вход владельца, health-checks, CI | ✅ готово |
-| 2 | Чат: Model Gateway, OpenAI и Anthropic по API-ключу, стриминг, история, настройки моделей | ✅ готово |
-| 3 | Движок агентов: задачи, фоновый воркер, события в реальном времени, восстановление после перезапуска, аварийная остановка | ✅ готово |
-| 4 | Оркестратор: план, субагенты (≤5 активных, глубина ≤2), сообщения между агентами, проверка, передача из чата | ✅ готово |
-| 5 | Пиксельный офис (Phaser 4): персонажи = настоящие агенты, анимация по статусу, A*, инспектор агента, телефон | ✅ готово |
-| 6 | Автономные агенты: страница настроек агента, модель, инструкции, автономность, лимиты, память с историей, история задач | ✅ готово |
-| 7 | Инструменты и интеграции: проверка прав перед каждым действием, одобрения, песочница в Docker, файлы, терминал, веб, GitHub, MCP, журнал аудита | ✅ готово |
-| 8 | Стабилизация: PWA, уведомления, резервные копии с проверкой восстановления, CSP, вложения в чате, E2E и тесты восстановления/скорости | ✅ готово |
+Coming next ([roadmap](docs/roadmap.md)): moloko learns facts about you on its own, keeps a profile
+it maintains itself, takes on roles (friend, mentor, teacher, coach), writes first when it matters,
+answers by voice, helps you learn with spaced repetition, and plugs into your IDE as an MCP server.
 
-После MVP по решению владельца добавлены:
+## Install
 
-- уведомления при полностью закрытом приложении (Web Push), Phaser 4, официальный GitHub MCP, передача частей задачи Оркестратором вашим агентам;
-- Valkey вместо Redis;
-- маскот — пиксельная корова: Оркестратор в офисе со своим лугом, смена дня и ночи, питомцы на столах, конверты между агентами, бутылка молока как прогресс, сезонные наряды, пасхалка «Му!»; лого владельца, пиксельный шрифт заголовков, кнопка «Новая задача» с коровой;
-- шаблоны агентов (исследователь, программист, ревьюер, переводчик) — добавить в офис и дать задачу;
-- расходы по агентам и моделям с месячным лимитом;
-- картинки и PDF в чате, голосовой ввод;
-- поиск по смыслу (pgvector) в памяти и файлах, и для агентов;
-- браузер для агентов (с одобрением) и экспорт результата в Markdown/PDF;
-- понятный интерфейс: настоящее лого владельца, на телефоне пять вкладок и меню «Ещё», подсказка «С чего начать», настройки по разделам, понятные подтверждения и ошибки, даты в вашем часовом поясе.
-
-Все восемь спринтов MVP выполнены. Что проверить на своём сервере и устройствах — [`docs/acceptance.md`](docs/acceptance.md).
-
-## Быстрый старт на сервере
-
-Подробная инструкция (Ubuntu и Manjaro), включая Tailscale, ограничение доступа и бэкапы, — в
-[`docs/deployment.md`](docs/deployment.md).
+You need a Linux machine (a home server, an old laptop or a VPS) with **Docker**, 4 GB of memory or
+more (8 GB+ recommended) and about 15 GB of free disk.
 
 ```bash
-git clone -b main https://github.com/mmeirbek/moloko.git && cd moloko
-infrastructure/scripts/deploy.sh          # установка и обновления — одна команда
-docker compose exec backend python -m app.cli create-owner --username <имя>
-sudo tailscale serve --bg 8080
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 ```
 
-После этого откройте `https://moloko.<ваш-tailnet>.ts.net` на любом своём устройстве.
+The installer checks your machine, downloads moloko to `~/moloko`, generates secrets, picks a speech
+model that fits your memory, builds and starts everything, and asks for your owner name and password.
+Run the same command again to update.
 
-## Разработка
-
-Нужны Docker, Node.js 22 и [uv](https://docs.astral.sh/uv/).
+To use moloko from your phone and other devices, install [Tailscale](https://tailscale.com/download)
+and add `--tailscale`:
 
 ```bash
-npm ci                                   # зависимости фронтенда (workspaces)
-infrastructure/scripts/init-env.sh       # .env с секретами (если ещё нет)
+curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
+```
+
+Other options: `--stt small|medium|large-v3-turbo`, `--no-browser`, `--dir PATH`, `--ref TAG`.
+Detailed guide (Ubuntu and Manjaro, backups, access rules): [docs/deployment.md](docs/deployment.md).
+
+After installing: open **Settings → AI providers** and add a key (or a free provider), then
+**Settings → Costs** and set a monthly limit with "stop at the limit".
+
+## Privacy and safety
+
+- Your data stays in your PostgreSQL database on your machine. Model providers see only what you
+  send to them.
+- moloko listens on `127.0.0.1` only. Remote access goes through your private Tailscale network.
+- Agents run commands in isolated containers with limits; API keys are encrypted and never reach the
+  browser.
+
+## Development
+
+You need Docker, Node.js 22 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+npm ci
+infrastructure/scripts/init-env.sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
-```
-
-Бэкенд: скопируйте `apps/api/.env.example` в `apps/api/.env` и подставьте `POSTGRES_PASSWORD` из `.env`.
-
-```bash
-cd apps/api
-uv sync
-uv run alembic upgrade head
+cd apps/api && cp .env.example .env   # put POSTGRES_PASSWORD from ../../.env into it
+uv sync && uv run alembic upgrade head
 uv run python -m app.cli create-owner --username dev
 uv run uvicorn app.main:create_app --factory --reload --port 8000
-```
-
-Фронтенд запускайте в другом терминале, из корня репозитория:
-
-```bash
+# in another terminal, from the repository root:
 API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
-Приложение откроется на http://localhost:3000, документация API — на http://localhost:8000/api/docs.
-
-### Проверки
-
-```bash
-infrastructure/scripts/check.sh      # всё, что запускает CI
-infrastructure/scripts/test-api.sh   # только бэкенд: поднимает временные PostgreSQL и Valkey
-```
-
-После изменения схем API перегенерируйте типы для фронтенда:
-
-```bash
-cd apps/api && uv run python scripts/export_openapi.py && cd ../.. && npm run generate:types
-```
-
-## Структура
+The app opens on http://localhost:3000, the API docs on http://localhost:8000/api/docs.
+All checks (what CI runs): `infrastructure/scripts/check.sh`. Notes for coding agents: [CLAUDE.md](CLAUDE.md).
 
 ```
-apps/api/            FastAPI: роутеры → сервисы → репозитории → модели; Alembic; тесты
-apps/web/            Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru/en)
-packages/shared-types/  TS-типы, сгенерированные из OpenAPI бэкенда
-infrastructure/      Dockerfile'ы, Caddy, скрипты
-docs/                архитектура, API, БД, безопасность, развёртывание, решения
+apps/api/               FastAPI backend: routers → services → repositories → models; Alembic; tests
+apps/web/               Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl
+apps/stt/               local speech recognition service (faster-whisper)
+apps/mac-island/        optional macOS "Dynamic Island" companion
+packages/shared-types/  TypeScript types generated from the API
+infrastructure/         Dockerfiles, Caddy, scripts
+docs/                   architecture, API, database, security, deployment, decisions, roadmap
 ```
 
-## Документация
+## Documentation
 
-- [Архитектура](docs/architecture.md) · [API](docs/api.md) · [База данных](docs/database.md) · [Безопасность](docs/security.md)
-- [Решения и реестр зависимостей](docs/decisions.md) · [Правила для внешних репозиториев](docs/external-repositories.md)
-- [Развёртывание](docs/deployment.md) · [Сторонние лицензии](THIRD_PARTY_NOTICES.md)
+[Architecture](docs/architecture.md) · [API](docs/api.md) · [Database](docs/database.md) ·
+[Security](docs/security.md) · [Deployment](docs/deployment.md) · [Decisions](docs/decisions.md) ·
+[Roadmap](docs/roadmap.md) · [External repositories](docs/external-repositories.md) ·
+[Third-party licenses](THIRD_PARTY_NOTICES.md)
 
-## Логотип
+## Contributing
 
-Логотип — пиксельная корова на лугу и надпись «moloko». Он перерисован пиксель-артом 32×32
-в `apps/web/features/mascot/cow-art.json` (ключ `logo`); из того же рисунка собираются
-favicon и иконки PWA (`apps/web/scripts/make-icons.mjs`). Если захотите оригинальный PNG,
-положите его в `apps/web/public/brand/` и замените `LogoMark` в
-`apps/web/components/brand/logo.tsx` на `<img>`.
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security
+problems privately: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). The moloko name and the pixel cow logo identify this project; please
+don't use them for a different product.

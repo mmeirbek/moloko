@@ -4,9 +4,10 @@ Read first, in this order:
 1. `shvluup-spec.md` — the full specification (the product was renamed **moloko**; read "shvluup" as "moloko").
 2. `docs/external-repositories.md` — which open-source repos are USE / REFERENCE / AVOID, and the rules for adding any dependency.
 3. `docs/decisions.md` — every choice made so far + the dependency register. Add to it whenever you decide something the spec leaves open.
+4. `docs/roadmap.md` — the owner's post-MVP plan (Sprints 9–18: costs, open source, memory v2, profile, personas, proactive heartbeat, voice, teacher, IDE/MCP, spec-first coding). Work sprint by sprint, in order.
 
 ## Status
-- All 8 MVP sprints **done** (see `docs/acceptance.md`). Owner decisions still open are listed at the end of `docs/decisions.md` sprint sections (⚠). Do not add features outside the spec's MVP scope (25.2) without the owner.
+- All 8 MVP sprints **done** (see `docs/acceptance.md`); Sprint 9 (costs) done. The project is open source under Apache-2.0 (`LICENSE`, `NOTICE`). Owner decisions still open are listed at the end of `docs/decisions.md` sprint sections (⚠). Features beyond the MVP come from `docs/roadmap.md` only; anything else needs the owner.
 - Pixel Office: the Phaser scene only renders what the store says (`features/office/engine/`); status → animation lives in `behavior.ts` only. All art is original, drawn in code — list any new asset in `apps/web/assets/MANIFEST.md`.
 - Tools run only through `app/tools/runner.py` (`authorize()` before every call, approvals bound to the args hash, `tool_calls` row = source of truth). New tools: subclass `BaseTool`, declare category + scope check, register in `app/tools/registry.py`. Only the `sandbox` service may touch the Docker socket.
 - Memory goes into prompts only through `app/memory/context.py` (fenced as data, size-limited). Never put memory or tool/web text into the instruction part of a prompt.
