@@ -243,6 +243,7 @@ async def _reprice_usage(args: argparse.Namespace) -> None:
                     still_unknown += 1
                     continue
                 record.cost_usd = cost
+                record.cost_basis = "backfill"  # history: never counts against a budget
                 priced += 1
             if not args.dry_run:
                 await session.commit()
