@@ -114,6 +114,7 @@ x-backend-env: &backend-env
   TEACHER_DESIRED_RETENTION: ${TEACHER_DESIRED_RETENTION:-0.9}
   TEACHER_MAX_TOPICS_PER_MESSAGE: ${TEACHER_MAX_TOPICS_PER_MESSAGE:-2}
   CODING_SPEC_GATE: ${CODING_SPEC_GATE:-true}
+  ALLOW_PAID_API_KEYS: ${ALLOW_PAID_API_KEYS:-true}
   # Codex signed in with the owner's ChatGPT account (service `codex`); empty in .env = off
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}

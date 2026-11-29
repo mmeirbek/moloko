@@ -21,11 +21,48 @@ def available_kinds(settings: Settings) -> list[ProviderKind]:
     return [
         k
         for k in PROVIDER_KINDS
-        if (k != "mock" or settings.enable_mock_provider) and (k != "codex" or settings.codex_url)
+        if (k != "mock" or settings.enable_mock_provider)
+        and (k != "codex" or settings.codex_url)
+        and (k != "anthropic" or settings.allow_paid_api_keys)
     ]
 
 
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "host.docker.internal", "ollama")
+
+
+def is_paid(kind: str, base_url: str | None) -> bool:
+    """A provider billed per token through an API key: Anthropic, and the OpenAI-type
+    API unless it is one of the free platforms or a model running on this network."""
+    if kind == "anthropic":
+        return True
+    if kind != "openai":
+        return False  # codex (subscription sign-in), mock
+    if not base_url:
+        return True  # the official OpenAI API
+    from urllib.parse import urlparse
+
+    from app.providers.free_catalog import preset_for
+
+    if preset_for(base_url) is not None:
+        return False
+    host = (urlparse(base_url).hostname or "").lower()
+    if host in _LOCAL_HOSTS or host.endswith(".local"):
+        return False
+    try:
+        import ipaddress
+
+        return not ipaddress.ip_address(host).is_private
+    except ValueError:
+        return True  # any other public endpoint may bill
+
+
+def paid_blocked(settings: Settings, kind: str, base_url: str | None) -> bool:
+    return not settings.allow_paid_api_keys and is_paid(kind, base_url)
+
+
 def env_api_key(kind: str, settings: Settings) -> str | None:
+    if not settings.allow_paid_api_keys:
+        return None  # the fallback keys are for the paid APIs
     secret = {"openai": settings.openai_api_key, "anthropic": settings.anthropic_api_key}.get(kind)
     return secret.get_secret_value() if secret else None
 
