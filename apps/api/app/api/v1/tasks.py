@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Header, Query, Request, Response, status
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentAuth, DbSession, QueueDep, SettingsDep
 from app.api.v1.chats import UPLOAD_BODY
@@ -267,3 +268,45 @@ async def export_pdf(
             "Content-Security-Policy": "default-src 'none'; sandbox",
         },
     )
+
+
+# --- Sprint 18: spec first — the owner approves a coding plan before any code ---------------
+
+
+class PlanDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    feedback: str = Field(default="", max_length=4000, description="What to change (reject)")
+
+
+@router.post("/{task_id}/plan/approve", response_model=TaskOut, summary="Approve a coding plan")
+async def approve_plan(
+    task_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, queue: QueueDep
+) -> TaskOut:
+    return await _decide(task_id, ctx, db, queue, approve=True, feedback="")
+
+
+@router.post("/{task_id}/plan/reject", response_model=TaskOut, summary="Send it back with notes")
+async def reject_plan(
+    task_id: uuid.UUID, body: PlanDecision, ctx: CurrentAuth, db: DbSession, queue: QueueDep
+) -> TaskOut:
+    return await _decide(task_id, ctx, db, queue, approve=False, feedback=body.feedback)
+
+
+async def _decide(
+    task_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    queue: QueueDep,
+    *,
+    approve: bool,
+    feedback: str,
+) -> TaskOut:
+    from app.agents import waiting
+    from app.events import bus
+    from app.orchestrator.plan_approval import decide
+
+    await decide(db, ctx.user.id, task_id, approve=approve, feedback=feedback)
+    await bus.commit(db)
+    await waiting.after_change(db, queue, ctx.user.id)
+    return TaskOut.model_validate(await TaskService(db, queue).get(ctx.user.id, task_id))
