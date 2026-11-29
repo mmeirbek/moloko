@@ -3,6 +3,7 @@ the owner's, cut-off answers are estimated, OpenAI cache tokens are apart, clear
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from app.core.errors import AppError
 from app.models import User
 from app.models.usage import UsageRecord
 from app.outreach.engine import telegram_error_text
+from app.providers.gateway import ModelTarget
 from app.providers.openai_provider import _usage_fields
 from app.services.chat_stream import estimate_usage
 from app.services.usage import (
@@ -133,3 +135,47 @@ async def test_migration_marks_old_priced_rows_as_backfill(app: FastAPI, owner: 
     async with app.state.db.sessionmaker() as db:
         bases = (await db.execute(select(UsageRecord.cost_basis))).scalars().all()
     assert bases == ["live"]
+
+
+def _target(
+    kind: str,
+    model: str,
+    base_url: str | None = None,
+    prices: tuple[Decimal | None, Decimal | None] = (None, None),
+) -> ModelTarget:
+    return ModelTarget(
+        model_config_id=uuid.uuid4(),
+        provider_id=uuid.uuid4(),
+        provider_kind=kind,
+        provider_name=kind,
+        model=model,
+        base_url=base_url,
+        input_price_per_mtok=prices[0],
+        output_price_per_mtok=prices[1],
+        params={},
+    )
+
+
+async def test_free_models_work_whatever_the_limit(app: FastAPI, owner: User) -> None:
+    """Owner, 2026-12-01: the limit is about money — free models never stop."""
+    from app.services.usage import ModelUnpriced, ensure_within_agent_budget, is_free
+
+    await _row(app, owner, "9.00", "live")  # over the $5 limit
+    free = [
+        _target("codex", "gpt-6-sol"),
+        _target("openai", "llama-3.3-70b", "https://api.groq.com/openai/v1"),
+        _target("openai", "my-model", "https://example.org/v1", (Decimal(0), Decimal(0))),
+    ]
+    paid = _target("anthropic", "claude-opus-5-5")
+    unknown = _target("openai", "gpt-5.4")
+    assert all(is_free(t) for t in free) and not is_free(paid) and not is_free(None)
+    async with app.state.db.sessionmaker() as db:
+        await set_budget(db, owner.id, Budget(monthly_limit_usd=Decimal(5), hard_stop=True))
+        await db.commit()
+        for t in free:
+            await ensure_within_budget(db, owner.id, t)
+            await ensure_within_agent_budget(db, owner.id, t)
+        with pytest.raises(BudgetExceeded):
+            await ensure_within_budget(db, owner.id, paid)
+        with pytest.raises(ModelUnpriced):
+            await ensure_within_budget(db, owner.id, unknown)
