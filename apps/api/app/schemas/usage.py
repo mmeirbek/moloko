@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class BudgetOut(BaseModel):
@@ -12,6 +13,7 @@ class BudgetOut(BaseModel):
     warn_percent: int
     hard_stop: bool
     percent: float | None
+    timezone: str = Field("UTC", description="The month starts at midnight on the 1st here.")
 
 
 class BudgetIn(BaseModel):
@@ -20,6 +22,16 @@ class BudgetIn(BaseModel):
     monthly_limit_usd: Decimal | None = Field(default=None, ge=0, le=1_000_000, decimal_places=2)
     warn_percent: int = Field(default=80, ge=10, le=99)
     hard_stop: bool = False
+    timezone: str = Field(default="UTC", max_length=64, description="e.g. Asia/Almaty")
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("unknown time zone") from None
+        return value
 
 
 class AgentCost(BaseModel):
@@ -55,7 +67,15 @@ class DayCost(BaseModel):
 
 class CostSummary(BaseModel):
     month: str
-    spent_usd: Decimal
+    spent_usd: Decimal = Field(description="What counts against the limit (live + estimate).")
+    backfill_usd: Decimal = Field(
+        Decimal(0), description="Old calls priced later (reprice-usage): shown, not counted."
+    )
+    estimated_usd: Decimal = Field(
+        Decimal(0), description="Part of spent_usd estimated for answers cut off mid-way."
+    )
+    timezone: str = "UTC"
+    resets_at: datetime | None = Field(None, description="When the month (and the limit) renews")
     input_tokens: int
     output_tokens: int
     calls: int
