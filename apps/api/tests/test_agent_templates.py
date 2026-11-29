@@ -231,3 +231,15 @@ async def test_an_old_template_is_adapted_to_today(app_factory: AppFactory, owne
         assert made["allowed_tools"] == ["fs_read"]
         assert made["permissions"] == {"tools": {"fs_read": "approve"}}
         assert made["limits"] == {"max_steps": 20}
+
+
+def test_architect_and_debugger_templates() -> None:
+    """Sprint 18: specialist modes for coding work (Kilo Code idea)."""
+    from app.agents.templates import TEMPLATES
+
+    by_key = {t.key: t for t in TEMPLATES}
+    architect, debugger = by_key["architect"], by_key["debugger"]
+    assert "fs_write" not in architect.allowed_tools  # designs, does not edit
+    assert {"terminal_run", "fs_write"} <= set(debugger.allowed_tools)
+    for t in (architect, debugger):
+        assert t.names["ru"] and t.names["en"] and t.descriptions["ru"] and t.descriptions["en"]
