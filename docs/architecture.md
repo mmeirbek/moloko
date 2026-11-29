@@ -101,7 +101,7 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    participant API as POST /agents/{id}/run
+    participant API as POST /agents/:id/run
     participant DB as PostgreSQL
     participant Q as ARQ queue
     participant W as Worker (Executor)
