@@ -42,4 +42,9 @@ class UsageRecord(UUIDPrimaryKey, Base):
     cache_write_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
     cache_read_tokens: Mapped[int] = mapped_column(Integer, server_default="0")
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
+    # Where the cost comes from: ``live`` (priced when the call happened), ``estimate`` (the
+    # call was cut off before the provider reported usage: estimated from the text) or
+    # ``backfill`` (priced later by ``reprice-usage``). Budgets count live and estimate only —
+    # money already spent before a limit existed must not stop moloko today.
+    cost_basis: Mapped[str] = mapped_column(String(16), default="live", server_default="live")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
