@@ -218,6 +218,8 @@ async def test_agent_templates_add_idle_agents_that_wait_for_a_task(
             "researcher",
             "programmer",
             "reviewer",
+            "architect",
+            "debugger",
             "translator",
         ]
         assert templates[0]["name"] == "Исследователь"
