@@ -59,6 +59,9 @@ def make_settings(**overrides: Any) -> Settings:
         # Off unless a test turns it on (tests/test_memory_learn.py): it adds a model call
         # after every answer, which other tests' call counts don't expect.
         "memory_learn_enabled": False,
+        # Off unless a test turns it on (tests/test_personas.py): a role adds instructions
+        # other tests' prompt checks don't expect.
+        "chat_default_persona": False,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)

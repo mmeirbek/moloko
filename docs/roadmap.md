@@ -104,7 +104,7 @@ Tasks:
 **Done when:** after a week of normal use the profile reads like a correct short description of
 the user; a locked block is never changed by an agent.
 
-## Sprint 13 — Character and roles
+## Sprint 13 — Character and roles ✅ (2026-11-30)
 
 Tasks:
 - Persona cards: name, tone, values, what it never does, example replies (airi "soul" idea).

@@ -54,12 +54,28 @@ class InvalidAttachment(AppError):
 
 
 async def chat_system_prompt(
-    db: AsyncSession, user_id: uuid.UUID, *, hand_off: bool = False
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    hand_off: bool = False,
+    persona_id: uuid.UUID | None = None,
 ) -> str | None:
     """The chat's instructions: the owner's form of address, and — when the chat may hand
     work to the agents — when to do so (none = no system prompt). History and attachments
     stay in the messages, fenced as data."""
-    parts = [await owner_address_instruction(db, user_id), HANDOFF_INSTRUCTION if hand_off else ""]
+    from app.models.persona import Persona
+    from app.personas.service import ensure_personas, persona_instruction
+
+    role = ""
+    if persona_id is not None:
+        persona = await db.get(Persona, persona_id)
+        if persona is not None and persona.user_id == user_id:
+            role = persona_instruction(persona, await ensure_personas(db, user_id))
+    parts = [
+        role,
+        await owner_address_instruction(db, user_id),
+        HANDOFF_INSTRUCTION if hand_off else "",
+    ]
     return "\n\n".join(p for p in parts if p) or None
 
 
@@ -106,6 +122,15 @@ class ChatService:
             raise NotFound("Conversation not found.")
         return conv
 
+    async def _check_persona(
+        self, user_id: uuid.UUID, persona_id: uuid.UUID | None
+    ) -> uuid.UUID | None:
+        if persona_id is None:
+            return None
+        from app.personas.service import get_persona
+
+        return (await get_persona(self.db, user_id, persona_id)).id
+
     async def _check_model(self, user_id: uuid.UUID, model_config_id: uuid.UUID | None) -> None:
         if model_config_id is None:
             return
@@ -142,10 +167,20 @@ class ChatService:
 
     async def create(self, user_id: uuid.UUID, data: ConversationCreate) -> Conversation:
         await self._check_model(user_id, data.model_config_id)
+        if "persona_id" in data.model_fields_set:
+            persona_id = await self._check_persona(user_id, data.persona_id)
+        elif self.settings.chat_default_persona:
+            from app.personas.service import default_persona
+
+            default = await default_persona(self.db, user_id)
+            persona_id = default.id if default is not None else None
+        else:
+            persona_id = None
         conv = Conversation(
             user_id=user_id,
             title=data.title or DEFAULT_TITLE,
             model_config_id=data.model_config_id,
+            persona_id=persona_id,
             last_message_at=datetime.now(UTC),
         )
         self.db.add(conv)
@@ -164,6 +199,8 @@ class ChatService:
             conv.model_config_id = data.model_config_id
         if data.learn_memory is not None:
             conv.learn_memory = data.learn_memory
+        if "persona_id" in data.model_fields_set:
+            conv.persona_id = await self._check_persona(user_id, data.persona_id)
         await self.db.commit()
         await self.db.refresh(conv)
         return conv
@@ -720,7 +757,9 @@ class ChatService:
             # Instructions first, then data: what it always knows about the owner (pinned
             # memory), the summary of older messages, then recall.
             system=chat_memory.chat_system(
-                await chat_system_prompt(self.db, user_id, hand_off=hand_off),
+                await chat_system_prompt(
+                    self.db, user_id, hand_off=hand_off, persona_id=conv.persona_id
+                ),
                 await build_owner_context(self.db, user_id, self.settings),
                 chat_memory.summary_block(conv.summary or "") if cursor else "",
                 recall_text,

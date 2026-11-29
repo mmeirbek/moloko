@@ -513,6 +513,21 @@ tokens (~65k per call), none of them using the prompt cache.
 - The web messages namespace is `ownerProfile` (`profile` already holds the account's form of
   address).
 
+## Sprint 13 — Roles for chats (2026-11-30)
+
+- **Five built-in roles** (friend — the default, mentor, teacher, coach, code reviewer; texts in
+  `app/personas/builtin.py`, airi "soul card" idea) plus the owner's own. Built-ins are created per
+  owner on first read, can be edited, and "reset" restores our text; they cannot be deleted.
+- **A role is the owner's instruction**, so it goes into the instruction part of the chat prompt,
+  first, under a header that says it never lowers safety rules. Memory and profile stay fenced
+  data after it.
+- **Suggesting a switch**: the prompt lists the other roles and allows one short suggestion at
+  the end of an answer, at most once per topic. No automatic switching.
+- **Per chat**: `conversations.persona_id`; new chats get the default role
+  (`CHAT_DEFAULT_PERSONA`, on; tests default it off so other prompt checks stay exact). The picker
+  sits next to the model picker.
+- Agents keep their own system prompts: roles are for chats only for now.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

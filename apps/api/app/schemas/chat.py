@@ -22,6 +22,7 @@ class ConversationOut(BaseModel):
     summary_updated_at: datetime | None = None
     summary_messages: int = 0
     learn_memory: bool = True
+    persona_id: uuid.UUID | None = None
 
 
 class ConversationSummaryOut(BaseModel):
@@ -38,6 +39,9 @@ class ConversationCreate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     model_config_id: uuid.UUID | None = None
+    persona_id: uuid.UUID | None = Field(
+        default=None, description="The chat's role; unset = the default role, null = none"
+    )
 
 
 class ConversationUpdate(BaseModel):
@@ -48,6 +52,7 @@ class ConversationUpdate(BaseModel):
     learn_memory: bool | None = Field(
         default=None, description="moloko learns facts about you from this chat"
     )
+    persona_id: uuid.UUID | None = Field(default=None, description="The chat's role; null = none")
 
 
 class AttachmentOut(BaseModel):

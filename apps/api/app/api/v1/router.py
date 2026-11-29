@@ -24,6 +24,7 @@ from app.api.v1 import (
     health,
     memories,
     passkeys,
+    personas,
     profile,
     providers,
     push,
@@ -54,6 +55,7 @@ protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(memories.router)
 protected.include_router(profile.router)
+protected.include_router(personas.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
 protected.include_router(ai_services.router)

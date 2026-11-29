@@ -226,6 +226,10 @@ class Settings(BaseSettings):
     # moloko rewrites unlocked blocks from the current facts at most this often (hours),
     # and only when facts changed since.
     profile_consolidate_hours: int = Field(24, ge=1, le=24 * 30)
+    # Sprint 13: the longest role description (it goes into every answer's prompt).
+    persona_max_chars: int = Field(4000, ge=200, le=50_000)
+    # New chats start with the owner's default role (false = no role unless chosen).
+    chat_default_persona: bool = True
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.

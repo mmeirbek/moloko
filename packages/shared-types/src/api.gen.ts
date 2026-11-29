@@ -1186,6 +1186,59 @@ export interface paths {
         patch: operations["update_model_api_v1_models__model_id__patch"];
         trace?: never;
     };
+    "/api/v1/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Personas */
+        get: operations["list_personas_api_v1_personas_get"];
+        put?: never;
+        /** Add Persona */
+        post: operations["add_persona_api_v1_personas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Persona */
+        delete: operations["delete_persona_api_v1_personas__persona_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Persona */
+        patch: operations["edit_persona_api_v1_personas__persona_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring moloko's text back */
+        post: operations["reset_persona_api_v1_personas__persona_id__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -2684,6 +2737,11 @@ export interface components {
         ConversationCreate: {
             /** Model Config Id */
             model_config_id?: string | null;
+            /**
+             * Persona Id
+             * @description The chat's role; unset = the default role, null = none
+             */
+            persona_id?: string | null;
             /** Title */
             title?: string | null;
         };
@@ -2711,6 +2769,8 @@ export interface components {
             learn_memory?: boolean;
             /** Model Config Id */
             model_config_id: string | null;
+            /** Persona Id */
+            persona_id?: string | null;
             /**
              * Summary Messages
              * @default 0
@@ -2749,6 +2809,11 @@ export interface components {
             learn_memory?: boolean | null;
             /** Model Config Id */
             model_config_id?: string | null;
+            /**
+             * Persona Id
+             * @description The chat's role; null = none
+             */
+            persona_id?: string | null;
             /** Title */
             title?: string | null;
         };
@@ -3591,6 +3656,66 @@ export interface components {
         PasswordConfirm: {
             /** Password */
             password: string;
+        };
+        /** PersonaCreate */
+        PersonaCreate: {
+            /**
+             * Emoji
+             * @default
+             */
+            emoji?: string;
+            /** Instructions */
+            instructions: string;
+            /** Name */
+            name: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+        };
+        /** PersonaOut */
+        PersonaOut: {
+            /** Builtin */
+            builtin: boolean;
+            /** Emoji */
+            emoji: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PersonaUpdate */
+        PersonaUpdate: {
+            /** Emoji */
+            emoji?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Is Default
+             * @description The role new chats start with
+             */
+            is_default?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Summary */
+            summary?: string | null;
         };
         /** ProfileBlockOut */
         ProfileBlockOut: {
@@ -7207,6 +7332,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_personas_api_v1_personas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"][];
+                };
+            };
+        };
+    };
+    add_persona_api_v1_personas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonaCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_persona_api_v1_personas__persona_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_persona_api_v1_personas__persona_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonaUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_persona_api_v1_personas__persona_id__reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
                 };
             };
             /** @description Validation Error */

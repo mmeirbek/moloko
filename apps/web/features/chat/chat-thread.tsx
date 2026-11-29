@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
+import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
 import { MarkdownText } from "./markdown";
 import { ModelPicker } from "./model-picker";
+import { PersonaPicker } from "./persona-picker";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
 import { ChatWelcome } from "./welcome";
@@ -182,6 +184,7 @@ function DraftRestorer({ draft, onRestored }: { draft: string | null; onRestored
 export function ChatThread({ chatId }: { chatId: string }) {
   const t = useTranslations("chat");
   const tMemory = useTranslations("memory");
+  const personas = useQuery({ queryKey: personaKeys.all, queryFn: ({ signal }) => listPersonas(signal) });
   const tc = useTranslations("common");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -240,6 +243,16 @@ export function ChatThread({ chatId }: { chatId: string }) {
       queryClient.setQueryData(chatKeys.detail(chatId), updated);
     } catch (error) {
       setModelOverride(previous); // show the model the server really has
+      setModelError(error);
+    }
+  }
+
+  async function choosePersona(id: string | null) {
+    setModelError(null);
+    try {
+      const updated = await updateChat(chatId, { persona_id: id });
+      queryClient.setQueryData(chatKeys.detail(chatId), updated);
+    } catch (error) {
       setModelError(error);
     }
   }
@@ -468,6 +481,13 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
                       <div className="flex items-center gap-1">
+                        {personas.data && personas.data.length > 0 && chat.data && (
+                          <PersonaPicker
+                            personas={personas.data}
+                            value={chat.data.persona_id ?? null}
+                            onChange={(id) => void choosePersona(id)}
+                          />
+                        )}
                         <ModelPicker models={models.data} value={selectedModel} onChange={chooseModel} />
                         {chat.data && (
                           <Button

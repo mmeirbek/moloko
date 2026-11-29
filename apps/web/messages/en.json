@@ -2053,5 +2053,27 @@
         "hint": "Tone, level of detail, language, what annoys you."
       }
     }
+  },
+  "personas": {
+    "title": "Roles",
+    "description": "How moloko talks to you in a chat: a friend, a mentor, a teacher, a coach, a code reviewer, or a role you write yourself. Pick one per chat next to the model; new chats start with the default.",
+    "add": "New role",
+    "pick": "Role in this chat",
+    "none": "No role",
+    "name": "Name",
+    "emoji": "Emoji",
+    "summary": "One line about it",
+    "instructions": "How it behaves",
+    "instructionsHint": "Tone, what it cares about, what it never does, an example reply. This is your instruction to the model.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "default": "Default",
+    "defaultBadge": "new chats start with it",
+    "reset": "Bring moloko's text back",
+    "resetConfirm": "Replace your changes to \"{name}\" with moloko's original text?",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the role \"{name}\"? Chats that use it continue without a role.",
+    "show": "Show the full text"
   }
 }
