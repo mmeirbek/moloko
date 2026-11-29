@@ -619,6 +619,21 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
   the cause → smallest fix → regression test), both with skills.
 
+## Costs counted carefully (issue #40, 2026-12-01)
+
+- **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
+  call), `estimate` (an answer cut off before the provider reported usage: about 4 characters
+  per token, rounded up) and `backfill` (priced later by `reprice-usage`). Budgets count `live` +
+  `estimate` only: re-pricing old calls showed $128.61 of early-November usage against a $5
+  limit and stopped every answer, although that money was spent before the limit existed.
+- **The budget month is the owner's**: `Budget.timezone` (Settings → Costs, default the device's
+  zone); limit, alerts, the costs page and daily bars all use it.
+- **OpenAI cache tokens** are split out of `prompt_tokens` and priced as cache reads.
+- **Free models never stop at a limit** (owner): Codex with the ChatGPT sign-in, local models,
+  the free platforms and any model whose price the owner set to 0. Applies to the monthly limit,
+  agents' own budgets and schedules.
+- Messages say how much was spent, the limit and when it renews (chat, Telegram, costs page).
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

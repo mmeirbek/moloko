@@ -499,6 +499,26 @@ async def run_due(
 # --- Telegram -------------------------------------------------------------------------------
 
 
+def telegram_error_text(exc: AppError) -> str:
+    """What the owner reads in Telegram when moloko cannot answer (Russian first: the owner's
+    language; English after it)."""
+    d = exc.details or {}
+    if exc.code == "budget_exceeded":
+        resets = str(d.get("resets_at", ""))[:10]
+        return (
+            f"⚠️ Месячный лимит расходов исчерпан: ${d.get('spent_usd')} из ${d.get('limit_usd')}. "
+            f"Он обновится {resets}. Поднять лимит: moloko → Настройки → Расходы.\n\n"
+            f"Monthly cost limit reached: ${d.get('spent_usd')} of ${d.get('limit_usd')}; "
+            f"renews {resets}."
+        )
+    if exc.code == "model_unpriced":
+        return (
+            "⚠️ У выбранной модели нет цены, а лимит включён — moloko её не вызывает. Выберите "  # noqa: RUF001
+            "другую модель или укажите цену в Настройки → AI.\n\n" + exc.message
+        )
+    return f"⚠️ {exc.message}"
+
+
 def new_link_code() -> str:
     return f"{secrets.randbelow(900_000) + 100_000}"
 
@@ -651,4 +671,4 @@ async def _handle_update(
     try:
         return await answer_from_telegram(sessionmaker, gateway, settings, user_id, text)
     except AppError as exc:
-        return exc.message
+        return telegram_error_text(exc)

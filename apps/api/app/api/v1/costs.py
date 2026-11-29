@@ -32,6 +32,7 @@ async def update_budget(body: BudgetIn, ctx: CurrentAuth, db: DbSession) -> Budg
             monthly_limit_usd=body.monthly_limit_usd,
             warn_percent=body.warn_percent,
             hard_stop=body.hard_stop,
+            timezone=body.timezone,
         ),
     )
     await AuditService(db).record(
@@ -45,6 +46,7 @@ async def update_budget(body: BudgetIn, ctx: CurrentAuth, db: DbSession) -> Budg
             "monthly_limit_usd": str(body.monthly_limit_usd) if body.monthly_limit_usd else None,
             "warn_percent": body.warn_percent,
             "hard_stop": body.hard_stop,
+            "timezone": body.timezone,
         },
     )
     await check_budget(db, ctx.user.id)  # a lower limit may already be crossed
@@ -58,4 +60,5 @@ async def update_budget(body: BudgetIn, ctx: CurrentAuth, db: DbSession) -> Budg
         warn_percent=budget.warn_percent,
         hard_stop=budget.hard_stop,
         percent=data["budget"]["percent"],
+        timezone=budget.timezone,
     )

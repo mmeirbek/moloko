@@ -136,6 +136,21 @@ def _parse_arguments(raw: str | None) -> dict[str, Any]:
 OFFICIAL_BASE_URL = "https://api.openai.com/v1"
 
 
+def _usage_fields(u: Any) -> dict[str, int | None]:
+    """OpenAI counts cached prompt tokens inside ``prompt_tokens``; split them out so they are
+    priced as cache reads (like Anthropic's)."""
+    if u is None:
+        return {"input_tokens": None, "output_tokens": None}
+    details = getattr(u, "prompt_tokens_details", None)
+    cached = int(getattr(details, "cached_tokens", 0) or 0) if details is not None else 0
+    prompt = int(u.prompt_tokens or 0)
+    return {
+        "input_tokens": max(prompt - cached, 0),
+        "output_tokens": u.completion_tokens,
+        "cache_read_tokens": cached or None,
+    }
+
+
 class OpenAIProvider:
     name = "openai"
 
@@ -233,8 +248,7 @@ class OpenAIProvider:
             if getattr(tc, "function", None) is not None
         )
         usage = Usage(
-            input_tokens=resp.usage.prompt_tokens if resp.usage else None,
-            output_tokens=resp.usage.completion_tokens if resp.usage else None,
+            **_usage_fields(resp.usage),
         )
         return ChatResult(
             text=choice.message.content or "",
@@ -270,7 +284,7 @@ class OpenAIProvider:
             async for chunk in stream:
                 model = chunk.model or model
                 if chunk.usage is not None:
-                    usage = Usage(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
+                    usage = Usage(**_usage_fields(chunk.usage))
                 for choice in chunk.choices:
                     if choice.finish_reason:
                         finish = choice.finish_reason

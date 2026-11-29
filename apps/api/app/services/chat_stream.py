@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import AppError, new_error_id
 from app.events import bus
 from app.models.chat import Conversation, Message
-from app.providers.base import ChatRequest, ChatResult, ProviderError
+from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.providers.gateway import ModelGateway, ModelTarget, estimate_cost
 from app.schemas.chat import MessageOut
 from app.services import chat_memory
@@ -39,6 +39,17 @@ INTERRUPTED_CODE = "interrupted"
 INTERRUPTED_MESSAGE = "The answer was interrupted because the server restarted."
 
 
+CHARS_PER_TOKEN = 4  # a conservative average for estimates (most models: 3.5 to 4.5)
+
+
+def estimate_usage(prompt_chars: int, answer_chars: int) -> Usage:
+    """Tokens of an answer that was cut off before the provider reported its usage."""
+    return Usage(
+        input_tokens=-(-prompt_chars // CHARS_PER_TOKEN),
+        output_tokens=-(-answer_chars // CHARS_PER_TOKEN),
+    )
+
+
 @dataclass
 class StreamState:
     message_id: uuid.UUID
@@ -48,6 +59,9 @@ class StreamState:
     subscribers: set[asyncio.Queue[StreamEvent | None]] = field(default_factory=set)
     task: asyncio.Task[None] | None = None
     cancel_reason: Literal["user", "shutdown"] | None = None
+    # Characters sent to the model: the estimate for an answer cut off before the provider
+    # reported its usage (``estimate_usage``).
+    prompt_chars: int = 0
     # Set when the chat may hand the message to the agents (services/chat_handoff).
     handoff: Handoff | None = None
 
@@ -109,6 +123,7 @@ class ChatStreamManager:
             conversation_id=conversation_id,
             user_id=user_id,
             handoff=handoff,
+            prompt_chars=len(request.system or "") + sum(len(m.content) for m in request.messages),
         )
         self._streams[message_id] = state
         state.task = asyncio.create_task(
@@ -405,9 +420,9 @@ class ChatStreamManager:
                 payload = (
                     MessageOut.model_validate(message).model_dump(mode="json") if message else {}
                 )
-                if result is not None:
-                    from app.services import usage as ledger
+                from app.services import usage as ledger
 
+                if result is not None:
                     await ledger.record(
                         db,
                         user_id=state.user_id,
@@ -415,6 +430,17 @@ class ChatStreamManager:
                         usage=result.usage,
                         source="chat",
                         conversation_id=state.conversation_id,
+                    )
+                elif status == "cancelled" or state.text:
+                    # Cut off mid-way: the provider bills it, but never reported usage.
+                    await ledger.record(
+                        db,
+                        user_id=state.user_id,
+                        target=target,
+                        usage=estimate_usage(state.prompt_chars, len(state.text)),
+                        source="chat",
+                        conversation_id=state.conversation_id,
+                        basis="estimate",
                     )
                 # The final message is persisted as an event in the same transaction (spec 10.3).
                 await bus.emit(

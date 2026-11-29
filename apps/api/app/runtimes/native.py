@@ -605,7 +605,7 @@ class NativeRuntime:
         async with ctx.sessionmaker() as db:
             try:
                 await ensure_within_budget(db, ctx.user_id, target)
-                await ensure_within_agent_budget(db, ctx.agent_id)
+                await ensure_within_agent_budget(db, ctx.agent_id, target)
             except (BudgetExceeded, AgentBudgetExceeded, ModelUnpriced) as exc:
                 raise LimitExceeded(exc.code, exc.message) from None
 

@@ -57,7 +57,7 @@ from app.schemas.schedules import (
 from app.services.audit import AuditService
 from app.services.system import ensure_engine_running
 from app.services.tasks import AgentArchived, AgentBusy, prepare_start
-from app.services.usage import ensure_within_budget
+from app.services.usage import ensure_within_budget, model_config_is_free
 from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.schedules")
@@ -273,8 +273,9 @@ async def check_start(db: AsyncSession, s: Schedule) -> Agent:
     """Everything a manual start checks, before anything is written (so a refusal can be
     recorded in the same transaction). Returns the target agent, locked."""
     await ensure_engine_running(db, s.user_id)
-    await ensure_within_budget(db, s.user_id)
     agent = await _target_agent(db, s)
+    if not await model_config_is_free(db, s.user_id, agent.model_config_id):
+        await ensure_within_budget(db, s.user_id)  # a free model runs whatever the limit
     if agent_is_busy(agent):
         raise AgentBusy()
     return agent
