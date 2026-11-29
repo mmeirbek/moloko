@@ -15,8 +15,8 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.models.provider import ModelConfig, Provider
 from app.providers.base import ProviderError
 from app.providers.free_catalog import free_models, preset_for
-from app.providers.gateway import ModelGateway
-from app.providers.registry import available_kinds, env_api_key
+from app.providers.gateway import ModelGateway, PaidKeysDisabled
+from app.providers.registry import available_kinds, env_api_key, paid_blocked
 from app.schemas.providers import (
     ModelCreate,
     ModelOut,
@@ -99,6 +99,8 @@ class ProviderService:
     async def create(self, user_id: uuid.UUID, data: ProviderCreate) -> Provider:
         if data.kind not in available_kinds(self.settings):
             raise ProviderKindUnavailable()
+        if paid_blocked(self.settings, data.kind, data.base_url):
+            raise PaidKeysDisabled()
         provider = Provider(
             user_id=user_id,
             kind=data.kind,
@@ -137,6 +139,11 @@ class ProviderService:
         self, user_id: uuid.UUID, provider_id: uuid.UUID, data: ProviderUpdate
     ) -> Provider:
         provider = await self._get(user_id, provider_id)
+        base_url = data.base_url if "base_url" in data.model_fields_set else provider.base_url
+        turns_on = data.enabled is True or (data.enabled is None and provider.enabled)
+        gets_key = data.api_key is not None and bool(data.api_key.get_secret_value())
+        if paid_blocked(self.settings, provider.kind, base_url) and (turns_on or gets_key):
+            raise PaidKeysDisabled()
         changed: dict[str, object] = {}
         if data.name is not None and data.name != provider.name:
             provider.name, changed["name"] = data.name, data.name

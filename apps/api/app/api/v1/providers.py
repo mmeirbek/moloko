@@ -30,6 +30,11 @@ async def provider_kinds(settings: SettingsDep) -> list[str]:
     return list(available_kinds(settings))
 
 
+@router.get("/providers/policy", summary="Whether paid API keys may be used on this server")
+async def provider_policy(settings: SettingsDep) -> dict[str, bool]:
+    return {"paid_api_keys": settings.allow_paid_api_keys}
+
+
 @router.get(
     "/providers/free-catalog",
     response_model=list[FreeProviderOut],
