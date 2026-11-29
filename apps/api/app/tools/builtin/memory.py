@@ -162,3 +162,65 @@ class ProfileUpdate(BaseTool):
 
 
 MEMORY_TOOLS: tuple[BaseTool, ...] = (MemorySave(), ProfileUpdate())
+
+
+class SkillList(BaseTool):
+    """Sprint 17: the owner's skills (how-tos), names and one-line descriptions."""
+
+    name = "skill_list"
+    title = "List skills"
+    description = (
+        "List the owner's saved skills (reusable how-tos for recurring work). Read one with "
+        "skill_read before doing that kind of work."
+    )
+    group = "memory"
+    category = ToolCategory.READ
+    input_schema = object_schema({}, [])
+
+    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
+        from sqlalchemy import select
+
+        from app.models.ide import Skill
+
+        async with ctx.sessionmaker() as db:
+            rows = (
+                await db.execute(
+                    select(Skill.name, Skill.description)
+                    .where(Skill.user_id == ctx.user_id, Skill.enabled.is_(True))
+                    .order_by(Skill.name)
+                )
+            ).all()
+        if not rows:
+            return ToolOutput("No skills saved yet.")
+        return ToolOutput("\n".join(f"- {n}: {d}" for n, d in rows))
+
+
+class SkillRead(BaseTool):
+    name = "skill_read"
+    title = "Read a skill"
+    description = "Read one of the owner's skills by name (see skill_list) and follow it."
+    group = "memory"
+    category = ToolCategory.READ
+    input_schema = object_schema({"name": string_prop("The skill's name", maxLength=64)}, ["name"])
+
+    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
+        from sqlalchemy import select
+
+        from app.models.ide import Skill
+
+        async with ctx.sessionmaker() as db:
+            skill = (
+                await db.execute(
+                    select(Skill).where(
+                        Skill.user_id == ctx.user_id,
+                        Skill.name == args["name"].strip(),
+                        Skill.enabled.is_(True),
+                    )
+                )
+            ).scalar_one_or_none()
+        if skill is None:
+            return ToolOutput("No such skill. Use skill_list.", is_error=True)
+        return ToolOutput(f"# Skill: {skill.name}\n{skill.description}\n\n{skill.body}")
+
+
+MEMORY_TOOLS = (*MEMORY_TOOLS, SkillList(), SkillRead())
