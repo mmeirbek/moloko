@@ -1,77 +1,72 @@
 <!-- i18n:langbar -->
-[English](../../README.md) · [Русский](README.ru.md) · [Қазақша](README.kk.md) · [O‘zbekcha](README.uz.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · **Bahasa Indonesia**
+[English](../../README.md) · [Русский](README.ru.md) · [Қазақша](README.kk.md) · [O‘zbekcha](README.uz.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · **Bahasa Indonesia** · 
 <!-- /i18n:langbar -->
 
-*Ini adalah terjemahan; jika berbeda dari README bahasa Inggris, versi bahasa Inggris yang berlaku.*
+*Ini adalah terjemahan; jika berbeda dengan README dalam bahasa Inggris, versi bahasa Inggris yang berlaku.*
 
 <div align="center">
 
-<img src="../../apps/web/public/icons/icon-192.png" alt="moloko — seekor sapi piksel di padang rumput" width="120" />
+<img src="../../apps/web/public/icons/icon-192.png" alt="moloko — sapi piksel di padang rumput" width="120" />
 
 # moloko
 
-**Teman AI dan kantor AI milik Anda sendiri — di komputer Anda sendiri.**
+**Teman AI dan kantor AI Anda sendiri — di komputer Anda sendiri.**
 
-Ia mengingat Anda, berbicara dengan Anda sebagai teman, mentor, atau guru, menyapa lebih dulu saat ada hal penting,<br/>
-dan menjalankan tim agen AI yang mengerjakan pekerjaan nyata di latar belakang.
+Dia mengingat Anda, bicara dengan Anda sebagai teman, mentor atau guru, menulis terlebih dahulu saat penting, dan menjalankan tim agen AI yang melakukan pekerjaan nyata di latar belakang.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?logo=nextdotjs&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![GitHub last commit](https://img.shields.io/github/last-commit/mmeirbek/moloko?logo=github)
+![GitHub contributors](https://img.shields.io/github/contributors/mmeirbek/moloko?logo=github)
 
-[Instalasi](#instalasi) · [Fitur](#apa-yang-dilakukan-moloko) · [Cara kerjanya](#cara-kerjanya) · [Dokumentasi](../README.md) · [Peta jalan](../roadmap.md)
+[Instal](#instal) · [Fitur](#fitur) · [Bagaimana Cara Kerjanya](#bagaimana-cara-kerjanya) · [Dokumentasi](docs/README.md) · [Peta Jalan](docs/roadmap.md)
 
 </div>
 
 ---
 
-## Mengapa moloko
+## moloko apa itu
 
-Sebagian besar asisten AI "pribadi" tinggal di server milik orang lain dan melupakan Anda di antara percakapan.
-moloko berbeda:
+moloko berjalan pada mesin yang Anda miliki — server rumah, laptop lama, atau VPS. Obrolan, memori dan file Anda tetap di basis data Anda sendiri. Tidak ada cloud moloko. Tidak ada akun dengan kami.
 
-- 🏠 **Ini milik Anda.** moloko berjalan di mesin milik Anda (server rumahan, laptop lama, VPS). Percakapan,
-  memori, dan file Anda tetap berada di basis data Anda sendiri. Tidak ada cloud moloko dan tidak ada akun di tempat kami.
-- 🧠 **Ia mengingat.** Ia mempelajari fakta tentang Anda dari apa yang *Anda* tulis, menyimpan profil singkat tentang siapa
-  Anda, dan mengingat kembali percakapan serta pekerjaan sebelumnya saat relevan.
-- 🤝 **Ia adalah teman, bukan sekadar chatbot.** Pilih peran — teman, mentor, guru, pelatih, peninjau
-  kode — dan ia bisa menanyakan kabar Anda atas inisiatifnya sendiri, membacakan jawaban, dan membantu Anda belajar.
-- 🛠️ **Ia menyelesaikan pekerjaan.** Seorang Orkestrator membagi tugas besar ke agen-agen AI yang memakai alat sungguhan
-  (file, terminal yang terisolasi, web, GitHub) — dengan persetujuan Anda untuk apa pun yang berisiko.
-- 💸 **Anda melihat setiap sen.** Harga bawaan, prompt caching, dan batas bulanan yang dapat menghentikan
-  pengeluaran.
+| | |
+|---|---|
+| 🏠 | **Milik Anda.** Berjalan pada perangkat keras Anda. Data di PostgreSQL Anda sendiri. |
+| 🧠 | **Mengingat Anda.** Belajar dari yang Anda tulis, menjaga profil, mengingat obrolan lama. |
+| 🤝 | **Teman.** Teman, mentor, guru, coach, pemeriksa kode — memeriksa Anda. |
+| 🛠️ | **Menyelesaikan.** Orchestrator membagi tugas besar antara agen AI dengan alat nyata — persetujuan Anda untuk yang berisiko. |
+| 💸 | **Transparan.** Harga built-in, caching prompt, limit pengeluaran bulanan. |
 
-moloko adalah perangkat lunak sumber terbuka di bawah [Apache License 2.0](../../LICENSE).
-
-## Apa yang dilakukan moloko
+## Fitur
 
 | | Fitur | Singkatnya |
 |---|---|---|
-| 💬 | **Obrolan** | Model apa pun yang Anda hubungkan: Anthropic, OpenAI, platform gratis (Gemini, Groq, OpenRouter…), Codex dengan login ChatGPT Anda. File, gambar, input suara. |
-| 🧠 | **Memori** | Mempelajari fakta dari pesan Anda, menyimpannya beserta tanggal ("dulu… sekarang…"), setiap perubahan bisa dibatalkan. |
-| 🪪 | **Profil** | Lima catatan singkat tentang Anda (siapa Anda, tujuan, proyek, keahlian, cara Anda suka dibantu) yang dilihat oleh setiap obrolan dan agen. |
-| 🎭 | **Peran** | Teman, mentor, guru, pelatih, peninjau kode, atau buatan Anda sendiri — dipilih per obrolan, masing-masing dengan suaranya sendiri. |
-| 📨 | **Menyapa lebih dulu** | Sapaan lembut saat ada hal penting, ringkasan pagi, jam tenang, batas harian. Di aplikasi, sebagai notifikasi push, atau di Telegram. |
-| 🔊 | **Suara** | Ucapkan pertanyaan Anda, dengarkan jawabannya. Pengenalan suara lokal; keluaran suara secara lokal, melalui penyedia Anda, atau di perangkat Anda. |
-| 🎓 | **Guru** | Memperhatikan apa yang sedang Anda pelajari atau di mana Anda keliru, membuat kartu ulasan, dan menghadirkannya kembali pada waktu yang tepat (pengulangan berjarak). |
-| 🤖 | **Agen** | Orkestrator membuat rencana, menyerahkan bagian-bagian ke agen Anda, lalu menggabungkan hasilnya. Untuk kode: spesifikasi dulu, persetujuan Anda, baru pengerjaan. |
-| 🧩 | **Di IDE Anda** | Server MCP untuk Claude Code, opencode, Cline, Cursor: memori, pencarian, dan "serahkan ini ke moloko" langsung di editor. |
-| 🐄 | **Kantor piksel** | Setiap karakter adalah agen sungguhan yang bergerak sesuai keadaan sebenarnya. |
-| 🔒 | **Keamanan** | Agen bertindak melalui pemeriksaan izin dan persetujuan, di dalam kontainer terisolasi; kunci dienkripsi; semuanya tercatat di log audit. |
+| 💬 | **Chat** | Setiap model yang Anda hubungkan: Anthropic, OpenAI, platform gratis (Gemini, Groq, OpenRouter…), Codex dengan login ChatGPT Anda. File, gambar, input suara. |
+| 🧠 | **Memori** | Belajar fakta dari pesan Anda, menyimpannya dengan tanggal ("dulu… sekarang…"), setiap perubahan dapat diurungkan. |
+| 🪪 | **Profil** | Lima catatan singkat tentang Anda (siapa Anda, tujuan, proyek, keterampilan, cara Anda suka dibantu) yang dilihat oleh setiap obrolan dan setiap agen. |
+| 🎭 | **Peran** | Teman, mentor, guru, coach, pemeriksa kode, atau peran Anda sendiri — dipilih per obrolan, setiap peran memiliki suaranya sendiri. |
+| 📨 | **Menulis Pertama** | Check-in lembut saat sesuatu penting, ringkasan pagi, jam sepi, limit harian. Dalam aplikasi, sebagai notifikasi push, atau di Telegram. |
+| 🔊 | **Suara** | Ajukan pertanyaan Anda dengan suara, dengar jawabannya. Pengenalan suara lokal; output suara lokal, melalui penyedia Anda atau di perangkat Anda. |
+| 🎓 | **Guru** | Memerhatikan apa yang Anda pelajari atau salah, membuat kartu ulasan dan mengembalikannya pada waktu yang tepat (repetasi berjarak). |
+| 🤖 | **Agen** | Orchestrator merencanakan, membagi bagian untuk agen Anda, menggabungkan hasil. Untuk kode: spesifikasi terlebih dahulu, persetujuan Anda, lalu pekerjaan. |
+| 🧩 | **Di Editor Anda** | Server MCP untuk Claude Code, opencode, Cline, Cursor: memori, pencarian dan "serahkan ini ke moloko" langsung di editor Anda. |
+| 🐄 | **Kantor Piksel** | Setiap karakter adalah agen nyata, bergerak sesuai dengan statusnya yang sebenarnya. |
+| 🔒 | **Keamanan** | Agen bertindak melalui pemeriksaan izin dan persetujuan, dalam kontainer terisolasi; kunci dienkripsi; semuanya dicatat dalam log audit. |
 
-👉 Tur terpandu untuk setiap fitur: **[docs/features.md](../features.md)**.
+👉 Tur terpadu setiap fitur: **[docs/features.md](docs/features.md)**.
 
-## Cara kerjanya
+## Bagaimana Cara Kerjanya
 
 ```mermaid
 flowchart LR
-    you(["📱 💻 Anda — ponsel, laptop,<br/>IDE, Telegram"])
+    you(["📱 💻 Anda — ponsel, laptop,<br/>editor, Telegram"])
     subgraph server ["🏠 Server Anda (Docker Compose)"]
-        web["Aplikasi web<br/>Next.js"]
+        web["Aplikasi Web<br/>Next.js"]
         api["Backend<br/>FastAPI"]
-        worker["Worker<br/>agen · jadwal · sapaan"]
+        worker["Pekerja<br/>agen · jadwal · pemeriksaan"]
         db[("PostgreSQL<br/>+ pgvector")]
         sandbox["Sandbox<br/>kontainer terisolasi"]
         speech["Suara<br/>Whisper · Kokoro"]
@@ -84,59 +79,68 @@ flowchart LR
     worker --> db
     worker --> sandbox
     api --> speech
-    api -- "hanya yang Anda kirim" --> models
+    api -- "hanya apa yang Anda kirim" --> models
     worker --> models
 ```
 
-- Semua data yang bersifat tetap tersimpan di **PostgreSQL Anda**. Penyedia AI hanya melihat pesan yang Anda kirimkan kepada mereka.
-- moloko hanya mendengarkan di `127.0.0.1`; perangkat Anda menjangkaunya melalui jaringan pribadi
-  [Tailscale](https://tailscale.com) Anda.
-- Memori, file, dan halaman web selalu diberikan kepada model **sebagai data, tidak pernah sebagai instruksi**.
+- Semuanya yang tahan lama tinggal di **basis data PostgreSQL Anda**. Penyedia AI hanya melihat pesan yang Anda kirim ke mereka.
+- moloko hanya mendengarkan di `127.0.0.1`; perangkat Anda menjangkanya melalui jaringan pribadi [Tailscale](https://tailscale.com) Anda.
+- Memori, file dan halaman web selalu diberikan ke model **sebagai data, bukan sebagai instruksi**.
 
-Selengkapnya: [arsitektur](../architecture.md) · [keamanan](../security.md).
+Lebih lanjut: [arsitektur](docs/architecture.md) · [keamanan](docs/security.md).
 
-## Instalasi
+## Stack Teknologi
 
-**Yang Anda perlukan:** mesin Linux dengan **Docker**, memori 4 GB atau lebih (disarankan 8 GB+), dan sekitar
-15 GB ruang disk kosong.
+| Lapisan | Teknologi |
+|---|---|
+| Backend | FastAPI, Python 3.12, SQLAlchemy (async), Alembic |
+| Basis Data | PostgreSQL + pgvector, Valkey (kompatibel dengan Redis) |
+| Frontend | Next.js (App Router), Tailwind CSS, shadcn/ui, TanStack Query |
+| Suara | faster-whisper (STT), Kokoro (TTS, opsional) |
+| Agen | Antrean Pekerja ARQ, Orchestrator, kontainer terisolasi |
+| Integrasi Editor | Server MCP (stdio + HTTP), Claude Code, opencode, Cline, Cursor |
+| Infrastruktur | Docker Compose, Caddy, Tailscale Serve |
+
+## Instal
+
+**Anda butuh:** mesin Linux dengan **Docker**, 4 GB memori atau lebih (8 GB+ direkomendasikan) dan sekitar 15 GB ruang bebas disk.
+
+### Instalasi dengan Satu Perintah
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 ```
 
-Penginstal memeriksa mesin Anda, mengunduh moloko ke `~/moloko`, membuat rahasia, memilih model suara
-yang sesuai dengan memori Anda, membangun dan menjalankan semuanya, lalu menanyakan nama dan kata sandi Anda.
-**Jalankan perintah yang sama lagi untuk memperbarui.**
+Penginstal memeriksa mesin Anda, mengunduh moloko ke `~/moloko`, menghasilkan rahasia, memilih model pengenalan suara yang sesuai dengan memori Anda, membangun dan memulai semua, dan meminta nama dan kata sandi Anda. **Jalankan perintah yang sama untuk memperbarui.**
 
-Untuk menggunakan moloko dari ponsel dan perangkat lain, instal [Tailscale](https://tailscale.com/download)
-dan tambahkan `--tailscale`:
+### Instal dengan Tailscale (ponsel dan perangkat lain)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
 ```
 
-| Opsi | Fungsinya |
+| Opsi | Apa yang Dilakukan |
 |---|---|
-| `--tailscale` | Membuka moloko untuk perangkat Tailscale Anda (memerlukan sudo) |
-| `--stt small\|medium\|large-v3-turbo` | Memilih model pengenalan suara (bawaan: sesuai memori) |
-| `--tts` | Juga memasang keluaran suara lokal (Kokoro, ~3 GB; tanpa suara bahasa Rusia) |
-| `--no-browser` | Melewati image peramban web untuk agen (instalasi pertama lebih cepat) |
-| `--dir PATH`, `--ref TAG` | Memasang di lokasi lain, atau versi tertentu |
+| `--tailscale` | Membuka moloko ke perangkat Tailscale Anda (butuh sudo) |
+| `--stt small\|medium\|large-v3-turbo` | Pilih model pengenalan suara (default: berdasarkan memori) |
+| `--tts` | Juga instal output suara lokal (Kokoro, ~3 GB; tidak ada suara Rusia) |
+| `--no-browser` | Lewati gambar browser web agen (instalasi pertama lebih cepat) |
+| `--yes` | Tanpa pertanyaan; buat akun pemilik nanti sendiri Anda |
+| `--dir PATH`, `--ref TAG` | Instal di tempat lain, atau versi tertentu |
 
-Panduan langkah demi langkah, pembaruan, dan cadangan: **[docs/getting-started.md](../getting-started.md)**.
+Panduan langkah demi langkah, pembaruan dan cadangan: **[docs/getting-started.md](docs/getting-started.md)**.
 
-## Langkah pertama
+## Langkah Pertama
 
-1. **Tambahkan penyedia AI** — Pengaturan (Settings) → AI → *Penyedia AI* (AI providers): tempelkan kunci API, atau tambahkan penyedia gratis.
-2. **Tetapkan batas bulanan** — Pengaturan → *Biaya* (Costs): batas dengan opsi "berhenti saat mencapai batas" aktif.
-3. **Ucapkan halo** — buka obrolan. Ceritakan sedikit tentang diri Anda kepada moloko; ia belajar sambil Anda mengobrol.
-4. **Pilih peran** — di sebelah model dalam obrolan: teman, mentor, guru, pelatih, atau peninjau.
-5. **Opsional** — biarkan moloko menyapa lebih dulu (Pengaturan → Notifikasi (Notifications)), hubungkan Telegram, hubungkan
-   IDE Anda (Integrasi (Integrations) → IDE).
+1. **Tambah Penyedia AI** — Pengaturan → AI → *Penyedia AI*: tempel kunci API, atau tambah penyedia gratis.
+2. **Tetapkan Limit Bulanan** — Pengaturan → *Biaya*: limit dengan "stop at the limit" aktif.
+3. **Sapa** — buka obrolan. Ceritakan sedikit tentang diri Anda ke moloko; dia belajar saat Anda bicara.
+4. **Pilih Peran** — di samping model di obrolan: teman, mentor, guru, coach atau pemeriksa kode.
+5. **Opsional** — biarkan moloko menulis pertama (Pengaturan → Notifikasi), sambungkan Telegram, sambungkan editor Anda (Integrasi → Editor).
 
-## moloko di editor Anda
+## moloko di Editor Anda
 
-Buat token di **Integrasi → IDE**, lalu:
+Buat token di **Integrasi → Editor**, lalu:
 
 ```bash
 claude mcp add moloko --scope user \
@@ -144,25 +148,24 @@ claude mcp add moloko --scope user \
   -- uv run --script ~/moloko/apps/mcp/moloko_mcp.py
 ```
 
-Agen coding Anda kini bisa membaca siapa Anda, mencari di memori dan pekerjaan sebelumnya, menyimpan keputusan, dan
-menyerahkan tugas panjang ke agen-agen moloko. Detail: [apps/mcp/README.md](../../apps/mcp/README.md).
+Agen pemrograman Anda sekarang dapat membaca siapa Anda, mencari memori dan pekerjaan masa lalu Anda, menyimpan keputusan dan menyerahkan tugas panjang ke agen moloko. Detail: [apps/mcp/README.md](apps/mcp/README.md).
 
 ## Dokumentasi
 
 | | |
 |---|---|
-| 📖 [Indeks dokumentasi](../README.md) | Letak segala sesuatu |
-| 🚀 [Memulai](../getting-started.md) | Instalasi, langkah pertama, pembaruan, cadangan |
-| ✨ [Fitur](../features.md) | Apa yang dilakukan setiap fitur dan cara menggunakannya |
-| 🏗️ [Arsitektur](../architecture.md) | Bagaimana bagian-bagiannya saling terhubung |
-| 🔒 [Keamanan](../security.md) | Apa yang melindungi data dan mesin Anda |
-| 🔌 [API](../api.md) | Setiap endpoint |
-| 🗺️ [Peta jalan](../roadmap.md) | Apa yang sudah selesai dan apa yang berikutnya |
-| 🧭 [Keputusan](../decisions.md) | Mengapa semuanya seperti ini |
+| 📖 [Indeks Dokumentasi](docs/README.md) | Di mana semuanya ada |
+| 🚀 [Memulai](docs/getting-started.md) | Instalasi, langkah awal, pembaruan, cadangan |
+| ✨ [Fitur](docs/features.md) | Apa yang dilakukan setiap fitur dan cara menggunakannya |
+| 🏗️ [Arsitektur](docs/architecture.md) | Bagaimana bagian-bagian menyatukan |
+| 🔒 [Keamanan](docs/security.md) | Apa yang melindungi data dan mesin Anda |
+| 🔌 [API](docs/api.md) | Setiap endpoint |
+| 🗺️ [Peta Jalan](docs/roadmap.md) | Apa yang sudah dilakukan dan apa yang akan datang |
+| 🧭 [Keputusan](docs/decisions.md) | Mengapa hal-hal begitu |
 
 ## Pengembangan
 
-Anda memerlukan Docker, Node.js 22, dan [uv](https://docs.astral.sh/uv/).
+Anda butuh Docker, Node.js 22 dan [uv](https://docs.astral.sh/uv/).
 
 ```bash
 npm ci
@@ -172,7 +175,7 @@ cd apps/api && cp .env.example .env   # put POSTGRES_PASSWORD from ../../.env in
 uv sync && uv run alembic upgrade head
 uv run python -m app.cli create-owner --username dev
 uv run uvicorn app.main:create_app --factory --reload --port 8000
-# in another terminal, from the repository root:
+# di terminal lain, dari root repositori:
 API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
@@ -180,28 +183,32 @@ Aplikasi terbuka di http://localhost:3000, dokumentasi API di http://localhost:8
 Semua pemeriksaan (yang dijalankan CI): `infrastructure/scripts/check.sh`.
 
 <details>
-<summary><b>Struktur repositori</b></summary>
+<summary><b>Tata Letak Repositori</b></summary>
 
-| Jalur | Isinya |
+| Jalur | Ada Apa Di Sana |
 |---|---|
-| `apps/api/` | Backend FastAPI: router → service → repository → model; migrasi Alembic; pengujian |
+| `apps/api/` | Backend FastAPI: router → layanan → repositori → model; migrasi Alembic; tes |
 | `apps/web/` | Aplikasi Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
 | `apps/stt/` | Layanan pengenalan suara lokal (faster-whisper) |
-| `apps/mcp/` | Server MCP dan hook Claude Code untuk IDE Anda |
-| `apps/mac-island/` | Pendamping opsional bergaya "Dynamic Island" untuk macOS |
+| `apps/mcp/` | Server MCP dan kuncuran Claude Code untuk editor Anda |
+| `apps/mac-island/` | Pendamping opsional "Dynamic Island" untuk macOS |
 | `packages/shared-types/` | Tipe TypeScript yang dihasilkan dari API |
-| `infrastructure/` | Dockerfile, Caddy, skrip (instalasi, deploy, cadangan, pemeriksaan) |
+| `infrastructure/` | Dockerfiles, Caddy, skrip (instalasi, pengiriman, cadangan, pemeriksaan) |
 | `docs/` | Dokumentasi |
 
 </details>
 
 ## Berkontribusi
 
-Issue dan pull request sangat diterima — mulailah dengan [CONTRIBUTING.md](../../CONTRIBUTING.md). Laporkan
-masalah keamanan secara pribadi: [SECURITY.md](../../SECURITY.md). Catatan untuk agen coding:
-[CLAUDE.md](../../CLAUDE.md).
+Masalah dan pull request diterima — mulai dengan [CONTRIBUTING.md](CONTRIBUTING.md). Laporkan masalah keamanan secara pribadi: [SECURITY.md](SECURITY.md). Catatan untuk agen pengkodean: [CLAUDE.md](CLAUDE.md).
+
+## Dapatkan Bantuan
+
+- 📖 **Dokumentasi:** [docs/README.md](docs/README.md) — indeks dokumentasi lengkap
+- 🐛 **Bug & Ide:** [Buka masalah](https://github.com/mmeirbek/moloko/issues)
+- 🔒 **Keamanan:** Laporkan secara pribadi melalui [SECURITY.md](SECURITY.md)
+- 💬 **Diskusikan:** [GitHub Discussions](https://github.com/mmeirbek/moloko/discussions)
 
 ## Lisensi
 
-[Apache License 2.0](../../LICENSE). Nama moloko dan logo sapi piksel menandai proyek ini; mohon
-jangan gunakan keduanya untuk produk lain. Pemberitahuan pihak ketiga: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
+[Apache License 2.0](LICENSE). Nama moloko dan logo sapi piksel mengidentifikasi proyek ini; harap jangan gunakan untuk produk yang berbeda. Pemberitahuan pihak ketiga: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

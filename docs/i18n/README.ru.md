@@ -12,40 +12,36 @@
 
 **Ваш собственный ИИ-компаньон и ИИ-офис — на вашем собственном компьютере.**
 
-Он помнит вас, общается с вами как друг, наставник или учитель, пишет первым, когда это важно,<br/>
+Он помнит вас, общается с вами как друг, наставник или учитель, пишет первым, когда это важно,
 и руководит командой ИИ-агентов, которые в фоне делают настоящую работу.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?logo=nextdotjs&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![GitHub last commit](https://img.shields.io/github/last-commit/mmeirbek/moloko?logo=github)
+![GitHub contributors](https://img.shields.io/github/contributors/mmeirbek/moloko?logo=github)
 
-[Установка](#установка) · [Возможности](#что-умеет-moloko) · [Как это работает](#как-это-работает) · [Документация](../README.md) · [Дорожная карта](../roadmap.md)
+[Установка](#установка) · [Возможности](#возможности) · [Как это работает](#как-это-работает) · [Документация](../README.md) · [Дорожная карта](../roadmap.md)
 
 </div>
 
 ---
 
-## Зачем moloko
+## Что такое moloko
 
-Большинство «личных» ИИ-ассистентов живут на чужом сервере и забывают вас между разговорами.
-moloko устроен иначе:
+moloko работает на вашей машине — домашний сервер, старый ноутбук или VPS. Ваши чаты, память и файлы хранятся в вашей базе данных. Никакого облака moloko. Никакой учётной записи у нас.
 
-- 🏠 **Он ваш.** Он работает на машине, которая принадлежит вам (домашний сервер, старый ноутбук, VPS). Ваши чаты,
-  память и файлы хранятся в вашей собственной базе данных. Нет никакого облака moloko и никакой учётной записи у нас.
-- 🧠 **Он помнит.** Он узнаёт факты о вас из того, что пишете *вы*, ведёт короткий профиль о том, кто
-  вы, и вспоминает прошлые чаты и работу, когда это к месту.
-- 🤝 **Он компаньон, а не просто чат-бот.** Выберите роль — друг, наставник, учитель, коуч, ревьюер
-  кода — и он сможет сам узнавать, как у вас дела, читать ответы вслух и помогать вам учиться.
-- 🛠️ **Он доводит дело до конца.** Оркестратор делит большие задачи между ИИ-агентами, которые пользуются настоящими инструментами
-  (файлы, изолированный терминал, интернет, GitHub), — а на всё рискованное спрашивает ваше одобрение.
-- 💸 **Вы видите каждый цент.** Встроенные цены, кэширование промптов и месячный лимит, который может остановить
-  расходы.
+| | |
+|---|---|
+| 🏠 | **Ваш.** Работает на вашем оборудовании. Данные в вашей PostgreSQL. |
+| 🧠 | **Помнит.** Учится по вашим сообщениям, ведёт профиль, вспоминает прошлые чаты. |
+| 🤝 | **Компаньон.** Друг, наставник, учитель, коуч, ревьюер кода — следит за вами. |
+| 🛠️ | **Работает.** Оркестратор разделяет задачи между агентами с реальными инструментами — ваше одобрение на рисковое. |
+| 💸 | **Прозрачно.** Встроенные цены, кэш промптов, месячный лимит расходов. |
 
-moloko — проект с открытым исходным кодом под [лицензией Apache 2.0](../../LICENSE).
-
-## Что умеет moloko
+## Возможности
 
 | | Возможность | Коротко |
 |---|---|---|
@@ -95,10 +91,24 @@ flowchart LR
 
 Подробнее: [архитектура](../architecture.md) · [безопасность](../security.md).
 
+## Технологический стек
+
+| Уровень | Технология |
+|---|---|
+| Бэкенд | FastAPI, Python 3.12, SQLAlchemy (async), Alembic |
+| База данных | PostgreSQL + pgvector, Valkey (совместимо с Redis) |
+| Фронтенд | Next.js (App Router), Tailwind CSS, shadcn/ui, TanStack Query |
+| Речь | faster-whisper (распознавание), Kokoro (озвучка, опционально) |
+| Агенты | ARQ-очередь задач, Оркестратор, изолированные контейнеры |
+| Интеграция с IDE | MCP-сервер (stdio + HTTP), Claude Code, opencode, Cline, Cursor |
+| Инфраструктура | Docker Compose, Caddy, Tailscale Serve |
+
 ## Установка
 
 **Что понадобится:** машина с Linux и **Docker**, от 4 ГБ оперативной памяти (рекомендуется 8 ГБ и больше) и около
 15 ГБ свободного места на диске.
+
+### Установка одной командой
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
@@ -108,8 +118,7 @@ curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | b
 распознавания речи под объём вашей памяти, собирает и запускает всё, а потом спрашивает ваше имя и пароль.
 **Чтобы обновиться, запустите ту же команду ещё раз.**
 
-Чтобы пользоваться moloko с телефона и других устройств, установите [Tailscale](https://tailscale.com/download)
-и добавьте `--tailscale`:
+### Установка с Tailscale (доступ с телефона и других устройств)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
@@ -121,6 +130,7 @@ curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | b
 | `--stt small\|medium\|large-v3-turbo` | Выбор модели распознавания речи (по умолчанию — по объёму памяти) |
 | `--tts` | Дополнительно ставит локальную озвучку (Kokoro, ~3 ГБ; русского голоса нет) |
 | `--no-browser` | Пропустить образ веб-браузера для агентов (первая установка пройдёт быстрее) |
+| `--yes` | Без вопросов; создать аккаунт владельца позже самостоятельно |
 | `--dir PATH`, `--ref TAG` | Установить в другое место или конкретную версию |
 
 Пошаговое руководство, обновления и резервные копии: **[docs/getting-started.md](../getting-started.md)**.
@@ -172,7 +182,7 @@ cd apps/api && cp .env.example .env   # put POSTGRES_PASSWORD from ../../.env in
 uv sync && uv run alembic upgrade head
 uv run python -m app.cli create-owner --username dev
 uv run uvicorn app.main:create_app --factory --reload --port 8000
-# in another terminal, from the repository root:
+# в другом терминале, из корня репозитория:
 API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
@@ -200,6 +210,13 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 Мы рады issues и pull requests — начните с [CONTRIBUTING.md](../../CONTRIBUTING.md). О проблемах
 безопасности сообщайте приватно: [SECURITY.md](../../SECURITY.md). Заметки для агентов-программистов:
 [CLAUDE.md](../../CLAUDE.md).
+
+## Получение помощи
+
+- 📖 **Документация:** [docs/README.md](../README.md) — полный указатель документации
+- 🐛 **Ошибки и идеи:** [Создать issue](https://github.com/mmeirbek/moloko/issues)
+- 🔒 **Безопасность:** Сообщайте приватно через [SECURITY.md](../../SECURITY.md)
+- 💬 **Обсуждение:** [GitHub Discussions](https://github.com/mmeirbek/moloko/discussions)
 
 ## Лицензия
 

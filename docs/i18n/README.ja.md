@@ -2,80 +2,76 @@
 [English](../../README.md) · [Русский](README.ru.md) · [Қазақша](README.kk.md) · [O‘zbekcha](README.uz.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [Bahasa Indonesia](README.id.md)
 <!-- /i18n:langbar -->
 
-*これは翻訳版です。英語版の README と内容が異なる場合は、英語版が最新です。*
+*これは翻訳です。英語のREADMEと異なる場合は、英語版が優先されます。*
 
 <div align="center">
 
-<img src="../../apps/web/public/icons/icon-192.png" alt="moloko — 草原にいるピクセルの牛" width="120" />
+<img src="../../apps/web/public/icons/icon-192.png" alt="moloko — メドウのピクセルカウ" width="120" />
 
 # moloko
 
-**あなただけの AI コンパニオンと AI オフィスを、あなた自身のコンピューターで。**
+**あなた自身のコンピュータで動作する、自分だけのAIコンパニオンとAIオフィス。**
 
-あなたのことを覚えていて、友人・メンター・先生として話しかけ、大事なときには自分から連絡してくれます。<br/>
-さらに、裏側で本当の仕事をこなす AI エージェントのチームを動かします。
+あなたを覚え、友人、メンター、教師として会話し、重要な時に最初に書き込み、バックグラウンドで実際の作業を行うAIエージェントのチームを実行します。
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?logo=nextdotjs&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![GitHub last commit](https://img.shields.io/github/last-commit/mmeirbek/moloko?logo=github)
+![GitHub contributors](https://img.shields.io/github/contributors/mmeirbek/moloko?logo=github)
 
-[インストール](#インストール) · [機能](#moloko-でできること) · [しくみ](#しくみ) · [ドキュメント](../README.md) · [ロードマップ](../roadmap.md)
+[インストール](#インストール) · [機能](#機能) · [仕組み](#仕組み) · [ドキュメント](docs/README.md) · [ロードマップ](docs/roadmap.md)
 
 </div>
 
 ---
 
-## moloko を選ぶ理由
+## molokoとは
 
-「パーソナル」をうたう AI アシスタントの多くは、誰か別の人のサーバーで動いていて、チャットが変わるたびにあなたのことを忘れてしまいます。
-moloko は違います。
+molokoはあなたが所有するマシン（ホームサーバー、古いノートパソコン、VPS）上で動作します。チャット、メモリ、ファイルはすべてあなた自身のデータベースに保存されます。molokoクラウドはありません。アカウントもありません。
 
-- 🏠 **あなたのものです。** 自宅サーバー、古いノートパソコン、VPS など、あなたが持っているマシンで動きます。チャット、
-  記憶、ファイルはすべてあなた自身のデータベースに残ります。moloko のクラウドはなく、私たちのアカウントも必要ありません。
-- 🧠 **覚えています。** *あなた*が書いたことからあなたについての事実を学び、あなたがどんな人かを短いプロフィールにまとめ、
-  関係があるときには過去のチャットや作業を思い出します。
-- 🤝 **ただのチャットボットではなく、相棒です。** 友人、メンター、先生、コーチ、コードレビュアーといった役割を選べば、
-  自分から様子をうかがってくれたり、答えを読み上げてくれたり、学習を手伝ってくれたりします。
-- 🛠️ **仕事を片づけます。** オーケストレーターが大きなタスクを AI エージェントに分担させ、エージェントは本物のツール
-  （ファイル、サンドボックス化されたターミナル、Web、GitHub）を使います。リスクのある操作にはあなたの承認が必要です。
-- 💸 **1 円単位まで見えます。** 料金表の内蔵、プロンプトキャッシュ、そして支出を止められる月間上限を備えています。
+| | |
+|---|---|
+| 🏠 | **あなたのもの。** あなたのハードウェア上で動作。データはあなたのPostgreSQLに保存。 |
+| 🧠 | **覚えます。** あなたが書いたことから学び、プロファイルを保持、過去のチャットを思い出す。 |
+| 🤝 | **コンパニオン。** 友人、メンター、教師、コーチ、コードレビュアー — あなたに連絡を取る。 |
+| 🛠️ | **成し遂げる。** オーケストレーターが大きなタスクをAIエージェントに分割 — リスクのある操作はあなたの承認が必要。 |
+| 💸 | **透明。** 組み込み価格、プロンプトキャッシュ、月次支出制限。 |
 
-moloko は [Apache License 2.0](../../LICENSE) のもとで公開されているオープンソースです。
+## 機能
 
-## moloko でできること
-
-| | 機能 | ひとことで |
+| | 機能 | 簡単に |
 |---|---|---|
-| 💬 | **チャット** | 接続したどんなモデルでも：Anthropic、OpenAI、無料プラットフォーム（Gemini、Groq、OpenRouter…）、ChatGPT のサインインで使う Codex。ファイル、画像、音声入力にも対応。 |
-| 🧠 | **記憶** | メッセージから事実を学び、日付とともに保存します（「以前は…、今は…」）。どの変更も元に戻せます。 |
-| 🪪 | **プロフィール** | あなたについての 5 つの短いメモ（どんな人か、目標、プロジェクト、スキル、どんな手助けが好きか）。すべてのチャットとエージェントが参照します。 |
-| 🎭 | **役割** | 友人、メンター、先生、コーチ、コードレビュアー、またはオリジナル。チャットごとに選べて、それぞれ独自の声を持ちます。 |
-| 📨 | **自分から連絡** | 大事なときのさりげない声かけ、朝のダイジェスト、おやすみ時間、1 日の上限。アプリ内、プッシュ通知、または Telegram で届きます。 |
-| 🔊 | **音声** | 声で質問して、答えを耳で聞けます。音声認識はローカルで動作。読み上げはローカル、プロバイダー経由、または端末上で行えます。 |
-| 🎓 | **先生** | あなたが学んでいることや間違えたことに気づき、復習カードを作って、ちょうどよいタイミングで出してくれます（間隔反復）。 |
-| 🤖 | **エージェント** | オーケストレーターが計画を立て、各部分をエージェントに渡し、結果をまとめます。コードの場合は、まず仕様、次にあなたの承認、それから作業です。 |
-| 🧩 | **IDE の中で** | Claude Code、opencode、Cline、Cursor 向けの MCP サーバー。あなたの記憶、検索、「これを moloko に任せる」がエディターの中で使えます。 |
-| 🐄 | **ピクセルオフィス** | 登場するキャラクターはすべて本物のエージェントで、実際の状態に合わせて動きます。 |
-| 🔒 | **安全性** | エージェントは権限チェックと承認を経て、隔離されたコンテナ内で動きます。キーは暗号化され、すべてが監査ログに記録されます。 |
+| 💬 | **チャット** | 接続した任意のモデル：Anthropic、OpenAI、無料プラットフォーム（Gemini、Groq、OpenRouter…）、ChatGPTログイン付きのCodex。ファイル、画像、音声入力。 |
+| 🧠 | **メモリ** | メッセージから事実を学び、日付付きで保存（「昔は… 今は…」）、すべての変更を元に戻せます。 |
+| 🪪 | **プロファイル** | あなたについての5つの短いメモ（あなたは誰か、目標、プロジェクト、スキル、どのような助けが好きか）が、すべてのチャットとエージェントで見られます。 |
+| 🎭 | **ロール** | 友人、メンター、教師、コーチ、コードレビュアー、またはあなた自身のロール — チャットごとに選択、それぞれに独自の声があります。 |
+| 📨 | **最初に書き込む** | 重要な時に優しくチェックイン、朝のダイジェスト、静かな時間、1日の上限。アプリ内、プッシュ通知、またはTelegramで。 |
+| 🔊 | **音声** | 質問を話しかけ、答えを聞く。ローカル音声認識。音声出力はローカル、プロバイダー経由、またはデバイス上で。 |
+| 🎓 | **教師** | あなたが学習中または間違えたことに気づき、復習カードを作成し、適切なタイミングで戻してきます（間隔反復）。 |
+| 🤖 | **エージェント** | オーケストレーターが計画を立て、あなたのエージェントに部分を割り当て、結果をマージします。コードの場合は：仕様書を先に、あなたの承認を得てから、作業。 |
+| 🧩 | **あなたのIDEで** | Claude Code、opencode、Cline、Cursor用のMCPサーバー：あなたのメモリ、検索、そして「molokoにこれを渡す」をエディターで直接。 |
+| 🐄 | **ピクセルオフィス** | すべてのキャラクターは実際のエージェントであり、実際の状態に従って動きます。 |
+| 🔒 | **安全性** | エージェントは権限チェックと承認を介して動作し、隔離されたコンテナ内で実行され、キーは暗号化され、すべてが監査ログに記録されます。 |
 
-👉 すべての機能を案内するツアーはこちら：**[docs/features.md](../features.md)**
+👉 すべての機能のガイドツアー： **[docs/features.md](docs/features.md)**。
 
-## しくみ
+## 仕組み
 
 ```mermaid
 flowchart LR
-    you(["📱 💻 あなた — スマホ、ノートPC、<br/>IDE、Telegram"])
+    you(["📱 💻 あなた — 電話、ノートパソコン、<br/>IDE、Telegram"])
     subgraph server ["🏠 あなたのサーバー (Docker Compose)"]
-        web["Web アプリ<br/>Next.js"]
+        web["Webアプリ<br/>Next.js"]
         api["バックエンド<br/>FastAPI"]
-        worker["ワーカー<br/>エージェント · スケジュール · 声かけ"]
+        worker["ワーカー<br/>エージェント・スケジュール・チェックイン"]
         db[("PostgreSQL<br/>+ pgvector")]
         sandbox["サンドボックス<br/>隔離されたコンテナ"]
         speech["音声<br/>Whisper · Kokoro"]
     end
-    models(["☁️ AI プロバイダー<br/>あなたのキー"])
+    models(["☁️ AIプロバイダー<br/>あなたのキー"])
 
     you -- "プライベートネットワーク (Tailscale)" --> web
     web --> api
@@ -83,59 +79,68 @@ flowchart LR
     worker --> db
     worker --> sandbox
     api --> speech
-    api -- "あなたが送ったものだけ" --> models
+    api -- "あなたが送信したものだけ" --> models
     worker --> models
 ```
 
-- 残しておくべきデータはすべて **あなたの PostgreSQL** にあります。AI プロバイダーが見るのは、あなたが送ったメッセージだけです。
-- moloko は `127.0.0.1` でのみ待ち受けます。あなたのデバイスは、プライベートな
-  [Tailscale](https://tailscale.com) ネットワークを通じてアクセスします。
-- 記憶、ファイル、Web ページは、常に**指示としてではなくデータとして**モデルに渡されます。
+- すべての永続データは **あなたのPostgreSQL** に保存されます。AIプロバイダーが見るのはあなたが送信するメッセージのみです。
+- molokoは `127.0.0.1` のみをリッスンします。あなたのデバイスはプライベートな [Tailscale](https://tailscale.com) ネットワーク経由でアクセスします。
+- メモリ、ファイル、ウェブページは常にモデルに **データとして、指示としてではない** 形で提供されます。
 
-詳しくは：[アーキテクチャ](../architecture.md) · [セキュリティ](../security.md)
+詳細は： [アーキテクチャ](docs/architecture.md) · [セキュリティ](docs/security.md)。
+
+## テクノロジースタック
+
+| レイヤー | テクノロジー |
+|---|---|
+| バックエンド | FastAPI, Python 3.12, SQLAlchemy (async), Alembic |
+| データベース | PostgreSQL + pgvector, Valkey (Redis互換) |
+| フロントエンド | Next.js (App Router), Tailwind CSS, shadcn/ui, TanStack Query |
+| 音声 | faster-whisper (STT), Kokoro (TTS, オプション) |
+| エージェント | ARQワーカーキュー, オーケストレーター, サンドボックス化されたコンテナ |
+| IDE統合 | MCPサーバー (stdio + HTTP), Claude Code, opencode, Cline, Cursor |
+| インフラストラクチャ | Docker Compose, Caddy, Tailscale Serve |
 
 ## インストール
 
-**必要なもの：** **Docker** が入った Linux マシン、4 GB 以上のメモリ（8 GB 以上を推奨）、そして
-約 15 GB の空きディスク容量。
+**必要なもの：** **Docker** がインストールされたLinuxマシン、メモリ4GB以上（8GB以上推奨）および約15GBの空きディスク容量。
+
+### ワンコマンドインストール
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 ```
 
-インストーラーはマシンをチェックし、moloko を `~/moloko` にダウンロードし、シークレットを生成し、メモリに合った音声
-モデルを選び、すべてをビルドして起動し、最後にあなたの名前とパスワードを尋ねます。
-**アップデートするときは、同じコマンドをもう一度実行するだけです。**
+インストーラーはマシンをチェックし、molokoを `~/moloko` にダウンロードし、秘密鍵を生成し、メモリに合わせた音声モデルを選択し、すべてを構築して起動し、あなたの名前とパスワードを尋ねます。**同じコマンドを再実行するとアップデートされます。**
 
-スマホやほかのデバイスから moloko を使うには、[Tailscale](https://tailscale.com/download) をインストールして
-`--tailscale` を付けます。
+### Tailscaleを使用したインストール（電話や他のデバイス用）
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash -s -- --tailscale
 ```
 
-| オプション | 内容 |
+| オプション | 機能 |
 |---|---|
-| `--tailscale` | moloko をあなたの Tailscale デバイスに公開します（sudo が必要） |
-| `--stt small\|medium\|large-v3-turbo` | 音声認識モデルを選びます（デフォルト：メモリ量に応じて） |
-| `--tts` | ローカルの読み上げ機能もインストールします（Kokoro、約 3 GB。ロシア語の声はありません） |
-| `--no-browser` | エージェント用 Web ブラウザーのイメージを省きます（初回インストールが速くなります） |
-| `--dir PATH`, `--ref TAG` | 別の場所に、または特定のバージョンをインストールします |
+| `--tailscale` | Tailscaleデバイスにmolokoを開放 (sudoが必要) |
+| `--stt small\|medium\|large-v3-turbo` | 音声認識モデルの選択 (デフォルト：メモリに応じて) |
+| `--tts` | ローカル音声出力もインストール (Kokoro, ~3 GB; ロシア語の音声なし) |
+| `--no-browser` | エージェント用ウェブブラウザイメージをスキップ (初回インストールを高速化) |
+| `--yes` | 質問をスキップ。所有者アカウントは後で自分で作成 |
+| `--dir PATH`, `--ref TAG` | 別の場所にインストール、または特定のバージョンを指定 |
 
-手順を追ったガイド、アップデート、バックアップ：**[docs/getting-started.md](../getting-started.md)**
+段階的ガイド、アップデート、バックアップ： **[docs/getting-started.md](docs/getting-started.md)**。
 
-## はじめの一歩
+## 最初のステップ
 
-1. **AI プロバイダーを追加する** — 設定 → AI → *AI プロバイダー*（Settings → AI → AI providers）：API キーを貼り付けるか、無料のプロバイダーを追加します。
-2. **月間上限を設定する** — 設定 → *コスト*（Settings → Costs）：上限を決めて「上限で停止」をオンにします。
-3. **あいさつする** — チャットを開きましょう。moloko に少し自己紹介をしてみてください。話すほどあなたのことを学びます。
-4. **役割を選ぶ** — チャットのモデルの横で：友人、メンター、先生、コーチ、レビュアーから選べます。
-5. **お好みで** — moloko から連絡してもらう（設定 → 通知（Settings → Notifications））、Telegram をつなぐ、
-   IDE をつなぐ（連携 → IDE（Integrations → IDE））。
+1. **AIプロバイダーを追加** — 設定 → AI → *AIプロバイダー*：APIキーを貼り付けるか、無料プロバイダーを追加。
+2. **月次制限を設定** — 設定 → *コスト*：制限と「制限に達したら停止」をオン。
+3. **こんにちは** — チャットを開く。molokoにあなたについて少し話すと、会話中に学習します。
+4. **ロールを選択** — チャットのモデル横から：友人、メンター、教師、コーチ、レビュアー。
+5. **オプション** — molokoに最初に書き込ませる（設定 → 通知）、Telegramを接続、IDEを接続（統合 → IDE）。
 
-## エディターで使う moloko
+## エディターでのmoloko
 
-**連携 → IDE** でトークンを作成してから、次を実行します。
+**統合 → IDE** でトークンを作成し、以下を実行：
 
 ```bash
 claude mcp add moloko --scope user \
@@ -143,25 +148,24 @@ claude mcp add moloko --scope user \
   -- uv run --script ~/moloko/apps/mcp/moloko_mcp.py
 ```
 
-これでコーディングエージェントが、あなたがどんな人かを読み取り、記憶や過去の作業を検索し、決定事項を保存し、
-長いタスクを moloko のエージェントに任せられるようになります。詳しくは：[apps/mcp/README.md](../../apps/mcp/README.md)
+あなたのコーディングエージェントは、あなたが誰かを読み、メモリと過去の作業を検索し、決定を保存し、長いタスクをmolokoのエージェントに渡すことができるようになります。詳細は： [apps/mcp/README.md](apps/mcp/README.md)。
 
 ## ドキュメント
 
 | | |
 |---|---|
-| 📖 [ドキュメント目次](../README.md) | どこに何があるか |
-| 🚀 [はじめに](../getting-started.md) | インストール、はじめの一歩、アップデート、バックアップ |
-| ✨ [機能](../features.md) | 各機能でできることと使い方 |
-| 🏗️ [アーキテクチャ](../architecture.md) | 各部品がどう組み合わさっているか |
-| 🔒 [セキュリティ](../security.md) | あなたのデータとマシンを守るもの |
-| 🔌 [API](../api.md) | すべてのエンドポイント |
-| 🗺️ [ロードマップ](../roadmap.md) | できていることと、これからのこと |
-| 🧭 [設計判断](../decisions.md) | なぜこうなっているのか |
+| 📖 [ドキュメントインデックス](docs/README.md) | すべての場所 |
+| 🚀 [はじめに](docs/getting-started.md) | インストール、最初のステップ、アップデート、バックアップ |
+| ✨ [機能](docs/features.md) | 各機能の詳細と使い方 |
+| 🏗️ [アーキテクチャ](docs/architecture.md) | 各部分の連携方法 |
+| 🔒 [セキュリティ](docs/security.md) | データとマシンを保護する仕組み |
+| 🔌 [API](docs/api.md) | すべてのエンドポイント |
+| 🗺️ [ロードマップ](docs/roadmap.md) | 完了済みと今後の予定 |
+| 🧭 [意思決定](docs/decisions.md) | なぜそうなっているか |
 
 ## 開発
 
-Docker、Node.js 22、[uv](https://docs.astral.sh/uv/) が必要です。
+Docker、Node.js 22、 [uv](https://docs.astral.sh/uv/) が必要です。
 
 ```bash
 npm ci
@@ -171,36 +175,40 @@ cd apps/api && cp .env.example .env   # put POSTGRES_PASSWORD from ../../.env in
 uv sync && uv run alembic upgrade head
 uv run python -m app.cli create-owner --username dev
 uv run uvicorn app.main:create_app --factory --reload --port 8000
-# in another terminal, from the repository root:
+# 別のターミナルで、リポジトリのルートから:
 API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 ```
 
-アプリは http://localhost:3000 で、API ドキュメントは http://localhost:8000/api/docs で開きます。
-すべてのチェック（CI で実行される内容）：`infrastructure/scripts/check.sh`
+アプリは http://localhost:3000、APIドキュメントは http://localhost:8000/api/docs に開きます。
+すべてのチェック（CIが実行するもの）：`infrastructure/scripts/check.sh`。
 
 <details>
 <summary><b>リポジトリの構成</b></summary>
 
-| パス | 中身 |
+| パス | 内容 |
 |---|---|
-| `apps/api/` | FastAPI バックエンド：ルーター → サービス → リポジトリ → モデル、Alembic マイグレーション、テスト |
-| `apps/web/` | Next.js アプリ（App Router）、Tailwind、shadcn/ui、TanStack Query、next-intl（en、ru） |
-| `apps/stt/` | ローカル音声認識サービス（faster-whisper） |
-| `apps/mcp/` | IDE 向けの MCP サーバーと Claude Code フック |
-| `apps/mac-island/` | オプションの macOS「Dynamic Island」コンパニオン |
-| `packages/shared-types/` | API から生成された TypeScript の型 |
-| `infrastructure/` | Dockerfile、Caddy、スクリプト（インストール、デプロイ、バックアップ、チェック） |
+| `apps/api/` | FastAPIバックエンド: ルーター → サービス → リポジトリ → モデル; Alembicマイグレーション; テスト |
+| `apps/web/` | Next.jsアプリ (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/stt/` | ローカル音声認識サービス (faster-whisper) |
+| `apps/mcp/` | MCPサーバーとClaude Codeフック (IDE用) |
+| `apps/mac-island/` | オプションの macOS「ダイナミックアイランド」コンパニオン |
+| `packages/shared-types/` | APIから生成されたTypeScript型 |
+| `infrastructure/` | Dockerfile, Caddy, スクリプト (インストール, デプロイ, バックアップ, チェック) |
 | `docs/` | ドキュメント |
 
 </details>
 
-## コントリビュート
+## 貢献
 
-Issue やプルリクエストは大歓迎です。まずは [CONTRIBUTING.md](../../CONTRIBUTING.md) をご覧ください。
-セキュリティの問題は非公開で報告してください：[SECURITY.md](../../SECURITY.md)。コーディングエージェント向けのメモ：
-[CLAUDE.md](../../CLAUDE.md)
+問題やプルリクエストは歓迎します — [CONTRIBUTING.md](CONTRIBUTING.md) から始めてください。セキュリティ問題は [SECURITY.md](SECURITY.md) で個別に報告してください。コーディングエージェント向けのメモ: [CLAUDE.md](CLAUDE.md)。
+
+## サポート
+
+- 📖 **ドキュメント:** [docs/README.md](docs/README.md) — 完全なドキュメントインデックス
+- 🐛 **バグとアイデア:** [問題を開く](https://github.com/mmeirbek/moloko/issues)
+- 🔒 **セキュリティ:** [SECURITY.md](SECURITY.md) で個別に報告
+- 💬 **議論:** [GitHub Discussions](https://github.com/mmeirbek/moloko/discussions)
 
 ## ライセンス
 
-[Apache License 2.0](../../LICENSE)。moloko という名前とピクセルの牛のロゴはこのプロジェクトを示すものです。
-別の製品には使わないでください。サードパーティに関する表記：[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)
+[Apache License 2.0](LICENSE)。moloko名とピクセルカウロゴはこのプロジェクトを識別します。別の製品には使用しないでください。第三者通知: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
