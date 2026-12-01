@@ -7,7 +7,16 @@ from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.event import AgentEvent
 from app.models.ide import AccessToken, Skill
-from app.models.learning import LearningTopic, ReviewCard, ReviewLog
+from app.models.learning import (
+    LearningEvent,
+    LearningTopic,
+    NotificationLog,
+    ReviewCard,
+    ReviewLog,
+    StreakState,
+    StudyPreferences,
+    StudySession,
+)
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
@@ -44,12 +53,14 @@ __all__ = [
     "Conversation",
     "IdempotencyKey",
     "Integration",
+    "LearningEvent",
     "LearningTopic",
     "McpServer",
     "Memory",
     "MemoryRevision",
     "Message",
     "ModelConfig",
+    "NotificationLog",
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
@@ -62,6 +73,9 @@ __all__ = [
     "SearchChunk",
     "Session",
     "Skill",
+    "StreakState",
+    "StudyPreferences",
+    "StudySession",
     "SystemSetting",
     "Task",
     "Tool",
