@@ -139,6 +139,25 @@ class StreakState(UUIDPrimaryKey, Timestamps, Base):
     freeze_used_on: Mapped[date | None] = mapped_column(Date)
 
 
+class WeeklyPlan(UUIDPrimaryKey, Timestamps, Base):
+    """The owner's intention for one Monday-to-Sunday week: how many days to study and what
+    to focus on. The row is written by the weekly review at the end of the previous week."""
+
+    __tablename__ = "weekly_plans"
+    __table_args__ = (UniqueConstraint("user_id", "week_start", name="uq_weekly_plans_user_week"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    week_start: Mapped[date] = mapped_column(Date)  # always a Monday
+    goal_days: Mapped[int] = mapped_column(Integer, default=4, server_default="4")
+    focus_topic_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("learning_topics.id", ondelete="SET NULL")
+    )
+    focus_note: Mapped[str] = mapped_column(String(280), default="", server_default="")
+    reviewed_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+
+
 class NotificationLog(UUIDPrimaryKey, Base):
     """Every study nudge moloko sent (never more than one a day). ``acted_at`` is set by
     the next learning event, which is how "three ignored nudges in a row" is measured."""

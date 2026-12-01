@@ -16,6 +16,7 @@ from app.models.learning import (
     StreakState,
     StudyPreferences,
     StudySession,
+    WeeklyPlan,
 )
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
@@ -83,6 +84,7 @@ __all__ = [
     "UsageRecord",
     "User",
     "WebAuthnCredential",
+    "WeeklyPlan",
     "Workspace",
     "WorkspaceFile",
 ]

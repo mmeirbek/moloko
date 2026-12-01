@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy import case, func, select
@@ -25,10 +27,17 @@ from app.learning.service import (
     stats,
     teacher_enabled,
 )
+from app.learning.weekly import (
+    PlanView,
+    WeekData,
+    save_weekly_plan,
+    weekly_data,
+)
 from app.models.learning import LearningTopic, ReviewCard
 from app.schemas.learning import (
     CardOut,
     ComebackOut,
+    FocusSuggestionOut,
     GoalOut,
     LearningOut,
     LearningSettingsIn,
@@ -45,6 +54,11 @@ from app.schemas.learning import (
     TopicOut,
     TopicUpdate,
     WeekDayOut,
+    WeeklyPlanIn,
+    WeeklyPlanOut,
+    WeekOut,
+    WeekStreakOut,
+    WeekTopicOut,
 )
 
 router = APIRouter(prefix="/learning", tags=["learning"])
@@ -91,6 +105,7 @@ def _today_out(data: TodayData) -> TodayOut:
                 for day in data.week
             ],
         ),
+        week_focus=data.week_focus,
         comeback=ComebackOut(needed=data.next_action == "comeback", missed_days=data.missed_days),
         reminder=ReminderOut(
             enabled=data.preferences.reminders_enabled,
@@ -100,6 +115,56 @@ def _today_out(data: TodayData) -> TodayOut:
         ),
         session=StudySessionOut.model_validate(data.session) if data.session else None,
         cards=cards,
+    )
+
+
+def _plan_out(plan: PlanView) -> WeeklyPlanOut:
+    return WeeklyPlanOut(
+        week_start=plan.week_start,
+        goal_days=plan.goal_days,
+        focus_topic_id=plan.focus_topic_id,
+        focus_title=plan.focus_title,
+        focus_note=plan.focus_note,
+        reviewed_at=plan.reviewed_at,
+    )
+
+
+def _week_out(data: WeekData) -> WeekOut:
+    return WeekOut(
+        week_start=data.week_start,
+        week_end=data.week_end,
+        is_current=data.is_current,
+        days=[
+            WeekDayOut(date=day.day, studied=day.studied, minutes=day.minutes) for day in data.days
+        ],
+        days_studied=data.days_studied,
+        goal_days=data.goal_days,
+        goal_met=data.goal_met,
+        minutes=data.minutes,
+        reviews=data.reviews,
+        sessions=data.sessions,
+        best_day=data.best_day,
+        best_day_minutes=data.best_day_minutes,
+        streak=WeekStreakOut(
+            current=data.streak_current,
+            longest=data.streak_longest,
+            freezes=data.streak_freezes,
+        ),
+        topics=[
+            WeekTopicOut(id=topic.id, title=topic.title, reviews=topic.reviews, due=topic.due)
+            for topic in data.topics
+        ],
+        plan=_plan_out(data.plan) if data.plan is not None else None,
+        next_plan=_plan_out(data.next_plan) if data.next_plan is not None else None,
+        suggestion=(
+            FocusSuggestionOut(
+                topic_id=data.suggestion.topic_id,
+                title=data.suggestion.title,
+                reason=data.suggestion.reason,
+            )
+            if data.suggestion is not None
+            else None
+        ),
     )
 
 
@@ -113,6 +178,35 @@ async def today(ctx: CurrentAuth, db: DbSession, settings: SettingsDep) -> Today
     data = await today_data(db, ctx.user.id, settings)
     await db.commit()
     return _today_out(data)
+
+
+@router.get("/weekly", response_model=WeekOut, summary="The week's results and the next plan")
+async def week(
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+    week_start: Annotated[
+        date | None,
+        Query(description="Any day of the week; its Monday is used (default: this week)"),
+    ] = None,
+) -> WeekOut:
+    data = await weekly_data(db, ctx.user.id, settings, week_start=week_start)
+    await db.commit()
+    return _week_out(data)
+
+
+@router.put("/weekly", response_model=WeeklyPlanOut, summary="Review a week and plan the next")
+async def review_week(body: WeeklyPlanIn, ctx: CurrentAuth, db: DbSession) -> WeeklyPlanOut:
+    plan = await save_weekly_plan(
+        db,
+        ctx.user.id,
+        body.week_start,
+        body.goal_days,
+        body.focus_topic_id,
+        body.focus_note,
+    )
+    await db.commit()
+    return _plan_out(plan)
 
 
 @router.get("/preferences", response_model=StudyPreferencesOut)

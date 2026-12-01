@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -159,16 +159,7 @@ async def record_event(
     )
     db.add(event)
     await db.flush()
-    await db.execute(
-        update(NotificationLog)
-        .where(
-            NotificationLog.user_id == user_id,
-            NotificationLog.acted_at.is_(None),
-            NotificationLog.sent_at <= now,
-            NotificationLog.sent_at >= now - ACTED_WINDOW,
-        )
-        .values(acted_at=now)
-    )
+    await mark_nudges_acted(db, user_id, now)
     if kind == "review":
         session = await open_session(db, user_id)
         if session is not None:
@@ -208,6 +199,20 @@ async def _touch_streak(
         state.freezes += 1
     state.last_study_date = today
     return state
+
+
+async def mark_nudges_acted(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
+    """The owner did something: recent nudges were not ignored."""
+    await db.execute(
+        update(NotificationLog)
+        .where(
+            NotificationLog.user_id == user_id,
+            NotificationLog.acted_at.is_(None),
+            NotificationLog.sent_at <= now,
+            NotificationLog.sent_at >= now - ACTED_WINDOW,
+        )
+        .values(acted_at=now)
+    )
 
 
 async def open_session(db: AsyncSession, user_id: uuid.UUID) -> StudySession | None:
@@ -291,6 +296,7 @@ class TodayData:
     daily_goal_minutes: int
     weekly_goal_days: int
     days_studied_week: int
+    week_focus: str
     week: list[DaySlice]
     missed_days: int
     next_action: str
@@ -360,11 +366,16 @@ async def today_data(
     now: datetime | None = None,
 ) -> TodayData:
     from app.learning.service import due_cards
+    from app.learning.weekly import plan_view_for_week
 
     now = now or datetime.now(UTC)
     prefs = await preferences(db, user_id)
     state = await streak_state(db, user_id, settings)
     today = local_date(prefs, now)
+    # The weekly review sets the next week's goal and focus; the plan overrides the default.
+    week_plan = await plan_view_for_week(db, user_id, _week_start(today))
+    weekly_goal_days = week_plan.goal_days if week_plan else prefs.weekly_goal_days
+    week_focus = (week_plan.focus_title or week_plan.focus_note) if week_plan is not None else ""
     studied_today = state.last_study_date == today
     missed_days = (
         0 if state.last_study_date is None else max(0, (today - state.last_study_date).days - 1)
@@ -393,8 +404,9 @@ async def today_data(
         studied_today=studied_today,
         last_study_date=state.last_study_date,
         daily_goal_minutes=prefs.daily_goal_minutes,
-        weekly_goal_days=prefs.weekly_goal_days,
+        weekly_goal_days=weekly_goal_days,
         days_studied_week=days_studied,
+        week_focus=week_focus,
         week=week,
         missed_days=missed_days,
         next_action=next_action,
@@ -407,11 +419,61 @@ async def today_data(
 
 @dataclass(frozen=True)
 class ReminderPlan:
-    kind: str  # study_reminder | comeback
+    kind: str  # study_reminder | comeback | weekly_review
     due: int
     streak: int
     missed_days: int
     dedupe_key: str
+    # Weekly review: week_start, days_studied, goal_days, minutes, reviews. Merged into the
+    # notification payload, so new kinds do not change the log or the bus signature.
+    extra: dict[str, object] = field(default_factory=dict)
+
+
+async def _already_sent(db: AsyncSession, user_id: uuid.UUID, dedupe_key: str) -> bool:
+    return (
+        await db.execute(
+            select(NotificationLog.id)
+            .where(
+                NotificationLog.user_id == user_id,
+                NotificationLog.dedupe_key == dedupe_key,
+            )
+            .limit(1)
+        )
+    ).first() is not None
+
+
+async def _sent_today(
+    db: AsyncSession, user_id: uuid.UUID, prefs: StudyPreferences, day: date
+) -> bool:
+    """At most one nudge a day, whatever its kind: the weekly review replaces the daily one."""
+    start, end = _day_bounds(prefs, day)
+    return (
+        await db.execute(
+            select(NotificationLog.id)
+            .where(
+                NotificationLog.user_id == user_id,
+                NotificationLog.sent_at >= start,
+                NotificationLog.sent_at < end,
+            )
+            .limit(1)
+        )
+    ).first() is not None
+
+
+async def _backoff_active(
+    db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: datetime
+) -> bool:
+    if not await _ignored_in_a_row(db, user_id, settings.learning_reminder_backoff_after):
+        return False
+    last = (
+        await db.execute(
+            select(NotificationLog.sent_at)
+            .where(NotificationLog.user_id == user_id)
+            .order_by(NotificationLog.sent_at.desc())
+            .limit(1)
+        )
+    ).scalar_one()
+    return now < last + timedelta(days=settings.learning_reminder_backoff_days)
 
 
 async def _ignored_in_a_row(db: AsyncSession, user_id: uuid.UUID, count: int) -> bool:
@@ -446,8 +508,40 @@ async def decide_reminder(
     local = local_now(prefs, now)
     if local.time() < _hm(prefs.reminder_time):
         return None
-    state = await streak_state(db, user_id, settings)
     today = local.date()
+    if await _sent_today(db, user_id, prefs, today):
+        return None
+    if await _backoff_active(db, user_id, settings, now):
+        return None
+    state = await streak_state(db, user_id, settings)
+
+    # The weekly loop: on the chosen weekday the review replaces the daily nudge. It needs
+    # activity in the week; a week with nothing to look back on is the daily comeback's job.
+    if (
+        settings.learning_weekly_review_enabled
+        and local.weekday() == settings.learning_weekly_review_day
+    ):
+        from app.learning.weekly import weekly_due
+
+        weekly = await weekly_due(db, user_id, prefs, now)
+        if weekly is not None:
+            dedupe_key = f"weekly_review:{weekly.week_start.isoformat()}"
+            if not await _already_sent(db, user_id, dedupe_key):
+                return ReminderPlan(
+                    kind="weekly_review",
+                    due=weekly.due,
+                    streak=state.current,
+                    missed_days=0,
+                    dedupe_key=dedupe_key,
+                    extra={
+                        "week_start": weekly.week_start.isoformat(),
+                        "days_studied": weekly.days_studied,
+                        "goal_days": weekly.goal_days,
+                        "minutes": weekly.minutes,
+                        "reviews": weekly.reviews,
+                    },
+                )
+
     if state.last_study_date == today:
         return None
     due = await _due_count(db, user_id, now)
@@ -459,27 +553,8 @@ async def decide_reminder(
         return None
     kind = "comeback" if comeback else "study_reminder"
     dedupe_key = f"{kind}:{today.isoformat()}"
-    already = (
-        await db.execute(
-            select(NotificationLog.id).where(
-                NotificationLog.user_id == user_id,
-                NotificationLog.dedupe_key == dedupe_key,
-            )
-        )
-    ).first()
-    if already is not None:
+    if await _already_sent(db, user_id, dedupe_key):
         return None
-    if await _ignored_in_a_row(db, user_id, settings.learning_reminder_backoff_after):
-        last = (
-            await db.execute(
-                select(NotificationLog.sent_at)
-                .where(NotificationLog.user_id == user_id)
-                .order_by(NotificationLog.sent_at.desc())
-                .limit(1)
-            )
-        ).scalar_one()
-        if now < last + timedelta(days=settings.learning_reminder_backoff_days):
-            return None
     return ReminderPlan(
         kind=kind, due=due, streak=state.current, missed_days=missed_days, dedupe_key=dedupe_key
     )
@@ -489,12 +564,18 @@ async def send_reminder(
     db: AsyncSession, user_id: uuid.UUID, plan: ReminderPlan, *, now: datetime | None = None
 ) -> NotificationLog:
     now = now or datetime.now(UTC)
+    data: dict[str, object] = {
+        "due": plan.due,
+        "streak": plan.streak,
+        "missed_days": plan.missed_days,
+        **plan.extra,
+    }
     log = NotificationLog(
         user_id=user_id,
         kind=plan.kind,
         dedupe_key=plan.dedupe_key,
         sent_at=now,
-        data={"due": plan.due, "streak": plan.streak, "missed_days": plan.missed_days},
+        data=data,
     )
     db.add(log)
     await db.flush()
@@ -502,13 +583,7 @@ async def send_reminder(
         db,
         user_id=user_id,
         type="learning.reminder",
-        payload={
-            "notification_id": str(log.id),
-            "kind": plan.kind,
-            "due": plan.due,
-            "streak": plan.streak,
-            "missed_days": plan.missed_days,
-        },
+        payload={"notification_id": str(log.id), "kind": plan.kind, **data},
     )
     return log
 

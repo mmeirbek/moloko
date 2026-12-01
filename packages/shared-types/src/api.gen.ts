@@ -1303,6 +1303,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The week's results and the next plan */
+        get: operations["week_api_v1_learning_weekly_get"];
+        /** Review a week and plan the next */
+        put: operations["review_week_api_v1_learning_weekly_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mcp-servers": {
         parameters: {
             query?: never;
@@ -3552,6 +3570,21 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FocusSuggestionOut */
+        FocusSuggestionOut: {
+            /**
+             * Reason
+             * @description due | recent
+             */
+            reason: string;
+            /** Title */
+            title: string;
+            /**
+             * Topic Id
+             * Format: uuid
+             */
+            topic_id: string;
+        };
         /**
          * FreeProviderOut
          * @description A platform with a free tier of its official API (app/providers/free_catalog.py): the
@@ -5612,6 +5645,11 @@ export interface components {
             reviewed_today: number;
             session: components["schemas"]["StudySessionOut"] | null;
             streak: components["schemas"]["StreakOut"];
+            /**
+             * Week Focus
+             * @default
+             */
+            week_focus?: string;
         };
         /** TokenCreate */
         TokenCreate: {
@@ -5851,6 +5889,110 @@ export interface components {
             minutes: number;
             /** Studied */
             studied: boolean;
+        };
+        /** WeekOut */
+        WeekOut: {
+            /** Best Day */
+            best_day: string | null;
+            /** Best Day Minutes */
+            best_day_minutes: number;
+            /** Days */
+            days: components["schemas"]["WeekDayOut"][];
+            /** Days Studied */
+            days_studied: number;
+            /** Goal Days */
+            goal_days: number;
+            /** Goal Met */
+            goal_met: boolean;
+            /** Is Current */
+            is_current: boolean;
+            /** Minutes */
+            minutes: number;
+            next_plan: components["schemas"]["WeeklyPlanOut"] | null;
+            plan: components["schemas"]["WeeklyPlanOut"] | null;
+            /** Reviews */
+            reviews: number;
+            /** Sessions */
+            sessions: number;
+            streak: components["schemas"]["WeekStreakOut"];
+            suggestion: components["schemas"]["FocusSuggestionOut"] | null;
+            /** Topics */
+            topics: components["schemas"]["WeekTopicOut"][];
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** WeekStreakOut */
+        WeekStreakOut: {
+            /** Current */
+            current: number;
+            /** Freezes */
+            freezes: number;
+            /** Longest */
+            longest: number;
+        };
+        /** WeekTopicOut */
+        WeekTopicOut: {
+            /** Due */
+            due: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reviews */
+            reviews: number;
+            /** Title */
+            title: string;
+        };
+        /** WeeklyPlanIn */
+        WeeklyPlanIn: {
+            /**
+             * Focus Note
+             * @default
+             */
+            focus_note?: string;
+            /** Focus Topic Id */
+            focus_topic_id?: string | null;
+            /** Goal Days */
+            goal_days: number;
+            /**
+             * Week Start
+             * Format: date
+             * @description The week being reviewed; its Monday
+             */
+            week_start: string;
+        };
+        /** WeeklyPlanOut */
+        WeeklyPlanOut: {
+            /** Focus Note */
+            focus_note: string;
+            /**
+             * Focus Title
+             * @default
+             */
+            focus_title?: string;
+            /** Focus Topic Id */
+            focus_topic_id: string | null;
+            /** Goal Days */
+            goal_days: number;
+            /**
+             * Reviewed At
+             * Format: date-time
+             */
+            reviewed_at: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** WorkspaceCreate */
         WorkspaceCreate: {
@@ -8698,6 +8840,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    week_api_v1_learning_weekly_get: {
+        parameters: {
+            query?: {
+                /** @description Any day of the week; its Monday is used (default: this week) */
+                week_start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_week_api_v1_learning_weekly_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyPlanOut"];
                 };
             };
             /** @description Validation Error */

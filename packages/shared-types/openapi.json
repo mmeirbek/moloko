@@ -2687,6 +2687,31 @@
         "title": "EventOut",
         "type": "object"
       },
+      "FocusSuggestionOut": {
+        "properties": {
+          "reason": {
+            "description": "due | recent",
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "format": "uuid",
+            "title": "Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "title",
+          "reason"
+        ],
+        "title": "FocusSuggestionOut",
+        "type": "object"
+      },
       "FreeProviderOut": {
         "description": "A platform with a free tier of its official API (app/providers/free_catalog.py): the\nowner gets a key there and adds it as an ordinary provider with this address.",
         "properties": {
@@ -8636,6 +8661,11 @@
           },
           "streak": {
             "$ref": "#/components/schemas/StreakOut"
+          },
+          "week_focus": {
+            "default": "",
+            "title": "Week Focus",
+            "type": "string"
           }
         },
         "required": [
@@ -9265,6 +9295,273 @@
           "minutes"
         ],
         "title": "WeekDayOut",
+        "type": "object"
+      },
+      "WeekOut": {
+        "properties": {
+          "best_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Day"
+          },
+          "best_day_minutes": {
+            "title": "Best Day Minutes",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/WeekDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "days_studied": {
+            "title": "Days Studied",
+            "type": "integer"
+          },
+          "goal_days": {
+            "title": "Goal Days",
+            "type": "integer"
+          },
+          "goal_met": {
+            "title": "Goal Met",
+            "type": "boolean"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "next_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyPlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviews": {
+            "title": "Reviews",
+            "type": "integer"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/WeekStreakOut"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FocusSuggestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/WeekTopicOut"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "week_end": {
+            "format": "date",
+            "title": "Week End",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "week_end",
+          "is_current",
+          "days",
+          "days_studied",
+          "goal_days",
+          "goal_met",
+          "minutes",
+          "reviews",
+          "sessions",
+          "best_day",
+          "best_day_minutes",
+          "streak",
+          "topics",
+          "plan",
+          "next_plan",
+          "suggestion"
+        ],
+        "title": "WeekOut",
+        "type": "object"
+      },
+      "WeekStreakOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "freezes": {
+            "title": "Freezes",
+            "type": "integer"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "longest",
+          "freezes"
+        ],
+        "title": "WeekStreakOut",
+        "type": "object"
+      },
+      "WeekTopicOut": {
+        "properties": {
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reviews": {
+            "title": "Reviews",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "reviews",
+          "due"
+        ],
+        "title": "WeekTopicOut",
+        "type": "object"
+      },
+      "WeeklyPlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "focus_note": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Focus Note",
+            "type": "string"
+          },
+          "focus_topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Topic Id"
+          },
+          "goal_days": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Goal Days",
+            "type": "integer"
+          },
+          "week_start": {
+            "description": "The week being reviewed; its Monday",
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "goal_days"
+        ],
+        "title": "WeeklyPlanIn",
+        "type": "object"
+      },
+      "WeeklyPlanOut": {
+        "properties": {
+          "focus_note": {
+            "title": "Focus Note",
+            "type": "string"
+          },
+          "focus_title": {
+            "default": "",
+            "title": "Focus Title",
+            "type": "string"
+          },
+          "focus_topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Topic Id"
+          },
+          "goal_days": {
+            "title": "Goal Days",
+            "type": "integer"
+          },
+          "reviewed_at": {
+            "format": "date-time",
+            "title": "Reviewed At",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "goal_days",
+          "focus_topic_id",
+          "focus_note",
+          "reviewed_at"
+        ],
+        "title": "WeeklyPlanOut",
         "type": "object"
       },
       "WorkspaceCreate": {
@@ -13512,6 +13809,97 @@
           }
         },
         "summary": "Topic Cards",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/learning/weekly": {
+      "get": {
+        "operationId": "week_api_v1_learning_weekly_get",
+        "parameters": [
+          {
+            "description": "Any day of the week; its Monday is used (default: this week)",
+            "in": "query",
+            "name": "week_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any day of the week; its Monday is used (default: this week)",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The week's results and the next plan",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "operationId": "review_week_api_v1_learning_weekly_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review a week and plan the next",
         "tags": [
           "learning"
         ]

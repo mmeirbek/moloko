@@ -182,7 +182,65 @@ class TodayOut(BaseModel):
     next_action: str = Field(description="comeback | review | session | done")
     streak: StreakOut
     goal: GoalOut
+    week_focus: str = ""
     comeback: ComebackOut
     reminder: ReminderOut
     session: StudySessionOut | None
     cards: list[CardOut]
+
+
+class WeekTopicOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    reviews: int
+    due: int
+
+
+class FocusSuggestionOut(BaseModel):
+    topic_id: uuid.UUID
+    title: str
+    reason: str = Field(description="due | recent")
+
+
+class WeeklyPlanOut(BaseModel):
+    week_start: date
+    goal_days: int
+    focus_topic_id: uuid.UUID | None
+    focus_title: str = ""
+    focus_note: str
+    reviewed_at: datetime
+
+
+class WeeklyPlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    week_start: date = Field(description="The week being reviewed; its Monday")
+    goal_days: int = Field(ge=1, le=7)
+    focus_topic_id: uuid.UUID | None = None
+    focus_note: str = Field(default="", max_length=280)
+
+
+class WeekStreakOut(BaseModel):
+    current: int
+    longest: int
+    freezes: int
+
+
+class WeekOut(BaseModel):
+    week_start: date
+    week_end: date
+    is_current: bool
+    days: list[WeekDayOut]
+    days_studied: int
+    goal_days: int
+    goal_met: bool
+    minutes: int
+    reviews: int
+    sessions: int
+    best_day: date | None
+    best_day_minutes: int
+    streak: WeekStreakOut
+    topics: list[WeekTopicOut]
+    plan: WeeklyPlanOut | None
+    next_plan: WeeklyPlanOut | None
+    suggestion: FocusSuggestionOut | None

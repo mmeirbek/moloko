@@ -100,6 +100,7 @@ TABLES = (
     "study_sessions",
     "streak_state",
     "study_preferences",
+    "weekly_plans",
     "attachments",
     "approvals",
     "tool_calls",

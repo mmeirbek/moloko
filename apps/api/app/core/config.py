@@ -253,6 +253,10 @@ class Settings(BaseSettings):
     learning_reminder_backoff_days: int = Field(7, ge=1, le=90)
     learning_comeback_after_days: int = Field(2, ge=1, le=30)
     learning_streak_freezes: int = Field(2, ge=0, le=10)
+    # Sprint 20: the weekly loop. On the chosen weekday (0 = Monday, 6 = Sunday) the daily
+    # nudge becomes a weekly review: the week's numbers and the focus for the next one.
+    learning_weekly_review_enabled: bool = True
+    learning_weekly_review_day: int = Field(6, ge=0, le=6)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True

@@ -327,6 +327,35 @@ def test_notifications_are_plain_words_not_code() -> None:
     assert render(Notice("taskDone", "k", "", "/tasks/t"), "en") == ("Task done", "")
 
 
+def test_the_weekly_review_notice_renders_its_numbers() -> None:
+    from datetime import UTC, datetime
+
+    from app.models.event import AgentEvent
+    from app.push.dispatcher import notice_for, render
+
+    now = datetime.now(UTC)
+    event = AgentEvent(
+        type="learning.reminder",
+        payload={
+            "notification_id": "n1",
+            "kind": "weekly_review",
+            "due": 2,
+            "streak": 3,
+            "week_start": "2026-11-30",
+            "days_studied": 3,
+            "goal_days": 4,
+            "minutes": 42,
+            "reviews": 12,
+        },
+        created_at=now,
+        user_id=uuid.uuid4(),
+    )
+    notice = notice_for(event, now)
+    assert notice is not None and notice.url == "/learn"
+    assert render(notice, "ru") == ("Итоги недели", "Занимались 3 из 4 дней · повторений: 12")
+    assert render(notice, "en") == ("Your week", "Studied 3 of 4 days · 12 reviews")
+
+
 def test_a_finished_task_says_its_short_result_or_the_question_it_asks() -> None:
     from datetime import UTC, datetime
 
