@@ -195,6 +195,27 @@ day or inside quiet hours.
 Not in this sprint: the weekly review, the project loop, calendar/email delivery, and the
 adaptive difficulty of the cards.
 
+## Sprint 20 — Retention: the weekly loop and the plan (owner request, 2026-12-01)
+
+The second loop: once a week, look back at what happened and decide the next week's goal and
+focus. It turns the daily habit into a direction without adding a second reminder.
+
+Tasks:
+- A `weekly_plans` table (Monday `week_start`, goal days, focus topic or note) written by the
+  review of the week before; the current plan sets the weekly goal on the Learning page.
+- `GET /learning/weekly`: the week's days, minutes, reviews, best day, top topics and their
+  due counts, the plan for this week and the next, and a suggested focus (most due topic, else
+  the most reviewed one).
+- `PUT /learning/weekly`: review the current or previous week and save the next week's plan.
+- On the chosen weekday (Sunday by default) the daily nudge becomes a weekly review — only when
+  the week had activity and the next plan is still missing. It reuses quiet hours, the one-a-day
+  rule and the ignored-nudge backoff; the toast opens the week card directly.
+**Done when:** a saved review changes the weekly goal and focus on the daily page; the weekly
+nudge arrives instead of the daily one, once, and only when there is something to review; a
+quiet week gets no weekly nudge; and old weeks cannot be rewritten.
+
+Not in this sprint: the project loop, calendar/email delivery, and adaptive card difficulty.
+
 ---
 
 ## Later (not scheduled)

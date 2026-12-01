@@ -677,6 +677,39 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Not in this sprint**: the weekly review, the project loop, calendar/email delivery, adaptive
   card difficulty, and changing FSRS parameters per topic.
 
+## Sprint 20 — Retention: the weekly loop and the plan (2026-12-01)
+
+- **A week is Monday–Sunday in the owner's time zone**, the same week the daily page shows.
+  `weekly_plans` holds one row per `(user_id, week_start)` with `goal_days` (1–7),
+  `focus_topic_id` (nullable, `ON DELETE SET NULL`), `focus_note` (280 chars) and
+  `reviewed_at`. Nothing is derived from it except the goal and focus.
+- **A review looks back and plans forward.** `PUT /learning/weekly` reviews the current week
+  (at its end) or the previous one (a late review on Monday) and writes the plan for the week
+  after it; older weeks are history and answer `409`. The focus topic must belong to the owner
+  (`404`). Re-saving the same week updates the plan instead of adding a row.
+- **`GET /learning/weekly`** returns the week's numbers from `learning_events` (days studied,
+  minutes, reviews, sessions, the best day), the streak, the top three reviewed topics with
+  their due counts, the plan for the week and for the next one, and a deterministic focus
+  suggestion: the active topic with the most due cards, otherwise the topic reviewed most that
+  week. `?week_start=` accepts any day of a week.
+- **The plan sets the weekly goal**: `GET /learning/today` uses the current week's
+  `goal_days` instead of the preference default and shows the focus on the page. Saving a
+  review marks recent nudges as acted on, like any other learning action.
+- **The weekly nudge replaces the daily one** on `LEARNING_WEEKLY_REVIEW_DAY` (Sunday by
+  default), after the owner's reminder time, once a week. It is sent only when the week has
+  activity and no plan for the next week exists yet, so the review is actionable; a week with
+  nothing to look back on stays the daily comeback's job. Dedupe key
+  `weekly_review:<week_start>`; quiet hours, the one-nudge-a-day rule and the ignored-nudge
+  backoff apply unchanged. `LEARNING_WEEKLY_REVIEW_ENABLED` switches it off server-wide.
+- **Delivery**: the same `learning.reminder` event, with `kind="weekly_review"` and
+  `week_start`, `days_studied`, `goal_days`, `minutes`, `reviews` in the payload. Push and the
+  in-app toast reuse the existing `moloko` kind; the toast deep-links to `/learn#week` where the
+  review form lives.
+- **No model call** in the weekly loop: the numbers, the suggestion and the nudge are all
+  deterministic.
+- **Not in this sprint**: the project loop (project-sized goals and shipping), calendar/email
+  delivery, and adaptive card difficulty.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
