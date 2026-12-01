@@ -2132,6 +2132,24 @@
         "title": "CodexStatusOut",
         "type": "object"
       },
+      "ComebackOut": {
+        "properties": {
+          "missed_days": {
+            "title": "Missed Days",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needed",
+          "missed_days"
+        ],
+        "title": "ComebackOut",
+        "type": "object"
+      },
       "ConversationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2884,6 +2902,42 @@
           }
         },
         "title": "GitHubMcpCreate",
+        "type": "object"
+      },
+      "GoalOut": {
+        "properties": {
+          "daily_minutes": {
+            "title": "Daily Minutes",
+            "type": "integer"
+          },
+          "days_studied": {
+            "title": "Days Studied",
+            "type": "integer"
+          },
+          "minutes_today": {
+            "title": "Minutes Today",
+            "type": "integer"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/WeekDayOut"
+            },
+            "title": "Week",
+            "type": "array"
+          },
+          "weekly_days": {
+            "title": "Weekly Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "daily_minutes",
+          "minutes_today",
+          "weekly_days",
+          "days_studied",
+          "week"
+        ],
+        "title": "GoalOut",
         "type": "object"
       },
       "HandoffRequest": {
@@ -6176,6 +6230,42 @@
         "title": "RecurrenceOut",
         "type": "object"
       },
+      "ReminderOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "time",
+          "timezone",
+          "next_at"
+        ],
+        "title": "ReminderOut",
+        "type": "object"
+      },
       "ReviewIn": {
         "additionalProperties": false,
         "properties": {
@@ -7115,6 +7205,26 @@
         "title": "SearchStatus",
         "type": "object"
       },
+      "SessionFinish": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          }
+        },
+        "title": "SessionFinish",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "created_at": {
@@ -7211,6 +7321,23 @@
           "password"
         ],
         "title": "SessionSettingsUpdate",
+        "type": "object"
+      },
+      "SessionStart": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "default": "review",
+            "enum": [
+              "review",
+              "comeback",
+              "mixed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "SessionStart",
         "type": "object"
       },
       "SkillDraft": {
@@ -7484,6 +7611,250 @@
           "warnings"
         ],
         "title": "StorageStatus",
+        "type": "object"
+      },
+      "StreakOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "freezes": {
+            "title": "Freezes",
+            "type": "integer"
+          },
+          "last_study_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Study Date"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          },
+          "studied_today": {
+            "title": "Studied Today",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "current",
+          "longest",
+          "freezes",
+          "studied_today",
+          "last_study_date"
+        ],
+        "title": "StreakOut",
+        "type": "object"
+      },
+      "StudyPreferencesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "comeback_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comeback Enabled"
+          },
+          "daily_goal_minutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Goal Minutes"
+          },
+          "quiet_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet End"
+          },
+          "quiet_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet Start"
+          },
+          "reminder_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Time"
+          },
+          "reminders_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminders Enabled"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "weekly_goal_days": {
+            "anyOf": [
+              {
+                "maximum": 7.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Goal Days"
+          }
+        },
+        "title": "StudyPreferencesIn",
+        "type": "object"
+      },
+      "StudyPreferencesOut": {
+        "properties": {
+          "comeback_enabled": {
+            "title": "Comeback Enabled",
+            "type": "boolean"
+          },
+          "daily_goal_minutes": {
+            "title": "Daily Goal Minutes",
+            "type": "integer"
+          },
+          "quiet_end": {
+            "title": "Quiet End",
+            "type": "string"
+          },
+          "quiet_start": {
+            "title": "Quiet Start",
+            "type": "string"
+          },
+          "reminder_time": {
+            "description": "HH:MM in the owner's time zone",
+            "title": "Reminder Time",
+            "type": "string"
+          },
+          "reminders_enabled": {
+            "title": "Reminders Enabled",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weekly_goal_days": {
+            "title": "Weekly Goal Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "daily_goal_minutes",
+          "weekly_goal_days",
+          "reminder_time",
+          "timezone",
+          "quiet_start",
+          "quiet_end",
+          "reminders_enabled",
+          "comeback_enabled"
+        ],
+        "title": "StudyPreferencesOut",
+        "type": "object"
+      },
+      "StudySessionOut": {
+        "properties": {
+          "cards_reviewed": {
+            "title": "Cards Reviewed",
+            "type": "integer"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "review | comeback | mixed",
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "started_at",
+          "ended_at",
+          "minutes",
+          "cards_reviewed",
+          "completed"
+        ],
+        "title": "StudySessionOut",
         "type": "object"
       },
       "SubscriptionIn": {
@@ -8213,6 +8584,76 @@
         "title": "TelegramStatus",
         "type": "object"
       },
+      "TodayOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "comeback": {
+            "$ref": "#/components/schemas/ComebackOut"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalOut"
+          },
+          "minutes_today": {
+            "title": "Minutes Today",
+            "type": "integer"
+          },
+          "next_action": {
+            "description": "comeback | review | session | done",
+            "title": "Next Action",
+            "type": "string"
+          },
+          "reminder": {
+            "$ref": "#/components/schemas/ReminderOut"
+          },
+          "reviewed_today": {
+            "title": "Reviewed Today",
+            "type": "integer"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudySessionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "streak": {
+            "$ref": "#/components/schemas/StreakOut"
+          }
+        },
+        "required": [
+          "date",
+          "due",
+          "reviewed_today",
+          "minutes_today",
+          "next_action",
+          "streak",
+          "goal",
+          "comeback",
+          "reminder",
+          "session",
+          "cards"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
       "TokenCreate": {
         "additionalProperties": false,
         "properties": {
@@ -8800,6 +9241,30 @@
           "address_as"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "WeekDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "studied": {
+            "title": "Studied",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "studied",
+          "minutes"
+        ],
+        "title": "WeekDayOut",
         "type": "object"
       },
       "WorkspaceCreate": {
@@ -12614,6 +13079,160 @@
         ]
       }
     },
+    "/api/v1/learning/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_v1_learning_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Preferences",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "operationId": "put_preferences_api_v1_learning_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Preferences",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/learning/sessions": {
+      "post": {
+        "operationId": "begin_session_api_v1_learning_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Begin Session",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/learning/sessions/{session_id}/finish": {
+      "post": {
+        "operationId": "end_session_api_v1_learning_sessions__session_id__finish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionFinish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Session",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/api/v1/learning/settings": {
       "put": {
         "operationId": "put_settings_api_v1_learning_settings_put",
@@ -12650,6 +13269,27 @@
           }
         },
         "summary": "Put Settings",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/learning/today": {
+      "get": {
+        "operationId": "today_api_v1_learning_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "What to do today",
         "tags": [
           "learning"
         ]

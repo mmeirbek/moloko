@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class TopicOut(BaseModel):
@@ -66,3 +71,118 @@ class LearningSettingsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool
+
+
+class StudyPreferencesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    daily_goal_minutes: int
+    weekly_goal_days: int
+    reminder_time: str = Field(description="HH:MM in the owner's time zone")
+    timezone: str
+    quiet_start: str
+    quiet_end: str
+    reminders_enabled: bool
+    comeback_enabled: bool
+
+
+class StudyPreferencesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    daily_goal_minutes: int | None = Field(default=None, ge=5, le=240)
+    weekly_goal_days: int | None = Field(default=None, ge=1, le=7)
+    reminder_time: str | None = None
+    timezone: str | None = Field(default=None, max_length=64)
+    quiet_start: str | None = None
+    quiet_end: str | None = None
+    reminders_enabled: bool | None = None
+    comeback_enabled: bool | None = None
+
+    @field_validator("reminder_time", "quiet_start", "quiet_end")
+    @classmethod
+    def _hhmm(cls, value: str | None) -> str | None:
+        if value is not None and not _HHMM.match(value):
+            raise ValueError("use HH:MM")
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def _tz(cls, value: str | None) -> str | None:
+        if value is not None:
+            try:
+                ZoneInfo(value)
+            except (ZoneInfoNotFoundError, ValueError):
+                raise ValueError("unknown time zone") from None
+        return value
+
+
+class StudySessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: str = Field(description="review | comeback | mixed")
+    started_at: datetime
+    ended_at: datetime | None
+    minutes: int
+    cards_reviewed: int
+    completed: bool
+
+
+class SessionStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["review", "comeback", "mixed"] = "review"
+
+
+class SessionFinish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    minutes: int | None = Field(default=None, ge=1, le=180)
+
+
+class StreakOut(BaseModel):
+    current: int
+    longest: int
+    freezes: int
+    studied_today: bool
+    last_study_date: date | None
+
+
+class WeekDayOut(BaseModel):
+    date: date
+    studied: bool
+    minutes: int
+
+
+class GoalOut(BaseModel):
+    daily_minutes: int
+    minutes_today: int
+    weekly_days: int
+    days_studied: int
+    week: list[WeekDayOut]
+
+
+class ComebackOut(BaseModel):
+    needed: bool
+    missed_days: int
+
+
+class ReminderOut(BaseModel):
+    enabled: bool
+    time: str
+    timezone: str
+    next_at: datetime | None
+
+
+class TodayOut(BaseModel):
+    date: date
+    due: int
+    reviewed_today: int
+    minutes_today: int
+    next_action: str = Field(description="comeback | review | session | done")
+    streak: StreakOut
+    goal: GoalOut
+    comeback: ComebackOut
+    reminder: ReminderOut
+    session: StudySessionOut | None
+    cards: list[CardOut]

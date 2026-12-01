@@ -162,6 +162,15 @@ async def outreach(ctx: dict[str, Any]) -> None:
         logger.info("outreach_sent", extra={"count": sent})
 
 
+async def study_reminder(ctx: dict[str, Any]) -> None:
+    """Every minute: the deterministic study nudge that is due (Sprint 19, no model call)."""
+    from app.learning.retention import run_due_reminders
+
+    sent = await run_due_reminders(ctx["db"].sessionmaker, ctx["settings"])
+    if sent:
+        logger.info("study_reminders_sent", extra={"count": sent})
+
+
 async def telegram_poll(ctx: dict[str, Any]) -> None:
     """Every 10 seconds: messages the owner wrote to their moloko bot in Telegram."""
     from app.outreach.engine import poll_telegram

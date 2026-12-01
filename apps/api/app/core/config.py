@@ -245,6 +245,14 @@ class Settings(BaseSettings):
     teacher_enabled: bool = True
     teacher_desired_retention: float = Field(0.9, ge=0.7, le=0.99)
     teacher_max_topics_per_message: int = Field(2, ge=0, le=5)
+    # Sprint 19: retention — one deterministic study nudge a day (no model call), streaks
+    # with freeze tokens and a short comeback after a break. The owner controls the rest in
+    # the Learning page; false here switches reminders off for the whole server.
+    learning_reminder_enabled: bool = True
+    learning_reminder_backoff_after: int = Field(3, ge=1, le=30)
+    learning_reminder_backoff_days: int = Field(7, ge=1, le=90)
+    learning_comeback_after_days: int = Field(2, ge=1, le=30)
+    learning_streak_freezes: int = Field(2, ge=0, le=10)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True

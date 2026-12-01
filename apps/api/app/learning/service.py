@@ -229,6 +229,12 @@ async def review(
         card.lapses += 1
     db.add(ReviewLog(card_id=card.id, user_id=user_id, rating=rating))
     await db.flush()
+    # The retention loop (Sprint 19): the activity log, streak and any open focus session.
+    from app.learning.retention import record_event
+
+    await record_event(
+        db, user_id, "review", settings, ref_id=card.id, now=now or datetime.now(UTC)
+    )
     return card
 
 

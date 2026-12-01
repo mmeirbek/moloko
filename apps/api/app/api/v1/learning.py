@@ -9,6 +9,13 @@ from sqlalchemy import case, func, select
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import NotFound
+from app.learning.retention import (
+    TodayData,
+    finish_session,
+    preferences,
+    start_session,
+    today_data,
+)
 from app.learning.service import (
     add_topic,
     due_cards,
@@ -21,12 +28,23 @@ from app.learning.service import (
 from app.models.learning import LearningTopic, ReviewCard
 from app.schemas.learning import (
     CardOut,
+    ComebackOut,
+    GoalOut,
     LearningOut,
     LearningSettingsIn,
+    ReminderOut,
     ReviewIn,
+    SessionFinish,
+    SessionStart,
+    StreakOut,
+    StudyPreferencesIn,
+    StudyPreferencesOut,
+    StudySessionOut,
+    TodayOut,
     TopicCreate,
     TopicOut,
     TopicUpdate,
+    WeekDayOut,
 )
 
 router = APIRouter(prefix="/learning", tags=["learning"])
@@ -44,9 +62,98 @@ async def _overview(db: DbSession, user_id: uuid.UUID, settings: SettingsDep) ->
     )
 
 
+def _today_out(data: TodayData) -> TodayOut:
+    cards = []
+    for card, title in data.cards:
+        item = CardOut.model_validate(card)
+        item.topic_title = title
+        cards.append(item)
+    return TodayOut(
+        date=data.day,
+        due=data.due,
+        reviewed_today=data.reviewed_today,
+        minutes_today=data.minutes_today,
+        next_action=data.next_action,
+        streak=StreakOut(
+            current=data.current_streak,
+            longest=data.longest_streak,
+            freezes=data.freezes,
+            studied_today=data.studied_today,
+            last_study_date=data.last_study_date,
+        ),
+        goal=GoalOut(
+            daily_minutes=data.daily_goal_minutes,
+            minutes_today=data.minutes_today,
+            weekly_days=data.weekly_goal_days,
+            days_studied=data.days_studied_week,
+            week=[
+                WeekDayOut(date=day.day, studied=day.studied, minutes=day.minutes)
+                for day in data.week
+            ],
+        ),
+        comeback=ComebackOut(needed=data.next_action == "comeback", missed_days=data.missed_days),
+        reminder=ReminderOut(
+            enabled=data.preferences.reminders_enabled,
+            time=data.preferences.reminder_time,
+            timezone=data.preferences.timezone,
+            next_at=data.next_reminder_at,
+        ),
+        session=StudySessionOut.model_validate(data.session) if data.session else None,
+        cards=cards,
+    )
+
+
 @router.get("", response_model=LearningOut)
 async def overview(ctx: CurrentAuth, db: DbSession, settings: SettingsDep) -> LearningOut:
     return await _overview(db, ctx.user.id, settings)
+
+
+@router.get("/today", response_model=TodayOut, summary="What to do today")
+async def today(ctx: CurrentAuth, db: DbSession, settings: SettingsDep) -> TodayOut:
+    data = await today_data(db, ctx.user.id, settings)
+    await db.commit()
+    return _today_out(data)
+
+
+@router.get("/preferences", response_model=StudyPreferencesOut)
+async def get_preferences(ctx: CurrentAuth, db: DbSession) -> StudyPreferencesOut:
+    prefs = await preferences(db, ctx.user.id)
+    await db.commit()
+    return StudyPreferencesOut.model_validate(prefs)
+
+
+@router.put("/preferences", response_model=StudyPreferencesOut)
+async def put_preferences(
+    body: StudyPreferencesIn, ctx: CurrentAuth, db: DbSession
+) -> StudyPreferencesOut:
+    prefs = await preferences(db, ctx.user.id, lock=True)
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(prefs, field, value)
+    await db.commit()
+    await db.refresh(prefs)
+    return StudyPreferencesOut.model_validate(prefs)
+
+
+@router.post("/sessions", response_model=StudySessionOut, status_code=status.HTTP_201_CREATED)
+async def begin_session(body: SessionStart, ctx: CurrentAuth, db: DbSession) -> StudySessionOut:
+    session = await start_session(db, ctx.user.id, body.kind)
+    await db.commit()
+    await db.refresh(session)
+    return StudySessionOut.model_validate(session)
+
+
+@router.post("/sessions/{session_id}/finish", response_model=StudySessionOut)
+async def end_session(
+    session_id: uuid.UUID,
+    body: SessionFinish,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> StudySessionOut:
+    session = await finish_session(db, ctx.user.id, session_id, settings, minutes=body.minutes)
+    await db.commit()
+    await db.refresh(session)
+    return StudySessionOut.model_validate(session)
 
 
 @router.put("/settings", response_model=LearningOut)

@@ -1164,6 +1164,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preferences */
+        get: operations["get_preferences_api_v1_learning_preferences_get"];
+        /** Put Preferences */
+        put: operations["put_preferences_api_v1_learning_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin Session */
+        post: operations["begin_session_api_v1_learning_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/sessions/{session_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Session */
+        post: operations["end_session_api_v1_learning_sessions__session_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/settings": {
         parameters: {
             query?: never;
@@ -1174,6 +1226,23 @@ export interface paths {
         get?: never;
         /** Put Settings */
         put: operations["put_settings_api_v1_learning_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What to do today */
+        get: operations["today_api_v1_learning_today_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3260,6 +3329,13 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ComebackOut */
+        ComebackOut: {
+            /** Missed Days */
+            missed_days: number;
+            /** Needed */
+            needed: boolean;
+        };
         /** ConversationCreate */
         ConversationCreate: {
             /** Model Config Id */
@@ -3555,6 +3631,19 @@ export interface components {
             readonly?: boolean;
             /** Toolsets */
             toolsets?: string[];
+        };
+        /** GoalOut */
+        GoalOut: {
+            /** Daily Minutes */
+            daily_minutes: number;
+            /** Days Studied */
+            days_studied: number;
+            /** Minutes Today */
+            minutes_today: number;
+            /** Week */
+            week: components["schemas"]["WeekDayOut"][];
+            /** Weekly Days */
+            weekly_days: number;
         };
         /** HandoffRequest */
         HandoffRequest: {
@@ -4702,6 +4791,17 @@ export interface components {
             /** Weekdays */
             weekdays: number[];
         };
+        /** ReminderOut */
+        ReminderOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Next At */
+            next_at: string | null;
+            /** Time */
+            time: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** ReviewIn */
         ReviewIn: {
             /**
@@ -4992,6 +5092,11 @@ export interface components {
             /** With Vectors */
             with_vectors: number;
         };
+        /** SessionFinish */
+        SessionFinish: {
+            /** Minutes */
+            minutes?: number | null;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -5049,6 +5154,15 @@ export interface components {
              * @description Hours between min_hours and max_hours; null = back to the default.
              */
             ttl_hours: number | null;
+        };
+        /** SessionStart */
+        SessionStart: {
+            /**
+             * Kind
+             * @default review
+             * @enum {string}
+             */
+            kind?: "review" | "comeback" | "mixed";
         };
         /** SkillDraft */
         SkillDraft: {
@@ -5142,6 +5256,86 @@ export interface components {
             disks: components["schemas"]["DiskStatus"][];
             /** Warnings */
             warnings: string[];
+        };
+        /** StreakOut */
+        StreakOut: {
+            /** Current */
+            current: number;
+            /** Freezes */
+            freezes: number;
+            /** Last Study Date */
+            last_study_date: string | null;
+            /** Longest */
+            longest: number;
+            /** Studied Today */
+            studied_today: boolean;
+        };
+        /** StudyPreferencesIn */
+        StudyPreferencesIn: {
+            /** Comeback Enabled */
+            comeback_enabled?: boolean | null;
+            /** Daily Goal Minutes */
+            daily_goal_minutes?: number | null;
+            /** Quiet End */
+            quiet_end?: string | null;
+            /** Quiet Start */
+            quiet_start?: string | null;
+            /** Reminder Time */
+            reminder_time?: string | null;
+            /** Reminders Enabled */
+            reminders_enabled?: boolean | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Weekly Goal Days */
+            weekly_goal_days?: number | null;
+        };
+        /** StudyPreferencesOut */
+        StudyPreferencesOut: {
+            /** Comeback Enabled */
+            comeback_enabled: boolean;
+            /** Daily Goal Minutes */
+            daily_goal_minutes: number;
+            /** Quiet End */
+            quiet_end: string;
+            /** Quiet Start */
+            quiet_start: string;
+            /**
+             * Reminder Time
+             * @description HH:MM in the owner's time zone
+             */
+            reminder_time: string;
+            /** Reminders Enabled */
+            reminders_enabled: boolean;
+            /** Timezone */
+            timezone: string;
+            /** Weekly Goal Days */
+            weekly_goal_days: number;
+        };
+        /** StudySessionOut */
+        StudySessionOut: {
+            /** Cards Reviewed */
+            cards_reviewed: number;
+            /** Completed */
+            completed: boolean;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description review | comeback | mixed
+             */
+            kind: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
         };
         /** SubscriptionIn */
         SubscriptionIn: {
@@ -5393,6 +5587,32 @@ export interface components {
             /** Token Hint */
             token_hint?: string | null;
         };
+        /** TodayOut */
+        TodayOut: {
+            /** Cards */
+            cards: components["schemas"]["CardOut"][];
+            comeback: components["schemas"]["ComebackOut"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Due */
+            due: number;
+            goal: components["schemas"]["GoalOut"];
+            /** Minutes Today */
+            minutes_today: number;
+            /**
+             * Next Action
+             * @description comeback | review | session | done
+             */
+            next_action: string;
+            reminder: components["schemas"]["ReminderOut"];
+            /** Reviewed Today */
+            reviewed_today: number;
+            session: components["schemas"]["StudySessionOut"] | null;
+            streak: components["schemas"]["StreakOut"];
+        };
         /** TokenCreate */
         TokenCreate: {
             /** Name */
@@ -5619,6 +5839,18 @@ export interface components {
             id: string;
             /** Username */
             username: string;
+        };
+        /** WeekDayOut */
+        WeekDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number;
+            /** Studied */
+            studied: boolean;
         };
         /** WorkspaceCreate */
         WorkspaceCreate: {
@@ -8145,6 +8377,127 @@ export interface operations {
             };
         };
     };
+    get_preferences_api_v1_learning_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPreferencesOut"];
+                };
+            };
+        };
+    };
+    put_preferences_api_v1_learning_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    begin_session_api_v1_learning_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_session_api_v1_learning_sessions__session_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionFinish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     put_settings_api_v1_learning_settings_put: {
         parameters: {
             query?: never;
@@ -8174,6 +8527,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    today_api_v1_learning_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
                 };
             };
         };

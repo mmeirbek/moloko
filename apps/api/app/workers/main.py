@@ -21,6 +21,7 @@ from app.workers.jobs import (
     search_index,
     shutdown,
     startup,
+    study_reminder,
     sweep,
     telegram_poll,
 )
@@ -42,6 +43,7 @@ class WorkerSettings:
         cron(housekeeping, minute={17}, second={0}, run_at_startup=False, unique=True),
         cron(profile_consolidation, minute={47}, second={0}, run_at_startup=False, unique=True),
         cron(outreach, second={20}, run_at_startup=False, unique=True),
+        cron(study_reminder, second={40}, run_at_startup=False, unique=True),
         cron(telegram_poll, second=set(range(3, 60, 10)), run_at_startup=False, unique=True),
         cron(push_notifications, second=set(range(0, 60, 5)), run_at_startup=False, unique=True),
         cron(search_index, second={7, 37}, run_at_startup=True, unique=True),

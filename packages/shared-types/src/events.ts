@@ -29,6 +29,7 @@ export type EventType =
   | "schedule.fired"
   | "schedule.skipped"
   | "moloko.reached_out"
+  | "learning.reminder"
   | "plan.approval_required"
   | "plan.decided";
 
