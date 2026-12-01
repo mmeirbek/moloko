@@ -77,6 +77,10 @@ export interface Notice {
   /** Study reminders: cards waiting and the current streak. */
   due?: number;
   streak?: number;
+  /** The weekly review: days studied, the goal, and reviews done that week. */
+  days?: number;
+  goal?: number;
+  reviews?: number;
 }
 
 /** Which events deserve the owner's attention. Pure: tested. */
@@ -124,17 +128,22 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       tag: "moloko",
     };
   }
-  // Sprint 19: the one study nudge a day, with a deep link to the Learning page.
+  // Sprint 19/20: the one study nudge a day — a weekly review on the chosen weekday.
   if (event.type === "learning.reminder") {
     if (!p.notification_id) return null;
+    const kind = String(p.kind ?? "");
+    const weekly = kind === "weekly_review";
     return {
       kind: "moloko",
       key: `learning:${String(p.notification_id)}`,
-      title: p.kind === "comeback" ? "comeback" : "learning",
+      title: weekly ? "weekly" : kind === "comeback" ? "comeback" : "learning",
       subject: "",
-      url: "/learn",
+      url: weekly ? "/learn#week" : "/learn",
       due: Number(p.due ?? 0),
       streak: Number(p.streak ?? 0),
+      days: Number(p.days_studied ?? 0),
+      goal: Number(p.goal_days ?? 0),
+      reviews: Number(p.reviews ?? 0),
     };
   }
   // Only a used-up budget stops agents (owner: notify when something broke).

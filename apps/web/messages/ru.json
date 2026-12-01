@@ -1584,6 +1584,10 @@
     "comeback": {
       "title": "Вернёмся на 5 минут",
       "text": "Пять минут повторения — и вы снова в ритме."
+    },
+    "weekly": {
+      "title": "Итоги недели",
+      "text": "Занимались {days} из {goal} дней · повторений: {reviews}"
     }
   },
   "backups": {
@@ -2197,6 +2201,7 @@
     "streakBest": "рекорд {longest}",
     "freezes": "{count, plural, one {# заморозка} few {# заморозки} other {# заморозок}}",
     "goal": "Сегодня {minutes} / {goal} мин · неделя {days} / {week} дн.",
+    "focusThisWeek": "Фокус недели: {focus}",
     "weekLabel": "Эта неделя",
     "weekDay": "{day}: {minutes} мин",
     "comeback": "Пропущено дней: {days}. Пять минут — и вы снова в ритме.",
@@ -2213,7 +2218,32 @@
     "quietHours": "Тихие часы: {start}–{end}",
     "timezone": "Часовой пояс: {zone}",
     "saveReminder": "Сохранить",
-    "detectTimezone": "Определить часовой пояс"
+    "detectTimezone": "Определить часовой пояс",
+    "weekTitle": "Неделя",
+    "weekDescription": "Как прошла неделя и план на следующую.",
+    "weekDays": "{days} из {goal} дн.",
+    "weekMinutes": "{minutes} мин",
+    "weekReviews": "{count, plural, one {# повторение} few {# повторения} other {# повторений}}",
+    "weekGoalMet": "Цель недели выполнена.",
+    "weekGoalLeft": "{count, plural, one {# день} few {# дня} other {# дней}} до цели",
+    "weekBest": "Лучший день: {date} · {minutes} мин",
+    "weekTopics": "Больше всего повторяли",
+    "weekTopicDue": "к повторению: {count}",
+    "weekPlan": "План на эту неделю",
+    "weekNextPlan": "План на следующую неделю",
+    "weekPlanGoal": "{goal} дн. в неделю",
+    "weekPlanFocus": "фокус: {focus}",
+    "weekNoPlan": "Плана пока нет. Посмотрите на неделю и задайте следующую.",
+    "weekReviewTitle": "Итоги недели",
+    "weekReviewHint": "План задаёт цель и фокус следующей недели — одна минута.",
+    "weekGoalDays": "Дней учёбы",
+    "weekFocus": "Тема фокуса",
+    "weekNoFocus": "Без конкретной темы",
+    "weekNote": "Что именно (необязательно)",
+    "weekSave": "Сохранить план",
+    "weekSaved": "План сохранён",
+    "weekSuggestion": "Предлагаем: {title}",
+    "weekReviewed": "просмотрено {date}"
   },
   "ide": {
     "title": "IDE и агенты для кода",

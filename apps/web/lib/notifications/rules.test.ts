@@ -51,6 +51,18 @@ describe("notifications", () => {
     expect(
       noticeFor(ev("learning.reminder", { notification_id: "n2", kind: "comeback", due: 0, streak: 0 }), now)?.title,
     ).toBe("comeback");
+    expect(
+      noticeFor(
+        ev("learning.reminder", {
+          notification_id: "n3",
+          kind: "weekly_review",
+          days_studied: 3,
+          goal_days: 4,
+          reviews: 12,
+        }),
+        now,
+      ),
+    ).toMatchObject({ kind: "moloko", key: "learning:n3", url: "/learn#week", title: "weekly", days: 3, goal: 4, reviews: 12 });
     expect(noticeFor(ev("learning.reminder", {}), now)).toBeNull();
   });
 });

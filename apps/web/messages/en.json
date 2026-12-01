@@ -1584,6 +1584,10 @@
     "comeback": {
       "title": "A five-minute comeback",
       "text": "Five minutes of review and you are back in rhythm."
+    },
+    "weekly": {
+      "title": "Your week",
+      "text": "Studied {days} of {goal} days · {reviews} reviews"
     }
   },
   "backups": {
@@ -2197,6 +2201,7 @@
     "streakBest": "best {longest}",
     "freezes": "{count, plural, one {# freeze} other {# freezes}}",
     "goal": "Today {minutes} / {goal} min · week {days} / {week} days",
+    "focusThisWeek": "Focus this week: {focus}",
     "weekLabel": "This week",
     "weekDay": "{day}: {minutes} min",
     "comeback": "Days missed: {days}. Five minutes and you are back in rhythm.",
@@ -2213,7 +2218,32 @@
     "quietHours": "Quiet hours: {start}–{end}",
     "timezone": "Time zone: {zone}",
     "saveReminder": "Save",
-    "detectTimezone": "Detect time zone"
+    "detectTimezone": "Detect time zone",
+    "weekTitle": "The week",
+    "weekDescription": "What this week looked like and the plan for the next one.",
+    "weekDays": "{days} of {goal} days",
+    "weekMinutes": "{minutes} min",
+    "weekReviews": "{count, plural, one {# review} other {# reviews}}",
+    "weekGoalMet": "The weekly goal is met.",
+    "weekGoalLeft": "{count, plural, one {# day} other {# days}} to the goal",
+    "weekBest": "Best day: {date} · {minutes} min",
+    "weekTopics": "Reviewed most this week",
+    "weekTopicDue": "{count} due",
+    "weekPlan": "Plan for this week",
+    "weekNextPlan": "Plan for next week",
+    "weekPlanGoal": "{goal} days a week",
+    "weekPlanFocus": "focus: {focus}",
+    "weekNoPlan": "No plan yet. Look back at the week and set the next one.",
+    "weekReviewTitle": "Review the week",
+    "weekReviewHint": "The plan sets next week's goal and focus — one minute.",
+    "weekGoalDays": "Days to study",
+    "weekFocus": "Focus topic",
+    "weekNoFocus": "No specific topic",
+    "weekNote": "What exactly (optional)",
+    "weekSave": "Save the plan",
+    "weekSaved": "Plan saved",
+    "weekSuggestion": "Suggested: {title}",
+    "weekReviewed": "reviewed {date}"
   },
   "ide": {
     "title": "IDE and coding agents",

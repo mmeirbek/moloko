@@ -31,6 +31,16 @@ function noticeText(notice: Notice, name: string | undefined, t: Translate): { h
     const detail = notice.summary ?? "";
     return { heading, text: name && detail ? `${name}: ${detail}` : name || detail };
   }
+  if (notice.title === "weekly") {
+    return {
+      heading: t("weekly.title"),
+      text: t("weekly.text", {
+        days: notice.days ?? 0,
+        goal: notice.goal ?? 0,
+        reviews: notice.reviews ?? 0,
+      }),
+    };
+  }
   if (notice.title === "comeback") {
     return { heading: t("comeback.title"), text: t("comeback.text") };
   }

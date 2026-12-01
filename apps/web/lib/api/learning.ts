@@ -5,6 +5,8 @@ import type {
   StudyPreferencesOut,
   TodayOut,
   TopicOut,
+  WeekOut,
+  WeeklyPlanOut,
 } from "@moloko/shared-types";
 
 import { api } from "./client";
@@ -13,6 +15,7 @@ export const learningKeys = {
   all: ["learning"] as const,
   overview: ["learning", "overview"] as const,
   today: ["learning", "today"] as const,
+  weekly: ["learning", "weekly"] as const,
   preferences: ["learning", "preferences"] as const,
   due: ["learning", "due"] as const,
   topics: (archived: boolean) => ["learning", "topics", archived] as const,
@@ -21,6 +24,13 @@ export const learningKeys = {
 
 export const getLearning = (signal?: AbortSignal) => api.request<LearningOut>("/learning", { signal });
 export const getToday = (signal?: AbortSignal) => api.request<TodayOut>("/learning/today", { signal });
+export const getWeek = (signal?: AbortSignal) => api.request<WeekOut>("/learning/weekly", { signal });
+export const saveWeeklyPlan = (body: {
+  week_start: string;
+  goal_days: number;
+  focus_topic_id?: string | null;
+  focus_note?: string;
+}) => api.request<WeeklyPlanOut>("/learning/weekly", { method: "PUT", body });
 export const getStudyPreferences = (signal?: AbortSignal) =>
   api.request<StudyPreferencesOut>("/learning/preferences", { signal });
 export const saveStudyPreferences = (body: {
