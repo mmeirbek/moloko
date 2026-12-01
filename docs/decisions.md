@@ -646,6 +646,37 @@ tokens (~65k per call), none of them using the prompt cache.
   moloko is Claude Code on the owner's computer plus moloko's MCP bridge (Sprint 17). ChatGPT
   sign-in is supported through the Codex service (decided 2026-11-04).
 
+## Sprint 19 — Retention: the daily loop and the comeback (2026-12-01)
+
+- **Activity is an append-only log** (`learning_events`: review / session, minutes, ref, time).
+  Streaks, minutes and the weekly goal are derived from it; deleting or editing a card never
+  rewrites what the owner actually did. `review_cards` is unchanged (no new columns).
+- **One `study_preferences` row per owner** (created with defaults on first use): daily minutes
+  (15), weekly days (4), reminder time (18:00), time zone (UTC until the browser detects it),
+  quiet hours (22:00–08:00), reminders and come-backs on. The server-wide switch is
+  `LEARNING_REMINDER_ENABLED`.
+- **Streak** in the owner's time zone: a day with any event counts. A one-day gap spends a freeze
+  token and keeps the streak; a longer gap resets it to 1. Two tokens by default
+  (`LEARNING_STREAK_FREEZES`), one earned per full week, never above the cap.
+- **The reminder is deterministic, not a model call** (the heartbeat stays for conversation):
+  after `reminder_time`, outside quiet hours, only when at least one card is due, never twice a
+  day (`notification_log` unique `(user_id, dedupe_key)`). Two missed days
+  (`LEARNING_COMEBACK_AFTER_DAYS`) turn it into a five-minute comeback. Three ignored nudges in
+  a row (`acted_at` is set by the next event) silence it for
+  `LEARNING_REMINDER_BACKOFF_DAYS`; after that a new nudge is allowed.
+- **Focus sessions** (`study_sessions`) are started by hand, one open at a time, and finished
+  with elapsed minutes (1–180). A finished session is an event; reviews during it increment
+  `cards_reviewed`. This is the five-minute comeback, not a timer that guilts.
+- **Delivery**: a `learning.reminder` event with a deep link to `/learn`. It uses the existing
+  `moloko` push/in-app kind, so the owner's current notification switches apply and no new
+  preference is needed; the payload carries `notification_id`, `kind`, `due`, `streak`.
+- **`GET /learning/today`** returns one payload for the page: due cards (20), reviews and minutes
+  today, streak, the Monday–Sunday week, next action (`comeback | review | session | done`),
+  next reminder time and the open session. `PUT /learning/preferences` and the two session
+  routes are protected like every other route.
+- **Not in this sprint**: the weekly review, the project loop, calendar/email delivery, adaptive
+  card difficulty, and changing FSRS parameters per topic.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

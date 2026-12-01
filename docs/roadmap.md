@@ -172,6 +172,29 @@ Tasks:
 **Done when:** a coding task cannot start writing code before its plan is approved (unless the
 user turned approvals off), and the review cites the spec.
 
+## Sprint 19 — Retention: the daily loop and the comeback (owner request, 2026-12-01)
+
+The product should make studying a habit, not a page one forgets. This sprint builds the
+daily loop; the weekly review and the project loop follow.
+
+Tasks:
+- An append-only activity log (`learning_events`), study preferences (daily/weekly goals,
+  reminder time, time zone, quiet hours), focus sessions, streak state with freeze tokens, and
+  a log of every nudge (`notification_log`).
+- `GET /learning/today`: due cards, reviews and minutes today, streak, the current week, the
+  next useful action, the next reminder time.
+- A deterministic reminder job (no model call): one a day, after the owner's time, outside
+  quiet hours, only when there is something to review. Two missed days turn it into a
+  five-minute comeback; three ignored nudges in a row silence it for a week.
+- Learning page: streak and freezes, weekly goal, a five-minute focus session, reminder
+  settings, and a push notification that opens `/learn` directly.
+**Done when:** a review moves the streak and the goal; a missed day can be covered by a freeze;
+after a break the owner gets a comeback, not a guilt trip; and the reminder never fires twice a
+day or inside quiet hours.
+
+Not in this sprint: the weekly review, the project loop, calendar/email delivery, and the
+adaptive difficulty of the cards.
+
 ---
 
 ## Later (not scheduled)
