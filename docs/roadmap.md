@@ -216,6 +216,29 @@ quiet week gets no weekly nudge; and old weeks cannot be rewritten.
 
 Not in this sprint: the project loop, calendar/email delivery, and adaptive card difficulty.
 
+## Sprint 21 — Retention: the project loop and shipping (owner request, 2026-12-01)
+
+The third loop: the product is not only for remembering cards, it is for shipping one real
+thing. A project turns the daily habit and the weekly plan into an outcome.
+
+Tasks:
+- `learning_projects` (a definition of done, a deadline, active/paused/shipped) and
+  `project_milestones` (a step planned for a Monday-to-Sunday week, or for later).
+- One active project by default (configurable), so a new plan cannot quietly replace the one
+  being shipped; shipped projects are read-only.
+- `GET/POST /learning/projects`, edit, delete, add/tick/delete a milestone, log work, ship.
+- Every logged minute and every finished step is a `learning_events` row of kind `project`,
+  so the streak, today's minutes and the week's minutes include project work.
+- `GET /learning/today` returns the active project brief and `next_action="project"` when the
+  week's step is the next useful action; the Learn page shows the project card under Today.
+- `GET /learning/weekly` adds project minutes and actions to the week's numbers.
+**Done when:** the owner can break a real goal into weekly steps, log time and see it move the
+streak and the week; Today points at the current step when reviews are done; a shipped project
+stays in the history and frees the slot for the next one.
+
+Not in this sprint: model-generated milestones, project templates, GitHub integration,
+project-specific reminders, and linking the weekly focus to a project.
+
 ---
 
 ## Later (not scheduled)

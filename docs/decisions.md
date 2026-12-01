@@ -710,6 +710,44 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Not in this sprint**: the project loop (project-sized goals and shipping), calendar/email
   delivery, and adaptive card difficulty.
 
+## Sprint 21 — Retention: the project loop and shipping (2026-12-01)
+
+- **A learning project is not a `Workspace`.** A workspace of kind `project` belongs to an
+  agent run (files, tasks, a working directory); the third loop is the owner's own goal, must
+  stay tied to `learning_events`, and must survive an agent being deleted. New tables:
+  `learning_projects` (title, `goal` = what "done" means, `status` active/paused/shipped,
+  deadline, `shipped_at`, `last_worked_at`) and `project_milestones` (title, Monday
+  `week_start` or NULL for later, `done_at`, `position`).
+- **One active project by default** (`LEARNING_MAX_ACTIVE_PROJECTS=1`, configurable 1–5).
+  Starting another or resuming a paused one while one is active answers `409`; pausing or
+  shipping frees the slot. A shipped project is read-only, and shipping is idempotent.
+- **The focus milestone is derived, not stored**: the first undone milestone planned for the
+  current week, otherwise the first undone milestone from an earlier week (overdue), otherwise
+  none. Milestones are ordered by week (NULL last), position and creation. Any day sent as
+  `week_start` is normalized to its Monday.
+- **Project work is a learning event**: `POST /learning/projects/{id}/work` appends
+  `learning_events` kind `project` with `ref_id=project` and 1–180 minutes, so it moves the
+  streak, the daily minutes and the weekly card exactly like a review. Finishing a milestone
+  appends a zero-minute project event (`data.action="milestone"`) so marking a step done still
+  marks the day; shipping appends `data.action="shipped"`. Deleting a project removes its
+  milestones but never the events (the log is append-only and the project id is not an FK).
+- **Today points at the project** when there is nothing due, the daily goal is not met and an
+  active project has a focus milestone: `next_action="project"` and a `project` brief with the
+  milestone, progress, deadline and days left. Priority stays comeback → review → done →
+  project → session. The daily page puts the project card right below Today.
+- **The week counts project time**: `GET /learning/weekly` adds `project_minutes` and
+  `project_actions`; the week card shows the minutes. The weekly plan is unchanged — the focus
+  of the next project milestone is not written into `weekly_plans` (a project can span weeks
+  and change independently of a topic).
+- **API**: `GET/POST /learning/projects`, `PATCH/DELETE /learning/projects/{id}`,
+  `POST /learning/projects/{id}/milestones`, `PATCH/DELETE .../milestones/{milestone_id}`,
+  `POST .../work`, `POST .../ship`. All routes are owner-scoped; another owner's id answers
+  `404`.
+- **No model call** in the project loop: progress, focus, overdue and the brief are computed
+  from rows and events.
+- **Not in this sprint**: model-generated milestone plans, project templates, GitHub
+  integration, project-specific reminders, and moving the weekly focus to the project.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
