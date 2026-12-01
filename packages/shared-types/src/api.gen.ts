@@ -1182,6 +1182,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects and milestones */
+        get: operations["projects_api_v1_learning_projects_get"];
+        put?: never;
+        /** Start a project */
+        post: operations["new_project_api_v1_learning_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a project */
+        delete: operations["remove_project_api_v1_learning_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit a project */
+        patch: operations["edit_project_api_v1_learning_projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/learning/projects/{project_id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a milestone */
+        post: operations["new_milestone_api_v1_learning_projects__project_id__milestones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/projects/{project_id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a milestone */
+        delete: operations["remove_milestone_api_v1_learning_projects__project_id__milestones__milestone_id__delete"];
+        options?: never;
+        head?: never;
+        /** Mark a milestone done or not */
+        patch: operations["edit_milestone_api_v1_learning_projects__project_id__milestones__milestone_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/learning/projects/{project_id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ship a project */
+        post: operations["ship_api_v1_learning_projects__project_id__ship_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/projects/{project_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log time on a project */
+        post: operations["project_work_api_v1_learning_projects__project_id__work_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/sessions": {
         parameters: {
             query?: never;
@@ -4136,6 +4241,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MilestoneCreateIn */
+        MilestoneCreateIn: {
+            /** Title */
+            title: string;
+            /**
+             * Week Start
+             * @description Any day of the week; Monday is used
+             */
+            week_start?: string | null;
+        };
+        /** MilestoneDoneIn */
+        MilestoneDoneIn: {
+            /** Done */
+            done: boolean;
+        };
+        /** MilestoneOut */
+        MilestoneOut: {
+            /** Done At */
+            done_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Week Start */
+            week_start: string | null;
+        };
         /** ModelCost */
         ModelCost: {
             /** Calls */
@@ -4678,6 +4814,108 @@ export interface components {
              * @description At most 128 characters.
              */
             display_name?: string | null;
+        };
+        /** ProjectBriefOut */
+        ProjectBriefOut: {
+            /** Days Left */
+            days_left: number | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Done */
+            done: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Milestone Id */
+            milestone_id: string | null;
+            /** Milestone Title */
+            milestone_title: string;
+            /** Milestone Week Start */
+            milestone_week_start: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+        };
+        /** ProjectCreateIn */
+        ProjectCreateIn: {
+            /** Deadline */
+            deadline?: string | null;
+            /**
+             * Goal
+             * @default
+             */
+            goal?: string;
+            /** Title */
+            title: string;
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** Actions Week */
+            actions_week: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Days Left */
+            days_left: number | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Done */
+            done: number;
+            /** Focus Is Overdue */
+            focus_is_overdue: boolean;
+            focus_milestone: components["schemas"]["MilestoneOut"] | null;
+            /** Goal */
+            goal: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Worked At */
+            last_worked_at: string | null;
+            /** Milestones */
+            milestones: components["schemas"]["MilestoneOut"][];
+            /** Minutes Total */
+            minutes_total: number;
+            /** Minutes Week */
+            minutes_week: number;
+            next_milestone: components["schemas"]["MilestoneOut"] | null;
+            /** Overdue */
+            overdue: number;
+            /** Shipped At */
+            shipped_at: string | null;
+            /**
+             * Status
+             * @description active | paused | shipped
+             */
+            status: string;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+        };
+        /** ProjectUpdateIn */
+        ProjectUpdateIn: {
+            /** Deadline */
+            deadline?: string | null;
+            /** Goal */
+            goal?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** ProjectWorkIn */
+        ProjectWorkIn: {
+            /** Minutes */
+            minutes: number;
         };
         /** ProviderCreate */
         ProviderCreate: {
@@ -5637,9 +5875,10 @@ export interface components {
             minutes_today: number;
             /**
              * Next Action
-             * @description comeback | review | session | done
+             * @description comeback | review | project | session | done
              */
             next_action: string;
+            project: components["schemas"]["ProjectBriefOut"] | null;
             reminder: components["schemas"]["ReminderOut"];
             /** Reviewed Today */
             reviewed_today: number;
@@ -5910,6 +6149,10 @@ export interface components {
             minutes: number;
             next_plan: components["schemas"]["WeeklyPlanOut"] | null;
             plan: components["schemas"]["WeeklyPlanOut"] | null;
+            /** Project Actions */
+            project_actions: number;
+            /** Project Minutes */
+            project_minutes: number;
             /** Reviews */
             reviews: number;
             /** Sessions */
@@ -8559,6 +8802,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyPreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    projects_api_v1_learning_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"][];
+                };
+            };
+        };
+    };
+    new_project_api_v1_learning_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_project_api_v1_learning_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_project_api_v1_learning_projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    new_milestone_api_v1_learning_projects__project_id__milestones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_milestone_api_v1_learning_projects__project_id__milestones__milestone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_milestone_api_v1_learning_projects__project_id__milestones__milestone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ship_api_v1_learning_projects__project_id__ship_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    project_work_api_v1_learning_projects__project_id__work_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectWorkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
                 };
             };
             /** @description Validation Error */

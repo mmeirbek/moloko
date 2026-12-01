@@ -158,6 +158,38 @@ class WeeklyPlan(UUIDPrimaryKey, Timestamps, Base):
     )
 
 
+class LearningProject(UUIDPrimaryKey, Timestamps, Base):
+    """A real thing the owner wants to ship — the third loop. One active project at a time:
+    the weekly milestones are the bridge between reviewing cards and finishing the thing."""
+
+    __tablename__ = "learning_projects"
+    __table_args__ = (Index("ix_learning_projects_user_status", "user_id", "status"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(160))
+    goal: Mapped[str] = mapped_column(Text, default="", server_default="")  # what "done" means
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
+    deadline: Mapped[date | None] = mapped_column(Date)
+    shipped_at: Mapped[datetime | None] = mapped_column()
+    last_worked_at: Mapped[datetime | None] = mapped_column()
+
+
+class ProjectMilestone(UUIDPrimaryKey, Timestamps, Base):
+    """One small step of a project, planned for a Monday-to-Sunday week or left for later."""
+
+    __tablename__ = "project_milestones"
+    __table_args__ = (Index("ix_project_milestones_project_week", "project_id", "week_start"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("learning_projects.id", ondelete="CASCADE")
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    week_start: Mapped[date | None] = mapped_column(Date)  # Monday; NULL = later
+    done_at: Mapped[datetime | None] = mapped_column()
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class NotificationLog(UUIDPrimaryKey, Base):
     """Every study nudge moloko sent (never more than one a day). ``acted_at`` is set by
     the next learning event, which is how "three ignored nudges in a row" is measured."""

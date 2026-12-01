@@ -11,6 +11,20 @@ from sqlalchemy import case, func, select
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import NotFound
+from app.learning.projects import (
+    MilestoneView,
+    ProjectBrief,
+    ProjectView,
+    add_milestone,
+    create_project,
+    delete_milestone,
+    delete_project,
+    list_projects,
+    log_work,
+    set_milestone_done,
+    ship_project,
+    update_project,
+)
 from app.learning.retention import (
     TodayData,
     finish_session,
@@ -41,6 +55,14 @@ from app.schemas.learning import (
     GoalOut,
     LearningOut,
     LearningSettingsIn,
+    MilestoneCreateIn,
+    MilestoneDoneIn,
+    MilestoneOut,
+    ProjectBriefOut,
+    ProjectCreateIn,
+    ProjectOut,
+    ProjectUpdateIn,
+    ProjectWorkIn,
     ReminderOut,
     ReviewIn,
     SessionFinish,
@@ -114,7 +136,61 @@ def _today_out(data: TodayData) -> TodayOut:
             next_at=data.next_reminder_at,
         ),
         session=StudySessionOut.model_validate(data.session) if data.session else None,
+        project=_brief_out(data.project) if data.project is not None else None,
         cards=cards,
+    )
+
+
+def _brief_out(brief: ProjectBrief) -> ProjectBriefOut:
+    return ProjectBriefOut(
+        id=brief.id,
+        title=brief.title,
+        milestone_id=brief.milestone_id,
+        milestone_title=brief.milestone_title,
+        milestone_week_start=brief.milestone_week_start,
+        overdue=brief.overdue,
+        done=brief.done,
+        total=brief.total,
+        deadline=brief.deadline,
+        days_left=brief.days_left,
+    )
+
+
+def _milestone_out(row: MilestoneView) -> MilestoneOut:
+    return MilestoneOut(
+        id=row.id,
+        title=row.title,
+        week_start=row.week_start,
+        done_at=row.done_at,
+        position=row.position,
+    )
+
+
+def _project_out(project: ProjectView) -> ProjectOut:
+    return ProjectOut(
+        id=project.id,
+        title=project.title,
+        goal=project.goal,
+        status=project.status,
+        deadline=project.deadline,
+        shipped_at=project.shipped_at,
+        last_worked_at=project.last_worked_at,
+        created_at=project.created_at,
+        milestones=[_milestone_out(row) for row in project.milestones],
+        done=project.done,
+        total=project.total,
+        next_milestone=(
+            _milestone_out(project.next_milestone) if project.next_milestone is not None else None
+        ),
+        focus_milestone=(
+            _milestone_out(project.focus_milestone) if project.focus_milestone is not None else None
+        ),
+        focus_is_overdue=project.focus_is_overdue,
+        overdue=project.overdue,
+        days_left=project.days_left,
+        minutes_week=project.minutes_week,
+        minutes_total=project.minutes_total,
+        actions_week=project.actions_week,
     )
 
 
@@ -143,6 +219,8 @@ def _week_out(data: WeekData) -> WeekOut:
         minutes=data.minutes,
         reviews=data.reviews,
         sessions=data.sessions,
+        project_minutes=data.project_minutes,
+        project_actions=data.project_actions,
         best_day=data.best_day,
         best_day_minutes=data.best_day_minutes,
         streak=WeekStreakOut(
@@ -207,6 +285,159 @@ async def review_week(body: WeeklyPlanIn, ctx: CurrentAuth, db: DbSession) -> We
     )
     await db.commit()
     return _plan_out(plan)
+
+
+@router.get("/projects", response_model=list[ProjectOut], summary="Projects and milestones")
+async def projects(ctx: CurrentAuth, db: DbSession, settings: SettingsDep) -> list[ProjectOut]:
+    rows = await list_projects(db, ctx.user.id, settings)
+    await db.commit()
+    return [_project_out(row) for row in rows]
+
+
+@router.post(
+    "/projects",
+    response_model=ProjectOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Start a project",
+)
+async def new_project(
+    body: ProjectCreateIn, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> ProjectOut:
+    project = await create_project(
+        db,
+        ctx.user.id,
+        settings,
+        title=body.title,
+        goal=body.goal,
+        deadline=body.deadline,
+    )
+    await db.commit()
+    return _project_out(project)
+
+
+@router.patch("/projects/{project_id}", response_model=ProjectOut, summary="Edit a project")
+async def edit_project(
+    project_id: uuid.UUID,
+    body: ProjectUpdateIn,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> ProjectOut:
+    project = await update_project(
+        db,
+        ctx.user.id,
+        settings,
+        project_id,
+        title=body.title,
+        goal=body.goal,
+        status=body.status,
+        deadline=body.deadline,
+        deadline_set="deadline" in body.model_fields_set,
+    )
+    await db.commit()
+    return _project_out(project)
+
+
+@router.delete(
+    "/projects/{project_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a project",
+)
+async def remove_project(project_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> Response:
+    await delete_project(db, ctx.user.id, project_id)
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/projects/{project_id}/milestones",
+    response_model=ProjectOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a milestone",
+)
+async def new_milestone(
+    project_id: uuid.UUID,
+    body: MilestoneCreateIn,
+    ctx: CurrentAuth,
+    db: DbSession,
+) -> ProjectOut:
+    project = await add_milestone(
+        db,
+        ctx.user.id,
+        project_id,
+        title=body.title,
+        week_start=body.week_start,
+    )
+    await db.commit()
+    return _project_out(project)
+
+
+@router.patch(
+    "/projects/{project_id}/milestones/{milestone_id}",
+    response_model=ProjectOut,
+    summary="Mark a milestone done or not",
+)
+async def edit_milestone(
+    project_id: uuid.UUID,
+    milestone_id: uuid.UUID,
+    body: MilestoneDoneIn,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> ProjectOut:
+    project = await set_milestone_done(
+        db,
+        ctx.user.id,
+        settings,
+        project_id,
+        milestone_id,
+        done=body.done,
+    )
+    await db.commit()
+    return _project_out(project)
+
+
+@router.delete(
+    "/projects/{project_id}/milestones/{milestone_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a milestone",
+)
+async def remove_milestone(
+    project_id: uuid.UUID, milestone_id: uuid.UUID, ctx: CurrentAuth, db: DbSession
+) -> Response:
+    await delete_milestone(db, ctx.user.id, project_id, milestone_id)
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/projects/{project_id}/work",
+    response_model=ProjectOut,
+    summary="Log time on a project",
+)
+async def project_work(
+    project_id: uuid.UUID,
+    body: ProjectWorkIn,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> ProjectOut:
+    project = await log_work(db, ctx.user.id, settings, project_id, minutes=body.minutes)
+    await db.commit()
+    return _project_out(project)
+
+
+@router.post(
+    "/projects/{project_id}/ship",
+    response_model=ProjectOut,
+    summary="Ship a project",
+)
+async def ship(
+    project_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> ProjectOut:
+    project = await ship_project(db, ctx.user.id, settings, project_id)
+    await db.commit()
+    return _project_out(project)
 
 
 @router.get("/preferences", response_model=StudyPreferencesOut)

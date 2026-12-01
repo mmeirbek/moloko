@@ -257,6 +257,9 @@ class Settings(BaseSettings):
     # nudge becomes a weekly review: the week's numbers and the focus for the next one.
     learning_weekly_review_enabled: bool = True
     learning_weekly_review_day: int = Field(6, ge=0, le=6)
+    # Sprint 21: the project loop. One active project by default — the mentor's point is to
+    # ship one real thing, so a second active project waits until the first is shipped or paused.
+    learning_max_active_projects: int = Field(1, ge=1, le=5)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True

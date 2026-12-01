@@ -84,6 +84,8 @@ class WeekData:
     minutes: int
     reviews: int
     sessions: int
+    project_minutes: int
+    project_actions: int
     best_day: date | None
     best_day_minutes: int
     streak_current: int
@@ -251,7 +253,7 @@ async def weekly_data(
 
     minutes = {week_start + timedelta(days=i): 0 for i in range(WEEK_DAYS)}
     studied = {day: False for day in minutes}
-    reviews = sessions = 0
+    reviews = sessions = project_minutes = project_actions = 0
     for kind, spent, at in rows:
         day = local_date(prefs, at)
         if day not in minutes:
@@ -262,6 +264,9 @@ async def weekly_data(
             reviews += 1
         elif kind == "session":
             sessions += 1
+        elif kind == "project":
+            project_minutes += int(spent)
+            project_actions += 1
     days = [DaySlice(day, minutes[day], studied[day]) for day in sorted(minutes)]
     days_studied = sum(1 for day in days if day.studied)
     best = max(days, key=lambda day: day.minutes, default=None)
@@ -281,6 +286,8 @@ async def weekly_data(
         minutes=sum(day.minutes for day in days),
         reviews=reviews,
         sessions=sessions,
+        project_minutes=project_minutes,
+        project_actions=project_actions,
         best_day=best.day if best is not None and best.minutes > 0 else None,
         best_day_minutes=best.minutes if best is not None else 0,
         streak_current=state.current,

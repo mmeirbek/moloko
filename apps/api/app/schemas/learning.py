@@ -174,19 +174,99 @@ class ReminderOut(BaseModel):
     next_at: datetime | None
 
 
+class ProjectBriefOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    milestone_id: uuid.UUID | None
+    milestone_title: str
+    milestone_week_start: date | None
+    overdue: bool
+    done: int
+    total: int
+    deadline: date | None
+    days_left: int | None
+
+
 class TodayOut(BaseModel):
     date: date
     due: int
     reviewed_today: int
     minutes_today: int
-    next_action: str = Field(description="comeback | review | session | done")
+    next_action: str = Field(description="comeback | review | project | session | done")
     streak: StreakOut
     goal: GoalOut
     week_focus: str = ""
     comeback: ComebackOut
     reminder: ReminderOut
     session: StudySessionOut | None
+    project: ProjectBriefOut | None
     cards: list[CardOut]
+
+
+class MilestoneOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    week_start: date | None
+    done_at: datetime | None
+    position: int
+
+
+class ProjectOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    goal: str
+    status: str = Field(description="active | paused | shipped")
+    deadline: date | None
+    shipped_at: datetime | None
+    last_worked_at: datetime | None
+    created_at: datetime
+    milestones: list[MilestoneOut]
+    done: int
+    total: int
+    next_milestone: MilestoneOut | None
+    focus_milestone: MilestoneOut | None
+    focus_is_overdue: bool
+    overdue: int
+    days_left: int | None
+    minutes_week: int
+    minutes_total: int
+    actions_week: int
+
+
+class ProjectCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=160)
+    goal: str = Field(default="", max_length=4000)
+    deadline: date | None = None
+
+
+class ProjectUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    goal: str | None = Field(default=None, max_length=4000)
+    status: str | None = Field(default=None, pattern="^(active|paused)$")
+    deadline: date | None = None
+
+
+class MilestoneCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    week_start: date | None = Field(default=None, description="Any day of the week; Monday is used")
+
+
+class MilestoneDoneIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    done: bool
+
+
+class ProjectWorkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    minutes: int = Field(ge=1, le=180)
 
 
 class WeekTopicOut(BaseModel):
@@ -237,6 +317,8 @@ class WeekOut(BaseModel):
     minutes: int
     reviews: int
     sessions: int
+    project_minutes: int
+    project_actions: int
     best_day: date | None
     best_day_minutes: int
     streak: WeekStreakOut

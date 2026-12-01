@@ -98,6 +98,8 @@ TABLES = (
     "notification_log",
     "learning_events",
     "study_sessions",
+    "project_milestones",
+    "learning_projects",
     "streak_state",
     "study_preferences",
     "weekly_plans",

@@ -19,6 +19,7 @@ import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select, update
@@ -36,6 +37,9 @@ from app.models.learning import (
     StudyPreferences,
     StudySession,
 )
+
+if TYPE_CHECKING:
+    from app.learning.projects import ProjectBrief
 
 logger = logging.getLogger("moloko.learning.retention")
 
@@ -300,6 +304,7 @@ class TodayData:
     week: list[DaySlice]
     missed_days: int
     next_action: str
+    project: ProjectBrief | None
     cards: list[tuple[ReviewCard, str]]
     session: StudySession | None
     preferences: StudyPreferences
@@ -365,6 +370,7 @@ async def today_data(
     *,
     now: datetime | None = None,
 ) -> TodayData:
+    from app.learning.projects import project_brief
     from app.learning.service import due_cards
     from app.learning.weekly import plan_view_for_week
 
@@ -376,6 +382,7 @@ async def today_data(
     week_plan = await plan_view_for_week(db, user_id, _week_start(today))
     weekly_goal_days = week_plan.goal_days if week_plan else prefs.weekly_goal_days
     week_focus = (week_plan.focus_title or week_plan.focus_note) if week_plan is not None else ""
+    brief = await project_brief(db, user_id, settings, now=now)
     studied_today = state.last_study_date == today
     missed_days = (
         0 if state.last_study_date is None else max(0, (today - state.last_study_date).days - 1)
@@ -391,6 +398,8 @@ async def today_data(
         next_action = "review"
     elif minutes_today >= prefs.daily_goal_minutes:
         next_action = "done"
+    elif brief is not None and brief.milestone_id is not None:
+        next_action = "project"
     else:
         next_action = "session"
     return TodayData(
@@ -410,6 +419,7 @@ async def today_data(
         week=week,
         missed_days=missed_days,
         next_action=next_action,
+        project=brief,
         cards=cards,
         session=await open_session(db, user_id),
         preferences=prefs,

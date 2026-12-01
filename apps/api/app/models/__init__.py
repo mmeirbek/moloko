@@ -9,8 +9,10 @@ from app.models.event import AgentEvent
 from app.models.ide import AccessToken, Skill
 from app.models.learning import (
     LearningEvent,
+    LearningProject,
     LearningTopic,
     NotificationLog,
+    ProjectMilestone,
     ReviewCard,
     ReviewLog,
     StreakState,
@@ -55,6 +57,7 @@ __all__ = [
     "IdempotencyKey",
     "Integration",
     "LearningEvent",
+    "LearningProject",
     "LearningTopic",
     "McpServer",
     "Memory",
@@ -65,6 +68,7 @@ __all__ = [
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
+    "ProjectMilestone",
     "Provider",
     "PushSubscription",
     "ReviewCard",
