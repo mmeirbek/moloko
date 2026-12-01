@@ -1,9 +1,9 @@
 "use client";
 
-import type { CardOut, TopicOut } from "@moloko/shared-types";
+import type { CardOut, StudySessionOut, StudyPreferencesOut, TodayOut, TopicOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { Plus, Sparkles, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -17,12 +17,16 @@ import { ErrorState, LoadingState } from "@/features/system/query-state";
 import {
   createTopic,
   deleteTopic,
-  dueCards,
+  finishStudySession,
   getLearning,
+  getStudyPreferences,
+  getToday,
   learningKeys,
   listTopics,
   reviewCard,
+  saveStudyPreferences,
   setTeacher,
+  startStudySession,
   topicCards,
   updateTopic,
 } from "@/lib/api/learning";
@@ -76,6 +80,213 @@ function Review({ cards }: { cards: [CardOut, ...CardOut[]] }) {
         </p>
       )}
     </div>
+  );
+}
+
+function clock(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Streak, goal, the next useful action and the five-minute session. */
+function TodayPanel({ today }: { today: TodayOut }) {
+  const t = useTranslations("learning");
+  const format = useFormatter();
+  const queryClient = useQueryClient();
+  const toMessage = useErrorMessage();
+  const [now, setNow] = useState(() => Date.now());
+  const session = today.session;
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [session]);
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: learningKeys.all });
+  const start = useMutation({
+    mutationFn: () => startStudySession(today.comeback.needed ? "comeback" : "review"),
+    onSuccess: invalidate,
+  });
+  const finish = useMutation({
+    mutationFn: (open: StudySessionOut) => finishStudySession(open.id),
+    onSuccess: invalidate,
+  });
+  const elapsed = session ? Math.max(0, Math.floor((now - Date.parse(session.started_at)) / 1000)) : 0;
+  const next =
+    today.next_action === "comeback"
+      ? t("nextComeback")
+      : today.next_action === "review"
+        ? t("nextReview", { due: today.due })
+        : today.next_action === "done"
+          ? t("nextDone")
+          : t("nextSession");
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <p data-testid="streak">
+          <span className="font-medium">{t("streak", { current: today.streak.current })}</span>{" "}
+          <span className="text-muted-foreground">
+            {t("streakBest", { longest: today.streak.longest })} ·{" "}
+            {t("freezes", { count: today.streak.freezes })}
+          </span>
+        </p>
+        <p className="text-muted-foreground" data-testid="goal">
+          {t("goal", {
+            minutes: today.goal.minutes_today,
+            goal: today.goal.daily_minutes,
+            days: today.goal.days_studied,
+            week: today.goal.weekly_days,
+          })}
+        </p>
+      </div>
+      <ol className="flex gap-1.5" aria-label={t("weekLabel")}>
+        {today.goal.week.map((day) => (
+          <li
+            key={day.date}
+            title={t("weekDay", { day: day.date, minutes: day.minutes })}
+            className={`flex size-8 flex-col items-center justify-center border text-[10px] ${
+              day.studied ? "border-primary bg-primary/20" : "border-dashed text-muted-foreground"
+            }`}
+          >
+            <span aria-hidden>{format.dateTime(new Date(`${day.date}T12:00:00`), { weekday: "narrow" })}</span>
+            <span className="sr-only">{t("weekDay", { day: day.date, minutes: day.minutes })}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm">{next}</p>
+      {today.comeback.needed && (
+        <p className="border-l-2 border-primary pl-3 text-sm">
+          {t("comeback", { days: today.comeback.missed_days })}
+        </p>
+      )}
+      {session ? (
+        <div className="flex flex-wrap items-center gap-2 bg-primary/10 p-3 text-sm" data-testid="study-session">
+          <span className="font-medium">{t("sessionRunning", { time: clock(elapsed) })}</span>
+          <Button size="sm" disabled={finish.isPending} onClick={() => finish.mutate(session)}>
+            {t("finishSession")}
+          </Button>
+        </div>
+      ) : (
+        <Button className="self-start" variant={today.comeback.needed ? "default" : "outline"} disabled={start.isPending} onClick={() => start.mutate()}>
+          {today.comeback.needed ? t("startComeback") : t("startSession")}
+        </Button>
+      )}
+      {start.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {toMessage(start.error).message}
+        </p>
+      )}
+      {finish.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {toMessage(finish.error).message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Time, goals and quiet hours. The browser's time zone is used when the owner saves. */
+function ReminderSettings() {
+  const prefs = useQuery({ queryKey: learningKeys.preferences, queryFn: ({ signal }) => getStudyPreferences(signal) });
+  if (prefs.isError) return <ErrorState error={prefs.error} onRetry={() => prefs.refetch()} />;
+  if (!prefs.data) return <LoadingState />;
+  return <ReminderForm prefs={prefs.data} />;
+}
+
+function ReminderForm({ prefs }: { prefs: StudyPreferencesOut }) {
+  const t = useTranslations("learning");
+  const toMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const uid = useId();
+  const [form, setForm] = useState<StudyPreferencesOut>(prefs);
+  const save = useMutation({
+    mutationFn: (value: StudyPreferencesOut) =>
+      saveStudyPreferences({
+        daily_goal_minutes: value.daily_goal_minutes,
+        weekly_goal_days: value.weekly_goal_days,
+        reminder_time: value.reminder_time,
+        timezone: value.timezone,
+        quiet_start: value.quiet_start,
+        quiet_end: value.quiet_end,
+        reminders_enabled: value.reminders_enabled,
+        comeback_enabled: value.comeback_enabled,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(learningKeys.preferences, data);
+      void queryClient.invalidateQueries({ queryKey: learningKeys.all });
+    },
+  });
+  const update = (patch: Partial<StudyPreferencesOut>) => setForm({ ...form, ...patch });
+  const detect = () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone) update({ timezone: zone });
+  };
+  return (
+    <form
+      className="flex flex-col gap-3 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(form);
+      }}
+    >
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={form.reminders_enabled}
+          onChange={(e) => update({ reminders_enabled: e.target.checked })}
+        />
+        {t("reminderOn")}
+      </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${uid}-time`}>{t("reminderTime")}</Label>
+          <Input
+            id={`${uid}-time`}
+            type="time"
+            value={form.reminder_time}
+            onChange={(e) => update({ reminder_time: e.target.value })}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${uid}-daily`}>{t("dailyGoal")}</Label>
+          <Input
+            id={`${uid}-daily`}
+            type="number"
+            min={5}
+            max={240}
+            value={form.daily_goal_minutes}
+            onChange={(e) => update({ daily_goal_minutes: Number(e.target.value) })}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${uid}-weekly`}>{t("weeklyGoal")}</Label>
+          <Input
+            id={`${uid}-weekly`}
+            type="number"
+            min={1}
+            max={7}
+            value={form.weekly_goal_days}
+            onChange={(e) => update({ weekly_goal_days: Number(e.target.value) })}
+          />
+        </div>
+      </div>
+      <p className="text-muted-foreground">
+        {t("quietHours", { start: form.quiet_start, end: form.quiet_end })} · {t("timezone", { zone: form.timezone })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={save.isPending}>
+          {t("saveReminder")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={detect}>
+          {t("detectTimezone")}
+        </Button>
+      </div>
+      {save.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {toMessage(save.error).message}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -190,14 +401,15 @@ function AddTopic({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** The Learning page (Sprint 16): today's reviews, then the topics. */
+/** The Learning page (Sprint 16): today's reviews, then the topics. Sprint 19 adds the
+ *  streak, goals, focus sessions and the one reminder a day. */
 export function LearnView() {
   const t = useTranslations("learning");
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [archived, setArchived] = useState(false);
   const overview = useQuery({ queryKey: learningKeys.overview, queryFn: ({ signal }) => getLearning(signal) });
-  const due = useQuery({ queryKey: learningKeys.due, queryFn: ({ signal }) => dueCards(signal) });
+  const today = useQuery({ queryKey: learningKeys.today, queryFn: ({ signal }) => getToday(signal) });
   const topics = useQuery({ queryKey: learningKeys.topics(archived), queryFn: ({ signal }) => listTopics(archived, signal) });
   const toggle = useMutation({
     mutationFn: (on: boolean) => setTeacher(on),
@@ -214,10 +426,13 @@ export function LearnView() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {due.isPending && <LoadingState />}
-          {due.isError && !due.data && <ErrorState error={due.error} onRetry={() => due.refetch()} />}
-          {due.data && due.data.length > 0 && <Review cards={due.data as [CardOut, ...CardOut[]]} />}
-          {due.data && due.data.length === 0 && <EmptyState title={t("nothingDue")} mood="sleep" className="border border-dashed" />}
+          {today.isPending && <LoadingState />}
+          {today.isError && !today.data && <ErrorState error={today.error} onRetry={() => today.refetch()} />}
+          {today.data && <TodayPanel today={today.data} />}
+          {today.data && today.data.cards.length > 0 && <Review cards={today.data.cards as [CardOut, ...CardOut[]]} />}
+          {today.data && today.data.cards.length === 0 && (
+            <EmptyState title={t("nothingDue")} mood="sleep" className="border border-dashed" />
+          )}
           {o && (
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -229,6 +444,15 @@ export function LearnView() {
               {t("noticeTopics")}
             </label>
           )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("reminderTitle")}</CardTitle>
+          <CardDescription>{t("reminderDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ReminderSettings />
         </CardContent>
       </Card>
       <Card>

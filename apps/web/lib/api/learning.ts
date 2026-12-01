@@ -1,16 +1,45 @@
-import type { CardOut, LearningOut, TopicOut } from "@moloko/shared-types";
+import type {
+  CardOut,
+  LearningOut,
+  StudySessionOut,
+  StudyPreferencesOut,
+  TodayOut,
+  TopicOut,
+} from "@moloko/shared-types";
 
 import { api } from "./client";
 
 export const learningKeys = {
   all: ["learning"] as const,
   overview: ["learning", "overview"] as const,
+  today: ["learning", "today"] as const,
+  preferences: ["learning", "preferences"] as const,
   due: ["learning", "due"] as const,
   topics: (archived: boolean) => ["learning", "topics", archived] as const,
   cards: (topicId: string) => ["learning", "cards", topicId] as const,
 };
 
 export const getLearning = (signal?: AbortSignal) => api.request<LearningOut>("/learning", { signal });
+export const getToday = (signal?: AbortSignal) => api.request<TodayOut>("/learning/today", { signal });
+export const getStudyPreferences = (signal?: AbortSignal) =>
+  api.request<StudyPreferencesOut>("/learning/preferences", { signal });
+export const saveStudyPreferences = (body: {
+  daily_goal_minutes?: number;
+  weekly_goal_days?: number;
+  reminder_time?: string;
+  timezone?: string;
+  quiet_start?: string;
+  quiet_end?: string;
+  reminders_enabled?: boolean;
+  comeback_enabled?: boolean;
+}) => api.request<StudyPreferencesOut>("/learning/preferences", { method: "PUT", body });
+export const startStudySession = (kind: "review" | "comeback" | "mixed") =>
+  api.request<StudySessionOut>("/learning/sessions", { method: "POST", body: { kind } });
+export const finishStudySession = (id: string, minutes?: number) =>
+  api.request<StudySessionOut>(`/learning/sessions/${id}/finish`, {
+    method: "POST",
+    body: minutes === undefined ? {} : { minutes },
+  });
 export const setTeacher = (enabled: boolean) =>
   api.request<LearningOut>("/learning/settings", { method: "PUT", body: { enabled } });
 export const listTopics = (archived: boolean, signal?: AbortSignal) =>

@@ -1576,6 +1576,14 @@
     },
     "planApproval": {
       "title": "A plan needs your approval"
+    },
+    "learning": {
+      "title": "Time to review",
+      "text": "Cards due: {due} · {streak}-day streak"
+    },
+    "comeback": {
+      "title": "A five-minute comeback",
+      "text": "Five minutes of review and you are back in rhythm."
     }
   },
   "backups": {
@@ -2180,7 +2188,32 @@
     "archive": "Archive",
     "restore": "Restore",
     "delete": "Delete",
-    "deleteConfirm": "Delete the topic \"{title}\" and its cards?"
+    "deleteConfirm": "Delete the topic \"{title}\" and its cards?",
+    "nextComeback": "It has been a while — come back for five minutes.",
+    "nextReview": "{due} due — start with the first card.",
+    "nextSession": "The goal is not reached yet — start a short session.",
+    "nextDone": "Today's goal is done. You can rest.",
+    "streak": "Streak: {current} days",
+    "streakBest": "best {longest}",
+    "freezes": "{count, plural, one {# freeze} other {# freezes}}",
+    "goal": "Today {minutes} / {goal} min · week {days} / {week} days",
+    "weekLabel": "This week",
+    "weekDay": "{day}: {minutes} min",
+    "comeback": "Days missed: {days}. Five minutes and you are back in rhythm.",
+    "sessionRunning": "Session running · {time}",
+    "finishSession": "Finish",
+    "startSession": "Start a session",
+    "startComeback": "Start 5 minutes",
+    "reminderTitle": "Reminder",
+    "reminderDescription": "One short reminder a day — only when there is something to review.",
+    "reminderOn": "Remind me when there is something to review",
+    "reminderTime": "Time",
+    "dailyGoal": "Minutes a day",
+    "weeklyGoal": "Days a week",
+    "quietHours": "Quiet hours: {start}–{end}",
+    "timezone": "Time zone: {zone}",
+    "saveReminder": "Save",
+    "detectTimezone": "Detect time zone"
   },
   "ide": {
     "title": "IDE and coding agents",

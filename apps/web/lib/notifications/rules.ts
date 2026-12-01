@@ -74,6 +74,9 @@ export interface Notice {
   tag?: string;
   /** Finished tasks: the short result, or the question the agent asks (title "taskQuestion"). */
   summary?: string;
+  /** Study reminders: cards waiting and the current streak. */
+  due?: number;
+  streak?: number;
 }
 
 /** Which events deserve the owner's attention. Pure: tested. */
@@ -119,6 +122,19 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       subject: shortText(String(p.text ?? ""), 300),
       url: `/chat/${String(p.conversation_id ?? "")}`,
       tag: "moloko",
+    };
+  }
+  // Sprint 19: the one study nudge a day, with a deep link to the Learning page.
+  if (event.type === "learning.reminder") {
+    if (!p.notification_id) return null;
+    return {
+      kind: "moloko",
+      key: `learning:${String(p.notification_id)}`,
+      title: p.kind === "comeback" ? "comeback" : "learning",
+      subject: "",
+      url: "/learn",
+      due: Number(p.due ?? 0),
+      streak: Number(p.streak ?? 0),
     };
   }
   // Only a used-up budget stops agents (owner: notify when something broke).

@@ -43,6 +43,16 @@ describe("notifications", () => {
     } as never);
     expect(n).toMatchObject({ kind: "moloko", key: "moloko:m1", url: "/chat/c1", subject: "How did the interview go?" });
   });
+
+  it("announces the one study nudge with a deep link", () => {
+    expect(
+      noticeFor(ev("learning.reminder", { notification_id: "n1", kind: "study_reminder", due: 3, streak: 5 }), now),
+    ).toMatchObject({ kind: "moloko", key: "learning:n1", url: "/learn", title: "learning", due: 3, streak: 5 });
+    expect(
+      noticeFor(ev("learning.reminder", { notification_id: "n2", kind: "comeback", due: 0, streak: 0 }), now)?.title,
+    ).toBe("comeback");
+    expect(noticeFor(ev("learning.reminder", {}), now)).toBeNull();
+  });
 });
 
 describe("web push helpers", () => {

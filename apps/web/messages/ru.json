@@ -1576,6 +1576,14 @@
     },
     "planApproval": {
       "title": "План ждёт вашего одобрения"
+    },
+    "learning": {
+      "title": "Пора повторить",
+      "text": "Карточек к повторению: {due} · серия {streak} дн."
+    },
+    "comeback": {
+      "title": "Вернёмся на 5 минут",
+      "text": "Пять минут повторения — и вы снова в ритме."
     }
   },
   "backups": {
@@ -2180,7 +2188,32 @@
     "archive": "В архив",
     "restore": "Вернуть",
     "delete": "Удалить",
-    "deleteConfirm": "Удалить тему «{title}» вместе с карточками?"
+    "deleteConfirm": "Удалить тему «{title}» вместе с карточками?",
+    "nextComeback": "Давно не занимались — вернитесь на пять минут.",
+    "nextReview": "К повторению {due} — начните с первой карточки.",
+    "nextSession": "Цель ещё не набрана — начните короткую сессию.",
+    "nextDone": "Цель на сегодня выполнена. Можно отдохнуть.",
+    "streak": "Серия: {current} дн.",
+    "streakBest": "рекорд {longest}",
+    "freezes": "{count, plural, one {# заморозка} few {# заморозки} other {# заморозок}}",
+    "goal": "Сегодня {minutes} / {goal} мин · неделя {days} / {week} дн.",
+    "weekLabel": "Эта неделя",
+    "weekDay": "{day}: {minutes} мин",
+    "comeback": "Пропущено дней: {days}. Пять минут — и вы снова в ритме.",
+    "sessionRunning": "Идёт сессия · {time}",
+    "finishSession": "Закончить",
+    "startSession": "Начать сессию",
+    "startComeback": "Начать 5 минут",
+    "reminderTitle": "Напоминание",
+    "reminderDescription": "Одно короткое напоминание в день — только когда есть что повторить.",
+    "reminderOn": "Напоминать, когда есть что повторить",
+    "reminderTime": "Время",
+    "dailyGoal": "Минут в день",
+    "weeklyGoal": "Дней в неделю",
+    "quietHours": "Тихие часы: {start}–{end}",
+    "timezone": "Часовой пояс: {zone}",
+    "saveReminder": "Сохранить",
+    "detectTimezone": "Определить часовой пояс"
   },
   "ide": {
     "title": "IDE и агенты для кода",
