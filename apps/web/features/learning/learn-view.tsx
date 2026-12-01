@@ -1,6 +1,6 @@
 "use client";
 
-import type { CardOut, StudySessionOut, StudyPreferencesOut, TodayOut, TopicOut, WeekOut } from "@moloko/shared-types";
+import type { CardOut, ProjectOut, StudySessionOut, StudyPreferencesOut, TodayOut, TopicOut, WeekOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent } from "react";
@@ -14,22 +14,32 @@ import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { EmptyState } from "@/features/mascot/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
+import { ApiError } from "@/lib/api/errors";
 import {
+  addMilestone,
+  createProject,
   createTopic,
+  deleteMilestone,
+  deleteProject,
   deleteTopic,
   finishStudySession,
   getLearning,
+  getProjects,
   getStudyPreferences,
   getToday,
   getWeek,
   learningKeys,
   listTopics,
+  logProjectWork,
   reviewCard,
   saveStudyPreferences,
   saveWeeklyPlan,
+  setMilestoneDone,
   setTeacher,
+  shipProject,
   startStudySession,
   topicCards,
+  updateProject,
   updateTopic,
 } from "@/lib/api/learning";
 
@@ -119,9 +129,13 @@ function TodayPanel({ today }: { today: TodayOut }) {
       ? t("nextComeback")
       : today.next_action === "review"
         ? t("nextReview", { due: today.due })
-        : today.next_action === "done"
-          ? t("nextDone")
-          : t("nextSession");
+        : today.next_action === "project"
+          ? today.project?.overdue
+            ? t("nextProjectOverdue", { title: today.project.milestone_title })
+            : t("nextProject", { title: today.project?.milestone_title ?? "" })
+          : today.next_action === "done"
+            ? t("nextDone")
+            : t("nextSession");
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -194,6 +208,362 @@ function TodayPanel({ today }: { today: TodayOut }) {
 
 const selectClass = "h-10 bg-background px-2 text-sm pixel-frame pixel-sunken";
 const textareaClass = "bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
+
+/** The Monday of this week (or another week) in the browser's zone, as a date-only string.
+ *  The server normalizes any day to its Monday, so this only needs to be close. */
+function mondayOf(offsetWeeks = 0): string {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + offsetWeeks * 7);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** The project loop (Sprint 21): one real thing to ship, its steps and the time spent on it. */
+function ProjectCard({ project }: { project: ProjectOut }) {
+  const t = useTranslations("learning");
+  const format = useFormatter();
+  const confirm = useConfirm();
+  const toMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const uid = useId();
+  const [title, setTitle] = useState("");
+  const [when, setWhen] = useState("this");
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: learningKeys.all });
+  const toggle = useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) =>
+      setMilestoneDone(project.id, id, done),
+    onSuccess: invalidate,
+  });
+  const removeStep = useMutation({
+    mutationFn: (id: string) => deleteMilestone(project.id, id),
+    onSuccess: invalidate,
+  });
+  const add = useMutation({
+    mutationFn: () =>
+      addMilestone(project.id, {
+        title: title.trim(),
+        week_start: when === "later" ? null : mondayOf(when === "next" ? 1 : 0),
+      }),
+    onSuccess: () => {
+      setTitle("");
+      invalidate();
+    },
+  });
+  const work = useMutation({
+    mutationFn: (minutes: number) => logProjectWork(project.id, minutes),
+    onSuccess: invalidate,
+  });
+  const status = useMutation({
+    mutationFn: (next: "active" | "paused") => updateProject(project.id, { status: next }),
+    onSuccess: invalidate,
+  });
+  const ship = useMutation({ mutationFn: () => shipProject(project.id), onSuccess: invalidate });
+  const remove = useMutation({ mutationFn: () => deleteProject(project.id), onSuccess: invalidate });
+  const shipped = project.status === "shipped";
+  const paused = project.status === "paused";
+  const statusLabel = shipped ? t("projectShipped") : paused ? t("projectPaused") : t("projectActive");
+  const deadline =
+    project.deadline === null
+      ? t("projectNoDate")
+      : project.days_left === null
+        ? ""
+        : project.days_left >= 0
+          ? t("projectDeadlineLeft", { count: project.days_left })
+          : t("projectOverdue");
+  const focused = project.focus_milestone;
+  const busy = work.isPending || toggle.isPending || status.isPending || ship.isPending;
+  return (
+    <article className="flex flex-col gap-3 bg-card p-4 pixel-frame" data-testid="project-card">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 font-medium">
+            {project.title}
+            <span
+              className={`border px-1.5 py-0.5 text-[10px] uppercase ${
+                shipped ? "text-muted-foreground" : paused ? "text-muted-foreground" : "border-primary text-primary"
+              }`}
+            >
+              {statusLabel}
+            </span>
+          </p>
+          {project.goal && <p className="text-sm text-muted-foreground">{project.goal}</p>}
+          <p className="text-xs text-muted-foreground">
+            {project.total > 0 ? t("projectProgress", { done: project.done, total: project.total }) : t("projectNoMilestones")}
+            {" · "}
+            {deadline}
+            {project.deadline && project.days_left !== null && project.days_left >= 0
+              ? ` · ${format.dateTime(new Date(`${project.deadline}T12:00:00`), { day: "numeric", month: "short" })}`
+              : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {!shipped && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={status.isPending}
+              onClick={() => status.mutate(paused ? "active" : "paused")}
+            >
+              {paused ? t("projectResume") : t("projectPause")}
+            </Button>
+          )}
+          {!shipped && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={ship.isPending}
+              onClick={async () => {
+                if (await confirm({ title: t("projectShipConfirm", { title: project.title }), confirmLabel: t("projectShip") }))
+                  ship.mutate();
+              }}
+            >
+              {t("projectShip")}
+            </Button>
+          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t("projectDelete")}
+            disabled={remove.isPending}
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: t("projectDeleteConfirm", { title: project.title }),
+                  confirmLabel: t("projectDelete"),
+                  destructive: true,
+                })
+              )
+                remove.mutate();
+            }}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      </div>
+      {focused && !shipped && (
+        <p className="border-l-2 border-primary pl-3 text-sm">
+          {project.focus_is_overdue
+            ? t("projectOverdueStep", { title: focused.title })
+            : t("projectThisWeekStep", { title: focused.title })}
+        </p>
+      )}
+      {project.milestones.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {project.milestones.map((step) => {
+            const done = step.done_at !== null;
+            return (
+              <li key={step.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={done}
+                  disabled={shipped || toggle.isPending}
+                  aria-label={step.title}
+                  onChange={(e) => toggle.mutate({ id: step.id, done: e.target.checked })}
+                />
+                <span className={`min-w-0 flex-1 ${done ? "text-muted-foreground line-through" : ""}`}>
+                  {step.title}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {step.week_start
+                    ? format.dateTime(new Date(`${step.week_start}T12:00:00`), { day: "numeric", month: "short" })
+                    : t("projectLater")}
+                </span>
+                {!shipped && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("projectDelete")}
+                    disabled={removeStep.isPending}
+                    onClick={() => removeStep.mutate(step.id)}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!shipped && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (title.trim()) add.mutate();
+          }}
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Label htmlFor={`${uid}-step`}>{t("projectAddMilestone")}</Label>
+            <Input
+              id={`${uid}-step`}
+              value={title}
+              maxLength={200}
+              placeholder={t("projectMilestonePlaceholder")}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${uid}-when`}>{t("projectWhen")}</Label>
+            <select id={`${uid}-when`} value={when} onChange={(e) => setWhen(e.target.value)} className={selectClass}>
+              <option value="this">{t("projectThisWeek")}</option>
+              <option value="next">{t("projectNextWeek")}</option>
+              <option value="later">{t("projectLater")}</option>
+            </select>
+          </div>
+          <Button type="submit" variant="outline" disabled={!title.trim() || add.isPending}>
+            <Plus /> {t("projectAddMilestone")}
+          </Button>
+        </form>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {!shipped && (
+          <span className="text-xs text-muted-foreground">{t("projectLogWork")}</span>
+        )}
+        {!shipped &&
+          [5, 15, 25, 45].map((minutes) => (
+            <Button
+              key={minutes}
+              size="sm"
+              variant="outline"
+              disabled={busy || paused}
+              onClick={() => work.mutate(minutes)}
+            >
+              {t("projectLogMinutes", { minutes })}
+            </Button>
+          ))}
+        {project.minutes_total > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {t("projectWorked", { minutes: project.minutes_week, total: project.minutes_total })}
+          </span>
+        )}
+        {shipped && project.shipped_at && (
+          <span className="text-xs text-muted-foreground">
+            {t("projectShippedOn", {
+              date: format.dateTime(new Date(project.shipped_at), { dateStyle: "medium" }),
+            })}
+          </span>
+        )}
+      </div>
+      {(toggle.error || removeStep.error || add.error || work.error || status.error || ship.error || remove.error) && (
+        <p role="alert" className="text-sm text-destructive">
+          {toMessage(toggle.error ?? removeStep.error ?? add.error ?? work.error ?? status.error ?? ship.error ?? remove.error).message}
+        </p>
+      )}
+    </article>
+  );
+}
+
+function ProjectForm({ onDone }: { onDone: () => void }) {
+  const t = useTranslations("learning");
+  const toMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const uid = useId();
+  const [title, setTitle] = useState("");
+  const [goal, setGoal] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const create = useMutation({
+    mutationFn: () =>
+      createProject({ title: title.trim(), goal: goal.trim(), deadline: deadline || null }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: learningKeys.all });
+      onDone();
+    },
+  });
+  return (
+    <form
+      className="flex flex-col gap-3 bg-card p-4 pixel-frame"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (title.trim()) create.mutate();
+      }}
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${uid}-title`}>{t("projectName")}</Label>
+        <Input
+          id={`${uid}-title`}
+          value={title}
+          maxLength={160}
+          placeholder={t("projectNamePlaceholder")}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${uid}-goal`}>{t("projectGoal")}</Label>
+        <textarea
+          id={`${uid}-goal`}
+          value={goal}
+          maxLength={4000}
+          rows={2}
+          placeholder={t("projectGoalPlaceholder")}
+          onChange={(e) => setGoal(e.target.value)}
+          className={textareaClass}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5 sm:w-56">
+        <Label htmlFor={`${uid}-deadline`}>{t("projectDeadline")}</Label>
+        <Input
+          id={`${uid}-deadline`}
+          type="date"
+          value={deadline}
+          onChange={(e) => setDeadline(e.target.value)}
+        />
+      </div>
+      {create.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {create.error instanceof ApiError && create.error.code === "conflict"
+            ? t("projectLimit")
+            : toMessage(create.error).message}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={!title.trim() || create.isPending}>
+          {t("projectCreate")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t("cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ProjectsPanel() {
+  const t = useTranslations("learning");
+  const [starting, setStarting] = useState(false);
+  const projects = useQuery({ queryKey: learningKeys.projects, queryFn: ({ signal }) => getProjects(signal) });
+  return (
+    <Card id="project" className="scroll-mt-20">
+      <CardHeader>
+        <CardTitle>{t("projectTitle")}</CardTitle>
+        <CardDescription>{t("projectDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {projects.isPending && <LoadingState />}
+        {projects.isError && !projects.data && (
+          <ErrorState error={projects.error} onRetry={() => projects.refetch()} />
+        )}
+        {projects.data?.map((project) => <ProjectCard key={project.id} project={project} />)}
+        {projects.data?.length === 0 && !starting && (
+          <div className="flex flex-col items-start gap-3">
+            <EmptyState title={t("projectEmpty")} mood="idle" className="w-full border border-dashed" />
+            <Button onClick={() => setStarting(true)}>
+              <Plus /> {t("projectNew")}
+            </Button>
+          </div>
+        )}
+        {starting && <ProjectForm onDone={() => setStarting(false)} />}
+        {!starting && (projects.data?.length ?? 0) > 0 && (
+          <Button className="self-start" variant="outline" onClick={() => setStarting(true)}>
+            <Plus /> {t("projectStartAnother")}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 /** The review form: how many days to study next week and what to focus on. The fields start
  *  from the saved plan, or from the suggestion when there is none. */
@@ -322,6 +692,11 @@ function WeekBody({ week, topics }: { week: WeekOut; topics: TopicOut[] }) {
         </span>
         <span className="text-muted-foreground">{t("weekMinutes", { minutes: week.minutes })}</span>
         <span className="text-muted-foreground">{t("weekReviews", { count: week.reviews })}</span>
+        {week.project_minutes > 0 && (
+          <span className="text-muted-foreground">
+            {t("weekProject", { minutes: week.project_minutes })}
+          </span>
+        )}
         {week.best_day && (
           <span className="text-muted-foreground">
             {t("weekBest", { date: day(week.best_day), minutes: week.best_day_minutes })}
@@ -645,6 +1020,7 @@ export function LearnView() {
           )}
         </CardContent>
       </Card>
+      <ProjectsPanel />
       <WeekPanel topics={topics.data ?? []} />
       <Card>
         <CardHeader>

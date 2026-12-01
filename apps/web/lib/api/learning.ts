@@ -7,6 +7,7 @@ import type {
   TopicOut,
   WeekOut,
   WeeklyPlanOut,
+  ProjectOut,
 } from "@moloko/shared-types";
 
 import { api } from "./client";
@@ -16,6 +17,7 @@ export const learningKeys = {
   overview: ["learning", "overview"] as const,
   today: ["learning", "today"] as const,
   weekly: ["learning", "weekly"] as const,
+  projects: ["learning", "projects"] as const,
   preferences: ["learning", "preferences"] as const,
   due: ["learning", "due"] as const,
   topics: (archived: boolean) => ["learning", "topics", archived] as const,
@@ -31,6 +33,34 @@ export const saveWeeklyPlan = (body: {
   focus_topic_id?: string | null;
   focus_note?: string;
 }) => api.request<WeeklyPlanOut>("/learning/weekly", { method: "PUT", body });
+export const getProjects = (signal?: AbortSignal) =>
+  api.request<ProjectOut[]>("/learning/projects", { signal });
+export const createProject = (body: { title: string; goal?: string; deadline?: string | null }) =>
+  api.request<ProjectOut>("/learning/projects", { method: "POST", body });
+export const updateProject = (
+  id: string,
+  body: { title?: string; goal?: string; status?: "active" | "paused"; deadline?: string | null },
+) => api.request<ProjectOut>(`/learning/projects/${id}`, { method: "PATCH", body });
+export const deleteProject = (id: string) =>
+  api.request<void>(`/learning/projects/${id}`, { method: "DELETE" });
+export const addMilestone = (projectId: string, body: { title: string; week_start?: string | null }) =>
+  api.request<ProjectOut>(`/learning/projects/${projectId}/milestones`, { method: "POST", body });
+export const setMilestoneDone = (projectId: string, milestoneId: string, done: boolean) =>
+  api.request<ProjectOut>(`/learning/projects/${projectId}/milestones/${milestoneId}`, {
+    method: "PATCH",
+    body: { done },
+  });
+export const deleteMilestone = (projectId: string, milestoneId: string) =>
+  api.request<void>(`/learning/projects/${projectId}/milestones/${milestoneId}`, {
+    method: "DELETE",
+  });
+export const logProjectWork = (projectId: string, minutes: number) =>
+  api.request<ProjectOut>(`/learning/projects/${projectId}/work`, {
+    method: "POST",
+    body: { minutes },
+  });
+export const shipProject = (projectId: string) =>
+  api.request<ProjectOut>(`/learning/projects/${projectId}/ship`, { method: "POST" });
 export const getStudyPreferences = (signal?: AbortSignal) =>
   api.request<StudyPreferencesOut>("/learning/preferences", { signal });
 export const saveStudyPreferences = (body: {
