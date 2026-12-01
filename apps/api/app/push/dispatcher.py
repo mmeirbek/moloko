@@ -38,6 +38,7 @@ TYPES = (
     "budget.warning",
     "moloko.reached_out",
     "plan.approval_required",
+    "learning.reminder",
 )
 TITLES = {
     "ru": {
@@ -53,6 +54,10 @@ TITLES = {
         "moloko": "moloko",
         "planApproval": "План ждёт вашего одобрения",
         "agentBudget": "«{name}»: бюджет агента на месяц исчерпан",
+        "learning": "Пора повторить",
+        "learningText": "Карточек к повторению: {due} · серия {streak} дн.",
+        "comeback": "Вернёмся на 5 минут",
+        "comebackText": "Пять минут повторения — и вы снова в ритме.",
     },
     "en": {
         "approval": "Your approval is needed",
@@ -67,6 +72,10 @@ TITLES = {
         "moloko": "moloko",
         "planApproval": "A plan needs your approval",
         "agentBudget": "{name}: the agent's monthly budget is used up",
+        "learning": "Time to review",
+        "learningText": "Cards due: {due} · {streak}-day streak",
+        "comeback": "A five-minute comeback",
+        "comebackText": "Five minutes of review and you are back in rhythm.",
     },
 }
 
@@ -86,6 +95,8 @@ class Notice:
     summary: str = ""  # finished tasks: the short result, or the question the agent asks
     agent_id: str = ""  # tasks: whose name to look up
     tag: str = ""  # notifications with one tag replace each other (default: the key)
+    due: int = 0  # study reminders: cards waiting
+    streak: int = 0  # study reminders: the owner's current streak
 
 
 def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
@@ -130,6 +141,19 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
             str(payload.get("text", "")),
             f"/chat/{payload.get('conversation_id', '')}",
             tag="moloko",
+        )
+    if event.type == "learning.reminder":  # Sprint 19: the one study nudge a day
+        if not payload.get("notification_id"):
+            return None
+        return Notice(
+            "moloko",
+            f"learning:{payload['notification_id']}",
+            "",
+            "/learn",
+            title="comeback" if payload.get("kind") == "comeback" else "learning",
+            tag="learning",
+            due=int(payload.get("due", 0)),
+            streak=int(payload.get("streak", 0)),
         )
     if event.type == "budget.warning" and int(payload.get("percent", 0)) < 100:
         return None  # only a used-up budget stops agents (owner: notify when something broke)
@@ -304,6 +328,12 @@ def render(notice: Notice, locale: str) -> tuple[str, str]:
         )
         body = f"{notice.name}: {detail}" if notice.name and detail else notice.name or detail
         return title, body
+    if notice.title in ("learning", "comeback"):
+        if notice.title == "comeback":
+            return titles["comeback"], titles["comebackText"]
+        return titles["learning"], titles["learningText"].format(
+            due=notice.due, streak=notice.streak
+        )
     if notice.kind == "moloko":
         return titles["moloko"], texts.short_text(notice.subject, 300)
     title = titles[notice.title or notice.kind].format(percent=notice.percent, name=notice.name)
