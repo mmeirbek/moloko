@@ -115,6 +115,25 @@ Each rule exists because breaking it broke something, or would break an invarian
   status → animation lives only in `behavior.ts`. All art is original and drawn in code; list any new
   asset in `apps/web/assets/MANIFEST.md`.
 
+## Rules CI enforces
+
+- **File size.** Source files stay under 1,000 lines
+  (`infrastructure/scripts/check-file-size.py`). Files already over it are pinned in
+  `infrastructure/file-size-baseline.json` and may only shrink; when one shrinks, run the script with
+  `--update` in the same change. *Why:* agents read big files in slices and miss distant state.
+- **Backend layers** (`lint-imports`, contracts in `apps/api/pyproject.toml`): only `app.main`
+  imports the routers; `models` and `repositories` import nothing above them; `core` depends on
+  nothing above it. If you need a lower layer to call a higher one, move the shared logic down.
+- **Web** (`eslint`): no import cycles; `fetch` only inside `lib/api`.
+
+## Read before changing an area
+
+| Area | Read first |
+|---|---|
+| Tests and bug-fix proof | [docs/internals/testing.md](docs/internals/testing.md) |
+| Services, modules, flows | [docs/architecture.md](docs/architecture.md) |
+| Why something is the way it is | [docs/decisions.md](docs/decisions.md) |
+
 ## Hit every surface
 
 The most common defect here is a change that works on the path you tested and is missing everywhere

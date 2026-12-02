@@ -669,6 +669,7 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | httpx | 0.28.1 | BSD-3-Clause | Test client (dev) | 1 | 2026-10-31 |
 | ruff | 0.17.3 | MIT | Lint + format (dev) | 1 | 2026-10-31 |
 | mypy | 2.4.1 | MIT | Type checking (dev) | 1 | 2026-10-31 |
+| import-linter (+ grimp, rich) | 2.17 (3.20, 15.0.0) | BSD-2-Clause (BSD-2-Clause, MIT) | Layer rules for `app/` (dev; `lint-imports`) | rework | 2026-12-02 |
 | uv | 0.11.32 | MIT OR Apache-2.0 | Python package manager (build tool) | 1 | 2026-10-31 |
 | openai | 3.42.0 | Apache-2.0 | Official OpenAI SDK (provider adapter) | 2 | 2026-10-31 |
 | anthropic | 2.3.0 | Apache-2.0 (per PyPI metadata) | Official Anthropic SDK (provider adapter) | 2 | 2026-10-31 |

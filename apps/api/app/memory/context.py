@@ -152,11 +152,16 @@ async def build_owner_context(db: AsyncSession, user_id: uuid.UUID, settings: Se
             .limit(MAX_ROWS)
         )
     ).scalars()
+    return render_owner_context(profile, list(rows), settings.memory_context_max_chars)
+
+
+def render_owner_context(profile: str, memories: list[Memory], max_chars: int) -> str:
+    """The profile, then facts in the given order while they fit into ``max_chars``."""
     blocks: list[str] = []
     used = len(HEADER)
-    for memory in rows:
+    for memory in memories:
         block = render_entry(memory)
-        if used + 1 + len(block) > settings.memory_context_max_chars:
+        if used + 1 + len(block) > max_chars:
             continue
         blocks.append(block)
         used += 1 + len(block)
