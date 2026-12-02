@@ -511,7 +511,9 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onVoice={agentsMode ? undefined : sendVoice}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      <div className="flex min-w-0 items-center gap-1">
+                      // Phones: role, model and memory get their own row above the buttons, so the model's name
+                      // stays readable instead of shrinking to a letter.
+                      <div className="flex min-w-0 items-center gap-1 max-sm:order-first max-sm:basis-full">
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker
                             personas={personas.data}
