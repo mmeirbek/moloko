@@ -104,10 +104,15 @@ jobs:
           docker build -f infrastructure/docker/stt.Dockerfile -t moloko-stt:ci .
           docker build -f infrastructure/docker/sandbox-runner.Dockerfile -t moloko-sandbox:ci infrastructure/docker
           docker build -f infrastructure/docker/codex.Dockerfile -t moloko-codex:ci .
+          docker build -f infrastructure/docker/claude-code.Dockerfile -t moloko-claude-code:ci .
       - name: Codex image runs the pinned Codex CLI and its service (as uid 10001, no network)
         run: >-
           docker run --rm --network none --read-only --tmpfs /tmp --user 10001:10001 moloko-codex:ci
           sh -c 'codex --version && node --version && git --version && python -c "import ast; ast.parse(open(\"/opt/moloko/codex_server.py\").read())"'
+      - name: Claude Code image runs the pinned CLI and its service (as uid 10001, no network)
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp --user 10001:10001 moloko-claude-code:ci
+          sh -c 'claude --version && node --version && git --version && python -c "import ast; ast.parse(open(\"/opt/moloko/claude_code_server.py\").read())"'
       - name: Sandbox image has Python, Node.js and git (as the sandbox user, no network)
         run: >-
           docker run --rm --network none --read-only --user 10001:10001 moloko-sandbox:ci

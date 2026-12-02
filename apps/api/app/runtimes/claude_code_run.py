@@ -116,7 +116,7 @@ class StreamReader:
                 continue
             if kind == "assistant" and block.get("type") == "text" and block.get("text"):
                 self.last_text = str(block["text"])
-                shown.append(("message", {"text": self.last_text[:EXCERPT]}))
+                shown.append(("message", {"text": self.last_text}))
             elif kind == "assistant" and block.get("type") == "tool_use" and block.get("id"):
                 args = block.get("input")
                 self.calls[str(block["id"])] = (
@@ -180,7 +180,8 @@ async def run_with_claude_code(
             for what, payload in reader.feed(event):
                 steps += 1
                 if what == "message":
-                    await emit_step(ctx, steps, "agent.message", {"step": steps, **payload})
+                    message = {"step": steps, "text": payload["text"][:EXCERPT]}
+                    await emit_step(ctx, steps, "agent.message", message)
                 else:
                     await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **payload})
             if kind == "system" and reader.session_id and reader.session_id != session_id:

@@ -9,12 +9,13 @@ import httpx2
 from app.core.config import Settings
 from app.providers.anthropic_provider import AnthropicProvider
 from app.providers.base import ModelProvider
+from app.providers.claude_code_provider import ClaudeCodeProvider
 from app.providers.codex_provider import CodexProvider
 from app.providers.mock_provider import MockProvider
 from app.providers.openai_provider import OpenAIProvider
 
-ProviderKind = Literal["openai", "anthropic", "mock", "codex"]
-PROVIDER_KINDS: tuple[ProviderKind, ...] = ("openai", "anthropic", "mock", "codex")
+ProviderKind = Literal["openai", "anthropic", "mock", "codex", "claude_code"]
+PROVIDER_KINDS: tuple[ProviderKind, ...] = ("openai", "anthropic", "mock", "codex", "claude_code")
 
 
 def available_kinds(settings: Settings) -> list[ProviderKind]:
@@ -23,6 +24,7 @@ def available_kinds(settings: Settings) -> list[ProviderKind]:
         for k in PROVIDER_KINDS
         if (k != "mock" or settings.enable_mock_provider)
         and (k != "codex" or settings.codex_url)
+        and (k != "claude_code" or settings.claude_code_url)
         and (k != "anthropic" or settings.allow_paid_api_keys)
     ]
 
@@ -36,7 +38,7 @@ def is_paid(kind: str, base_url: str | None) -> bool:
     if kind == "anthropic":
         return True
     if kind != "openai":
-        return False  # codex (subscription sign-in), mock
+        return False  # codex, claude_code (subscription sign-ins), mock
     if not base_url:
         return True  # the official OpenAI API
     from urllib.parse import urlparse
@@ -80,6 +82,8 @@ def build_provider(
         return MockProvider()
     if kind == "codex":  # signed in with ChatGPT inside the codex service: no API key here
         return CodexProvider(settings)
+    if kind == "claude_code":  # signed in with Claude inside the claude-code service: no key
+        return ClaudeCodeProvider(settings)
     if not api_key:
         from app.providers.base import ProviderError
 
