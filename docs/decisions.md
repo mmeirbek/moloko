@@ -516,7 +516,7 @@ tokens (~65k per call), none of them using the prompt cache.
 
 ## Sprint 13 — Roles for chats (2026-11-30)
 
-- **Five built-in roles** (friend — the default, mentor, teacher, coach, code reviewer; texts in
+- **Five built-in roles** (2026-12-03: teacher and coach removed, migration 0031; friend — the default, mentor, teacher, coach, code reviewer; texts in
   `app/personas/builtin.py`, airi "soul card" idea) plus the owner's own. Built-ins are created per
   owner on first read, can be edited, and "reset" restores our text; they cannot be deleted.
 - **A role is the owner's instruction**, so it goes into the instruction part of the chat prompt,
@@ -575,7 +575,7 @@ tokens (~65k per call), none of them using the prompt cache.
 > **Moved out (owner decision, 2026-12-02):** learning became a separate product,
 > [moloko learn](https://github.com/mmeirbek/moloko-learn). moloko dropped the topics, cards, the `/learning` API, the `/learn`
 > page, the `<learning>` blocks in the chat prompt and the digest, `TEACHER_*` settings and `fsrs`
-> (migration 0030 drops the tables). The *teacher* role stays. The notes below are history.
+> (migration 0030 drops the tables). The *teacher* role stayed until 2026-12-03 (removed with the coach, migration 0031). The notes below are history.
 
 - **Topics come from the same learning call** as facts (Sprint 11): its JSON may carry `topics`
   (at most `TEACHER_MAX_TOPICS_PER_MESSAGE`), so noticing what the owner learns or got wrong adds
