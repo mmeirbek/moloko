@@ -96,7 +96,7 @@ function AgentsSwitch({ on, onChange, disabled }: { on: boolean; onChange: (on: 
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "relative hit-area inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
         on
           ? "border-sky/60 bg-sky/15 text-sky"
           : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -140,7 +140,7 @@ export function Composer({
 }) {
   const t = useTranslations("chat");
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)} data-composer>
       <ComposerPrimitive.Root
         onPaste={onPaste}
         className={cn(

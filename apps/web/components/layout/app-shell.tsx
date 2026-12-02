@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { OFFICE, SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
+import { useKeyboard } from "./use-keyboard";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const toMessage = useErrorMessage();
   const [work, setWork] = useState(false);
   const status = useRealtimeStore((s) => s.status);
+  useKeyboard();
 
   // The backend decides whether we are signed in; the UI only reflects it.
   const me = useQuery({ queryKey: authKeys.me, queryFn: ({ signal }) => getMe(signal) });
@@ -190,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none md:px-8 md:pt-16 md:pb-8"
+          className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none max-md:keyboard-open:pb-4 md:px-8 md:pt-16 md:pb-8"
         >
           {children}
         </main>
@@ -198,7 +200,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Phone bar, one-handed: the work list, «Новое» (the cow) in the middle, the office. */}
         <nav
           aria-label={t("nav.label")}
-          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden keyboard-open:hidden"
         >
           <WorkTab open={work} onOpen={() => setWork(true)} />
           <Link

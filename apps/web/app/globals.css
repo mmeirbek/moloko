@@ -3,6 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* The desktop sidebar folded into its icon rail (components/layout/sidebar-prefs.ts). */
 @custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
+/* The phone's on-screen keyboard is open (components/layout/use-keyboard.ts). */
+@custom-variant keyboard-open (&:where([data-keyboard] *));
 
 /*
  * A calm, clean palette (owner's decision 2026-11-03): warm white by day, graphite at night —
@@ -282,6 +284,24 @@
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+/*
+ * A finger needs about 44×44 px (Apple HIG). On touch screens a small control gets an invisible
+ * hit area of at least that size around it; it looks the same. Needs a positioned element
+ * (Button adds `relative`); overlapping neighbours share the gap.
+ */
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
 }
 /* Kept for the markup of the pixel style; flat now. */
 @utility pixel-raised {
