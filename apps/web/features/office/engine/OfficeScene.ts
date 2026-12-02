@@ -14,7 +14,7 @@ import { behaviorFor, cowBehaviorFor, hudModeFor, type Behavior, type Indicator 
 import type { AgentHud, OfficeAgent, OfficeBus, OfficeEnv } from "./bus";
 import { addAmbient } from "./ambient";
 import { OfficeCamera } from "./camera";
-import type { Character, TagStyle } from "./character";
+import { TAG_STYLES, type Character, type TagStyle } from "./character";
 import { Routines } from "./routines";
 import { NARROW_VIEW } from "./zoom";
 import {
@@ -68,11 +68,6 @@ const LABEL_MAX_CHARS = 18;
 /** below this size (CSS px per art px) name tags show only for the hovered or selected agent */
 const LABELS_FROM_SCALE = 1;
 const FALLBACK_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const TAG_STYLES = {
-  plain: { background: "rgba(16,20,43,0.86)", color: "#f5ecd6" },
-  focus: { background: "#f5ecd6", color: "#10142b" },
-  approval: { background: "#f0b43c", color: "#10142b" },
-} as const;
 
 const SHADOW_SMALL = [".xxxxxxxxxx.", "xxxxxxxxxxxx", ".xxxxxxxxxx."];
 const SHADOW_COW = [".xxxxxxxxxxxxxxxxxx.", "xxxxxxxxxxxxxxxxxxxx", ".xxxxxxxxxxxxxxxxxx."];
@@ -84,7 +79,6 @@ const RING_COW = [
   ".xxx..............xxx.",
   "....xxxxxxxxxxxxxx....",
 ];
-
 
 const DAY_ENV: OfficeEnv = { hour: 12, locale: "ru", season: null, attention: false };
 
@@ -125,8 +119,6 @@ export class OfficeScene extends Phaser.Scene {
   private lastPublish = 0;
   private lastLabels = 0;
   private off: Array<() => void> = [];
-  // camera
-  /** CSS scale the owner chose on this device; null = automatic */
 
   constructor() {
     super("office");

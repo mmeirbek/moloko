@@ -9,6 +9,13 @@ import type { Cell } from "./pathfinding";
 
 export type TagStyle = "plain" | "focus" | "approval";
 
+/** colours of the caption over an agent's progress bar, by style */
+export const TAG_STYLES: Record<TagStyle, { background: string; color: string }> = {
+  plain: { background: "rgba(16,20,43,0.86)", color: "#f5ecd6" },
+  focus: { background: "#f5ecd6", color: "#10142b" },
+  approval: { background: "#f0b43c", color: "#10142b" },
+};
+
 export interface Character {
   agent: OfficeAgent;
   sprite: Phaser.GameObjects.Sprite;
