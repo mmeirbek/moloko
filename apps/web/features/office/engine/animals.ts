@@ -120,7 +120,7 @@ function headTop(grid: string[]): number {
  */
 export function animalFrame(name: string, base: string[], species: Species): string[] {
   const art = ANIMAL_ART[species];
-  const back = name.startsWith("type") || name.startsWith("walkU") || name.startsWith("look");
+  const back = /^(type|walkU|look|desk)/.test(name);
   // seen from the side: only the eye on the facing side
   const side = name.startsWith("walkS") || name.startsWith("carryS");
   const top = headTop(base);

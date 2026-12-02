@@ -6,7 +6,7 @@
  * 'G' the cow's pasture (grass, walkable), 'H' hay bale, 'C' coffee counter (on the wall),
  * 'W' water cooler, 't' coffee table, 'L' floor lamp, 'X' server rack, 'k' kitchen counter,
  * 'M' coffee machine (on the counter), 'F' fridge, 'O' cafe table, 'u' stool, 'Y' printer,
- * 'Z' filing cabinet.
+ * 'Z' filing cabinet, 'V' standing whiteboard, 'a' armchair, 'n' side table.
  *
  * Sofa, bench and stool tiles are seats: a character can walk *to* one and sit there, but nobody
  * walks *through* them (see `stepsTo`).
@@ -32,7 +32,7 @@ export const LAYOUT = [
   "#..DD....DD....DD....DD.......GGGGGGGH.#",
   "#.............................GGGGGGGG.#",
   "#.............................GGGGGGGG.#",
-  "#..........................P..GGGGGGGG.#",
+  "#....VV...Pana.............P..GGGGGGGG.#",
   "#.....................................X#",
   "#.RRtttRR..........................P..X#",
   "#.RRRRRRR...............uOOu...........#",
@@ -42,8 +42,8 @@ export const LAYOUT = [
   "###################..###################",
 ];
 
-const BLOCKING = new Set(["#", "D", "B", "S", "T", "K", "b", "P", "H", "C", "W", "t", "L", "X", "k", "M", "F", "O", "u", "Y", "Z"]);
-const SEATS = new Set(["S", "b", "u"]);
+const BLOCKING = new Set(["#", "D", "B", "S", "T", "K", "b", "P", "H", "C", "W", "t", "L", "X", "k", "M", "F", "O", "u", "Y", "Z", "V", "a", "n"]);
+const SEATS = new Set(["S", "b", "u", "a"]);
 
 /** Free floor: characters walk here. */
 export function walkable(col: number, row: number): boolean {

@@ -14,6 +14,8 @@ export type ActivityKind =
   | "cooler"
   | "cafe"
   | "printer"
+  | "armchair"
+  | "whiteboard"
   | "sofa"
   | "bench"
   | "shelf"
@@ -52,6 +54,8 @@ export const LIFE_SPOTS: Record<Exclude<ActivityKind, "chat" | "stretch">, Spot[
   coffee: [...infront("M", "down", -1), ...infront("C", "up", 1)],
   cafe: tilesOf("u").map((t) => ({ ...t, facing: "down" })),
   printer: infront("Y", "down", -1),
+  armchair: tilesOf("a").map((t) => ({ ...t, facing: "down" })),
+  whiteboard: infront("V", "up", 1),
   cooler: [...infront("W", "down", -1), ...infront("W", "down", 0, -1), ...infront("W", "down", 0, 1)],
   sofa: tilesOf("S").map((t) => ({ ...t, facing: "down" })),
   bench: tilesOf("b").map((t) => ({ ...t, facing: "down" })),
@@ -67,6 +71,8 @@ const ROUTINE: { kind: ActivityKind; weight: number; stay: [number, number]; pos
   { kind: "cooler", weight: 2, stay: [4000, 8000], pose: "sip" },
   { kind: "cafe", weight: 2, stay: [9000, 18000], pose: "sip" },
   { kind: "printer", weight: 1, stay: [3000, 6000], pose: "look" },
+  { kind: "armchair", weight: 2, stay: [12000, 25000], pose: "sitRead" },
+  { kind: "whiteboard", weight: 2, stay: [6000, 11000], pose: "look" },
   { kind: "sofa", weight: 2, stay: [14000, 30000], pose: "sitRead" },
   { kind: "bench", weight: 1, stay: [8000, 16000], pose: "sit" },
   { kind: "shelf", weight: 2, stay: [5000, 10000], pose: "look" },

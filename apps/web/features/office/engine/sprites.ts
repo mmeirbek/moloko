@@ -73,6 +73,12 @@ const SIDE = [
 
 type Grid = string[];
 
+/** Sitting on a desk chair, seen from behind: a little lower, the legs hidden by the chair. */
+function seated(base: Grid): Grid {
+  const empty = "................";
+  return [empty, empty, ...base.slice(0, 11), empty, empty, empty];
+}
+
 function shiftUp(base: Grid): Grid {
   return [...base.slice(1), "................"];
 }
@@ -148,16 +154,23 @@ export const FRAMES: Record<string, Grid> = {
   sitRead2: replaceRows(SIT, { 4: "....ssssssss....", 8: "...sddddddddds..", 9: "...sdwwwwwwwds..", 10: "....dddddddd...." }),
   look1: BACK,
   look2: shiftDown(BACK, 1, 10),
-  type1: replaceRows(BACK, {
-    7: "...scccccccs....",
-    8: "....cccccccc....",
-    9: "....cccccccc....",
-  }),
-  type2: replaceRows(BACK, {
-    7: "....sccccccs....",
-    8: "....cccccccc....",
-    9: "....cccccccc....",
-  }),
+  type1: seated(
+    replaceRows(BACK, {
+      7: "...scccccccs....",
+      8: "....cccccccc....",
+      9: "....cccccccc....",
+    }),
+  ),
+  type2: seated(
+    replaceRows(BACK, {
+      7: "....sccccccs....",
+      8: "....cccccccc....",
+      9: "....cccccccc....",
+    }),
+  ),
+  // at the desk between tasks: sitting back in the chair, now and then a breath
+  desk1: seated(BACK),
+  desk2: seated(shiftDown(BACK, 1, 10)),
   think1: replaceRows(FRONT, {
     6: "...sssssss......",
     7: "...scccccccc....",
@@ -222,6 +235,7 @@ export const POSE_FRAMES = {
   look: ["look1", "look2"],
   stretch: ["cheer1", "stand"],
   rest: ["stand", "breathe"],
+  desk: ["desk1", "desk1", "desk1", "desk2"],
   think: ["think1", "think2"],
   type: ["type1", "type2"],
   wait: ["wait1", "wait2"],

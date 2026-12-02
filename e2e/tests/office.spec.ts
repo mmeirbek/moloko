@@ -6,7 +6,7 @@ test("pixel office: real agents, status after reload, inspector, pause freezes, 
   const errors = watchErrors(page);
   const agent = await newAgent(request, { name: unique("Office") });
   await page.goto("/office/agents");
-  await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "rest");
+  await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "desk");
 
   const card = page.locator(`li[data-agent-id="${agent.id}"]`);
   await card.getByPlaceholder("Дайте задачу…").fill("Office test [[mock:sleep:12]]");
@@ -14,7 +14,7 @@ test("pixel office: real agents, status after reload, inspector, pause freezes, 
   await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "type", 20_000);
   await page.reload();
   await waitForOffice(page, (s) => ["working", "reviewing", "idle"].includes(s.find((a) => a.id === agent.id)?.status ?? ""));
-  const resting = await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "rest", 40_000);
+  const resting = await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "desk", 40_000);
 
   const me = resting.find((a) => a.id === agent.id)!;
   const box = (await page.locator("[data-testid=pixel-office] canvas").boundingBox())!;
@@ -53,7 +53,7 @@ test("agent from a template rests in the office until it gets a task", async ({ 
   const agents = (await (await request.get("/api/v1/agents")).json()) as { id: string; name: string; created_at: string }[];
   const agent = agents.filter((a) => a.name.startsWith("Переводчик")).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]!;
   // no task: it rests at its own desk (with its pet) until it gets one
-  await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "rest");
+  await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "desk");
   const tasks = (await (await request.get(`/api/v1/tasks?agent_id=${agent.id}&status=all`)).json()) as { items: unknown[] };
   expect(tasks.items).toEqual([]);
 

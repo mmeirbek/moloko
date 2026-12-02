@@ -28,7 +28,7 @@ describe("office animals", () => {
         for (const row of frame) expect(row).toHaveLength(FRAME);
         const head = frame.join("");
         expect(head).not.toMatch(/h/); // no human hair left
-        const behind = /^(type|walkU|look)/.test(name) || name === "read2";
+        const behind = /^(type|walkU|look|desk)/.test(name) || name === "read2";
         const side = /^(walkS|carryS)/.test(name);
         if (behind) expect(head, `${species} ${name}`).not.toMatch(/e/);
         else expect(head.match(/e/g), `${species} ${name}`).toHaveLength(side ? 1 : 2);

@@ -10,7 +10,7 @@ import type { ZoneName } from "./map";
 
 export type AgentStatus = "idle" | "planning" | "working" | "waiting" | "reviewing" | "paused" | "completed" | "failed";
 
-export type Pose = "rest" | "think" | "type" | "wait" | "read" | "frozen" | "cheer" | "slump";
+export type Pose = "rest" | "desk" | "think" | "type" | "wait" | "read" | "frozen" | "cheer" | "slump";
 export type Indicator = "none" | "thinking" | "hourglass" | "document" | "pause" | "check" | "alert";
 /** The progress bar over the head: "live" = busy with a task, "frozen" = paused (grey, still), "none" = hidden. */
 export type HudMode = "live" | "frozen" | "none";
@@ -27,7 +27,7 @@ export interface Behavior {
 }
 
 export const BEHAVIOR: Record<AgentStatus, Behavior> = {
-  idle: { place: "desk", pose: "rest", indicator: "none", animated: true, hud: "none" }, // resting at its desk
+  idle: { place: "desk", pose: "desk", indicator: "none", animated: true, hud: "none" }, // sitting back at its desk
   planning: {
     place: "desk",
     pose: "think",

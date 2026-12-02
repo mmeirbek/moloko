@@ -202,31 +202,23 @@ function paintPasture(ctx: Ctx): void {
 }
 
 function paintLoungeRug(ctx: Ctx): void {
+  // a woven wool rug: terracotta border, oat field with soft bands and a fringe
   const x = 26;
   const y = 15 * TILE - 2;
   const w = 124;
   const h = 3 * TILE + 2;
-  rect(ctx, PAL.shadowSoft, x + 1, y + 1, w, h);
-  rect(ctx, PAL.navy3, x, y, w, h);
-  rect(ctx, PAL.cream, x + 2, y + 2, w - 4, h - 4);
-  rect(ctx, "#6fae5c", x + 4, y + 4, w - 8, 1);
-  rect(ctx, "#6fae5c", x + 4, y + h - 5, w - 8, 1);
-  rect(ctx, "#6fae5c", x + 4, y + 4, 1, h - 8);
-  rect(ctx, "#6fae5c", x + w - 5, y + 4, 1, h - 8);
-  // diamonds
-  for (let cx = x + 12; cx < x + w - 8; cx += 14) {
-    for (let cy = y + 12; cy < y + h - 8; cy += 13) {
-      const color = (cx + cy) % 3 === 0 ? PAL.sky : (cx + cy) % 3 === 1 ? PAL.amber : PAL.pink;
-      rect(ctx, color, cx, cy - 2, 1, 1);
-      rect(ctx, color, cx - 1, cy - 1, 3, 1);
-      rect(ctx, color, cx - 2, cy, 5, 1);
-      rect(ctx, color, cx - 1, cy + 1, 3, 1);
-      rect(ctx, color, cx, cy + 2, 1, 1);
-    }
+  rect(ctx, PAL.shadowSoft, x + 1, y + 2, w, h);
+  rect(ctx, "#b8644a", x, y, w, h);
+  rect(ctx, "#e9dcc3", x + 3, y + 3, w - 6, h - 6);
+  rect(ctx, "#d9c7a6", x + 6, y + 6, w - 12, 1);
+  rect(ctx, "#d9c7a6", x + 6, y + h - 7, w - 12, 1);
+  for (const by of [y + 12, y + h - 14]) {
+    rect(ctx, "#cf9a78", x + 8, by, w - 16, 2);
+    rect(ctx, "#b5bf98", x + 8, by + 4, w - 16, 1);
   }
-  // tassels
-  for (let tx = x + 2; tx < x + w - 2; tx += 3) {
-    rect(ctx, PAL.cream3, tx, y - 1, 1, 1);
+  for (let ty = y + 2; ty < y + h - 1; ty += 3) {
+    rect(ctx, PAL.cream3, x - 2, ty, 2, 1);
+    rect(ctx, PAL.cream3, x + w, ty, 2, 1);
   }
 }
 

@@ -16,6 +16,7 @@ import { addAmbient } from "./ambient";
 import { OfficeCamera } from "./camera";
 import type { Character, TagStyle } from "./character";
 import { Routines } from "./routines";
+import { NARROW_VIEW } from "./zoom";
 import {
   BUBBLE_COLORS,
   bubbleRows,
@@ -753,7 +754,7 @@ export class OfficeScene extends Phaser.Scene {
       return;
     }
     const { indicator, animated } = character.behavior;
-    const pose = character.behavior.pose === "cheer" && character.cheered ? "rest" : character.behavior.pose;
+    const pose = character.behavior.pose === "cheer" && character.cheered ? "desk" : character.behavior.pose;
     const key = this.animKey(character, pose);
     if (animated) character.sprite.play(key, true);
     else character.sprite.stop();
@@ -977,6 +978,9 @@ export class OfficeScene extends Phaser.Scene {
    */
   private layoutLabels(): void {
     const all = this.cameras.main.zoom / this.camera.dpr >= LABELS_FROM_SCALE;
+    // on a phone the task captions would cover the office: only names, plus the focused agent
+    // and approvals
+    const roomy = this.cameras.main.width / this.camera.dpr >= NARROW_VIEW;
     type Item = { c: Character; text: Phaser.GameObjects.Text; below: boolean; forced: boolean; rank: number };
     const items: Item[] = [];
     for (const c of this.characters.values()) {
@@ -1001,7 +1005,9 @@ export class OfficeScene extends Phaser.Scene {
       const box = { x1: text.x - w / 2, y1: top, x2: text.x + w / 2, y2: top + h };
       const free = placed.every((p) => box.x2 <= p.x1 || box.x1 >= p.x2 || box.y2 <= p.y1 || box.y1 >= p.y2);
       // small office: names and progress captions only for the focused agent; approvals always
-      const show = forced || (free && (all || (text === c.tag && c.hud?.tone === "approval")));
+      const approval = text === c.tag && c.hud?.tone === "approval";
+      const caption = text === c.tag && !approval;
+      const show = forced || (free && (approval || (all && (!caption || roomy))));
       text.setVisible(show);
       if (show) placed.push(box);
     }

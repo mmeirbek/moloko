@@ -1,7 +1,8 @@
 /**
  * The office's second wave of furniture, so it looks lived in: a kitchen (counter, coffee machine
  * with steam, fridge, a cafe table with stools), a copy corner (printer, filing cabinets), a
- * server rack with blinking lights, a coffee table and a floor lamp in the lounge. Original pixel
+ * server rack with blinking lights, a coffee table and a floor lamp in the lounge, a reading
+ * corner with armchairs, and a standing whiteboard. Original pixel
  * art drawn in code (assets/MANIFEST.md); placed from the floor plan's letters (map.ts).
  * Pure drawing and placement; the scene adds the few things that move (steam, lights).
  */
@@ -149,6 +150,52 @@ function paintLamp(ctx: Ctx): void {
   rect(ctx, PAL.cream2, 0, 7, 12, 2);
 }
 
+function paintWhiteboard(ctx: Ctx): void {
+  const w = 2 * TILE;
+  rect(ctx, PAL.shadowSoft, 3, 30, w - 6, 2);
+  rect(ctx, STEEL_DARK, 3, 20, 2, 11); // legs on wheels
+  rect(ctx, STEEL_DARK, w - 5, 20, 2, 11);
+  rect(ctx, PAL.navy3, 1, 30, 6, 1);
+  rect(ctx, PAL.navy3, w - 7, 30, 6, 1);
+  rect(ctx, STEEL_DARK, 0, 0, w, 21);
+  rect(ctx, "#fbfbf8", 1, 1, w - 2, 18);
+  rect(ctx, PAL.sky, 4, 4, 10, 1); // a sketch: boxes and arrows
+  rect(ctx, PAL.sky, 4, 4, 1, 5);
+  rect(ctx, PAL.sky, 13, 4, 1, 5);
+  rect(ctx, PAL.sky, 4, 8, 10, 1);
+  rect(ctx, PAL.coral, 15, 6, 6, 1);
+  rect(ctx, PAL.coral, 20, 5, 1, 3);
+  rect(ctx, PAL.grassDark, 22, 4, 6, 5);
+  rect(ctx, PAL.navy4, 4, 12, 18, 1);
+  rect(ctx, PAL.navy4, 4, 15, 12, 1);
+  rect(ctx, STEEL, 2, 19, w - 4, 1); // marker tray
+  rect(ctx, PAL.red, 6, 18, 3, 1);
+  rect(ctx, PAL.sky, 10, 18, 3, 1);
+}
+
+function paintArmchair(ctx: Ctx): void {
+  rect(ctx, PAL.shadowSoft, 1, 14, 15, 3);
+  rect(ctx, "#5f7f6a", 0, 2, 16, 13); // sage fabric
+  rect(ctx, "#7a9c84", 2, 0, 12, 6); // back
+  rect(ctx, "#8db197", 3, 1, 10, 1);
+  rect(ctx, "#4c6b57", 0, 5, 3, 9); // arms
+  rect(ctx, "#4c6b57", 13, 5, 3, 9);
+  rect(ctx, "#86a98f", 3, 7, 10, 5); // seat cushion
+  rect(ctx, PAL.walnutDark, 1, 14, 2, 2);
+  rect(ctx, PAL.walnutDark, 13, 14, 2, 2);
+}
+
+function paintSideTable(ctx: Ctx): void {
+  rect(ctx, PAL.shadowSoft, 2, 13, 12, 2);
+  rect(ctx, PAL.walnutDark, 7, 5, 2, 9);
+  rect(ctx, PAL.walnutDark, 4, 13, 8, 1);
+  rect(ctx, PAL.walnutTop, 1, 3, 14, 3);
+  rect(ctx, PAL.walnutHi, 2, 3, 12, 1);
+  rect(ctx, PAL.cream, 3, 0, 5, 3); // a book and a cup
+  rect(ctx, PAL.coral, 3, 2, 5, 1);
+  rect(ctx, "#ffffff", 10, 0, 3, 3);
+}
+
 export const FURNITURE_ART: Record<string, PropArt> = {
   counter: { w: 16, h: 23, paint: paintCounter },
   "coffee-machine": { w: 16, h: 33, paint: paintCoffeeMachine },
@@ -160,6 +207,9 @@ export const FURNITURE_ART: Record<string, PropArt> = {
   rack: { w: 16, h: 34, paint: paintRack },
   "coffee-table": { w: 3 * TILE - 2, h: 15, paint: paintCoffeeTable },
   lamp: { w: 12, h: 31, paint: paintLamp },
+  whiteboard: { w: 2 * TILE, h: 32, paint: paintWhiteboard },
+  armchair: { w: 16, h: 17, paint: paintArmchair },
+  "side-table": { w: 16, h: 15, paint: paintSideTable },
   steam: {
     w: 6,
     h: 8,
@@ -205,6 +255,10 @@ export function furniturePlacements(): Placement[] {
   if (rack) out.push({ art: "rack", x: rack.col * TILE, y: bottom(rack.row) - 34, depth: bottom(rack.row) });
   const coffee = tilesOf("t")[0];
   if (coffee) out.push({ art: "coffee-table", x: coffee.col * TILE + 1, y: coffee.row * TILE + 2, depth: bottom(coffee.row) });
+  const board = tilesOf("V")[0];
+  if (board) out.push({ art: "whiteboard", x: board.col * TILE, y: bottom(board.row) - 32, depth: bottom(board.row) });
+  for (const t of tilesOf("a")) out.push({ art: "armchair", x: t.col * TILE, y: t.row * TILE, depth: t.row * TILE + 6 });
+  for (const t of tilesOf("n")) out.push({ art: "side-table", x: t.col * TILE, y: bottom(t.row) - 15, depth: bottom(t.row) });
   for (const t of tilesOf("L")) out.push({ art: "lamp", x: t.col * TILE + 2, y: bottom(t.row) - 31, depth: bottom(t.row) });
   return out;
 }
