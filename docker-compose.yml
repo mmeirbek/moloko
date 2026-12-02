@@ -93,6 +93,21 @@ x-backend-env: &backend-env
   TTS_PROVIDER_MODEL: ${TTS_PROVIDER_MODEL:-gpt-4o-mini-tts}
   TTS_PROVIDER_VOICE: ${TTS_PROVIDER_VOICE:-coral}
   TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
+  # Video studio (#68): media in the `media` volume; rendering by the `render` service
+  # (COMPOSE_PROFILES=video and RENDER_URL=http://render:8100; empty = off).
+  MEDIA_ROOT: /data/media
+  RENDER_URL: ${RENDER_URL-}
+  RENDER_TIMEOUT_SECONDS: ${RENDER_TIMEOUT_SECONDS:-1200}
+  VIDEO_UPLOAD_MAX_BYTES: ${VIDEO_UPLOAD_MAX_BYTES:-1000000000}
+  VIDEO_MAX_SCENES: ${VIDEO_MAX_SCENES:-12}
+  VIDEO_SCENE_MAX_CHARS: ${VIDEO_SCENE_MAX_CHARS:-600}
+  VIDEO_SCRIPT_MODEL: ${VIDEO_SCRIPT_MODEL-}
+  VIDEO_STOCK_MAX_BYTES: ${VIDEO_STOCK_MAX_BYTES:-60000000}
+  VIDEO_STOCK_CACHE_SECONDS: ${VIDEO_STOCK_CACHE_SECONDS:-86400}
+  VIDEO_CLEANUP_DAYS: ${VIDEO_CLEANUP_DAYS:-30}
+  # Optional free keys for stock clips (pexels.com/api, pixabay.com/api/docs); empty = none.
+  PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+  PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
   # Costs (Sprint 9)
   PRICE_CATALOG_PATH: ${PRICE_CATALOG_PATH-}
   ANTHROPIC_PROMPT_CACHE: ${ANTHROPIC_PROMPT_CACHE:-true}
@@ -217,6 +232,7 @@ services:
     volumes:
       - workspaces:/data/workspaces  # read by the owner's workspace browser
       - files:/data/files  # chat attachments (any size; streamed here, not into memory)
+      - media:/data/media  # video studio: recordings, clips, renders (#68)
       - ${BACKUP_DIR:-./backups}:/backups:ro  # backup status for Settings → Backups
     # "internal" for PostgreSQL/Redis, "edge" for Caddy and outbound calls to AI providers.
     networks: [internal, edge, codex-rpc]
@@ -252,6 +268,7 @@ services:
       RUN_MIGRATIONS: "false"
     volumes:
       - workspaces:/data/workspaces  # file tools work here
+      - media:/data/media  # video renders: voice, stock clips, finished videos (#68)
     # Needs PostgreSQL/Redis (internal) and AI providers (edge). No published ports.
     networks: [internal, edge, codex-rpc]
     healthcheck:
@@ -420,6 +437,44 @@ services:
       timeout: 6s
       retries: 5
       start_period: 120s
+    logging: *logging
+
+  # Video rendering (#68, optional): ffmpeg behind a small API (apps/render). Internal network
+  # only — no internet, no port, no Docker socket; it reads and writes only the media volume.
+  # Turn it on with COMPOSE_PROFILES=video and RENDER_URL=http://render:8100 in .env.
+  render:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/render.Dockerfile
+    image: moloko-render:local
+    profiles: ["video"]
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m  # caption files and ffmpeg's scratch
+    cap_drop: [ALL]
+    environment:
+      MEDIA_ROOT: /data/media
+      RENDER_THREADS: ${RENDER_THREADS:-6}
+      RENDER_TIMEOUT_SECONDS: ${RENDER_TIMEOUT_SECONDS:-1200}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - media:/data/media
+    cpus: ${RENDER_CPUS:-6}  # of 12 threads on the server; one render at a time
+    mem_limit: ${RENDER_MEMORY:-2g}
+    pids_limit: 256
+    networks: [internal]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=4)"
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
     logging: *logging
 
   # Downloads STT_MODEL once (pinned Hugging Face commit, SHA-256 checked) into the
@@ -633,6 +688,8 @@ volumes:
     name: ${WORKSPACES_VOLUME:-moloko_workspaces}  # fixed name: the sandbox runner mounts subpaths of it
   files:
     name: ${FILES_VOLUME:-moloko_files}  # fixed name: restore.sh mounts it
+  media:
+    name: ${MEDIA_VOLUME:-moloko_media}  # video studio (#68); not in the backup yet (owner decides)
   stt-models:  # re-downloadable, not backed up
   codex-home:  # Codex's sign-in and sessions; not backed up (sign in again after a restore)
   postgres-data:

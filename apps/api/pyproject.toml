@@ -90,7 +90,8 @@ source_modules = [
     "app.ide", "app.integrations", "app.memory", "app.models",
     "app.orchestrator", "app.outreach", "app.personas", "app.providers", "app.push",
     "app.repositories", "app.runtimes", "app.sandbox", "app.schedules", "app.schemas",
-    "app.search", "app.services", "app.tasks", "app.tools", "app.workers", "app.workspaces",
+    "app.search", "app.services", "app.tasks", "app.tools", "app.videos", "app.workers",
+    "app.workspaces",
 ]
 forbidden_modules = ["app.api"]
 
@@ -103,7 +104,7 @@ forbidden_modules = [
     "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.runtimes", "app.sandbox",
     "app.schedules", "app.schemas", "app.search", "app.services", "app.tasks", "app.tools",
-    "app.workers", "app.workspaces",
+    "app.videos", "app.workers", "app.workspaces",
 ]
 
 [[tool.importlinter.contracts]]
@@ -115,5 +116,5 @@ forbidden_modules = [
     "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.repositories", "app.runtimes",
     "app.sandbox", "app.schedules", "app.search", "app.services", "app.tasks", "app.tools",
-    "app.workers", "app.workspaces",
+    "app.videos", "app.workers", "app.workspaces",
 ]
