@@ -49,7 +49,7 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 | 🎭 | **Roles** | Friend, mentor, teacher, coach, code reviewer, or your own — chosen per chat, each with its own voice. |
 | 📨 | **Writes first** | A gentle check-in when something matters, a morning digest, quiet hours, a daily cap. In the app, as a push notification, or in Telegram. |
 | 🔊 | **Voice** | Speak your question, hear the answer. Local speech recognition; speech output locally, through your provider or on your device. |
-| 🎓 | **Teacher** | Notices what you are learning or got wrong, makes review cards and brings them back at the right time (spaced repetition). |
+| 🎓 | **Learning** | Moved to its own product, [moloko learn](https://github.com/mmeirbek/moloko-learn): review cards, streaks, weekly plans. |
 | 🤖 | **Agents** | An Orchestrator plans, hands parts to your agents, merges the results. For code: a spec first, your approval, then the work. |
 | 🧩 | **In your IDE** | An MCP server for Claude Code, opencode, Cline, Cursor: your memory, search and "hand this to moloko" right in the editor. |
 | 🐄 | **Pixel office** | Every character is a real agent, moving according to its real state. |

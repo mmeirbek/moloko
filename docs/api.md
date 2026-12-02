@@ -161,11 +161,7 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET / POST / PATCH / DELETE | `/skills`, `/skills/{id}` | Skills: import `{markdown, source_ref?}` (SKILL.md; same name = update), edit `{description?, body?, enabled?}` |
 | POST | `/skills/draft-from-task/{task_id}` | moloko drafts a SKILL.md from a finished task (not saved) |
 | GET / POST | `/ide/context`, `/ide/search`, `/ide/remember`, `/ide/session`, `/ide/ask`, `/ide/tasks` | The IDE bridge (Bearer token only, no cookies, no CSRF): who the owner is, search, save, session log, ask, hand off / list tasks |
-| GET / PUT | `/learning`, `/learning/settings` | Teacher mode overview `{enabled, due, reviewed_week, topics, topics_week}`; switch `{enabled}` |
-| GET / POST | `/learning/topics` | Topics (`?archived=true`); add `{title, notes?}` (writes cards) |
-| PATCH / DELETE | `/learning/topics/{id}` | `{title?, notes?, status?}`; delete with cards |
-| GET | `/learning/topics/{id}/cards`, `/learning/due` | A topic's cards; cards due now |
-| POST | `/learning/cards/{id}/review` | `{rating: 1–4}` → next due date (FSRS) |
+| — | `/learning/*` | Removed 2026-12-02: teacher mode moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) |
 | POST | `/voice/speak` | `{message_id}` or `{text}` → MP3 (`X-Voice-Engine: local|provider`); 409 `tts_unavailable` = use the device's voice |
 | GET | `/outreach` | moloko writes first: settings, sent today, last check, its chat, Telegram status |
 | PUT | `/outreach/settings` | `{enabled, timezone, interval_minutes, quiet_start, quiet_end, daily_cap, digest_enabled, digest_time, telegram, pause_until}` |
