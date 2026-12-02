@@ -376,9 +376,9 @@
 /*
  * iPhone zooms the page into any field under 16 px when it gets focus: never on touch screens.
  * Outside @layer on purpose: inside @layer base it lost to utilities such as text-sm and never
- * applied.
+ * applied. A phone-wide screen counts as touch too, whatever it reports as its pointer.
  */
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 639px) {
   input:not([type="checkbox"], [type="radio"], [type="range"]),
   textarea,
   select {
