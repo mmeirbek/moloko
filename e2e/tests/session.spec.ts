@@ -39,7 +39,7 @@ test("settings: moloko addresses the owner the way he asks", async ({ page, requ
   await field.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Сохранено." })).toBeVisible();
   await page.goto("/chat/new");
-  await expect(page.getByRole("heading", { name: "Чем помочь, Мейрбек Максатович?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Что обсудим, Мейрбек Максатович?" })).toBeVisible();
 
   await page.goto("/settings/system"); // back to no special form of address
   await page.getByLabel("Как moloko к вам обращается").fill("");

@@ -139,11 +139,20 @@ export class OfficeCamera {
     if (Math.abs(cx - mid.x) > 0.01 || Math.abs(cy - mid.y) > 0.01) cam.centerOn(cx, cy);
   }
 
+  /**
+   * Phaser also hit-tests presses outside the canvas (it listens on the window), so a click on
+   * the inspector's buttons would select the character under them. Only presses on the canvas count.
+   */
+  onCanvas(p: Phaser.Input.Pointer): boolean {
+    return p.downElement === this.scene.game.canvas;
+  }
+
   /** Drag to pan, Ctrl/⌘ + wheel to zoom; `onEmpty` = a press on empty floor. Returns cleanup. */
   setupInput(onEmpty: () => void): () => void {
     const input = this.scene.input;
     input.addPointer(1);
-    input.on("pointerdown", (_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+    input.on("pointerdown", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (!this.onCanvas(p)) return;
       this.dragging = over.length === 0;
       if (over.length === 0 && !input.pointer2.isDown) onEmpty();
       if (this.dragging && input.manager.defaultCursor === "grab") input.setDefaultCursor("grabbing");

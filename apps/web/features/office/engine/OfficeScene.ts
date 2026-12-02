@@ -15,8 +15,8 @@ import type { AgentHud, OfficeAgent, OfficeBus, OfficeEnv } from "./bus";
 import { addAmbient } from "./ambient";
 import { OfficeCamera } from "./camera";
 import { TAG_STYLES, type Character, type TagStyle } from "./character";
+import { visibleLabels, type LabelItem } from "./labels";
 import { Routines } from "./routines";
-import { NARROW_VIEW } from "./zoom";
 import {
   BUBBLE_COLORS,
   bubbleRows,
@@ -372,6 +372,7 @@ export class OfficeScene extends Phaser.Scene {
       cheered: false,
     };
     sprite.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      if (!this.camera.onCanvas(p)) return; // a press on a button above the office
       p.event.stopPropagation();
       // A second click on the selected agent opens its task (React decides where to).
       if (this.selected === agent.id) this.bus.emit("open", agent.id);
@@ -417,7 +418,7 @@ export class OfficeScene extends Phaser.Scene {
         fontFamily: this.font,
         fontSize: `${TEXT_FONT_PX}px`,
         color: "#f5ecd6",
-        backgroundColor: "rgba(16,20,43,0.82)",
+        backgroundColor: "rgba(16,20,43,0.6)",
         padding: { x: 3, y: 1 },
         resolution: unit,
       })
@@ -961,20 +962,15 @@ export class OfficeScene extends Phaser.Scene {
     return true;
   }
 
-  /**
-   * Captions and name tags, most important first; one that would overlap an earlier one is
-   * skipped. Order: the selected and the hovered agent (caption with what it is doing, and its
-   * name) — always shown; then "waiting for approval" captions; then progress captions and names,
-   * which need the office at 100 % or more (smaller, a 12 px caption is as tall as a character
-   * and ten of them would cover the office — the bars themselves always show).
-   */
+  /** Name tags and captions that fit (labels.ts decides which). */
   private layoutLabels(): void {
-    const all = this.cameras.main.zoom / this.camera.dpr >= LABELS_FROM_SCALE;
-    // on a phone the task captions would cover the office: only names, plus the focused agent
-    // and approvals
-    const roomy = this.cameras.main.width / this.camera.dpr >= NARROW_VIEW;
-    type Item = { c: Character; text: Phaser.GameObjects.Text; below: boolean; forced: boolean; rank: number };
-    const items: Item[] = [];
+    const items = new Map<LabelItem, Phaser.GameObjects.Text>();
+    const add = (c: Character, text: Phaser.GameObjects.Text, below: boolean, kind: LabelItem["kind"], forced: boolean, rank: number) => {
+      const w = text.displayWidth;
+      const top = below ? text.y : text.y - text.displayHeight;
+      const box = { x1: text.x - w / 2, y1: top, x2: text.x + w / 2, y2: top + text.displayHeight };
+      items.set({ box, kind, forced, rank, y: c.sprite.y }, text);
+    };
     for (const c of this.characters.values()) {
       if (c.leaving || !c.sprite.active) {
         c.tag.setVisible(false);
@@ -982,27 +978,15 @@ export class OfficeScene extends Phaser.Scene {
       }
       const focus = c.agent.id === this.selected ? 2 : c.hovered ? 1 : 0;
       if (this.dressTag(c)) {
-        const rank = focus ? 1000 + focus * 100 + 1 : c.hud?.tone === "approval" ? 500 : 300;
-        items.push({ c, text: c.tag, below: c.tagBelow, forced: focus > 0, rank });
+        const approval = c.hud?.tone === "approval";
+        const rank = focus ? 1000 + focus * 100 + 1 : approval ? 500 : 300;
+        add(c, c.tag, c.tagBelow, approval ? "approval" : "caption", focus > 0, rank);
       }
-      const nameRank = focus ? 1000 + focus * 100 : (c.cow ? 5 : 0) + (c.agent.status === "idle" ? 0 : 10);
-      items.push({ c, text: c.label, below: true, forced: focus > 0, rank: nameRank });
+      add(c, c.label, true, "name", focus > 0, focus ? 1000 + focus * 100 : (c.cow ? 5 : 0) + (c.agent.status === "idle" ? 0 : 10));
     }
-    items.sort((a, b) => b.rank - a.rank || a.c.sprite.y - b.c.sprite.y);
-    const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
-    for (const { c, text, below, forced } of items) {
-      const w = text.displayWidth;
-      const h = text.displayHeight;
-      const top = below ? text.y : text.y - h;
-      const box = { x1: text.x - w / 2, y1: top, x2: text.x + w / 2, y2: top + h };
-      const free = placed.every((p) => box.x2 <= p.x1 || box.x1 >= p.x2 || box.y2 <= p.y1 || box.y1 >= p.y2);
-      // small office: names and progress captions only for the focused agent; approvals always
-      const approval = text === c.tag && c.hud?.tone === "approval";
-      const caption = text === c.tag && !approval;
-      const show = forced || (free && (approval || (all && (!caption || roomy))));
-      text.setVisible(show);
-      if (show) placed.push(box);
-    }
+    const all = this.cameras.main.zoom / this.camera.dpr >= LABELS_FROM_SCALE;
+    const shown = visibleLabels([...items.keys()], { all });
+    for (const [item, text] of items) text.setVisible(shown.has(item));
   }
 
   /** After a zoom: the map's text keeps its size on screen and stays crisp. */
