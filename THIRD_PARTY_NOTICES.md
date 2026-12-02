@@ -181,3 +181,12 @@ The release binary of Codex CLI 0.166.0 is included, unmodified, in the `codex` 
 (`infrastructure/docker/codex.Dockerfile`). Copyright 2025 OpenAI. Licensed under the Apache
 License, Version 2.0: https://github.com/openai/codex/blob/main/LICENSE
 
+## @anthropic-ai/claude-code — Claude Code CLI (proprietary, Anthropic)
+
+The `claude-code` container image (`infrastructure/docker/claude-code.Dockerfile`) installs the
+npm package `@anthropic-ai/claude-code` 2.1.331, unmodified, at build time (pinned by
+`infrastructure/docker/claude-code/package-lock.json`). It is not part of this repository and is
+not redistributed by it. «© Anthropic PBC. All rights reserved. Use is subject to the Legal
+Agreements outlined here: https://code.claude.com/docs/en/legal-and-compliance» — for a Claude
+Pro/Max plan, Anthropic's Consumer Terms of Service.
+

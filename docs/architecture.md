@@ -26,6 +26,7 @@ flowchart TB
     backend --> stt["stt<br/>Whisper"]
     backend -.-> tts["tts (optional)<br/>Kokoro"]
     worker -.-> codex["codex (optional)"]
+    worker -.-> claudecode["claude-code (optional)"]
 ```
 
 - Only Caddy publishes a port, bound to loopback. TLS is Tailscale's.
@@ -87,7 +88,7 @@ the UI only reflects it — there is no server-side redirect in Next.js (see dec
 ```mermaid
 flowchart LR
     send["ChatService.send"] --> resolve["ModelGateway.resolve<br/>model → provider, decrypt key, price"]
-    resolve --> adapter["provider adapter<br/>openai · anthropic · codex · mock"]
+    resolve --> adapter["provider adapter<br/>openai · anthropic · codex · claude_code · mock"]
     adapter -- "stream(): ChatChunk… result" --> streams["ChatStreamManager<br/>one task per answer"]
     streams --> sse["SSE subscribers"]
     streams --> save["persist the message<br/>+ usage ledger"]
@@ -118,7 +119,7 @@ sequenceDiagram
 
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
 - `app/events/bus.py` — ordered event log + publish-after-commit; `app/events/ws.py` — WS gateway; `app/events/snapshot.py`.
-- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex today; provider names appear only there); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
+- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
 - Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agent Office (cards with live status; Pixel Office in Sprint 5), Settings → kill switch.
 
 ## Orchestrator (Sprint 4)

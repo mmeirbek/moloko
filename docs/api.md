@@ -285,3 +285,16 @@ Off (`404 passkeys_disabled`, list says `enabled: false`) until `WEBAUTHN_RP_ID`
 | DELETE | `/auth/passkeys/{id}` | session | Body `{"password"}` → `204`; wrong password → `403 invalid_password` (counts toward the lockout); audit `auth.passkey_deleted` |
 | POST | `/auth/passkeys/login/options` | **public** | No body → `{"options": PublicKeyCredentialRequestOptionsJSON, "expires_in_seconds"}` (no `allowCredentials`: the device offers its passkeys; user verification required). Sets the `moloko_passkey` flow cookie (HttpOnly, SameSite=Strict, path `/api/v1/auth/passkeys/login`) that the challenge is bound to |
 | POST | `/auth/passkeys/login/verify` | **public** | Body `{"credential"}` → `{"user","session"}` exactly like `/auth/login` (session cookie with the owner's lifetime, CSRF rotated, audit `auth.login` `{method: "passkey", passkey_id}`). `401 passkey_rejected` / `401 passkey_expired` (audit `auth.login_failed` with `method: passkey`, counted toward the lockout), `429 too_many_attempts` |
+
+## Endpoints — Claude Code with the owner's Claude subscription (issue #63)
+
+The sign-in lives only in the `claude-code` container (Anthropic's own flow); these endpoints never take or return a credential. `ClaudeCodeStatusOut`: `{state: off|unreachable|not_signed_in|signed_in|expired|error, method, version, expires_at, checked_at, error, login_command}`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/claude-code/status` | The sign-in's state (no model call) |
+| POST | `/claude-code/check` | One tiny real request through the plan; the result is remembered (`checked_at`), and a refused sign-in reads `expired`. Audit `claude_code.checked` |
+| POST | `/claude-code/logout` | `claude auth logout` in the container. Audit `claude_code.signed_out` |
+
+Provider kind `claude_code` (`POST /providers`, then `sync-models`: the aliases in `CLAUDE_CODE_MODELS`) takes no key: an `api_key` → `422 sign_in_on_server`. Agents' steps arrive as `agent.codex_step` with `runtime: "claude_code"`.
+

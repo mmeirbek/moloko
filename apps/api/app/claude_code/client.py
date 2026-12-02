@@ -118,7 +118,7 @@ class ClaudeCodeClient:
         model: str | None,
         session_id: str | None,
         wait_seconds: int | None = None,
-    ) -> AsyncGenerator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any], None]:
         """Claude Code's events (``--output-format stream-json``), then
         ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run."""
         body: dict[str, Any] = {
