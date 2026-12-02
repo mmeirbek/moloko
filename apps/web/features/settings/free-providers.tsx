@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
-import { Check, ExternalLink } from "@/components/icons";
+import { Check, ChevronDown, ExternalLink } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -121,11 +121,17 @@ function Platform({ platform, connected }: { platform: FreeProviderOut; connecte
  * a free tier. The owner gets a key there (the link), pastes it, and the platform's free chat
  * models are added; the Orchestrator then picks among them by what each is best at.
  */
+const FIRST_SHOWN = 4;
+
 export function FreeProvidersCard({ providers }: { providers: ProviderOut[] | undefined }) {
   const t = useTranslations("settings.freeProviders");
   const catalog = useQuery({ queryKey: providerKeys.free, queryFn: ({ signal }) => freeCatalog(signal) });
+  const [all, setAll] = useState(false);
   if (!catalog.data) return null;
   const has = (p: FreeProviderOut) => (providers ?? []).some((x) => (x.base_url ?? "").startsWith(prefixOf(p)));
+  // the first few and every connected one; the long tail on request
+  const shown = all ? catalog.data : catalog.data.filter((p, i) => i < FIRST_SHOWN || has(p));
+  const hidden = catalog.data.length - shown.length;
   return (
     <Card data-testid="free-providers">
       <CardHeader>
@@ -134,10 +140,15 @@ export function FreeProvidersCard({ providers }: { providers: ProviderOut[] | un
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
         <ul className="divide-y">
-          {catalog.data.map((p) => (
+          {shown.map((p) => (
             <Platform key={p.key} platform={p} connected={has(p)} />
           ))}
         </ul>
+        {hidden > 0 && (
+          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setAll(true)}>
+            <ChevronDown /> {t("showAll", { count: hidden })}
+          </Button>
+        )}
         <p className="text-xs text-muted-foreground">{t("privacy")}</p>
       </CardContent>
     </Card>

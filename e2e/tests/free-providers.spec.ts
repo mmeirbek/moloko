@@ -15,6 +15,7 @@ test("free models: official platforms with a link for the key and a field to pas
   await expect(groq.getByRole("button", { name: "Подключить" })).toBeDisabled(); // no key yet
   await groq.getByRole("button", { name: "Отмена" }).click();
   // Cloudflare's address needs the account id too
+  await card.getByRole("button", { name: /Ещё \d+ платформ/ }).click(); // the long tail is folded
   await card.getByTestId("free-cloudflare").getByRole("button", { name: "Подключить" }).click();
   await expect(card.getByTestId("free-cloudflare").getByLabel("ID аккаунта Cloudflare")).toBeVisible();
   await expect(card.getByTestId("free-cohere")).toHaveCount(0); // its terms forbid personal use
