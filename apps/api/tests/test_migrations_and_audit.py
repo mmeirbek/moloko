@@ -69,3 +69,44 @@ async def test_audit_log_is_append_only(app: FastAPI, statement: str) -> None:
     async with app.state.db.sessionmaker() as s:
         with pytest.raises(DBAPIError, match="append-only"):
             await s.execute(text(statement))
+
+
+async def test_migration_drops_teacher_and_coach_roles(scratch_database_url: str) -> None:
+    # 0031: the two roles go; a chat that used one keeps going with no role, and if one of them
+    # was the default, the friend becomes the default again.
+    await run_alembic(scratch_database_url, command.upgrade, "0030_drop_learning")
+    engine = create_async_engine(scratch_database_url)
+    try:
+        async with engine.begin() as conn:
+            user_id = (
+                await conn.execute(
+                    text(
+                        "INSERT INTO users (id, username, password_hash, display_name) "
+                        "VALUES (gen_random_uuid(), 'o', 'x', 'O') RETURNING id"
+                    )
+                )
+            ).scalar_one()
+            for key, default in (("friend", False), ("teacher", True), ("coach", False)):
+                await conn.execute(
+                    text(
+                        "INSERT INTO personas (id, user_id, key, builtin, name, emoji, summary, "
+                        "instructions, is_default) VALUES (gen_random_uuid(), :u, :k, true, "
+                        ":k, '', '', 'x', :d)"
+                    ).bindparams(u=user_id, k=key, d=default)
+                )
+            await conn.execute(
+                text(
+                    "INSERT INTO conversations (id, user_id, title, persona_id) "
+                    "SELECT gen_random_uuid(), :u, 'chat', id FROM personas WHERE key = 'teacher'"
+                ).bindparams(u=user_id)
+            )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            rows = (await conn.execute(text("SELECT key, is_default FROM personas"))).all()
+            assert sorted(rows) == [("friend", True)]
+            chat_persona = (
+                await conn.execute(text("SELECT persona_id FROM conversations"))
+            ).scalar_one()
+            assert chat_persona is None
+    finally:
+        await engine.dispose()

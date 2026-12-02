@@ -1,5 +1,5 @@
 """Roles moloko can take in a chat (Sprint 13; the "soul card" idea from airi, our own code):
-friend, mentor, teacher, coach, code reviewer, and the owner's own. A persona's text is the
+friend, mentor, code reviewer, and the owner's own. A persona's text is the
 owner's instruction (it goes into the instruction part of the prompt, unlike memory)."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ class Persona(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (UniqueConstraint("user_id", "key"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # Built-ins: friend | mentor | teacher | coach | reviewer; the owner's own: custom-<hex>.
+    # Built-ins: friend | mentor | reviewer; the owner's own: custom-<hex>.
     key: Mapped[str] = mapped_column(String(40))
     builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     name: Mapped[str] = mapped_column(String(60))
