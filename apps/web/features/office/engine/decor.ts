@@ -6,6 +6,7 @@
  * (chair backs, sofa and bench fronts, plants, monitors).
  */
 import type { Sky } from "./daynight";
+import { paintZones } from "./floors";
 import { COLS, DESKS, LAYOUT, ROWS, TILE, tilesOf, WORLD_H, WORLD_W, ZONES } from "./map";
 
 type Ctx = CanvasRenderingContext2D;
@@ -22,13 +23,13 @@ export const PAL = {
   cream3: "#d8c8a2",
   shadow: "rgba(12,16,36,0.24)",
   shadowSoft: "rgba(12,16,36,0.12)",
-  // honey wood floor
-  wood: "#c8955a",
-  woodLight: "#d0a068",
-  woodAlt: "#c08c52",
-  woodAlt2: "#cc9a60",
-  woodSeam: "#ae7f48",
-  woodGrain: "#b7864e",
+  // a calm oak floor
+  wood: "#d3b287",
+  woodLight: "#ddbf96",
+  woodAlt: "#cdaa7d",
+  woodAlt2: "#d8b98f",
+  woodSeam: "#bc9a6c",
+  woodGrain: "#c5a376",
   // furniture
   walnut: "#8a5a3b",
   walnutDark: "#6b4a2f",
@@ -109,7 +110,7 @@ export function paintOffice(ctx: Ctx): void {
   paintCarpet(ctx);
   paintPasture(ctx);
   paintLoungeRug(ctx);
-  paintRunner(ctx);
+  paintZones(ctx);
   paintNorthWall(ctx);
   paintSideWalls(ctx);
   paintOutside(ctx);
@@ -146,14 +147,14 @@ function paintWoodFloor(ctx: Ctx, x0: number, y0: number, w: number, h: number):
 
 function paintCarpet(ctx: Ctx): void {
   const { x, y, w, h } = ROOM;
-  rect(ctx, "#4b5c9a", x, y, w, h);
+  rect(ctx, "#5d6890", x, y, w, h);
   for (let py = y; py < y + h; py += 4) {
-    for (let px = x + ((py / 4) % 2) * 2; px < x + w; px += 4) rect(ctx, "#45558f", px, py, 1, 1);
+    for (let px = x + ((py / 4) % 2) * 2; px < x + w; px += 4) rect(ctx, "#576289", px, py, 1, 1);
   }
   for (let py = y + 6; py < y + h; py += 12) {
     for (let px = x + 6 + ((py - y) % 24 === 6 ? 0 : 6); px < x + w - 2; px += 12) {
-      rect(ctx, "#5b6dab", px, py - 1, 1, 3);
-      rect(ctx, "#5b6dab", px - 1, py, 3, 1);
+      rect(ctx, "#6c779e", px, py - 1, 1, 3);
+      rect(ctx, "#6c779e", px - 1, py, 3, 1);
     }
   }
   // the threshold of the south door
@@ -222,27 +223,6 @@ function paintLoungeRug(ctx: Ctx): void {
   }
 }
 
-/** A runner from the entrance into the office, as wide as the door. */
-function paintRunner(ctx: Ctx): void {
-  const x = 19 * TILE + 2;
-  const y = 14 * TILE + 2;
-  const w = 2 * TILE - 4;
-  const h = 21 * TILE - y;
-  rect(ctx, PAL.shadowSoft, x + 1, y + 1, w, h);
-  rect(ctx, "#6f9f5e", x, y, w, h);
-  rect(ctx, "#86b873", x + 2, y + 2, w - 4, h - 2);
-  rect(ctx, PAL.cream, x + 3, y + 3, w - 6, 1);
-  rect(ctx, PAL.cream, x + 3, y + 3, 1, h - 3);
-  rect(ctx, PAL.cream, x + w - 4, y + 3, 1, h - 3);
-  for (let py = y + 9; py < y + h - 3; py += 9) {
-    const cx = x + Math.floor(w / 2);
-    rect(ctx, PAL.cream, cx - 1, py, 2, 1);
-    rect(ctx, PAL.cream, cx - 2, py + 1, 4, 1);
-    rect(ctx, PAL.cream, cx - 1, py + 2, 2, 1);
-  }
-  for (let tx = x + 1; tx < x + w - 1; tx += 3) rect(ctx, PAL.cream3, tx, y - 1, 1, 1);
-}
-
 function paintNorthWall(ctx: Ctx): void {
   const x0 = TILE;
   const x1 = WORLD_W - TILE;
@@ -272,7 +252,6 @@ function paintNorthWall(ctx: Ctx): void {
 
   for (const run of runs("K", 1)) paintShelf(ctx, run.from * TILE, run.to * TILE + TILE, run.from);
   for (const run of runs("B", 1)) paintBoard(ctx, run.from * TILE, run.to * TILE + TILE);
-  for (const run of runs("C", 1)) paintCoffee(ctx, run.from * TILE, run.to * TILE + TILE);
   paintScreen(ctx, 33 * TILE - 4, 6);
 }
 
@@ -364,50 +343,6 @@ function paintBoard(ctx: Ctx, x0: number, x1: number): void {
   rect(ctx, PAL.navy3, x0 + 8, 25, w - 16, 2);
   rect(ctx, PAL.red, x0 + 12, 24, 4, 1);
   rect(ctx, PAL.sky, x0 + 18, 24, 4, 1);
-}
-
-function paintCoffee(ctx: Ctx, x0: number, x1: number): void {
-  const w = x1 - x0;
-  // a shelf with mugs
-  rect(ctx, PAL.walnutTop, x0 + 4, 10, 30, 1);
-  rect(ctx, PAL.walnutDark, x0 + 4, 11, 30, 1);
-  const mugs = [PAL.cream, PAL.pink, PAL.sky, PAL.amber, PAL.cream];
-  mugs.forEach((color, i) => {
-    rect(ctx, color, x0 + 6 + i * 6, 7, 3, 3);
-    rect(ctx, color, x0 + 9 + i * 6, 8, 1, 1);
-  });
-  // counter: birch top, navy cabinets with cream handles
-  rect(ctx, PAL.navy3, x0 + 2, 21, w - 4, 11);
-  for (let x = x0 + 2; x < x1 - 4; x += 15) {
-    rect(ctx, PAL.navy2, x + 14, 22, 1, 10);
-    rect(ctx, PAL.cream, x + 11, 25, 1, 3);
-  }
-  rect(ctx, PAL.birchEdge, x0 + 1, 20, w - 2, 2);
-  rect(ctx, PAL.birchHi, x0 + 1, 19, w - 2, 1);
-  // the coffee machine
-  const mx = x0 + 5;
-  rect(ctx, PAL.shadow, mx + 1, 18, 13, 1);
-  rect(ctx, "#c9ccd8", mx, 9, 12, 10);
-  rect(ctx, "#e6e8f0", mx, 9, 12, 2);
-  rect(ctx, PAL.navy3, mx + 2, 12, 8, 3);
-  rect(ctx, "#5bbf4a", mx + 3, 13, 1, 1);
-  rect(ctx, PAL.red, mx + 5, 13, 1, 1);
-  rect(ctx, PAL.navy, mx + 5, 15, 2, 1);
-  rect(ctx, PAL.cream, mx + 4, 17, 4, 2);
-  // steam (static)
-  rect(ctx, "rgba(255,255,255,0.7)", mx + 5, 15, 1, 1);
-  // kettle, fruit bowl, a tiny plant
-  rect(ctx, PAL.coral, x0 + 22, 14, 5, 5);
-  rect(ctx, PAL.coral, x0 + 27, 15, 1, 2);
-  rect(ctx, PAL.navy2, x0 + 23, 13, 3, 1);
-  rect(ctx, PAL.cream, x0 + 31, 16, 10, 3);
-  rect(ctx, PAL.red, x0 + 32, 14, 3, 2);
-  rect(ctx, "#5bbf4a", x0 + 35, 14, 3, 2);
-  rect(ctx, PAL.amber, x0 + 38, 15, 2, 1);
-  rect(ctx, PAL.cream, x1 - 13, 15, 5, 4);
-  rect(ctx, "#5bbf4a", x1 - 14, 11, 3, 4);
-  rect(ctx, "#5bbf4a", x1 - 11, 10, 3, 5);
-  rect(ctx, PAL.grassDark, x1 - 12, 12, 1, 3);
 }
 
 /** The meeting room's wall screen with a little chart. */
@@ -666,6 +601,7 @@ function paintBench(ctx: Ctx): void {
 
 export const WINDOWS: { x: number; w: number; cow?: boolean }[] = [
   { x: 2 * TILE + 2, w: 76, cow: true },
+  { x: 11 * TILE + 2, w: 58 },
   { x: 23 * TILE + 4, w: 56 },
   { x: 36 * TILE + 2, w: 44, cow: false },
 ];

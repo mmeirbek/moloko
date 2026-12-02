@@ -196,7 +196,39 @@ function paintSideTable(ctx: Ctx): void {
   rect(ctx, "#ffffff", 10, 0, 3, 3);
 }
 
+/** A long low planter, 4 tiles: an oak box full of leaves, between the work islands and the rest. */
+const PLANTER_W = 4 * TILE;
+function paintPlanter(ctx: Ctx): void {
+  const w = PLANTER_W;
+  rect(ctx, PAL.shadow, 1, 21, w, 2);
+  // leaves first (the box's rim covers their stems)
+  const greens = ["#3f9a35", "#53b443", "#5bbf4a", "#7ed266"];
+  for (let i = 0; i < 26; i++) {
+    const lx = 2 + Math.floor(noise(i, 3) * (w - 8));
+    const ly = 1 + Math.floor(noise(i, 4) * 8);
+    const color = greens[Math.floor(noise(i, 5) * greens.length)]!;
+    rect(ctx, color, lx, ly + 2, 5, 4);
+    rect(ctx, color, lx + 1, ly + 1, 3, 1);
+    rect(ctx, "#2f7a2a", lx + 2, ly + 6, 1, 13 - ly);
+  }
+  for (const [fx, fy, c] of [[11, 3, PAL.pink], [37, 2, "#f7d84a"], [52, 5, "#ffffff"]] as const) {
+    rect(ctx, c, fx, fy, 2, 2);
+  }
+  rect(ctx, PAL.walnutDark, 0, 12, w, 10);
+  rect(ctx, PAL.walnut, 1, 13, w - 2, 7);
+  rect(ctx, PAL.walnutHi, 0, 12, w, 1);
+  for (let px = 15; px < w; px += 16) rect(ctx, PAL.walnutDark, px, 13, 1, 7);
+  rect(ctx, "#5a3c26", 1, 20, w - 2, 1);
+}
+
+/** Deterministic noise in [0, 1). */
+function noise(a: number, b: number): number {
+  const h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263);
+  return ((Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) % 1000) / 1000;
+}
+
 export const FURNITURE_ART: Record<string, PropArt> = {
+  planter: { w: PLANTER_W + 1, h: 23, paint: paintPlanter },
   counter: { w: 16, h: 23, paint: paintCounter },
   "coffee-machine": { w: 16, h: 33, paint: paintCoffeeMachine },
   fridge: { w: 16, h: 32, paint: paintFridge },
@@ -239,6 +271,9 @@ const bottom = (row: number) => (row + 1) * TILE;
 /** Where the furniture stands (top-left and depth), from the floor plan. */
 export function furniturePlacements(): Placement[] {
   const out: Placement[] = [];
+  for (const t of tilesOf("E").filter((e, i, all) => all[i - 1]?.col !== e.col - 1 || all[i - 1]?.row !== e.row)) {
+    out.push({ art: "planter", x: t.col * TILE, y: bottom(t.row) - 22, depth: bottom(t.row) });
+  }
   for (const t of tilesOf("k")) out.push({ art: "counter", x: t.col * TILE, y: bottom(t.row) - 23, depth: bottom(t.row) });
   for (const t of tilesOf("M")) {
     out.push({ art: "coffee-machine", x: t.col * TILE, y: bottom(t.row) - 33, depth: bottom(t.row) });

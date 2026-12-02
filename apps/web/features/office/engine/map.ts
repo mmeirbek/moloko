@@ -3,8 +3,7 @@
  *
  * Legend: '#' wall, '.' floor, 'D' desk, 'B' task board (on the wall), 'S' sofa seat,
  * 'T' meeting table, 'K' bookshelf, 'b' waiting-bench seat, 'P' plant, 'R' rug (walkable),
- * 'G' the cow's pasture (grass, walkable), 'H' hay bale, 'C' coffee counter (on the wall),
- * 'W' water cooler, 't' coffee table, 'L' floor lamp, 'X' server rack, 'k' kitchen counter,
+ * 'G' the cow's pasture (grass, walkable), 'H' hay bale, 'W' water cooler, 't' coffee table, 'L' floor lamp, 'X' server rack, 'E' planter (a low divider with greenery), 'k' kitchen counter,
  * 'M' coffee machine (on the counter), 'F' fridge, 'O' cafe table, 'u' stool, 'Y' printer,
  * 'Z' filing cabinet, 'V' standing whiteboard, 'a' armchair, 'n' side table.
  *
@@ -19,30 +18,30 @@ export const WORLD_H = 360; // spec 18.6 base resolution 640×360
 
 export const LAYOUT = [
   "########################################",
-  "#######KKKK#CCCC#BBBBBB#####KKKK########",
+  "#######KKKK######BBBBBB#####KKKK########",
   "#P....................................P#",
   "#..........................#...........#",
-  "#..DD....DD....DD....DD....#..TTTTT....#",
+  "#..DDDD....DDDD....DDDD....#..TTTTT....#",
   "#..........................#..TTTTT....#",
   "#.............................TTTTT....#",
   "#..........................#...........#",
-  "#..DD....DD....DD....DD....#..........P#",
+  "#..DDDD....DDDD....DDDD....#..........P#",
   "#..........................#####...#####",
   "#......................................#",
-  "#..DD....DD....DD....DD.......GGGGGGGH.#",
+  "#..EEEE....EEEE....EEEE.......GGGGGGGH.#",
   "#.............................GGGGGGGG.#",
-  "#.............................GGGGGGGG.#",
-  "#....VV...Pana.............P..GGGGGGGG.#",
+  "#............P.ana.P..........GGGGGGGG.#",
+  "#....VV....................P..GGGGGGGG.#",
   "#.....................................X#",
   "#.RRtttRR..........................P..X#",
   "#.RRRRRRR...............uOOu...........#",
   "#.SSSSSSSL..............uOOu...bbbbbbb.#",
   "#P...........................F.........#",
-  "#...........PYZZZ.....WkkMkkkF.........#",
+  "#...........PYZZZ.P..PWkkMkkkF.........#",
   "###################..###################",
 ];
 
-const BLOCKING = new Set(["#", "D", "B", "S", "T", "K", "b", "P", "H", "C", "W", "t", "L", "X", "k", "M", "F", "O", "u", "Y", "Z", "V", "a", "n"]);
+const BLOCKING = new Set(["#", "E", "D", "B", "S", "T", "K", "b", "P", "H", "W", "t", "L", "X", "k", "M", "F", "O", "u", "Y", "Z", "V", "a", "n"]);
 const SEATS = new Set(["S", "b", "u", "a"]);
 
 /** Free floor: characters walk here. */
@@ -66,8 +65,8 @@ export type Desk = { seat: Spot; monitor: { col: number; row: number } };
 
 /** Desks: the seat is the tile below the desk's left half; agents face the monitor (up). */
 export const DESKS: Desk[] = [];
-for (const row of [4, 8, 11]) {
-  for (const col of [3, 9, 15, 21]) {
+for (const row of [4, 8]) {
+  for (const col of [3, 5, 11, 13, 19, 21]) {
     DESKS.push({
       seat: { col, row: row + 1, facing: "up" },
       monitor: { col, row },

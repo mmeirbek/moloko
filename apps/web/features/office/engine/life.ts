@@ -36,6 +36,7 @@ export interface Activity {
 
 const WINDOW_SPANS: { from: number; to: number }[] = [
   { from: 2, to: 6 },
+  { from: 11, to: 14 },
   { from: 23, to: 26 },
   { from: 36, to: 38 },
 ];
@@ -51,7 +52,7 @@ function infront(letter: string, facing: Spot["facing"], dRow: number, dCol = 0)
 }
 
 export const LIFE_SPOTS: Record<Exclude<ActivityKind, "chat" | "stretch">, Spot[]> = {
-  coffee: [...infront("M", "down", -1), ...infront("C", "up", 1)],
+  coffee: infront("M", "down", -1),
   cafe: tilesOf("u").map((t) => ({ ...t, facing: "down" })),
   printer: infront("Y", "down", -1),
   armchair: tilesOf("a").map((t) => ({ ...t, facing: "down" })),
