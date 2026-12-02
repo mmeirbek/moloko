@@ -25,7 +25,6 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.6",
     "uvicorn[standard]>=0.54.0",
     "webauthn==3.0.1",
-    "fsrs==6.3.4",
 ]
 
 [dependency-groups]
@@ -88,7 +87,7 @@ name = "Only app.main mounts the HTTP routers"
 type = "forbidden"
 source_modules = [
     "app.agents", "app.cli", "app.codex", "app.codex_service", "app.core", "app.events",
-    "app.ide", "app.integrations", "app.learning", "app.memory", "app.models",
+    "app.ide", "app.integrations", "app.memory", "app.models",
     "app.orchestrator", "app.outreach", "app.personas", "app.providers", "app.push",
     "app.repositories", "app.runtimes", "app.sandbox", "app.schedules", "app.schemas",
     "app.search", "app.services", "app.tasks", "app.tools", "app.workers", "app.workspaces",
@@ -101,7 +100,7 @@ type = "forbidden"
 source_modules = ["app.models", "app.repositories"]
 forbidden_modules = [
     "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
-    "app.integrations", "app.learning", "app.memory", "app.orchestrator", "app.outreach",
+    "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.runtimes", "app.sandbox",
     "app.schedules", "app.schemas", "app.search", "app.services", "app.tasks", "app.tools",
     "app.workers", "app.workspaces",
@@ -113,7 +112,7 @@ type = "forbidden"
 source_modules = ["app.core"]
 forbidden_modules = [
     "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
-    "app.integrations", "app.learning", "app.memory", "app.orchestrator", "app.outreach",
+    "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.repositories", "app.runtimes",
     "app.sandbox", "app.schedules", "app.search", "app.services", "app.tasks", "app.tools",
     "app.workers", "app.workspaces",

@@ -37,16 +37,11 @@ def build(case: Case) -> tuple[str | None, list[dict[str, Any]]]:
         Memory(memory_type="user", title=f[:60], content=f, project=None, pinned=False)
         for f in case.facts
     ]
-    due = [(line.split(":", 1)[0], line) for line in case.learning if line.startswith("Card")]
-    topics = [line for line in case.learning if not line.startswith("Card")] or (
-        ["(see due cards)"] if due else []
-    )
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=persona_instruction(persona, personas),
             now=datetime.fromisoformat(case.now),
             owner=render_owner_context(profile, facts, MAX_CONTEXT_CHARS),
-            learning=prompt.render_learning(topics, due),
             summary=chat_memory.summary_block(case.summary) if case.summary else "",
         )
     )

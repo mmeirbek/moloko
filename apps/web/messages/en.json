@@ -35,8 +35,7 @@
       "search": "Find things in agent memory and files",
       "agentOffice": "Your permanent agents at their desks",
       "integrations": "GitHub, MCP servers and agent tools",
-      "settings": "AI providers, notifications, costs, backups",
-      "learn": "Review cards for what you are learning"
+      "settings": "AI providers, notifications, costs, backups"
     },
     "sidebar": "Sidebar",
     "resize": "Sidebar width",
@@ -44,8 +43,7 @@
     "collapsed": "Folded",
     "widthPx": "{px} pixels",
     "collapse": "Fold the sidebar",
-    "expand": "Unfold the sidebar",
-    "learn": "Learning"
+    "expand": "Unfold the sidebar"
   },
   "auth": {
     "title": "Sign in",
@@ -251,10 +249,6 @@
           "hint": "Server health, your sign-in and backups."
         }
       }
-    },
-    "learn": {
-      "title": "Learning",
-      "description": "moloko as a teacher: topics you learn, cards at the right time."
     }
   },
   "system": {
@@ -2147,40 +2141,6 @@
       "linked": "Linked: @{bot}. Write to it — moloko answers in Telegram and in the moloko chat.",
       "disconnect": "Disconnect Telegram"
     }
-  },
-  "learning": {
-    "todayTitle": "Review",
-    "intro": "Short review cards for what you are learning, at the right moments (spaced repetition).",
-    "summary": "Due now: {due} · reviewed this week: {reviewed} · topics: {topics}",
-    "left": "{count, plural, one {# card left} other {# cards left}}",
-    "showAnswer": "Show the answer",
-    "rating": {
-      "1": "Forgot",
-      "2": "Hard",
-      "3": "Good",
-      "4": "Easy"
-    },
-    "nothingDue": "Nothing to review right now.",
-    "noticeTopics": "Let moloko notice what I learn or get wrong in chats and make cards",
-    "topicsTitle": "Topics",
-    "topicsDescription": "What you are learning. ✨ = moloko noticed it in a chat. Each topic has a few cards.",
-    "showArchived": "Show archived",
-    "addTopic": "Add a topic",
-    "noTopics": "No topics yet. Ask moloko about something you are learning, or add one.",
-    "topicTitle": "Topic",
-    "topicNotes": "What exactly (optional)",
-    "add": "Add and write cards",
-    "writingCards": "Writing cards…",
-    "cancel": "Cancel",
-    "cards": "{count, plural, one {# card} other {# cards}}",
-    "dueCount": "{count} due",
-    "fromChat": "Noticed in a chat",
-    "showCards": "Cards",
-    "hideCards": "Hide",
-    "archive": "Archive",
-    "restore": "Restore",
-    "delete": "Delete",
-    "deleteConfirm": "Delete the topic \"{title}\" and its cards?"
   },
   "ide": {
     "title": "IDE and coding agents",

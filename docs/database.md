@@ -100,9 +100,7 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 - **`profile_blocks`** — the owner's profile (Sprint 12): `user_id, key (about|goals|projects|skills|help_style), content, locked, revision, updated_by (user|agent|moloko), created_at, updated_at`; unique `(user_id, key)`.
 - **`profile_block_revisions`** — `block_id (FK → profile_blocks, cascade), user_id, revision, content, changed_by, created_at`; unique `(block_id, revision)`.
 - **`personas`** — roles for chats (Sprint 13): `user_id, key (friend|mentor|teacher|coach|reviewer|custom-…), builtin, name, emoji, summary, instructions, is_default, created_at, updated_at`; unique `(user_id, key)`. `conversations.persona_id` (FK → personas, set null).
-- **`learning_topics`** — teacher mode (Sprint 16): `user_id, title, notes, source (chat|manual), source_message_id?, status (active|archived)`.
-- **`review_cards`** — `user_id, topic_id (FK → learning_topics, cascade), question, answer, fsrs (py-fsrs card state, JSONB), due, reps, lapses`; index `(user_id, due)`.
-- **`review_logs`** — `card_id, user_id, rating (1–4), reviewed_at`.
+- **`learning_topics`, `review_cards`, `review_logs`** — dropped in migration 0030 (2026-12-02): teacher mode moved to moloko learn.
 - **`memory_revisions`** — one row per saved version: `memory_id (FK → memories, cascade), user_id, revision, memory_type, agent_id, project, title, content, pinned, changed_by, created_at`; unique `(memory_id, revision)`. Forgetting a memory deletes its revisions too.
 - `agents.memory_settings` is validated: `{enabled, include_shared, projects[], max_context_chars}` (defaults omitted).
 

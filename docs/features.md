@@ -7,7 +7,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 |---|---|
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) |
-| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Learning](#-learning) |
+| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
 | **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
@@ -90,11 +90,10 @@ back any older version.
 
 Every so often moloko looks at your profile, dated plans, finished work and what it said recently,
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
-go?", "The report you asked for is ready", "5 minutes of review?".
+go?", "The report you asked for is ready".
 
 - **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone**.
-- **Morning digest** at a time you choose: what finished, what waits for you, today's plans,
-  what you are learning.
+- **Morning digest** at a time you choose: what finished, what waits for you, today's plans.
 - Messages arrive in the **moloko** chat, as a notification, and in Telegram if connected.
 
 ## ✈️ Telegram
@@ -107,14 +106,10 @@ go?", "The report you asked for is ready", "5 minutes of review?".
 
 Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
 
-## 🎓 Learning
+## 🎓 Learning — moved to moloko learn
 
-**Where:** the sidebar → *Learning*.
-
-When you ask about something you are learning or got wrong, moloko notes the topic (✨) and writes a
-few review cards. Cards come back at the right time (spaced repetition, FSRS): answer, show the
-answer, then *Forgot / Hard / Good / Easy*. You can add topics yourself, archive them, or switch the
-noticing off. moloko mentions due reviews and the week's topics in its digest.
+Topics, review cards (FSRS), the streak, the weekly plan and the project loop moved to a separate
+product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* role stays here.
 
 ## 🤖 Agents and tasks
 

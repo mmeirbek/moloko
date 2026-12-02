@@ -572,6 +572,11 @@ tokens (~65k per call), none of them using the prompt cache.
 
 ## Sprint 16 — Teacher mode (2026-12-01)
 
+> **Moved out (owner decision, 2026-12-02):** learning became a separate product,
+> [moloko learn](https://github.com/mmeirbek/moloko-learn). moloko dropped the topics, cards, the `/learning` API, the `/learn`
+> page, the `<learning>` blocks in the chat prompt and the digest, `TEACHER_*` settings and `fsrs`
+> (migration 0030 drops the tables). The *teacher* role stays. The notes below are history.
+
 - **Topics come from the same learning call** as facts (Sprint 11): its JSON may carry `topics`
   (at most `TEACHER_MAX_TOPICS_PER_MESSAGE`), so noticing what the owner learns or got wrong adds
   no extra call. Source is still only the owner's own message. New topics (case-insensitive
@@ -746,7 +751,6 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | openai/codex (Codex CLI, release binary in the `codex` image) | 0.166.0 (sha256 amd64 `a0bf572d…`, arm64 `94eb7076…`) | Apache-2.0 | Agents' coding tasks with the owner's ChatGPT sign-in | 8+ | 2026-11-04 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
-| fsrs (py-fsrs) | 6.3.4 | MIT | Spaced-repetition scheduling (teacher mode) | 16 | 2026-12-01 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

@@ -7,7 +7,7 @@ Start with the part that matches what you want to do.
 | Document | What you will find |
 |---|---|
 | [Getting started](getting-started.md) | Install with one command, first steps, updating, backups, removing |
-| [Features](features.md) | A tour of every feature and how to use it — chat, memory, profile, roles, check-ins, voice, learning, agents, IDE |
+| [Features](features.md) | A tour of every feature and how to use it — chat, memory, profile, roles, check-ins, voice, agents, IDE |
 | [Deployment guide (Russian, detailed)](deployment.md) | The full server guide: Ubuntu and Manjaro, Tailscale access rules, passkeys, off-site backups, auto-deploy |
 | [Security](security.md) | What protects your data and your machine |
 

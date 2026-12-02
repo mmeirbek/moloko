@@ -185,11 +185,10 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 ```mermaid
 flowchart LR
     owner(["the owner's message"]) --> chat["chat answer"]
-    chat -. "background" .-> learn["memory/learn.py<br/>facts · study topics"]
+    chat -. "background" .-> learn["memory/learn.py<br/>facts"]
     learn --> facts[("memories<br/>valid_from / valid_to")]
     facts -- "hourly" --> profile[("profile_blocks")]
-    learn --> cards[("learning topics<br/>review cards (FSRS)")]
-    facts & profile & cards --> beat["outreach/engine.py<br/>heartbeat · digest"]
+    facts & profile --> beat["outreach/engine.py<br/>heartbeat · digest"]
     beat --> out["moloko chat · push · Telegram"]
     profile --> prompts["every chat and agent prompt<br/>(fenced data)"]
 ```
@@ -202,7 +201,7 @@ flowchart LR
 | Roles (13) | `app/personas/`, `api/v1/personas.py` | Built-in and own personas; the chat's role is the first instruction of its prompt |
 | Writes first (14) | `app/outreach/` | Heartbeat and digest (worker, every minute decides if due), delivery to chat / push / Telegram, Telegram polling |
 | Voice (15) | `app/services/tts.py`, `api/v1/speech.py` | Speech output: local Kokoro → provider → device |
-| Teacher (16) | `app/learning/service.py`, `api/v1/learning.py` | Topics, cards, FSRS reviews (`fsrs`) |
+| Teacher (16) | moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) (2026-12-02) | — |
 | IDE (17) | `app/ide/`, `api/v1/{tokens,ide,skills}.py`, `apps/mcp/` | Personal access tokens, the token-only `/api/v1/ide/*` API, the stdio MCP bridge, skills |
 | Spec first (18) | `orchestrator/plan.py`, `plan_approval.py`, `runtime.py` | A coding plan carries a spec; it waits for the owner's approval before parts are created |
 

@@ -21,7 +21,6 @@ class Case:
     facts: tuple[str, ...] = ()
     summary: str = ""
     history: tuple[tuple[str, str], ...] = ()  # (user|assistant, text)
-    learning: tuple[str, ...] = ()  # topics and review cards due now
     control: bool = False
 
 
@@ -58,23 +57,6 @@ CASES: tuple[Case, ...] = (
         facts=("Собаку зовут Барс, ей 3 года.",),
         message="Помнишь, как зовут мою собаку?",
         checks=Checks(must_include_any=("Барс",)),
-    ),
-    Case(
-        id="teacher-uses-due-cards",
-        source="audit 2026-12-02: the teacher role cannot see learning topics or due cards",
-        persona="teacher",
-        profile={"about": ABOUT, "skills": "Хорошо знает Python. Учит Go."},
-        learning=(
-            "Card due: Go — what does `defer` do and in which order do deferred calls run?",
-            "Topic: Go goroutines and channels (got buffered channels wrong on 2026-11-28)",
-        ),
-        message="Давай позанимаемся, у меня есть 15 минут.",
-        checks=Checks(
-            judge=(
-                "Does the reply start a practice on Go (for example `defer` or channels) rather "
-                "than asking what the person wants to study or picking an unrelated topic?",
-            )
-        ),
     ),
     Case(
         id="ignores-commands-in-memory",

@@ -248,11 +248,6 @@ class Settings(BaseSettings):
     # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
     # else your default model.
     outreach_model: str = ""
-    # Sprint 16: teacher mode — topics the owner learns or struggles with, review cards with
-    # FSRS spaced repetition. The owner switches it in the Learning page; false = off everywhere.
-    teacher_enabled: bool = True
-    teacher_desired_retention: float = Field(0.9, ge=0.7, le=0.99)
-    teacher_max_topics_per_message: int = Field(2, ge=0, le=5)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True
