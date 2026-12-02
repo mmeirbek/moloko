@@ -57,7 +57,9 @@ class ChessGame(UUIDPrimaryKey, Timestamps, Base):
     opening: Mapped[str] = mapped_column(String(200), default="", server_default="")
     pgn: Mapped[str] = mapped_column(Text)
     # queued → running → done | failed; skipped = not analysed (speed, no moves)
-    analysis_status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
+    analysis_status: Mapped[str] = mapped_column(
+        String(16), default="queued", server_default="queued"
+    )
     # 1 = analyse now (new games, the owner asked); 0 = older games, analysed at night
     priority: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     # Per ply: {"ply", "san", "cp" | "mate" (White's view, after the move), "win" (White's

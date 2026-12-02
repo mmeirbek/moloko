@@ -51,6 +51,8 @@ ignore = ["S101"]  # assert is fine in tests
 "app/agents/templates.py" = ["RUF001"]  # Russian names and descriptions
 "evals/**/cases.py" = ["RUF001"]  # cases are in Russian, like the owner
 "tests/test_eval_grading.py" = ["RUF001"]
+"app/chess/review.py" = ["RUF001", "E501"]  # Russian review text; the SAN regexes
+"tests/test_chess.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -49,7 +49,7 @@ class _ChessTool(BaseTool):
 def _game_line(g: Any) -> str:
     acc = f"{g.accuracy:.0f}%" if g.accuracy is not None else "—"
     return (
-        f"{g.played_at:%Y-%m-%d} {g.site} {g.speed} {g.white} ({g.white_rating or '?'}) – "
+        f"{g.played_at:%Y-%m-%d} {g.site} {g.speed} {g.white} ({g.white_rating or '?'}) - "
         f"{g.black} ({g.black_rating or '?'}) {g.result}; owner: {g.my_color}, {g.my_result}; "
         f"opening: {g.eco} {g.opening}; analysis: {g.analysis_status}, accuracy {acc}, "
         f"blunders {g.blunders}, mistakes {g.mistakes}, inaccuracies {g.inaccuracies}"
@@ -98,7 +98,9 @@ class ChessGameReview(_ChessTool):
         "One of the owner's chess games: the moves (PGN), the owner's mistakes with the "
         "engine's best lines and chances, and the written review."
     )
-    input_schema = object_schema({"game_id": string_prop("The game's id", maxLength=64)}, ["game_id"])
+    input_schema = object_schema(
+        {"game_id": string_prop("The game's id", maxLength=64)}, ["game_id"]
+    )
 
     async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
         try:
@@ -175,9 +177,7 @@ class ChessAnalyse(_ChessTool):
 
     @staticmethod
     async def _position(engine: ChessClient, fen: str, settings: Settings) -> str:
-        [pos] = await engine.evaluate(
-            [fen], multipv=3, movetime_ms=settings.chess_eval_movetime_ms
-        )
+        [pos] = await engine.evaluate([fen], multipv=3, movetime_ms=settings.chess_eval_movetime_ms)
         if pos.get("over"):
             return f"The game is over in this position: {pos['over']}."
         rows = [f"Position: {pos['fen']} (depth {pos.get('depth')})"]
@@ -219,9 +219,7 @@ class ChessWeaknesses(_ChessTool):
         "mistakes / inaccuracies, in which phase, and with which motif (hung piece, missed "
         "mate, missed win of material, allowed tactic, time trouble)."
     )
-    input_schema = object_schema(
-        {"games": {"type": "integer", "minimum": 5, "maximum": 500}}, []
-    )
+    input_schema = object_schema({"games": {"type": "integer", "minimum": 5, "maximum": 500}}, [])
 
     def describe(self, args: dict[str, Any]) -> OperationInfo:
         return OperationInfo(summary="Summarise chess weaknesses", resources=["chess games"])
@@ -261,10 +259,13 @@ class ChessImportGames(_ChessTool):
         async with ctx.sessionmaker() as db:
             accounts = await sync.list_accounts(db, ctx.user_id)
         if not accounts:
-            return ToolOutput("No chess accounts yet: the owner enters usernames on the Chess page.")
+            return ToolOutput(
+                "No chess accounts yet: the owner enters usernames on the Chess page."
+            )
         errors = [f"{a.site}: {a.last_error}" for a in accounts if a.last_error]
         return ToolOutput(
-            f"Imported {added} new game(s)." + (f" Problems: {'; '.join(errors)}." if errors else "")
+            f"Imported {added} new game(s)."
+            + (f" Problems: {'; '.join(errors)}." if errors else "")
         )
 
 

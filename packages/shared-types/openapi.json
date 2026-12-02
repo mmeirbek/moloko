@@ -12166,7 +12166,7 @@
             }
           },
           {
-            "description": "Only games played before this time",
+            "description": "Only games played before this",
             "in": "query",
             "name": "before",
             "required": false,
@@ -12180,7 +12180,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only games played before this time",
+              "description": "Only games played before this",
               "title": "Before"
             }
           },

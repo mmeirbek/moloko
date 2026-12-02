@@ -118,9 +118,7 @@ def lichess_game(data: dict[str, Any], username: str, base_url: str) -> Imported
     if result == "*":
         return None  # still being played, or aborted
     clock = data.get("clock") or {}
-    time_control = (
-        f"{clock['initial']}+{clock.get('increment', 0)}" if "initial" in clock else ""
-    )
+    time_control = f"{clock['initial']}+{clock.get('increment', 0)}" if "initial" in clock else ""
     opening = data.get("opening") or {}
     analysis = data.get("analysis")
     ms = int(data.get("lastMoveAt") or data.get("createdAt") or 0)

@@ -27,7 +27,7 @@ FRESH = timedelta(hours=24)  # newer games of a first import are analysed at onc
 class UsernameInvalid(AppError):
     status_code = 422
     code = "chess_username_invalid"
-    message = "A username is 2–30 letters, digits, '_' or '-'."
+    message = "A username is 2 to 30 letters, digits, '_' or '-'."
 
 
 async def list_accounts(db: AsyncSession, user_id: uuid.UUID) -> list[ChessAccount]:
@@ -248,4 +248,3 @@ async def sync_due(
             sessionmaker, settings, account_id, now=now, transport=transport
         )
     return added
-

@@ -48,7 +48,9 @@ def in_night(settings: Settings, local_hour: int) -> bool:
     return start <= local_hour < end if start <= end else local_hour >= start or local_hour < end
 
 
-async def night_for(db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: datetime) -> bool:
+async def night_for(
+    db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: datetime
+) -> bool:
     from app.outreach.settings import get_settings as outreach_settings
     from app.outreach.settings import local_now
 
@@ -74,7 +76,9 @@ async def requeue_running(sessionmaker: async_sessionmaker[AsyncSession]) -> int
         games = list(
             (
                 await db.execute(
-                    select(ChessGame).where(ChessGame.analysis_status == "running").with_for_update()
+                    select(ChessGame)
+                    .where(ChessGame.analysis_status == "running")
+                    .with_for_update()
                 )
             ).scalars()
         )
@@ -143,9 +147,7 @@ class GameAnalysis:
     counts: dict[str, int]
 
 
-async def _first_pass(
-    engine: Engine, fens: list[str], nodes: int
-) -> list[dict[str, Any]]:
+async def _first_pass(engine: Engine, fens: list[str], nodes: int) -> list[dict[str, Any]]:
     positions: list[dict[str, Any]] = []
     for i in range(0, len(fens), FIRST_PASS_CHUNK):
         positions += await engine.evaluate(fens[i : i + FIRST_PASS_CHUNK], nodes=nodes)
@@ -314,7 +316,9 @@ async def write_review(
     except (AppError, ProviderError) as exc:
         logger.info("chess_review_template", extra={"reason": type(exc).__name__})
         return template, "template", None
-    text, kept, removed = review.verify(answer.text or "", review.allowed_moves(result.plies, moments))
+    text, kept, removed = review.verify(
+        answer.text or "", review.allowed_moves(result.plies, moments)
+    )
     if kept < 2 or removed > kept:
         logger.warning("chess_review_rejected", extra={"kept": kept, "removed": removed})
         return template, "template", None
@@ -354,7 +358,7 @@ async def analyse_game(
                 await _set_status(db, game, "queued")
                 await bus.commit(db)
         raise
-    except Exception:  # noqa: BLE001 — one bad game must not block the queue forever
+    except Exception:
         logger.exception("chess_analysis_failed", extra={"game_id": str(game_id)})
         return await _finish_failed(
             sessionmaker, game_id, "The analysis failed; the server log has the details."

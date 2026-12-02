@@ -116,9 +116,7 @@ def upgrade() -> None:
         _user_fk("chess_mistakes"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_chess_mistakes")),
     )
-    op.create_index(
-        "ix_chess_mistakes_user_severity", "chess_mistakes", ["user_id", "severity"]
-    )
+    op.create_index("ix_chess_mistakes_user_severity", "chess_mistakes", ["user_id", "severity"])
 
 
 def downgrade() -> None:

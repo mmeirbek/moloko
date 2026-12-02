@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
@@ -53,7 +53,7 @@ async def list_games(
     db: DbSession,
     speed: str | None = Query(None, max_length=24),
     result: Literal["win", "loss", "draw"] | None = None,
-    before: datetime | None = Query(None, description="Only games played before this time"),
+    before: Annotated[datetime | None, Query(description="Only games played before this")] = None,
     limit: int = Query(50, ge=1, le=200),
 ) -> list[ChessGameOut]:
     games = await service.list_games(

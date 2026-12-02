@@ -7645,7 +7645,7 @@ export interface operations {
             query?: {
                 speed?: string | null;
                 result?: ("win" | "loss" | "draw") | null;
-                /** @description Only games played before this time */
+                /** @description Only games played before this */
                 before?: string | null;
                 limit?: number;
             };

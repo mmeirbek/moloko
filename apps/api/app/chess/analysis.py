@@ -1,7 +1,7 @@
 """From engine evaluations to mistakes, the way Lichess does it (no chess rules here: the
 `chess` service already turned the game into FENs and facts).
 
-* Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1), from the mover's side.
+* Win% = 50 + 50 · (2 / (1 + e^(-0.00368208 · cp)) - 1), from the mover's side.
 * A move that drops the mover's Win% by ≥ 30 is a blunder, ≥ 20 a mistake, ≥ 10 an inaccuracy
   (https://lichess.org/page/accuracy). Moves made when the game was already decided (the mover's
   Win% above 90 or below 10 both before and after) are not counted.
@@ -135,9 +135,7 @@ def mover_win(white_win: float, ply: int) -> float:
     return white_win if ply % 2 == 1 else 100 - white_win
 
 
-def find_mistakes(
-    plies: list[dict[str, Any]], wins_white: list[float], color: str
-) -> list[Found]:
+def find_mistakes(plies: list[dict[str, Any]], wins_white: list[float], color: str) -> list[Found]:
     """The owner's inaccuracies, mistakes and blunders from the first engine pass."""
     out: list[Found] = []
     for p in plies:

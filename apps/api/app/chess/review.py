@@ -75,12 +75,8 @@ def _line_text(start_ply: int, sans: list[str]) -> str:
     return " ".join(out)
 
 
-def template_review(
-    accuracy: float | None, counts: dict[str, int], moments: list[Moment]
-) -> str:
-    head = (
-        f"Точность {accuracy:.0f} %. " if accuracy is not None else ""
-    ) + (
+def template_review(accuracy: float | None, counts: dict[str, int], moments: list[Moment]) -> str:
+    head = (f"Точность {accuracy:.0f} %. " if accuracy is not None else "") + (
         f"Зевков: {counts['blunder']}, ошибок: {counts['mistake']}, "
         f"неточностей: {counts['inaccuracy']}."
     )
@@ -133,9 +129,7 @@ def _clean(san: str) -> str:
     return san.rstrip("!?").rstrip("+#")
 
 
-def allowed_moves(
-    plies: list[dict[str, Any]], moments: list[Moment]
-) -> dict[int, set[str]]:
+def allowed_moves(plies: list[dict[str, Any]], moments: list[Moment]) -> dict[int, set[str]]:
     """ply → the SAN moves that may be named at that ply (played, or in an engine line)."""
     allowed: dict[int, set[str]] = {}
     for p in plies:
