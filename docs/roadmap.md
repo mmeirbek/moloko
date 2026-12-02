@@ -5,10 +5,9 @@
 > open source under **Apache-2.0**, self-hosted: every person runs their own moloko, so no one
 > else holds their data. The "psychologist" role is **deferred** (see "Later").
 >
-> Same rules as `shvluup-spec.md` §1: sprint by sprint, each one done only when its
-> "Done when" list passes; every choice the spec leaves open goes to `docs/decisions.md`;
-> external repositories go through `docs/external-repositories.md` (USE / REFERENCE / AVOID,
-> license and activity checked first). The spec's invariants (§3) still win.
+> Sprints 9–18 are done. New work follows [AGENTS.md](../AGENTS.md): fix and finish before adding,
+> one request per pull request, the invariants there always win. External repositories go through
+> `docs/external-repositories.md` (USE / REFERENCE / AVOID, licence and activity checked first).
 
 ## Changes to the MVP scope (owner decisions)
 

@@ -1,8 +1,10 @@
 # Using external open-source repositories
 
 > Owner's instructions for coding agents, saved verbatim (2026-10-31).
-> Where this document and `shvluup-spec.md` disagree, the spec's invariants (section 3)
-> and the provider authentication policy (section 13.5) win — and the agent must tell the owner about the conflict.
+> Where this document and [AGENTS.md](../AGENTS.md) disagree, the invariants and the provider
+> authentication rule there win — and the agent must tell the owner about the conflict.
+> The specification this prompt mentions was removed on 2026-12-02; its invariants are in AGENTS.md
+> and the full text is in git history (`git show 2e70ddd:shvluup-spec.md`).
 
 You are the implementing coding agent for the project "shvluup". The full specification is in `shvluup-spec.md` at the repo root. Read it completely before doing anything, and follow it. This prompt adds one thing: how to use specific open-source GitHub repositories that the owner and I researched. Where this prompt and the spec disagree, the spec's invariants (section 3) and the provider authentication policy (section 13.5) win, and you must tell the owner about the conflict.
 
@@ -87,9 +89,15 @@ You are the implementing coding agent for the project "shvluup". The full specif
 > list there (AGPL/GPL/FSL projects) means ideas only, never code. Same rules as above: verify
 > license and activity at the start of the sprint that uses them.
 
-## What to do now
-1. Read `shvluup-spec.md` fully.
-2. Create `docs/decisions.md` with an empty "Dependency register" table and `THIRD_PARTY_NOTICES.md`.
-3. Start Sprint 1 only. For Sprint 1 no repo from the list above is needed. Do not pre-install any of them.
-4. At the start of each later sprint, list which repos above apply, verify each one (license, activity, version), write your findings in `docs/decisions.md`, and only then use them as labeled.
-5. Stop and ask the owner before: adding any dependency whose license is not clearly OSI-approved, copying any asset or code from a REFERENCE repo, using any provider authentication other than an API key, or changing any label in this prompt.
+### How we work and how agents run (added 2026-12-02)
+> The owner asked to adopt the working method and the architecture of these projects.
+- REFERENCE: `pingdotgg/t3code` (MIT). Read for its `AGENTS.md` method (non-negotiables, "hit every surface", verify in a real client, docs hold only decisions and traps, evals for model-facing text) and for its agent architecture: one provider-adapter interface for Codex / Claude Code, thread → turn model, commands → events → outbox effects, git checkpoints per turn, native approval requests. TypeScript/Effect: ideas only, no code copied.
+- REFERENCE: `letta-ai/letta` and `letta-ai/letta-code` (Apache-2.0). Read for memory design: labelled core-memory blocks the agent edits with tools, archival and conversation search, token-based compaction with a sectioned summary, background reflection ("sleep-time") instead of per-message extraction; and for repo rules enforced by CI with a written reason (file-size ratchet, layer boundaries, no cycles). Ideas only, no code copied.
+
+## Before using any repository listed here
+1. Verify it yourself: licence, last commit, open issues, a pinned version. Write the findings and a
+   row in the dependency register in `docs/decisions.md`.
+2. Use it only as labelled (USE / REFERENCE / AVOID).
+3. Stop and ask the owner before: adding a dependency whose licence is not clearly OSI-approved,
+   copying any asset or code from a REFERENCE repo, using any provider authentication other than an
+   official API key, or changing a label here.

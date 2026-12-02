@@ -21,17 +21,15 @@ Start with the part that matches what you want to do.
 | [Decisions](decisions.md) | Why things are the way they are, and the dependency register |
 | [External repositories](external-repositories.md) | Which open-source projects we use, read for ideas, or avoid — and the rules for adding one |
 | [CONTRIBUTING](../CONTRIBUTING.md) | How to send a change |
-| [CLAUDE.md](../CLAUDE.md) | Short rules for AI coding agents working on this repository |
+| [AGENTS.md](../AGENTS.md) | Rules for AI coding agents (and people) working on this repository |
 
 ## 🗺️ Where the project is going
 
 | Document | What you will find |
 |---|---|
 | [Roadmap](roadmap.md) | Sprints 9–18 (done) and what comes later |
-| [Progress report 2026-12-01](progress-2026-12-01.md) | What was built in Sprints 9–18, what is left, what the owner should do |
 | [Acceptance checklist](acceptance.md) | The MVP's acceptance criteria and how each is verified |
 | [Performance](performance.md) | Measured page and event times |
-| [Original specification](../shvluup-spec.md) | The MVP specification (the project was renamed from "shvluup" to moloko) |
 
 ## 🌍 Other languages
 
