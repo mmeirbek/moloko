@@ -212,7 +212,8 @@ function AgentTurn({
             <span className="font-medium">—</span>
           )}
           {label && <span className="text-muted-foreground">{label}</span>}
-          <Progress status={status} progress={progress} />
+          {/* while it works; once done the task's header says 100 % */}
+          {status !== "completed" && <Progress status={status} progress={progress} />}
         </p>
         {children}
       </div>

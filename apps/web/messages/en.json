@@ -970,7 +970,8 @@
         "noColleagues": "There are no other agents yet.",
         "note": "The rule is mutual: two agents talk only if both allow each other. Each keeps its own approvals, tools and budget."
       },
-      "alwaysAllowed": "Every agent has it: read-only look-ups of the work history. You can block it on the right."
+      "alwaysAllowed": "Every agent has it: read-only look-ups of the work history. You can block it on the right.",
+      "toolsAllowed": "{allowed} of {total} on"
     },
     "detail": {
       "back": "All agents",
@@ -1398,7 +1399,10 @@
       "work_search": "Search the work history",
       "work_read": "Open a history record",
       "github_checkout": "Download a repository",
-      "github_commit_files": "Commit several files"
+      "github_commit_files": "Commit several files",
+      "profile_update": "Update the owner's profile",
+      "skill_list": "List skills",
+      "skill_read": "Read a skill"
     },
     "hints": {
       "fs_list": "Sees which files are in the task's work folder.",
@@ -1427,7 +1431,10 @@
       "work_search": "Searches finished tasks of all agents, their messages and your chats — to check what has been done.",
       "work_read": "Reads one task in full (request, result, subtasks, actions, files), a message or a chat.",
       "github_checkout": "Downloads a whole repository into the work folder in one step.",
-      "github_commit_files": "Commits many files to a branch as one commit — always with your approval."
+      "github_commit_files": "Commits many files to a branch as one commit — always with your approval.",
+      "profile_update": "Adds to or rewrites a part of your profile when it learns something lasting about you.",
+      "skill_list": "Sees your saved skills: how-tos for recurring work.",
+      "skill_read": "Reads one skill by name and follows it."
     }
   },
   "integrations": {

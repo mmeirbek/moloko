@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Check, FileDown, FileText, Link2, Sparkles } from "@/components/icons";
+import { Check, FileDown, FileText, GraduationCap, Link2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { ApiError } from "@/lib/api/errors";
@@ -68,18 +68,18 @@ export function ExportMenu({ taskId, title }: { taskId: string; title: string })
 
   return (
     <div className="flex flex-wrap items-center gap-1 print:hidden" data-testid="export-menu">
-      <Button size="sm" variant="outline" asChild>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" asChild>
         <a href={taskMarkdownUrl(taskId)} download>
           <FileText /> Markdown
         </a>
       </Button>
-      <Button size="sm" variant="outline" onClick={() => void pdf()} disabled={busy}>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void pdf()} disabled={busy}>
         <FileDown /> PDF
       </Button>
-      <Button size="sm" variant="ghost" onClick={() => void asSkill()} disabled={busy}>
-        <Sparkles /> {ts("fromTask")}
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void asSkill()} disabled={busy}>
+        <GraduationCap /> {ts("fromTask")}
       </Button>
-      <Button size="sm" variant="ghost" onClick={() => void copy()}>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void copy()}>
         {copied ? <Check /> : <Link2 />} {copied ? t("copied") : t("link")}
       </Button>
       {error && (
