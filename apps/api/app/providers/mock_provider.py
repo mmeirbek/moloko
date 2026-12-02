@@ -6,6 +6,9 @@ message, so tests can steer it:
 * ``[[mock:error:<kind>]]``  raise ProviderError(<kind>) (e.g. rate_limited, auth_failed)
 * ``[[mock:slow]]``          stream slowly / answer after 3 s (cancellation, live-status tests)
 * ``[[mock:sleep:N]]``       answer after N seconds (max 60)
+* ``[[mock:tool:<name>:<json>]]`` a few words, then a call of tool <name> with the JSON
+  object as arguments (one call per directive, all in one step); once the tool results are
+  in, an answer that quotes them. Chat tests use it to drive the tool loop.
 * anything else              "Echo: <message>"
 
 Agent-related behaviours (planning, tool calls) are added by ``scripted_reply``
@@ -39,6 +42,7 @@ _SLEEP_RE = re.compile(r"\[\[mock:sleep:(\d+(?:\.\d+)?)\]\]")
 #   [[/mock:tools]]
 # → one tool call per turn, then a final answer that quotes the last tool result.
 _TOOLS_RE = re.compile(r"\[\[mock:tools\]\](.*?)\[\[/mock:tools\]\]", re.DOTALL)
+_TOOL_RE = re.compile(r"\[\[mock:tool:([A-Za-z0-9_]+):(\{.*?\})\]\]", re.DOTALL)
 
 # Handlers registered by other modules (e.g. the orchestrator) to script replies.
 ScriptedHandler = Callable[[ChatRequest], ChatResult | None]
@@ -78,6 +82,23 @@ def _scripted_tools(req: ChatRequest) -> ChatResult | None:
     return ChatResult(
         text="Mock done. Last tool result:\n" + (results[-1] if results else "(none)")
     )
+
+
+def _directed_tool_calls(req: ChatRequest) -> ChatResult | None:
+    found = _TOOL_RE.findall(last_user_text(req))
+    if not found:
+        return None
+    if req.messages and req.messages[-1].role == "tool":
+        results = [m.content for m in req.messages if m.role == "tool"]
+        return ChatResult(text="Mock done. Tool results:\n" + "\n".join(results))
+    calls = []
+    for i, (name, raw) in enumerate(found):
+        try:
+            args = json.loads(raw)
+        except ValueError:
+            return ChatResult(text="Mock: invalid [[mock:tool]] arguments.")
+        calls.append(ToolCall(f"mock_call_{i}", name, args if isinstance(args, dict) else {}))
+    return ChatResult(text="Mock: calling tools.", tool_calls=tuple(calls), stop_reason="tool_use")
 
 
 # Synonyms so the offline "semantic" search finds related words in tests and demos.
@@ -133,7 +154,7 @@ class MockProvider:
             scripted = handler(req)
             if scripted is not None:
                 return scripted
-        tools = _scripted_tools(req)
+        tools = _scripted_tools(req) or _directed_tool_calls(req)
         if tools is not None:
             return tools
         reply = f"Echo: {text.replace('[[mock:slow]]', '').strip()}"
@@ -182,4 +203,6 @@ class MockProvider:
         for i, word in enumerate(words):
             await asyncio.sleep(delay)
             yield ChatChunk(text=word if i == 0 else " " + word)
+        for call in result.tool_calls:
+            yield ChatChunk(tool_call=call)
         yield ChatChunk(result=result)
