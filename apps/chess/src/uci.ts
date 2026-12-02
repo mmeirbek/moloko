@@ -121,6 +121,7 @@ export class Engine {
   }
 
   async newGame(): Promise<void> {
+    if (!this.proc) await this.start();
     this.send("ucinewgame");
     await this.ready();
   }
