@@ -43,7 +43,8 @@ def provider_out(p: Provider, settings: Settings) -> ProviderOut:
     elif env_api_key(p.kind, settings) or p.kind in (
         "mock",
         "codex",
-    ):  # codex: signed in on the server
+        "claude_code",
+    ):  # signed in on the server
         source, hint = "environment", None
     else:
         source, hint = "none", None

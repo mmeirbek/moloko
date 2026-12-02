@@ -19,7 +19,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 **Where:** the sidebar → *New*, or any chat in the list.
 
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
-  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in).
+  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your Claude subscription).
 - Attach files and pictures (drop them on the chat), or hold the microphone to speak.
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory (it shows what it used).

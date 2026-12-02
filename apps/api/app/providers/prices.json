@@ -19,5 +19,5 @@
       "claude-haiku-4-5": {"input": 1, "output": 5}
     }
   },
-  "free_provider_kinds": ["codex", "local"]
+  "free_provider_kinds": ["codex", "claude_code", "local"]
 }

@@ -2083,6 +2083,67 @@
         "title": "CardOut",
         "type": "object"
       },
+      "ClaudeCodeStatusOut": {
+        "description": "Claude Code with the owner's own Claude subscription (service `claude-code`).",
+        "properties": {
+          "configured": {
+            "description": "CLAUDE_CODE_URL is set (the service is part of moloko)",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the sign-in ends (ISO time)",
+            "title": "Expires At"
+          },
+          "logged_in": {
+            "title": "Logged In",
+            "type": "boolean"
+          },
+          "login_command": {
+            "description": "What the owner runs on the server to sign in",
+            "title": "Login Command",
+            "type": "string"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"subscription\" or \"api_key\" — how it is signed in",
+            "title": "Mode"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "reachable",
+          "logged_in",
+          "mode",
+          "version",
+          "login_command"
+        ],
+        "title": "ClaudeCodeStatusOut",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -5749,7 +5810,8 @@
               "openai",
               "anthropic",
               "mock",
-              "codex"
+              "codex",
+              "claude_code"
             ],
             "title": "Kind",
             "type": "string"
@@ -11589,6 +11651,27 @@
         "summary": "Get Chat Summary",
         "tags": [
           "chats"
+        ]
+      }
+    },
+    "/api/v1/claude-code/status": {
+      "get": {
+        "operationId": "claude_code_status_api_v1_claude_code_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whether Claude Code is signed in with the owner's subscription on the server",
+        "tags": [
+          "models"
         ]
       }
     },

@@ -821,6 +821,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/claude-code/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Claude Code is signed in with the owner's subscription on the server */
+        get: operations["claude_code_status_api_v1_claude_code_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/codex/status": {
         parameters: {
             query?: never;
@@ -3234,6 +3251,38 @@ export interface components {
             topic_title?: string;
         };
         /**
+         * ClaudeCodeStatusOut
+         * @description Claude Code with the owner's own Claude subscription (service `claude-code`).
+         */
+        ClaudeCodeStatusOut: {
+            /**
+             * Configured
+             * @description CLAUDE_CODE_URL is set (the service is part of moloko)
+             */
+            configured: boolean;
+            /**
+             * Expires At
+             * @description When the sign-in ends (ISO time)
+             */
+            expires_at?: string | null;
+            /** Logged In */
+            logged_in: boolean;
+            /**
+             * Login Command
+             * @description What the owner runs on the server to sign in
+             */
+            login_command: string;
+            /**
+             * Mode
+             * @description "subscription" or "api_key" — how it is signed in
+             */
+            mode: string | null;
+            /** Reachable */
+            reachable: boolean;
+            /** Version */
+            version: string;
+        };
+        /**
          * CodexStatusOut
          * @description Codex with the owner's ChatGPT sign-in (service `codex`).
          */
@@ -4572,7 +4621,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "openai" | "anthropic" | "mock" | "codex";
+            kind: "openai" | "anthropic" | "mock" | "codex" | "claude_code";
             /** Name */
             name: string;
         };
@@ -7467,6 +7516,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claude_code_status_api_v1_claude_code_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeStatusOut"];
                 };
             };
         };
