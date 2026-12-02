@@ -87,6 +87,11 @@ You are the implementing coding agent for the project "shvluup". The full specif
 > list there (AGPL/GPL/FSL projects) means ideas only, never code. Same rules as above: verify
 > license and activity at the start of the sprint that uses them.
 
+### How we work and how agents run (added 2026-12-02)
+> The owner asked to adopt the working method and the architecture of these projects.
+- REFERENCE: `pingdotgg/t3code` (MIT). Read for its `AGENTS.md` method (non-negotiables, "hit every surface", verify in a real client, docs hold only decisions and traps, evals for model-facing text) and for its agent architecture: one provider-adapter interface for Codex / Claude Code, thread → turn model, commands → events → outbox effects, git checkpoints per turn, native approval requests. TypeScript/Effect: ideas only, no code copied.
+- REFERENCE: `letta-ai/letta` and `letta-ai/letta-code` (Apache-2.0). Read for memory design: labelled core-memory blocks the agent edits with tools, archival and conversation search, token-based compaction with a sectioned summary, background reflection ("sleep-time") instead of per-message extraction; and for repo rules enforced by CI with a written reason (file-size ratchet, layer boundaries, no cycles). Ideas only, no code copied.
+
 ## What to do now
 1. Read `shvluup-spec.md` fully.
 2. Create `docs/decisions.md` with an empty "Dependency register" table and `THIRD_PARTY_NOTICES.md`.

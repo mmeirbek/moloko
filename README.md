@@ -207,7 +207,7 @@ All checks (what CI runs): `infrastructure/scripts/check.sh`.
 
 Issues and pull requests are welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md). Report
 security problems privately: [SECURITY.md](SECURITY.md). Notes for coding agents:
-[CLAUDE.md](CLAUDE.md).
+[AGENTS.md](AGENTS.md).
 
 ## Getting help
 

@@ -5,8 +5,8 @@ person. Contributions that keep it private, reliable and cheap to run are the mo
 
 ## Before you start
 
-- Read [CLAUDE.md](CLAUDE.md) (short rules), [shvluup-spec.md](shvluup-spec.md) section 3 (the
-  invariants that must never break) and [docs/roadmap.md](docs/roadmap.md) (what is planned).
+- Read [AGENTS.md](AGENTS.md): what we never compromise on, the hard rules, and how to verify a
+  change. It is written for coding agents and works just as well for people.
 - For anything larger than a bug fix, open an issue first so we can agree on the approach.
 - New dependencies: follow [docs/external-repositories.md](docs/external-repositories.md) — check
   the license (permissive, OSI-approved), the activity, pin a version, and add a row to the

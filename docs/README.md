@@ -21,7 +21,7 @@ Start with the part that matches what you want to do.
 | [Decisions](decisions.md) | Why things are the way they are, and the dependency register |
 | [External repositories](external-repositories.md) | Which open-source projects we use, read for ideas, or avoid — and the rules for adding one |
 | [CONTRIBUTING](../CONTRIBUTING.md) | How to send a change |
-| [CLAUDE.md](../CLAUDE.md) | Short rules for AI coding agents working on this repository |
+| [AGENTS.md](../AGENTS.md) | Rules for AI coding agents (and people) working on this repository |
 
 ## 🗺️ Where the project is going
 
