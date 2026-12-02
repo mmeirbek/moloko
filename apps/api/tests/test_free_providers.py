@@ -57,6 +57,8 @@ def test_every_family_knows_what_it_is_best_at() -> None:
     assert "long_context" in profile_for("gemini-2.5-pro").best_at
     assert profile_for("gpt-5-mini").family == "GPT-5 mini"  # specific before general
     assert profile_for("gemini-2.5-flash-lite").family == "Gemini Flash-Lite"
+    assert profile_for("opus").family == "Claude Opus"  # Claude Code's bare aliases
+    assert profile_for("haiku").family == "Claude Haiku"
     assert profile_for("some-unknown-model").best_at == ()
     line = describe("qwen-3-coder-480b @ Cerebras", "qwen-3-coder-480b")
     assert line.startswith("qwen-3-coder-480b @ Cerebras — strongest") and "best at: code" in line
