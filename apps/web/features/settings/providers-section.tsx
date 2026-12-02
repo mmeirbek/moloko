@@ -26,11 +26,11 @@ import {
   updateProvider,
 } from "@/lib/api/providers";
 
-import { CodexCard } from "./codex-card";
+import { ClaudeCodeCard, CodexCard } from "./codex-card";
 import { FreeProvidersCard } from "./free-providers";
 
 // Brand names stay as they are; the offline test provider gets a translated name.
-const KIND_LABEL: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic", codex: "Codex (ChatGPT)" };
+const KIND_LABEL: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic", codex: "Codex (ChatGPT)", claude_code: "Claude Code" };
 
 function useKindLabel(): (kind: string) => string {
   const t = useTranslations("settings.providers");
@@ -342,6 +342,7 @@ export function ProvidersSection() {
   return (
     <>
       <CodexCard providers={providers.data} />
+      <ClaudeCodeCard providers={providers.data} />
       <FreeProvidersCard providers={providers.data} />
       <Card>
         <CardHeader>
@@ -354,8 +355,8 @@ export function ProvidersSection() {
               {t("providers.paidOff")}
             </p>
           )}
-          {/* Codex is connected from its own card (it signs in on the server, no key) */}
-          {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => k !== "codex")} />}
+          {/* Codex and Claude Code are connected from their own cards (they sign in on the server) */}
+          {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => k !== "codex" && k !== "claude_code")} />}
           <ul className="divide-y">
             {providers.data?.map((p) => <ProviderRow key={p.id} provider={p} />)}
           </ul>

@@ -407,6 +407,15 @@ class Settings(BaseSettings):
     codex_url: str | None = None
     codex_service_token: SecretStr | None = None
     codex_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    # --- Claude Code signed in with the owner's own Claude subscription (service `claude-code`,
+    # owner's decision 2026-12-02). Unset CLAUDE_CODE_URL = off. CLAUDE_CODE_MODELS are the
+    # names `claude --model` accepts (aliases or full ids).
+    claude_code_url: str | None = None
+    claude_code_service_token: SecretStr | None = None
+    claude_code_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    claude_code_models: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["sonnet", "opus", "haiku"]
+    )
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
@@ -486,6 +495,8 @@ class Settings(BaseSettings):
         "stt_url",
         "codex_url",
         "codex_service_token",
+        "claude_code_url",
+        "claude_code_service_token",
         mode="before",
     )
     @classmethod
@@ -502,6 +513,7 @@ class Settings(BaseSettings):
         "webauthn_origins",
         "chat_recall_types",
         "tts_local_languages",
+        "claude_code_models",
         mode="before",
     )
     @classmethod

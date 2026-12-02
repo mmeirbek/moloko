@@ -28,7 +28,7 @@ type Item =
   | { kind: "group"; id: string; tool: string; calls: ToolCallOut[] }
   | { kind: "owner"; id: string; text: string }
   /** A step Codex took (it works with its own tools in its container): a command, files, a search. */
-  | { kind: "codex"; id: string; what: string; title: string; detail: string; ok: boolean; exitCode: number | null }
+  | { kind: "codex"; id: string; cli: "codex" | "claudeCode"; what: string; title: string; detail: string; ok: boolean; exitCode: number | null }
   | {
       kind: "plan";
       id: string;
@@ -288,10 +288,11 @@ export function AgentSteps({
         }
       } else if (e.type === "task.owner_message") {
         out.push({ kind: "owner", id: e.id, text: String(p.text ?? "") });
-      } else if (e.type === "agent.codex_step") {
+      } else if (e.type === "agent.codex_step" || e.type === "agent.cli_step") {
         out.push({
           kind: "codex",
           id: e.id,
+          cli: p.cli === "claude_code" ? "claudeCode" : "codex",
           what: String(p.kind ?? ""),
           title: String(p.title ?? ""),
           detail: String(p.detail ?? ""),
@@ -409,7 +410,7 @@ export function AgentSteps({
                 key={item.id}
                 icon={item.what === "files" ? <FileText className="size-3.5" /> : item.what === "search" ? <Search className="size-3.5" /> : <Terminal className="size-3.5" />}
                 tone={item.ok ? undefined : "text-destructive"}
-                title={t(`codex.${codexKind(item.what)}`, { what: firstLine(item.title, 140) })}
+                title={t(`${item.cli}.${codexKind(item.what)}`, { what: firstLine(item.title, 140) })}
                 preview={item.what === "command" && item.exitCode !== null && item.exitCode !== 0 ? t("failedCode", { code: item.exitCode }) : undefined}
                 open={isOpen(item.id)}
                 onToggle={() => toggle(item.id)}

@@ -1,4 +1,5 @@
 import type {
+  ClaudeCodeStatusOut,
   CodexStatusOut,
   FreeProviderOut,
   ModelCreate,
@@ -19,6 +20,7 @@ export const providerKeys = {
   models: ["models", "all"] as const,
   free: ["providers", "free"] as const,
   codex: ["codex", "status"] as const,
+  claudeCode: ["claude-code", "status"] as const,
   policy: ["providers", "policy"] as const,
 };
 
@@ -51,3 +53,7 @@ export const freeCatalog = (signal?: AbortSignal) =>
 
 /** Codex with the owner's ChatGPT sign-in on the server (service `codex`). */
 export const codexStatus = (signal?: AbortSignal) => api.request<CodexStatusOut>("/codex/status", { signal });
+
+/** Claude Code with the owner's own Claude subscription on the server (service `claude-code`). */
+export const claudeCodeStatus = (signal?: AbortSignal) =>
+  api.request<ClaudeCodeStatusOut>("/claude-code/status", { signal });
