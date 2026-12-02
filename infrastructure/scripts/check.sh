@@ -5,6 +5,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
+echo "=== repository rules ==="
+python3 infrastructure/scripts/check-file-size.py
+
 echo "=== backend ==="
 infrastructure/scripts/test-api.sh
 
