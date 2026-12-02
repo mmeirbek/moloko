@@ -821,6 +821,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_chess_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Accounts */
+        put: operations["put_accounts_api_v1_chess_accounts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Games */
+        get: operations["list_games_api_v1_chess_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game */
+        get: operations["get_game_api_v1_chess_games__game_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/games/{game_id}/reanalyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reanalyse */
+        post: operations["reanalyse_api_v1_chess_games__game_id__reanalyse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Now
+         * @description Import at the worker's next tick (within a minute).
+         */
+        post: operations["sync_now_api_v1_chess_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/codex/status": {
         parameters: {
             query?: never;
@@ -3080,6 +3185,253 @@ export interface components {
         CancelResult: {
             /** Cancelled */
             cancelled: boolean;
+        };
+        /** ChessAccountOut */
+        ChessAccountOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Sync At */
+            last_sync_at: string | null;
+            /**
+             * Site
+             * @enum {string}
+             */
+            site: "lichess" | "chesscom";
+            /** Username */
+            username: string;
+        };
+        /**
+         * ChessAccountsIn
+         * @description A username per site; empty or null removes that account (its games stay).
+         */
+        ChessAccountsIn: {
+            /** Chesscom */
+            chesscom?: string | null;
+            /** Lichess */
+            lichess?: string | null;
+        };
+        /** ChessGameDetail */
+        ChessGameDetail: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Analysed At */
+            analysed_at: string | null;
+            /** Analysis Error */
+            analysis_error: string | null;
+            /**
+             * Analysis Status
+             * @enum {string}
+             */
+            analysis_status: "queued" | "running" | "done" | "failed" | "skipped";
+            /** Black */
+            black: string;
+            /** Black Rating */
+            black_rating: number | null;
+            /** Blunders */
+            blunders: number;
+            /** Eco */
+            eco: string;
+            /** Evals */
+            evals: components["schemas"]["ChessPlyEval"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inaccuracies */
+            inaccuracies: number;
+            /** Mistakes */
+            mistakes: number;
+            /** Mistakes List */
+            mistakes_list: components["schemas"]["ChessMistakeOut"][];
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /**
+             * My Result
+             * @enum {string}
+             */
+            my_result: "win" | "loss" | "draw" | "unknown";
+            /** Opening */
+            opening: string;
+            /** Pgn */
+            pgn: string;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Result */
+            result: string;
+            /** Review */
+            review: string | null;
+            /** Review Kind */
+            review_kind: ("model" | "model_cut" | "template") | null;
+            /** Review Model */
+            review_model: string | null;
+            /**
+             * Site
+             * @enum {string}
+             */
+            site: "lichess" | "chesscom";
+            /** Speed */
+            speed: string;
+            /** Time Control */
+            time_control: string;
+            /** Url */
+            url: string;
+            /** White */
+            white: string;
+            /** White Rating */
+            white_rating: number | null;
+        };
+        /** ChessGameOut */
+        ChessGameOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /**
+             * Analysis Status
+             * @enum {string}
+             */
+            analysis_status: "queued" | "running" | "done" | "failed" | "skipped";
+            /** Black */
+            black: string;
+            /** Black Rating */
+            black_rating: number | null;
+            /** Blunders */
+            blunders: number;
+            /** Eco */
+            eco: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inaccuracies */
+            inaccuracies: number;
+            /** Mistakes */
+            mistakes: number;
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /**
+             * My Result
+             * @enum {string}
+             */
+            my_result: "win" | "loss" | "draw" | "unknown";
+            /** Opening */
+            opening: string;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Result */
+            result: string;
+            /**
+             * Site
+             * @enum {string}
+             */
+            site: "lichess" | "chesscom";
+            /** Speed */
+            speed: string;
+            /** Time Control */
+            time_control: string;
+            /** Url */
+            url: string;
+            /** White */
+            white: string;
+            /** White Rating */
+            white_rating: number | null;
+        };
+        /** ChessLineOut */
+        ChessLineOut: {
+            /** Cp */
+            cp?: number | null;
+            /** Mate */
+            mate?: number | null;
+            /** Pv San */
+            pv_san: string[];
+            /** San */
+            san: string;
+            /** Win */
+            win: number;
+        };
+        /** ChessMistakeOut */
+        ChessMistakeOut: {
+            /** Best San */
+            best_san: string;
+            /** Clock Ms */
+            clock_ms: number | null;
+            /** Fen */
+            fen: string;
+            /** Lines */
+            lines: components["schemas"]["ChessLineOut"][];
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "opening" | "middlegame" | "endgame";
+            /** Played San */
+            played_san: string;
+            /** Ply */
+            ply: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blunder" | "mistake" | "inaccuracy";
+            /** Tags */
+            tags: string[];
+            /** Win After */
+            win_after: number;
+            /** Win Before */
+            win_before: number;
+            /** Win Drop */
+            win_drop: number;
+        };
+        /** ChessOverviewOut */
+        ChessOverviewOut: {
+            /** Accounts */
+            accounts: components["schemas"]["ChessAccountOut"][];
+            /** Available */
+            available: boolean;
+            /** Statuses */
+            statuses: {
+                [key: string]: number;
+            };
+        };
+        /** ChessPlyEval */
+        ChessPlyEval: {
+            /**
+             * Best San
+             * @default
+             */
+            best_san?: string;
+            /** Cp */
+            cp?: number | null;
+            /** Mate */
+            mate?: number | null;
+            /** Ply */
+            ply: number;
+            /**
+             * San
+             * @default
+             */
+            san?: string;
+            /** Win */
+            win: number;
+        };
+        /** ChessSyncOut */
+        ChessSyncOut: {
+            /** Accounts */
+            accounts: number;
         };
         /**
          * CodexStatusOut
@@ -7231,6 +7583,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_chess_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessOverviewOut"];
+                };
+            };
+        };
+    };
+    put_accounts_api_v1_chess_accounts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChessAccountsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessAccountOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_games_api_v1_chess_games_get: {
+        parameters: {
+            query?: {
+                speed?: string | null;
+                result?: ("win" | "loss" | "draw") | null;
+                /** @description Only games played before this time */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessGameOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_game_api_v1_chess_games__game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessGameDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reanalyse_api_v1_chess_games__game_id__reanalyse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sync_now_api_v1_chess_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChessSyncOut"];
                 };
             };
         };

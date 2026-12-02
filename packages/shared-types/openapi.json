@@ -2032,6 +2032,712 @@
         "title": "CancelResult",
         "type": "object"
       },
+      "ChessAccountOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "username",
+          "enabled",
+          "last_sync_at",
+          "last_error"
+        ],
+        "title": "ChessAccountOut",
+        "type": "object"
+      },
+      "ChessAccountsIn": {
+        "additionalProperties": false,
+        "description": "A username per site; empty or null removes that account (its games stay).",
+        "properties": {
+          "chesscom": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chesscom"
+          },
+          "lichess": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lichess"
+          }
+        },
+        "title": "ChessAccountsIn",
+        "type": "object"
+      },
+      "ChessGameDetail": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "analysed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysed At"
+          },
+          "analysis_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Error"
+          },
+          "analysis_status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "title": "Analysis Status",
+            "type": "string"
+          },
+          "black": {
+            "title": "Black",
+            "type": "string"
+          },
+          "black_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Black Rating"
+          },
+          "blunders": {
+            "title": "Blunders",
+            "type": "integer"
+          },
+          "eco": {
+            "title": "Eco",
+            "type": "string"
+          },
+          "evals": {
+            "items": {
+              "$ref": "#/components/schemas/ChessPlyEval"
+            },
+            "title": "Evals",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inaccuracies": {
+            "title": "Inaccuracies",
+            "type": "integer"
+          },
+          "mistakes": {
+            "title": "Mistakes",
+            "type": "integer"
+          },
+          "mistakes_list": {
+            "items": {
+              "$ref": "#/components/schemas/ChessMistakeOut"
+            },
+            "title": "Mistakes List",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw",
+              "unknown"
+            ],
+            "title": "My Result",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "pgn": {
+            "title": "Pgn",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "review_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "model",
+                  "model_cut",
+                  "template"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Kind"
+          },
+          "review_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Model"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "string"
+          },
+          "time_control": {
+            "title": "Time Control",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "white": {
+            "title": "White",
+            "type": "string"
+          },
+          "white_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "White Rating"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "url",
+          "played_at",
+          "my_color",
+          "white",
+          "black",
+          "white_rating",
+          "black_rating",
+          "result",
+          "my_result",
+          "speed",
+          "time_control",
+          "eco",
+          "opening",
+          "analysis_status",
+          "accuracy",
+          "blunders",
+          "mistakes",
+          "inaccuracies",
+          "pgn",
+          "evals",
+          "mistakes_list",
+          "review",
+          "review_kind",
+          "review_model",
+          "analysis_error",
+          "analysed_at"
+        ],
+        "title": "ChessGameDetail",
+        "type": "object"
+      },
+      "ChessGameOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "analysis_status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "title": "Analysis Status",
+            "type": "string"
+          },
+          "black": {
+            "title": "Black",
+            "type": "string"
+          },
+          "black_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Black Rating"
+          },
+          "blunders": {
+            "title": "Blunders",
+            "type": "integer"
+          },
+          "eco": {
+            "title": "Eco",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inaccuracies": {
+            "title": "Inaccuracies",
+            "type": "integer"
+          },
+          "mistakes": {
+            "title": "Mistakes",
+            "type": "integer"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw",
+              "unknown"
+            ],
+            "title": "My Result",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "string"
+          },
+          "time_control": {
+            "title": "Time Control",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "white": {
+            "title": "White",
+            "type": "string"
+          },
+          "white_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "White Rating"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "url",
+          "played_at",
+          "my_color",
+          "white",
+          "black",
+          "white_rating",
+          "black_rating",
+          "result",
+          "my_result",
+          "speed",
+          "time_control",
+          "eco",
+          "opening",
+          "analysis_status",
+          "accuracy",
+          "blunders",
+          "mistakes",
+          "inaccuracies"
+        ],
+        "title": "ChessGameOut",
+        "type": "object"
+      },
+      "ChessLineOut": {
+        "properties": {
+          "cp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "mate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate"
+          },
+          "pv_san": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pv San",
+            "type": "array"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "san",
+          "pv_san",
+          "win"
+        ],
+        "title": "ChessLineOut",
+        "type": "object"
+      },
+      "ChessMistakeOut": {
+        "properties": {
+          "best_san": {
+            "title": "Best San",
+            "type": "string"
+          },
+          "clock_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock Ms"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChessLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "phase": {
+            "enum": [
+              "opening",
+              "middlegame",
+              "endgame"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "played_san": {
+            "title": "Played San",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "severity": {
+            "enum": [
+              "blunder",
+              "mistake",
+              "inaccuracy"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "win_after": {
+            "title": "Win After",
+            "type": "number"
+          },
+          "win_before": {
+            "title": "Win Before",
+            "type": "number"
+          },
+          "win_drop": {
+            "title": "Win Drop",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ply",
+          "fen",
+          "played_san",
+          "best_san",
+          "lines",
+          "win_before",
+          "win_after",
+          "win_drop",
+          "severity",
+          "phase",
+          "tags",
+          "clock_ms"
+        ],
+        "title": "ChessMistakeOut",
+        "type": "object"
+      },
+      "ChessOverviewOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ChessAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statuses",
+            "type": "object"
+          }
+        },
+        "required": [
+          "available",
+          "accounts",
+          "statuses"
+        ],
+        "title": "ChessOverviewOut",
+        "type": "object"
+      },
+      "ChessPlyEval": {
+        "properties": {
+          "best_san": {
+            "default": "",
+            "title": "Best San",
+            "type": "string"
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "mate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "san": {
+            "default": "",
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ply",
+          "win"
+        ],
+        "title": "ChessPlyEval",
+        "type": "object"
+      },
+      "ChessSyncOut": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts"
+        ],
+        "title": "ChessSyncOut",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -11348,6 +12054,286 @@
         "summary": "Get Chat Summary",
         "tags": [
           "chats"
+        ]
+      }
+    },
+    "/api/v1/chess": {
+      "get": {
+        "operationId": "overview_api_v1_chess_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/accounts": {
+      "put": {
+        "operationId": "put_accounts_api_v1_chess_accounts_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChessAccountsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChessAccountOut"
+                  },
+                  "title": "Response Put Accounts Api V1 Chess Accounts Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Accounts",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games": {
+      "get": {
+        "operationId": "list_games_api_v1_chess_games_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "speed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 24,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Speed"
+            }
+          },
+          {
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "win",
+                    "loss",
+                    "draw"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result"
+            }
+          },
+          {
+            "description": "Only games played before this time",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games played before this time",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChessGameOut"
+                  },
+                  "title": "Response List Games Api V1 Chess Games Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Games",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games/{game_id}": {
+      "get": {
+        "operationId": "get_game_api_v1_chess_games__game_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessGameDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Game",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games/{game_id}/reanalyse": {
+      "post": {
+        "operationId": "reanalyse_api_v1_chess_games__game_id__reanalyse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reanalyse",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/sync": {
+      "post": {
+        "description": "Import at the worker's next tick (within a minute).",
+        "operationId": "sync_now_api_v1_chess_sync_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync Now",
+        "tags": [
+          "chess"
         ]
       }
     },
