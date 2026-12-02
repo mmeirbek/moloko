@@ -33,10 +33,11 @@ The profile (five blocks) is rewritten from facts by the hourly worker when fact
 
 ## Why the chat has no memory tools (yet)
 
-Letta lets the agent edit memory with tools mid-answer. Our OpenAI and Anthropic adapters stop
-streaming when a request carries tools (`stream()` falls back to `complete()`), so tools in
-every chat answer would make replies appear all at once. Reflection covers corrections, and
-recall covers lookup. Revisit only together with streaming tool calls in the adapters.
+Letta lets the agent edit memory with tools mid-answer. Until 2026-12 our adapters stopped
+streaming whenever a request carried tools, so the chat could not have them. The adapters now
+stream tool calls (`ChatChunk.tool_call`), but the chat still offers no tools: reflection
+covers corrections and recall covers lookup until the memory tools land (design PR 4, behind
+`CHAT_MEMORY_TOOLS`).
 
 ## History, summary, recall
 

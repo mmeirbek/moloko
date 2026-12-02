@@ -640,6 +640,26 @@ tokens (~65k per call), none of them using the prompt cache.
   agents' own budgets and schedules.
 - Messages say how much was spent, the limit and when it renews (chat, Telegram, costs page).
 
+## Memory v3: streaming answers that call tools (issue #72, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md` §2. Decided without the owner.
+
+- **The stream contract stays "deltas, then exactly one final chunk".** A finished tool call is
+  one more kind of delta (`ChatChunk.tool_call`, once per call); the final `ChatResult` still
+  lists every call, so consumers that read only the result do not change.
+- **OpenAI-compatible platforms differ**, so fragments are keyed by `index`, unless a different
+  `id` arrives for the same index (platforms that send index 0 for every call), else by `id`,
+  else they continue the latest call. Calls are handed out at a finish reason, or at the end of
+  the stream when a platform sends none. A call without a name is dropped; arguments that are
+  not JSON reach the tool as `{"_raw": …}` and fail its validation, not the stream.
+- **Fall back once.** A `bad_request` before the first token of a request with tools is asked
+  again once through `complete()`; an answer that already streamed text is never restarted. A
+  model whose params say `stream_tools: false` skips straight to `complete()`.
+- **A refusal is text.** OpenAI's `refusal` field is shown as the answer instead of an empty
+  message.
+- **Codex** keeps ignoring moloko's tools (it has its own); the chat's memory tools will not be
+  offered to Codex models.
+
 ## Paid API keys switch (issue #42, 2026-12-01)
 
 - `ALLOW_PAID_API_KEYS` (default true; the owner's server: false). Off = Anthropic and the
