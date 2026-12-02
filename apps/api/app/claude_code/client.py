@@ -34,16 +34,16 @@ def state_of(data: dict[str, Any]) -> ClaudeCodeStatus:
     """The service's answer as one of the states the owner sees. A failed last check means the
     sign-in no longer works: «expired» when Anthropic refused it, else «error»."""
     last = data.get("last_check") if isinstance(data.get("last_check"), dict) else None
-    checked_at = (
-        datetime.fromtimestamp(int(last["at"]), UTC) if last and last.get("at") else None
-    )
+    checked_at = datetime.fromtimestamp(int(last["at"]), UTC) if last and last.get("at") else None
     error = (str(last.get("error") or "")[:300] or None) if last else None
     state: State
     if not data.get("logged_in"):
         state = "not_signed_in"
     elif last and not last.get("ok"):
         low = (error or "").lower()
-        refused = any(w in low for w in ("401", "403", "authenticat", "expired", "invalid", "login"))
+        refused = any(
+            w in low for w in ("401", "403", "authenticat", "expired", "invalid", "login")
+        )
         state = "expired" if refused else "error"
     else:
         state = "signed_in"
@@ -87,11 +87,11 @@ class ClaudeCodeClient:
             transport=self._transport,
         )
 
-    async def _ask(self, method: str, path: str, timeout: float) -> ClaudeCodeStatus:
+    async def _ask(self, method: str, path: str, wait: float) -> ClaudeCodeStatus:
         if self.url is None:
             return _offline("off")
         try:
-            async with self._client(timeout) as client:
+            async with self._client(wait) as client:
                 resp = await client.request(method, path)
             data = resp.json() if resp.status_code == 200 else None
         except (httpx2.HTTPError, ValueError):

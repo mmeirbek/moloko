@@ -244,7 +244,9 @@ def test_the_service_runs_claude_code_with_the_plan_and_never_an_api_key(
     assert args[args.index("--resume") + 1] == "ses-0"
     assert (tmp_path / "stdin").read_text() == "Fix it"
     assert (tmp_path / "cwd").read_text().strip() == str((tmp_path / "ws" / "task1").resolve())
-    env = dict(line.split("=", 1) for line in (tmp_path / "env").read_text().splitlines() if "=" in line)
+    env = dict(
+        line.split("=", 1) for line in (tmp_path / "env").read_text().splitlines() if "=" in line
+    )
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_SERVICE_TOKEN"):
         assert name not in env
     assert "CLAUDE_CODE_OAUTH_TOKEN" not in env  # empty in .env = the container's own sign-in

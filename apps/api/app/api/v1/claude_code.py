@@ -17,8 +17,8 @@ class ClaudeCodeStatusOut(BaseModel):
     """Claude Code with the owner's Claude subscription (service `claude-code`). The sign-in
     stays in that container; this only says whether it works."""
 
-    state: Literal["off", "unreachable", "not_signed_in", "signed_in", "expired", "error"] = (
-        Field(description="off = CLAUDE_CODE_URL is empty; expired = Anthropic refused the sign-in")
+    state: Literal["off", "unreachable", "not_signed_in", "signed_in", "expired", "error"] = Field(
+        description="off = CLAUDE_CODE_URL is empty; expired = Anthropic refused the sign-in"
     )
     method: str | None = Field(description="How the CLI is signed in (its own word)")
     version: str

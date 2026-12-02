@@ -2032,6 +2032,91 @@
         "title": "CancelResult",
         "type": "object"
       },
+      "ClaudeCodeStatusOut": {
+        "description": "Claude Code with the owner's Claude subscription (service `claude-code`). The sign-in\nstays in that container; this only says whether it works.",
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last real check or failed run",
+            "title": "Checked At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "login_command": {
+            "description": "What the owner runs on the server to sign in",
+            "title": "Login Command",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the CLI is signed in (its own word)",
+            "title": "Method"
+          },
+          "state": {
+            "description": "off = CLAUDE_CODE_URL is empty; expired = Anthropic refused the sign-in",
+            "enum": [
+              "off",
+              "unreachable",
+              "not_signed_in",
+              "signed_in",
+              "expired",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "method",
+          "version",
+          "expires_at",
+          "checked_at",
+          "error",
+          "login_command"
+        ],
+        "title": "ClaudeCodeStatusOut",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -5643,7 +5728,8 @@
               "openai",
               "anthropic",
               "mock",
-              "codex"
+              "codex",
+              "claude_code"
             ],
             "title": "Kind",
             "type": "string"
@@ -11348,6 +11434,69 @@
         "summary": "Get Chat Summary",
         "tags": [
           "chats"
+        ]
+      }
+    },
+    "/api/v1/claude-code/check": {
+      "post": {
+        "operationId": "claude_code_check_api_v1_claude_code_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check the sign-in with one tiny real request through the owner's plan",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/claude-code/logout": {
+      "post": {
+        "operationId": "claude_code_logout_api_v1_claude_code_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign Claude Code out on the server (claude auth logout)",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/claude-code/status": {
+      "get": {
+        "operationId": "claude_code_status_api_v1_claude_code_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whether Claude Code is signed in with the owner's Claude plan on the server",
+        "tags": [
+          "models"
         ]
       }
     },

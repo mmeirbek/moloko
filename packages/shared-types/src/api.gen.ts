@@ -821,6 +821,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/claude-code/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the sign-in with one tiny real request through the owner's plan */
+        post: operations["claude_code_check_api_v1_claude_code_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claude-code/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Claude Code out on the server (claude auth logout) */
+        post: operations["claude_code_logout_api_v1_claude_code_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claude-code/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Claude Code is signed in with the owner's Claude plan on the server */
+        get: operations["claude_code_status_api_v1_claude_code_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/codex/status": {
         parameters: {
             query?: never;
@@ -3082,6 +3133,40 @@ export interface components {
             cancelled: boolean;
         };
         /**
+         * ClaudeCodeStatusOut
+         * @description Claude Code with the owner's Claude subscription (service `claude-code`). The sign-in
+         *     stays in that container; this only says whether it works.
+         */
+        ClaudeCodeStatusOut: {
+            /**
+             * Checked At
+             * @description The last real check or failed run
+             */
+            checked_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Login Command
+             * @description What the owner runs on the server to sign in
+             */
+            login_command: string;
+            /**
+             * Method
+             * @description How the CLI is signed in (its own word)
+             */
+            method: string | null;
+            /**
+             * State
+             * @description off = CLAUDE_CODE_URL is empty; expired = Anthropic refused the sign-in
+             * @enum {string}
+             */
+            state: "off" | "unreachable" | "not_signed_in" | "signed_in" | "expired" | "error";
+            /** Version */
+            version: string;
+        };
+        /**
          * CodexStatusOut
          * @description Codex with the owner's ChatGPT sign-in (service `codex`).
          */
@@ -4400,7 +4485,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "openai" | "anthropic" | "mock" | "codex";
+            kind: "openai" | "anthropic" | "mock" | "codex" | "claude_code";
             /** Name */
             name: string;
         };
@@ -7231,6 +7316,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claude_code_check_api_v1_claude_code_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeStatusOut"];
+                };
+            };
+        };
+    };
+    claude_code_logout_api_v1_claude_code_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeStatusOut"];
+                };
+            };
+        };
+    };
+    claude_code_status_api_v1_claude_code_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCodeStatusOut"];
                 };
             };
         };
