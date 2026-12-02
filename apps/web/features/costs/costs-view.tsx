@@ -42,7 +42,10 @@ export function CostsView() {
   const isThisMonth = month === null;
 
   if (!data) return costs.isError ? <ErrorState error={costs.error} onRetry={() => costs.refetch()} /> : <LoadingState />;
-  const label = format.dateTime(new Date(`${data.month}-01T12:00:00Z`), { month: "long", year: "numeric" });
+  // "Декабрь 2026", not "декабрь 2026 г." (CSS capitalize turned it into "Декабрь 2026 Г.")
+  const day = new Date(`${data.month}-01T12:00:00Z`);
+  const monthName = format.dateTime(day, { month: "long" });
+  const label = `${monthName.charAt(0).toLocaleUpperCase()}${monthName.slice(1)} ${day.getUTCFullYear()}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,7 +53,7 @@ export function CostsView() {
         <Button variant="outline" size="icon" aria-label={t("prevMonth")} onClick={() => setMonth(shiftMonth(current!, -1))}>
           <ChevronLeft />
         </Button>
-        <p className="min-w-40 text-center font-pixel text-lg capitalize" aria-live="polite">
+        <p className="min-w-40 text-center font-pixel text-lg" aria-live="polite">
           {label}
         </p>
         <Button

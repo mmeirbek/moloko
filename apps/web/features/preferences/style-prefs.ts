@@ -12,7 +12,7 @@ export const STYLE_KEY = "moloko.style";
 
 /** Swatches for the picker: background, card, accent, text (light / dark). */
 export const SWATCHES: Record<StyleName, { light: string[]; dark: string[] }> = {
-  classic: { light: ["#faf9f7", "#ffffff", "#1c1b19", "#1f62c4"], dark: ["#141414", "#1c1c1e", "#f2e6c9", "#74aefc"] },
+  classic: { light: ["#faf8f3", "#fffefb", "#2f6b3e", "#1f62c4"], dark: ["#151413", "#1d1c1a", "#f2e6c9", "#74aefc"] },
   neon: { light: ["#fbfaff", "#ffffff", "#c026d3", "#0891b2"], dark: ["#0a0a12", "#12121d", "#ff2bd6", "#22d3ee"] },
   mono: { light: ["#ffffff", "#ffffff", "#000000", "#555555"], dark: ["#000000", "#0b0b0b", "#ffffff", "#aaaaaa"] },
   milk: { light: ["#fbf6ea", "#fffdf7", "#3b2f22", "#b5652b"], dark: ["#17130f", "#211b16", "#e8c48a", "#d9a066"] },

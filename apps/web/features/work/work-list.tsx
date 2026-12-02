@@ -130,7 +130,7 @@ function Group({
     <section className="flex flex-col" data-testid={testId} aria-label={title}>
       <h2
         className={cn(
-          "flex items-center gap-2 px-3 pb-1 text-xs font-medium tracking-wide uppercase",
+          "flex items-center gap-2 px-3 pb-1 text-xs font-medium",
           accent ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground",
         )}
       >

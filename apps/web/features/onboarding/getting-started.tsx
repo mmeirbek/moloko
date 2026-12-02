@@ -103,7 +103,8 @@ export function GettingStarted({ className }: { className?: string }) {
         </Button>
       </div>
       <ol className="flex flex-col gap-2">
-        {steps.map((step, index) => (
+        {/* finished steps are counted above, not listed: only what is left to do */}
+        {steps.filter((step) => !done[step]).map((step) => (
           <li
             key={step}
             className={cn(
@@ -119,7 +120,7 @@ export function GettingStarted({ className }: { className?: string }) {
               )}
               aria-hidden
             >
-              {done[step] ? <Check className="size-4" /> : index + 1}
+              {done[step] ? <Check className="size-4" /> : steps.indexOf(step) + 1}
             </span>
             <div className="min-w-0 flex-1">
               <p className={cn("text-sm font-medium", done[step] && "line-through decoration-muted-foreground/60")}>

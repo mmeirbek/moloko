@@ -209,7 +209,8 @@ export function SchedulesView() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">{full ? t("limit", { max }) : null}</p>
-        {editing !== "new" && (
+        {/* with nothing yet, the empty state below has the one button */}
+        {editing !== "new" && items.length > 0 && (
           <Button onClick={() => setEditing("new")} disabled={full}>
             <Plus /> {t("new")}
           </Button>

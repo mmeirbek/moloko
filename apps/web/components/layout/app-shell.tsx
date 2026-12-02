@@ -277,7 +277,7 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
       title={`${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
       className={cn(
         "relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+        active ? "bg-accent text-foreground ring-1 ring-border ring-inset" : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
       <Icon className="size-4 shrink-0" />
@@ -363,7 +363,7 @@ function SheetLink({ item, active, onNavigate }: { item: NavItem; active: boolea
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors",
-        active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+        active ? "bg-accent ring-1 ring-border ring-inset" : "hover:bg-accent",
       )}
     >
       <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />

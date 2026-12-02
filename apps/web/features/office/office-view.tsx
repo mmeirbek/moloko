@@ -300,7 +300,7 @@ export function OfficeView({
           <div
             role="group"
             aria-label={t("zoom")}
-            className="absolute top-2 right-2 flex items-center gap-0.5 border border-[#f5ecd6]/15 bg-[#10142b]/85 p-1 text-[#f5ecd6] shadow-lg md:top-auto md:right-auto md:bottom-2 md:left-2"
+            className="absolute right-2 bottom-2 flex items-center gap-0.5 border border-[#f5ecd6]/15 bg-[#10142b]/85 p-1 text-[#f5ecd6] shadow-lg md:right-auto md:left-2"
           >
             <MapButton label={t("zoomOut")} shortcut="-" disabled={!zoom.canZoomOut} onClick={() => bus.emit("camera", "out")}>
               <Minus />
@@ -333,7 +333,7 @@ export function OfficeView({
           </p>
         )}
         {ready && shown.length === 0 && !compact && (
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 px-3 text-center text-sm text-[#f6efdc]/80 md:top-3 md:bottom-auto">
+          <p className="pointer-events-none absolute inset-x-0 top-3 px-3 text-center text-sm text-[#f6efdc]/80">
             {t("emptyAgents")}
           </p>
         )}

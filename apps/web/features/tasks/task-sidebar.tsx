@@ -21,7 +21,7 @@ const ACTIVE = new Set(["queued", "running", "waiting", "waiting_approval"]);
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
     <section className="flex flex-col gap-1.5 border-b px-3 py-3 last:border-b-0" data-testid={testId}>
-      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
+      <h2 className="text-xs font-medium text-muted-foreground">{title}</h2>
       {children}
     </section>
   );

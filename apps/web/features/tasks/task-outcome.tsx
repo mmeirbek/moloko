@@ -47,7 +47,7 @@ export function TaskOutcome({ task, parts }: { task: TaskOut; parts: TaskOut[] }
 
   return (
     <section className="flex flex-col gap-2 bg-card p-4 text-sm pixel-frame" data-testid="task-outcome" aria-label={t("title")}>
-      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("title")}</h3>
+      <h3 className="text-xs font-medium text-muted-foreground">{t("title")}</h3>
       <ul className="flex flex-col gap-1">
         {outcome.pullRequests.map((pr) => (
           <li key={pr.url}>

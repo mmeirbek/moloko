@@ -5,21 +5,21 @@
 @custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
 
 /*
- * A calm, clean palette (owner's decision 2026-11-03): warm white by day, graphite at night —
- * neutral greys like Claude or Linear, the logo's milk as the accent. Pixel art stays where it
- * is art: the office, the cow and the logo.
+ * moloko's own palette (owner's decision 2026-12-02, after 2026-11-03's neutral one): milky paper
+ * by day, warm graphite at night; one accent — the logo's meadow green by day, milk at night —
+ * for the main action. Pixel art stays where it is art: the office, the cow and the logo.
  * Tokens follow shadcn/ui naming so components stay drop-in compatible.
  */
 :root {
-  --background: #faf9f7;
+  --background: #faf8f3;
   --foreground: #1c1b19;
-  --card: #ffffff;
+  --card: #fffefb;
   --card-foreground: #1c1b19;
-  --muted: #f3f2ef;
-  --muted-foreground: #6b6862; /* ≥4.5:1 on card, background and muted */
-  --primary: #1c1b19;
-  --primary-foreground: #faf9f7;
-  --accent: #efede9;
+  --muted: #f2efe7;
+  --muted-foreground: #69655d; /* ≥4.5:1 on card, background and muted */
+  --primary: #2f6b3e;
+  --primary-foreground: #ffffff;
+  --accent: #ece8de;
   --accent-foreground: #1c1b19;
   /* Sky and grass are also text colours (status badges, links, "saved"): WCAG AA (≥4.5:1)
      on card, background, muted and their own 15 % tint. */
@@ -28,9 +28,9 @@
   --chart-bar: #3b7ddd; /* ≥3:1 on the card surface */
   --destructive: #c93a32;
   --destructive-foreground: #ffffff;
-  --border: #e6e3de;
-  --input: #dad6cf;
-  --ring: #1f62c4; /* focus ring ≥3:1 on every light surface */
+  --border: #e5e0d5;
+  --input: #d8d2c5;
+  --ring: #2f6b3e; /* focus ring ≥3:1 on every light surface */
   /* The thin frame of boxes (pixel-frame — the name stays from the pixel style). */
   --frame: var(--border);
   --shade: rgb(28 27 25 / 0.06);
@@ -45,21 +45,21 @@
 
 .dark {
   /* Graphite (owner's choice): neutral, never blue; milk for the main buttons. */
-  --background: #141414;
+  --background: #151413;
   --foreground: #ececec;
-  --card: #1c1c1e;
+  --card: #1d1c1a;
   --card-foreground: #ececec;
-  --muted: #232325;
+  --muted: #242320;
   --muted-foreground: #9a9aa0; /* ≥4.5:1 on card and muted */
   --primary: #f2e6c9;
   --primary-foreground: #141414;
-  --accent: #2a2a2d;
+  --accent: #2b2926;
   --accent-foreground: #ececec;
   --sky: #74aefc;
   --grass: #66c98a;
   --destructive: #ff6f66;
   --destructive-foreground: #141414;
-  --border: #2c2c2f;
+  --border: #2e2c29;
   --input: #3a3a3e;
   --ring: #74aefc;
   --chart-bar: #5f9cf3;
