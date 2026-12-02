@@ -48,7 +48,8 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   const models = await api<{ id: string }[]>(request, "GET", "/models");
   const agent = await newAgent(request, { name: unique("Агент с очень длинным именем для проверки ширины"), model_config_id: models[0]!.id });
   const started = await api<{ task: { id: string } }>(request, "POST", `/agents/${agent.id}/run`, { title: unique("Узкий экран"), description: LONG });
-  const chat = await api<{ id: string }>(request, "POST", "/chats", { title: "SuperLongWordWithoutSpacesThatShouldNotBreakTheLayoutOnPhones" });
+  const title = unique("SuperLongWordWithoutSpacesThatShouldNotBreakTheLayoutOnPhones");
+  const chat = await api<{ id: string }>(request, "POST", "/chats", { title });
   const sent = await request.post(`/api/v1/chats/${chat.id}/messages`, { data: { content: LONG }, headers: { "X-CSRF-Token": await csrf(request) } });
   expect(sent.ok()).toBeTruthy(); // the stream ends with the saved answer
 
@@ -84,6 +85,7 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await page.goto(`/chat/${chat.id}`);
   await expect(page.getByText("Wide content check.").last()).toBeVisible();
   await expectFits(page, "the chat");
+  await page.getByPlaceholder(/Спросите или поручите работу/).fill("Набрано"); // send is disabled while empty
   for (const name of ["Отправить", "Модель"]) await expectTappable(page.getByRole("button", { name }).or(page.getByRole("combobox", { name })).first());
   const nav = page.getByRole("navigation", { name: "Основная навигация" }).last();
   await expectTappable(page.getByTestId("work-tab"));
@@ -99,7 +101,7 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
 
   // A question dialog is a sheet that fits the screen; cancelling leaves the chat in place.
   await page.getByTestId("work-tab").click();
-  await sheet.getByRole("button", { name: /Удалить «SuperLongWord/ }).click();
+  await sheet.getByRole("button", { name: `Удалить «${title}»` }).click();
   const confirm = page.getByTestId("confirm-dialog");
   await expect(confirm).toBeInViewport({ ratio: 1 });
   await confirm.getByRole("button", { name: "Отмена" }).click();
