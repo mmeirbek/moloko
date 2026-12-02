@@ -1,8 +1,8 @@
 # Architecture
 
 How moloko is built: the services, the backend and frontend modules, and the main flows.
-Status: **all MVP sprints and Sprints 9–18 done** (2026-12-01). The original target architecture is
-in `shvluup-spec.md` §5; this file describes what exists now and the conventions to follow.
+Status: **all MVP sprints and Sprints 9–18 done** (2026-12-01). This file describes what exists now
+and the conventions to follow; the invariants are in [AGENTS.md](../AGENTS.md).
 New to the project? Read [features.md](features.md) first, then come back.
 
 **On this page:** [Services](#runtime-topology) · [Backend](#backend-appsapi) ·

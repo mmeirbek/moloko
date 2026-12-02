@@ -1,7 +1,8 @@
 # Decisions
 
-Choices made where the spec (`shvluup-spec.md`) is silent or leaves an option open,
-plus every deviation from it. Newest last within each sprint. Format: date — decision — reason.
+Choices made where the original MVP specification was silent or left an option open, plus every
+deviation from it. "Spec §N" below refers to that document, removed on 2026-12-02 (its invariants
+are in [AGENTS.md](../AGENTS.md); full text: `git show 2e70ddd:shvluup-spec.md`). Newest last within each sprint. Format: date — decision — reason.
 
 ## Owner decisions
 

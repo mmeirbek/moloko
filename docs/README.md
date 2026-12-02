@@ -28,10 +28,8 @@ Start with the part that matches what you want to do.
 | Document | What you will find |
 |---|---|
 | [Roadmap](roadmap.md) | Sprints 9–18 (done) and what comes later |
-| [Progress report 2026-12-01](progress-2026-12-01.md) | What was built in Sprints 9–18, what is left, what the owner should do |
 | [Acceptance checklist](acceptance.md) | The MVP's acceptance criteria and how each is verified |
 | [Performance](performance.md) | Measured page and event times |
-| [Original specification](../shvluup-spec.md) | The MVP specification (the project was renamed from "shvluup" to moloko) |
 
 ## 🌍 Other languages
 
