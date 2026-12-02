@@ -108,7 +108,7 @@ function Toggles<T extends string | number>({
           onClick={() => onToggle(value)}
           className={cn(
             "min-h-9 shrink-0 px-3 text-sm whitespace-nowrap",
-            pressed(value) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent",
+            pressed(value) ? "bg-accent text-foreground ring-1 ring-border ring-inset" : "text-muted-foreground hover:bg-accent",
           )}
         >
           {render(value)}

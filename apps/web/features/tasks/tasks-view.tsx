@@ -156,7 +156,7 @@ export function TasksView() {
               onClick={() => setFilter(f)}
               className={cn(
                 "min-h-9 shrink-0 rounded-full px-3.5 text-sm whitespace-nowrap",
-                filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent",
+                filter === f ? "bg-accent text-foreground ring-1 ring-border ring-inset" : "text-muted-foreground hover:bg-accent",
               )}
             >
               {t(`filters.${f}`)}

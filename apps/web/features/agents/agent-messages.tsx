@@ -36,7 +36,7 @@ export function AgentMessages({ agentId }: { agentId: string }) {
             onClick={() => setDirection(d)}
             className={cn(
               "min-h-9 px-3 text-sm",
-              direction === d ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              direction === d ? "bg-accent text-foreground ring-1 ring-border ring-inset" : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             {t(`directions.${d}`)}

@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
+import { personaName } from "./persona-name";
+
 /** The chat's role (Sprint 13), a quiet pill next to the model picker. "" = no role. */
 export function PersonaPicker({
   personas,
@@ -19,6 +21,7 @@ export function PersonaPicker({
   className?: string;
 }) {
   const t = useTranslations("personas");
+  const tBuiltin = useTranslations("personas.builtin");
   return (
     <span className={cn("relative inline-flex min-w-0 items-center", className)}>
       <select
@@ -32,7 +35,7 @@ export function PersonaPicker({
         <option value="">{t("none")}</option>
         {personas.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.emoji ? `${p.emoji} ${p.name}` : p.name}
+            {personaName(p, (key) => tBuiltin(key as Parameters<typeof tBuiltin>[0]))}
           </option>
         ))}
       </select>

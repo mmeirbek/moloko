@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Brain, History, X } from "@/components/icons";
+import { Brain, ChevronDown, History, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useErrorMessage } from "@/features/auth/use-error-message";
@@ -93,10 +93,13 @@ export function RecalledSources({ sources }: { sources: RecalledSourceOut[] }) {
   const format = useFormatter();
   if (sources.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-testid="recalled-sources">
-      <Brain className="size-3.5 shrink-0" aria-hidden="true" />
-      <span>{t("recalled")}</span>
-      <ul className="contents">
+    <details className="group text-xs text-muted-foreground" data-testid="recalled-sources">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md py-0.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <Brain className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>{t("recalledCount", { count: sources.length })}</span>
+        <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <ul className="mt-1.5 flex flex-wrap gap-1.5">
         {sources.map((s) => {
           const href = recallHref(s);
           const label = (
@@ -121,6 +124,6 @@ export function RecalledSources({ sources }: { sources: RecalledSourceOut[] }) {
           );
         })}
       </ul>
-    </div>
+    </details>
   );
 }

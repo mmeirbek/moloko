@@ -157,11 +157,12 @@ export function Composer({
           placeholder={agents ? t("placeholderAgents") : t("placeholder")}
           className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground"
         />
-        <div className="flex items-center gap-1 px-2 pb-2">
+        <div className="flex flex-wrap items-center gap-1 px-2 pb-2">
           {attach}
           <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} />
           <div className="min-w-0 flex-1" />
-          {model}
+          {/* on a phone the role and model pickers get their own line above the buttons */}
+          {model && <div className="order-first flex min-w-0 basis-full sm:order-none sm:basis-auto">{model}</div>}
           <ComposerMic disabled={disabled} onVoice={onVoice} />
           <ThreadPrimitive.If running>
             <ComposerPrimitive.Cancel asChild>

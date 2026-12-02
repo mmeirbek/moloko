@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { ArrowDown, Network, RotateCcw, Sparkles } from "@/components/icons";
+import { ArrowDown, Brain, Network, RotateCcw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
@@ -337,7 +337,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onVoice={agentsMode ? undefined : sendVoice}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      <div className="flex items-center gap-1">
+                      <div className="flex min-w-0 items-center gap-1">
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker
                             personas={personas.data}
@@ -358,7 +358,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                             className={cn(chat.data.learn_memory === false && "opacity-40")}
                             data-testid="chat-learn-memory"
                           >
-                            <Sparkles />
+                            <Brain />
                           </Button>
                         )}
                       </div>

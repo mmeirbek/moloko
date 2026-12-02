@@ -179,7 +179,7 @@ function TaskRow({ task, reason, onNavigate }: { task: TaskOut; reason?: WaitRea
         data-testid="work-task"
         className={cn(
           "flex items-start gap-2 rounded-lg px-3 py-1.5",
-          current ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+          current ? "bg-accent ring-1 ring-border ring-inset" : "hover:bg-accent",
         )}
       >
         <span className="relative mt-0.5 shrink-0">
@@ -195,7 +195,7 @@ function TaskRow({ task, reason, onNavigate }: { task: TaskOut; reason?: WaitRea
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm">{task.title}</span>
-          <span className={cn("truncate text-xs", current ? "text-primary-foreground/80" : "text-muted-foreground")}>{meta}</span>
+          <span className={cn("truncate text-xs", "text-muted-foreground")}>{meta}</span>
         </span>
       </Link>
     </li>
@@ -224,7 +224,7 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
   const title = chatTitle(chat.title);
   const when = format.relativeTime(notAfter(new Date(chat.last_message_at), now), now);
   return (
-    <li className={cn("group flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+    <li className={cn("group flex items-center rounded-lg", current ? "bg-accent ring-1 ring-border ring-inset" : "hover:bg-accent")}>
       <Link
         href={href}
         onClick={onNavigate}

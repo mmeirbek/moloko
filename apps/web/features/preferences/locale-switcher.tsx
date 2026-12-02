@@ -48,7 +48,7 @@ export function LocaleSwitcher({ className, wide = false }: { className?: string
             "font-medium transition-colors",
             wide ? "min-h-10 px-2" : "min-h-7 min-w-8 px-2 py-1",
             locale === active
-              ? "bg-primary text-primary-foreground"
+              ? "bg-accent text-foreground ring-1 ring-border ring-inset"
               : "text-muted-foreground hover:text-foreground",
           )}
         >

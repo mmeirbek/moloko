@@ -99,16 +99,18 @@ export function CliSignInCard({ cli, providers }: { cli: CliSignIn; providers: P
             {!s.logged_in && (
               <ol className="flex list-decimal flex-col gap-2 pl-5">
                 <li>{t("step1")}</li>
-                <li className="flex flex-col gap-1.5">
-                  {t("step2")}
-                  <span className="flex items-center gap-2">
-                    <code className="min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap" data-testid={`${cli.testId}-login-command`}>
-                      {s.login_command}
-                    </code>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => void copy(s.login_command)}>
-                      {copied ? <Check /> : <Copy />} {copied ? t("copied") : t("copy")}
-                    </Button>
-                  </span>
+                <li>
+                  <div className="flex flex-col gap-1.5">
+                    {t("step2")}
+                    <span className="flex items-center gap-2">
+                      <code className="min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap" data-testid={`${cli.testId}-login-command`}>
+                        {s.login_command}
+                      </code>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => void copy(s.login_command)}>
+                        {copied ? <Check /> : <Copy />} {copied ? t("copied") : t("copy")}
+                      </Button>
+                    </span>
+                  </div>
                 </li>
                 <li>{t("step3")}</li>
               </ol>

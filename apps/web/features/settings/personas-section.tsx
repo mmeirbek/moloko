@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
+import { personaName } from "@/features/chat/persona-name";
 import {
   createPersona,
   deletePersona,
@@ -117,6 +118,7 @@ function PersonaEditor({ persona, onDone }: { persona?: PersonaOut; onDone: () =
 
 function PersonaItem({ persona }: { persona: PersonaOut }) {
   const t = useTranslations("personas");
+  const tBuiltin = useTranslations("personas.builtin");
   const confirm = useConfirm();
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -136,7 +138,7 @@ function PersonaItem({ persona }: { persona: PersonaOut }) {
         <div className="min-w-0">
           <p className="font-medium">
             {persona.emoji ? `${persona.emoji} ` : ""}
-            {persona.name}
+            {personaName(persona, (key) => tBuiltin(key as Parameters<typeof tBuiltin>[0]))}
             {persona.is_default && <span className="ml-2 text-xs text-muted-foreground">· {t("defaultBadge")}</span>}
           </p>
           {persona.summary && <p className="text-sm text-muted-foreground">{persona.summary}</p>}

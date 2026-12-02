@@ -351,7 +351,8 @@
         "task": "task",
         "memory": "memory",
         "other": "other"
-      }
+      },
+      "recalledCount": "{count, plural, one {Taken into account from the past: # source} other {Taken into account from the past: # sources}}"
     },
     "mention": {
       "target": "A task for «{name}» — its page will open",
@@ -2142,7 +2143,14 @@
     "show": "Show the full text",
     "voice": "Voice for reading aloud",
     "voiceDefault": "Server default",
-    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud."
+    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud.",
+    "builtin": {
+      "friend": "Friend",
+      "mentor": "Mentor",
+      "teacher": "Teacher",
+      "coach": "Coach",
+      "reviewer": "Code reviewer"
+    }
   },
   "outreach": {
     "title": "moloko writes first",

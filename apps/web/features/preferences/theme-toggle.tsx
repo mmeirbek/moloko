@@ -60,7 +60,7 @@ export function ThemeSwitcher() {
           onClick={() => setTheme(value)}
           className={cn(
             "flex min-h-10 items-center justify-center gap-1.5 px-2 text-sm transition-colors",
-            current === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent",
+            current === value ? "bg-accent text-foreground ring-1 ring-border ring-inset" : "text-muted-foreground hover:bg-accent",
           )}
         >
           <Icon className="size-4 shrink-0" aria-hidden />
