@@ -12,6 +12,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  repo:
+    name: Repository rules (file size)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Source files stay under 1,000 lines; oversized ones only shrink
+        run: python3 infrastructure/scripts/check-file-size.py
+
   api:
     name: Backend (lint, types, tests)
     runs-on: ubuntu-24.04
