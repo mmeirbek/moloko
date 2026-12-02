@@ -20,11 +20,13 @@ class Transcription:
     text: str
     language: str | None
     duration: float
+    # (word, start, end) in seconds of the original audio; only when asked for (video captions)
+    words: tuple[tuple[str, float, float], ...] = ()
 
 
 class Engine(Protocol):
     def transcribe(
-        self, audio: BinaryIO, language: str | None, prompt: str | None
+        self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
     ) -> Transcription: ...
 
 
@@ -145,11 +147,13 @@ class WhisperEngine:
         return np.concatenate(parts)
 
     def transcribe(
-        self, audio: BinaryIO, language: str | None, prompt: str | None
+        self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
     ) -> Transcription:
         self.encoder.forget()
         samples = decode_audio(audio)
         duration = len(samples) / SAMPLE_RATE
+        if words:
+            return self._timed(samples, duration, language, prompt)
         speech = self._speech(samples)
         if len(speech) < 0.2 * SAMPLE_RATE:  # silence
             return Transcription("", language, duration)
@@ -165,3 +169,29 @@ class WhisperEngine:
         )
         text = " ".join(s.text.strip() for s in segments if s.text.strip())
         return Transcription(text, info.language, duration)
+
+    def _timed(
+        self, samples: Any, duration: float, language: str | None, prompt: str | None
+    ) -> Transcription:
+        """Word timestamps on the original timeline: faster-whisper's own VAD maps the times
+        back, unlike ``_speech`` which glues the speech together."""
+        lang = language or (self.config.languages[0] if len(self.config.languages) == 1 else None)
+        segments, info = self.model.transcribe(
+            samples,
+            language=lang,
+            beam_size=self.config.beam_size,
+            vad_filter=self.config.vad,
+            initial_prompt=prompt or None,
+            condition_on_previous_text=False,
+            word_timestamps=True,
+        )
+        parts: list[str] = []
+        timed: list[tuple[str, float, float]] = []
+        for segment in segments:
+            if segment.text.strip():
+                parts.append(segment.text.strip())
+            for word in segment.words or []:
+                token = word.word.strip()
+                if token:
+                    timed.append((token, round(word.start, 3), round(word.end, 3)))
+        return Transcription(" ".join(parts), info.language, duration, tuple(timed))
