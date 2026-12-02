@@ -15,6 +15,7 @@ import { ChessAccountsCard } from "./accounts-card";
 
 const SPEEDS = ["bullet", "blitz", "rapid", "classical", "correspondence"] as const;
 const RESULTS = ["win", "loss", "draw"] as const;
+const isSpeed = (s: string): s is (typeof SPEEDS)[number] | "ultraBullet" => s === "ultraBullet" || (SPEEDS as readonly string[]).includes(s);
 const RESULT_DOT: Record<string, string> = {
   win: "bg-emerald-500",
   loss: "bg-red-500",
@@ -43,7 +44,7 @@ function GameRow({ game }: { game: ChessGameOut }) {
           <span className="truncate text-xs text-muted-foreground">
             {[
               format.dateTime(new Date(game.played_at), { dateStyle: "medium" }),
-              game.speed && t.has(`speed.${game.speed}`) ? t(`speed.${game.speed}`) : game.speed,
+              isSpeed(game.speed) ? t(`speed.${game.speed}`) : game.speed,
               t(`color.${game.my_color}`),
               game.opening,
             ]

@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { ChessBoardView } from "./board";
 import { fenAt, moveNumber, replay, squaresOf, type Replay } from "./chess-logic";
 
+const TAGS = ["hung_piece", "missed_mate", "missed_win_material", "allowed_tactic", "time_trouble"] as const;
+const isTag = (tag: string): tag is (typeof TAGS)[number] => (TAGS as readonly string[]).includes(tag);
 const MARK: Record<ChessMistakeOut["severity"], string> = { blunder: "??", mistake: "?", inaccuracy: "?!" };
 const TONE: Record<ChessMistakeOut["severity"], string> = {
   blunder: "text-red-600 dark:text-red-400",
@@ -102,7 +104,7 @@ function Moment({ mistake, active, onShow }: { mistake: ChessMistakeOut; active:
         {t("chances", { before: Math.round(mistake.win_before), after: Math.round(mistake.win_after) })}
       </p>
       {mistake.tags.length > 0 && (
-        <p className="text-xs text-muted-foreground">{mistake.tags.map((tag) => (t.has(`tags.${tag}`) ? t(`tags.${tag}`) : tag)).join(" · ")}</p>
+        <p className="text-xs text-muted-foreground">{mistake.tags.map((tag) => (isTag(tag) ? t(`tags.${tag}`) : tag)).join(" · ")}</p>
       )}
       {revealed && best ? (
         <p className="text-sm">
