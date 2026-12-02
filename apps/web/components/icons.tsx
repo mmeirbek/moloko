@@ -16,6 +16,7 @@ import {
   Building2 as LucideBuilding2,
   CalendarDays as LucideCalendarDays,
   Check as LucideCheck,
+  ChessKnight as LucideChessKnight,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
@@ -103,6 +104,7 @@ export const Brain = icon(LucideBrain, "Brain");
 export const Building2 = icon(LucideBuilding2, "Building2");
 export const CalendarDays = icon(LucideCalendarDays, "CalendarDays");
 export const Check = icon(LucideCheck, "Check");
+export const ChessKnight = icon(LucideChessKnight, "ChessKnight");
 export const ChevronDown = icon(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = icon(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = icon(LucideChevronRight, "ChevronRight");
