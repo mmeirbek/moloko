@@ -38,6 +38,7 @@ from tests.conftest import (
     logged_in_client,
     run_agent,
 )
+from tests.prompt_helpers import without_clock
 from tests.test_chat_api import new_chat, send
 
 URL = "/api/v1/auth/profile"
@@ -226,11 +227,13 @@ async def test_chat_uses_the_form_of_address(
         chat = await new_chat(client)
         await send(client, chat["id"], "hello")
         # Nothing set: only when to hand work to the agents (tests/test_chat_handoff.py).
-        assert seen[-1].system == HANDOFF_INSTRUCTION
+        assert without_clock(seen[-1].system) == HANDOFF_INSTRUCTION
 
         await set_address(client)
         await send(client, chat["id"], "again")
-    assert seen[-1].system == f"{LINE}\n\n{HANDOFF_INSTRUCTION}"  # the form of address first
+    assert (
+        without_clock(seen[-1].system) == f"{LINE}\n\n{HANDOFF_INSTRUCTION}"
+    )  # the form of address first
     # It is an instruction, never mixed into the conversation itself.
     assert all(NAME not in m.content for m in seen[-1].messages)
 

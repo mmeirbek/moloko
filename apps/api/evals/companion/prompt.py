@@ -5,8 +5,10 @@ text here."""
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
+from app.memory import prompt
 from app.memory.context import render_owner_context
 from app.memory.profile import render_profile
 from app.models.memory import Memory
@@ -35,10 +37,18 @@ def build(case: Case) -> tuple[str | None, list[dict[str, Any]]]:
         Memory(memory_type="user", title=f[:60], content=f, project=None, pinned=False)
         for f in case.facts
     ]
-    system = chat_memory.chat_system(
-        persona_instruction(persona, personas),
-        render_owner_context(profile, facts, MAX_CONTEXT_CHARS),
-        chat_memory.summary_block(case.summary) if case.summary else "",
+    due = [(line.split(":", 1)[0], line) for line in case.learning if line.startswith("Card")]
+    topics = [line for line in case.learning if not line.startswith("Card")] or (
+        ["(see due cards)"] if due else []
+    )
+    system = prompt.compose(
+        prompt.ChatPrompt(
+            instructions=persona_instruction(persona, personas),
+            now=datetime.fromisoformat(case.now),
+            owner=render_owner_context(profile, facts, MAX_CONTEXT_CHARS),
+            learning=prompt.render_learning(topics, due),
+            summary=chat_memory.summary_block(case.summary) if case.summary else "",
+        )
     )
     messages = [{"role": r, "content": t} for r, t in case.history]
     messages.append({"role": "user", "content": case.message})

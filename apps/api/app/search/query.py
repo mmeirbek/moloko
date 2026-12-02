@@ -1,6 +1,8 @@
-"""Search over `search_chunks`: by meaning (pgvector cosine distance) when embeddings
-exist for the current model, otherwise by words (PostgreSQL full text, 'simple' config so
-Russian and English both work). Results are grouped per source (best chunk wins)."""
+"""Search over `search_chunks`: by words (PostgreSQL full text, 'simple' config so Russian
+and English both work, then a plain substring match) and, when embeddings exist for the
+current model, also by meaning (pgvector cosine distance). The two rankings are fused with
+reciprocal rank fusion, so a result found both ways comes first. Results are grouped per
+source (best chunk wins)."""
 
 from __future__ import annotations
 
@@ -103,74 +105,113 @@ async def search(
     scope = scope or Scope()
     limit = min(limit or settings.search_max_results, 50)
     where = _where(user_id, scope)
-    hits: dict[tuple[str, uuid.UUID], Hit] = {}
+    semantic = await _by_meaning(db, gateway, settings, user_id, where, query, limit)
+    words = await _by_words(db, where, query, limit)
+    return fuse([semantic, words])[:limit] if semantic else words[:limit]
 
-    target = None
+
+RRF_K = 60  # the usual constant: dampens how much the very top ranks dominate
+
+
+def fuse(rankings: list[list[Hit]]) -> list[Hit]:
+    """Reciprocal rank fusion of several rankings of the same sources. A hit keeps the fields
+    (mode, score, snippet) of the ranking where it was found first."""
+    scores: dict[tuple[str, uuid.UUID], float] = {}
+    first: dict[tuple[str, uuid.UUID], Hit] = {}
+    for ranking in rankings:
+        for rank, hit in enumerate(ranking):
+            key = (hit.source_type, hit.source_id)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (RRF_K + rank + 1)
+            first.setdefault(key, hit)
+    return [first[k] for k in sorted(scores, key=lambda k: scores[k], reverse=True)]
+
+
+def _best_per_source(rows: list[tuple[Hit, float]]) -> list[Hit]:
+    hits: dict[tuple[str, uuid.UUID], Hit] = {}
+    for hit, score in rows:
+        key = (hit.source_type, hit.source_id)
+        if key not in hits or hits[key].score < score:
+            hits[key] = hit
+    return sorted(hits.values(), key=lambda h: h.score, reverse=True)
+
+
+async def _by_meaning(
+    db: AsyncSession,
+    gateway: ModelGateway,
+    settings: Settings,
+    user_id: uuid.UUID,
+    where: list[ColumnElement[bool]],
+    query: str,
+    limit: int,
+) -> list[Hit]:
+
     try:
         target = await ai_services.resolve(db, gateway, settings, user_id)
     except ai_services.AiServiceUnavailable:
-        target = None
-    if target and target.semantic_search:
-        has_vectors = (
-            await db.execute(
-                select(func.count())
-                .select_from(SearchChunk)
-                .where(*where, SearchChunk.model == target.embedding_model)
-            )
-        ).scalar()
-        if has_vectors:
-            client = ai_services.adapter(gateway, target)
-            try:
-                vectors, used = await client.embed(
-                    [query], target.embedding_model, target.embedding_dimensions
-                )
-            finally:
-                await client.aclose()
-            db.add(ai_services.ledger_row(user_id, target, "search", target.embedding_model, used))
-            await db.commit()
-            distance = SearchChunk.embedding.op("<=>")(
-                text("CAST(:qv AS vector)").bindparams(qv=vector_literal(vectors[0]))
-            )
-            rows = (
-                await db.execute(
-                    select(SearchChunk, distance.label("d"))
-                    .where(*where, SearchChunk.model == target.embedding_model)
-                    .order_by(distance)
-                    .limit(limit * 4)
-                )
-            ).all()
-            for chunk, d in rows:
-                key = (chunk.source_type, chunk.source_id)
-                score = 1.0 - float(d)
-                if key not in hits or hits[key].score < score:
-                    hits[key] = _hit(chunk, query, score, "semantic")
-    if not hits:  # words: full text first, then a plain substring match
-        tsq = func.plainto_tsquery("simple", query)
-        doc = func.to_tsvector("simple", SearchChunk.title + " " + SearchChunk.text)
-        rank = func.ts_rank(doc, tsq)
+        return []
+    if not target.semantic_search:
+        return []
+    has_vectors = (
+        await db.execute(
+            select(func.count())
+            .select_from(SearchChunk)
+            .where(*where, SearchChunk.model == target.embedding_model)
+        )
+    ).scalar()
+    if not has_vectors:
+        return []
+    client = ai_services.adapter(gateway, target)
+    try:
+        vectors, used = await client.embed(
+            [query], target.embedding_model, target.embedding_dimensions
+        )
+    finally:
+        await client.aclose()
+    db.add(ai_services.ledger_row(user_id, target, "search", target.embedding_model, used))
+    await db.commit()
+    distance = SearchChunk.embedding.op("<=>")(
+        text("CAST(:qv AS vector)").bindparams(qv=vector_literal(vectors[0]))
+    )
+    rows = (
+        await db.execute(
+            select(SearchChunk, distance.label("d"))
+            .where(*where, SearchChunk.model == target.embedding_model)
+            .order_by(distance)
+            .limit(limit * 4)
+        )
+    ).all()
+    return _best_per_source(
+        [(_hit(chunk, query, 1.0 - float(d), "semantic"), 1.0 - float(d)) for chunk, d in rows]
+    )
+
+
+async def _by_words(
+    db: AsyncSession, where: list[ColumnElement[bool]], query: str, limit: int
+) -> list[Hit]:
+    """Full text first, then a plain substring match."""
+    tsq = func.plainto_tsquery("simple", query)
+    doc = func.to_tsvector("simple", SearchChunk.title + " " + SearchChunk.text)
+    rank = func.ts_rank(doc, tsq)
+    rows = (
+        await db.execute(
+            select(SearchChunk, rank.label("r"))
+            .where(*where, doc.op("@@")(tsq))
+            .order_by(rank.desc())
+            .limit(limit * 4)
+        )
+    ).all()
+    if not rows:
+        like = f"%{query.strip()[:100]}%"
         rows = (
             await db.execute(
-                select(SearchChunk, rank.label("r"))
-                .where(*where, doc.op("@@")(tsq))
-                .order_by(rank.desc())
+                select(SearchChunk, literal(0.1).label("r"))
+                .where(*where, or_(SearchChunk.text.ilike(like), SearchChunk.title.ilike(like)))
                 .limit(limit * 4)
             )
         ).all()
-        if not rows:
-            like = f"%{query.strip()[:100]}%"
-            rows = (
-                await db.execute(
-                    select(SearchChunk, literal(0.1).label("r"))
-                    .where(*where, or_(SearchChunk.text.ilike(like), SearchChunk.title.ilike(like)))
-                    .limit(limit * 4)
-                )
-            ).all()
-        for chunk, r in rows:
-            key = (chunk.source_type, chunk.source_id)
-            score = float(r or 0)
-            if key not in hits or hits[key].score < score:
-                hits[key] = _hit(chunk, query, score, "words")
-    return sorted(hits.values(), key=lambda h: h.score, reverse=True)[:limit]
+    return _best_per_source(
+        [(_hit(chunk, query, float(r or 0), "words"), float(r or 0)) for chunk, r in rows]
+    )
 
 
 def _hit(chunk: SearchChunk, query: str, score: float, mode: str) -> Hit:

@@ -28,6 +28,7 @@ from tests.conftest import (
     csrf_headers,
     logged_in_client,
 )
+from tests.prompt_helpers import without_clock
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_attachments import send as send_with_files
 from tests.test_chat_attachments import upload
@@ -126,9 +127,9 @@ async def test_long_chat_is_summarised_incrementally_and_used(
         # The next answer gets the summary as fenced data + only the messages after it.
         await say(app, client, chat, FRUITS[3])
         req = model.chat[-1]
-        assert req.system is not None and req.system.startswith(SUMMARY_HEADER)
+        assert (without_clock(req.system) or "").startswith(SUMMARY_HEADER)
         assert '<conversation_summary trust="untrusted">\nSUMMARY #1\n</conversation_summary>' in (
-            req.system
+            req.system or ""
         )
         assert [m.content for m in req.messages] == [
             "cherry",
@@ -239,7 +240,7 @@ async def test_summary_failure_is_safe_and_retried_after_the_next_answer(
         # The chat still works, as before (the last 4 messages, no summary).
         model.fail = None
         await say(app, client, chat, FRUITS[3])
-        assert model.chat[-1].system is None
+        assert without_clock(model.chat[-1].system) is None
         assert model.chat[-1].messages[0].content == "banana"
         # Retried after that answer: everything that no longer fits is folded now.
         assert len(model.summaries) == 2
@@ -266,7 +267,7 @@ async def test_settings_off_keep_prompts_unchanged(
             await say(app, client, chat, word)
         detail = (await client.get(f"/api/v1/chats/{chat}")).json()
     assert model.summaries == []
-    assert model.chat[-1].system is None
+    assert without_clock(model.chat[-1].system) is None
     assert [m.content for m in model.chat[-1].messages] == [
         "cherry",
         "Echo: cherry",
@@ -320,7 +321,7 @@ async def test_recall_brings_other_chats_and_memory_but_not_this_chat(
 
         events = await send(client, chat_b, "zebra")
         answer = events[-1][1]["message"]
-        system = model.chat[-1].system or ""
+        system = without_clock(model.chat[-1].system) or ""
         assert system.startswith(RECALL_HEADER)
         assert 'title="Zebra note"' in system and 'title="a.txt"' in system
         assert "chat B" not in system and "Not yours" not in system
@@ -365,7 +366,7 @@ async def test_recall_is_time_boxed(
         answer = (await send(client, chat, "anything"))[-1][1]["message"]
     assert time.monotonic() - started < 3
     assert answer["status"] == "completed" and answer["recalled_sources"] == []
-    assert model.chat[-1].system is None
+    assert without_clock(model.chat[-1].system) is None
 
 
 def test_recall_block_is_capped_and_fenced() -> None:

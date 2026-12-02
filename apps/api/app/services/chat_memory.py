@@ -38,7 +38,7 @@ from app.models.provider import ModelConfig, Provider
 from app.models.search import SearchChunk
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
-from app.search.query import Hit, Scope, search
+from app.search.query import Hit, Scope, fuse, search
 
 logger = logging.getLogger("moloko.chat")
 
@@ -171,6 +171,31 @@ def recall_block(items: list[Recalled], max_chars: int) -> tuple[str, list[Recal
     return "\n".join([RECALL_HEADER, *blocks]), used
 
 
+RECALL_SHORT_CHARS = 60
+
+
+def recall_queries(owner_messages: list[str]) -> list[str]:
+    """What recall searches for: the owner's newest message, and when it is short ("and the
+    second one?") also that message together with the ones before it."""
+    newest = " ".join((owner_messages or [""])[-1].split())[:RECALL_QUERY_MAX_CHARS]
+    expanded = _expanded(owner_messages)
+    return [q for q in dict.fromkeys((newest, expanded)) if q]
+
+
+def _expanded(owner_messages: list[str]) -> str:
+    parts: list[str] = []
+    size = 0
+    for text in reversed(owner_messages):
+        text = " ".join(text.split())
+        if not text:
+            continue
+        if parts and size >= RECALL_SHORT_CHARS:
+            break
+        parts.insert(0, text)
+        size += len(text) + 1
+    return " ".join(parts)[-RECALL_QUERY_MAX_CHARS:].strip()
+
+
 def _excluded(hit: Hit, conversation_id: uuid.UUID) -> bool:
     return conversation_id in (hit.conversation_id, hit.source_id)
 
@@ -181,21 +206,24 @@ async def _recall(
     settings: Settings,
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
-    query: str,
+    queries: list[str],
 ) -> list[Recalled]:
     top_k = settings.chat_recall_top_k
     # Its own session: search() commits (embedding usage) and may be cut off by the timeout.
     async with AsyncSession(engine, expire_on_commit=False) as db:
-        hits = await search(
-            db,
-            gateway,
-            settings,
-            user_id,
-            query,
-            scope=Scope(types=tuple(settings.chat_recall_types)),
-            limit=min(50, top_k * 3),
-        )
-        hits = [h for h in hits if not _excluded(h, conversation_id)][:top_k]
+        rankings = [
+            await search(
+                db,
+                gateway,
+                settings,
+                user_id,
+                query,
+                scope=Scope(types=tuple(settings.chat_recall_types)),
+                limit=min(50, top_k * 3),
+            )
+            for query in queries
+        ]
+        hits = [h for h in fuse(rankings) if not _excluded(h, conversation_id)][:top_k]
         if not hits:
             return []
         # A chunk is rebuilt whenever its source changes: its time ≈ the source's last change.
@@ -236,18 +264,18 @@ async def recall(
     settings: Settings,
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
-    query: str,
+    queries: list[str],
 ) -> list[Recalled]:
     """Best matches from the owner's other chats, tasks and memory; [] when off, on a
     timeout (CHAT_RECALL_TIMEOUT_SECONDS) or on any error — the chat works without it."""
     if not settings.chat_recall_enabled or not settings.chat_recall_types:
         return []
-    text = " ".join(query.split())[:RECALL_QUERY_MAX_CHARS]
-    if not text:
+    queries = [q for q in (" ".join(q.split())[:RECALL_QUERY_MAX_CHARS] for q in queries) if q]
+    if not queries:
         return []
     try:
         return await asyncio.wait_for(
-            _recall(engine, gateway, settings, user_id, conversation_id, text),
+            _recall(engine, gateway, settings, user_id, conversation_id, queries),
             timeout=settings.chat_recall_timeout_seconds,
         )
     except TimeoutError:

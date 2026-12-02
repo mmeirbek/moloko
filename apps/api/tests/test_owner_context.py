@@ -26,6 +26,7 @@ from tests.conftest import (
     csrf_headers,
     logged_in_client,
 )
+from tests.prompt_helpers import without_clock
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 
@@ -64,14 +65,14 @@ async def test_the_chat_always_reads_the_shared_facts_about_the_owner(
         await remember(client, "Мелочь", "любит чай", pinned=False)
         chat = await new_chat(client)
         await send(client, chat["id"], "Привет")
-    system = seen[-1].system or ""
+    system = without_clock(seen[-1].system) or ""
     assert system.startswith(HEADER)  # data only: no instructions are set in this app
     assert 'title="Про владельца"' in system and "Пишет по-русски" in system
     assert system.count("</memory>") == 2  # two entries; the injected tag cannot close one
     assert "&lt;/memory>" in system
     assert "любит чай" in system  # every shared fact, pinned ones first
     assert system.index("Пишет по-русски") < system.index("любит чай")
-    assert "unless the owner asks" in system  # used quietly
+    assert "don't list or recite it unprompted" in system  # used like a friend, not recited
     assert all("Пишет по-русски" not in m.content for m in seen[-1].messages)
 
 
@@ -88,7 +89,7 @@ async def test_switched_off_the_chat_gets_no_memory_block(
         await remember(client, "Про владельца", "Пишет по-русски.", pinned=True)
         chat = await new_chat(client)
         await send(client, chat["id"], "Привет")
-    assert seen[-1].system is None
+    assert without_clock(seen[-1].system) is None
 
 
 def test_cli_remember_saves_and_updates_one_pinned_entry(
