@@ -50,6 +50,7 @@ from app.providers.base import (
 )
 from app.providers.gateway import ModelTarget, estimate_cost
 from app.runtimes.base import RunContext
+from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
 from app.tools.base import AwaitingAgent
 from app.tools.registry import specs_for
@@ -407,11 +408,10 @@ class NativeRuntime:
         transcript = load_messages(setup.run.state.get("messages")) or [
             ChatMessage(role="user", content=await self._first_prompt(ctx, setup))
         ]
-        if setup.target.provider_kind == "codex":  # a Codex model: Codex does the task
-            from app.runtimes.codex_run import run_with_codex
-
+        driver = driver_for(setup.target)
+        if driver is not None:  # an agent CLI does the task (runtimes/drivers.py)
             async with asyncio.timeout(setup.remaining):
-                final = await run_with_codex(self, ctx, setup, system, transcript[0].content)
+                final = await driver.run(self, ctx, setup, system, transcript[0].content)
             await self._complete(ctx, final)
             return
         async with asyncio.timeout(setup.remaining):

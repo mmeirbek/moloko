@@ -49,3 +49,15 @@ def test_fusion_puts_results_found_both_ways_first() -> None:
     fused = fuse([[a, b, c], [d, c]])
     assert [h.title for h in fused] == ["c", "a", "d", "b"]
     assert fuse([[], [b]]) == [b]
+
+
+def test_history_budget_keeps_the_newest_that_fit() -> None:
+    from app.services.chat_memory import history_budget, newest_within
+    from tests.conftest import make_settings
+
+    assert newest_within([10, 10, 10, 10], 25) == 2
+    assert newest_within([100, 100, 100], 50) == 2  # never fewer than two
+    assert newest_within([5, 5], 1000) == 2
+    settings = make_settings(chat_history_max_chars=60_000)
+    assert history_budget(settings, {}) == 60_000
+    assert history_budget(settings, {"context_window": 8000}) == int(8000 * 0.4 * 3.0)

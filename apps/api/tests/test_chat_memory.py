@@ -385,3 +385,27 @@ def test_recall_block_is_capped_and_fenced() -> None:
     assert len(body) <= 600 + len(used)
     assert text.count("</recalled>") == len(used)  # data cannot close the fence
     assert recall_block([], 600) == ("", [])
+
+
+async def test_long_messages_are_folded_by_size_not_only_by_count(
+    app_factory: AppFactory, model: Model
+) -> None:
+    app = await app_factory(
+        **{**SMALL, "chat_context_max_messages": 40}, chat_history_max_chars=2000
+    )
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        await say(app, client, chat, "first " + "a" * 900)
+        assert model.summaries == []  # fits
+        await say(app, client, chat, "second " + "b" * 900)
+        await say(app, client, chat, "third " + "c" * 900)
+        assert model.summaries, "too much text for the model's view must be folded"
+        conv = await conversation(app, chat)
+        assert conv.summary is not None
+        # The answer sees the summary and only the newest messages, within the budget.
+        await say(app, client, chat, "fourth")
+        seen = model.chat[-1]
+        assert sum(len(m.content) for m in seen.messages[:-1]) <= 2000
+        assert "first " not in " ".join(m.content for m in seen.messages)

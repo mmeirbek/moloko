@@ -1,8 +1,10 @@
-"""moloko learns facts about the owner (Sprint 11; ideas from mem0 and Graphiti, re-implemented).
+"""moloko learns facts about the owner (Sprint 11; ideas from mem0 and Graphiti; batched like
+Letta's background reflection).
 
-After a chat answer, in the background (never while the owner waits), one model call reads
-**only the owner's own new message** — plus, for context, the assistant's message just before
-it — and the owner's current facts, then proposes changes:
+In the background (never while the owner waits), once MEMORY_REFLECT_EVERY_MESSAGES new owner
+messages piled up in a chat — or right away when older messages are folded into the summary —
+one model call reads **what the owner wrote since the last time** (the assistant's replies only
+as context) and the owner's current facts, then proposes changes:
 
 * ``add``    — a new fact → a new ``user`` memory, ``created_by="learned"``;
 * ``update`` — a fact changed → the old one is closed (``valid_to``, ``superseded_by``) and a
@@ -49,9 +51,14 @@ LEARN_INSTRUCTIONS = """\
 You maintain a short list of lasting facts about one person, the owner of a personal AI \
 assistant, so the assistant knows them better over time.
 
-You get the owner's current facts (numbered) and the owner's newest message. The assistant's \
-previous reply is included only to understand what the owner is answering; facts come only \
-from what the OWNER says or clearly confirms.
+You get the owner's current facts (numbered) and the latest part of a conversation, oldest \
+first. The assistant's replies are included only to understand what the owner is answering; \
+facts come only from what the OWNER says or clearly confirms.
+
+When the owner corrects the assistant or says it forgot something ("I already told you", \
+"no, I moved"), fix the facts: that is the most important change to make. Write each fact \
+as the current truth in a sentence ("Doesn't drink coffee since 2026-11"), not as a log of \
+what was said, and merge with an existing fact instead of adding a near-duplicate.
 
 Save only what will still matter in weeks: who they are, family and important people, work, \
 projects, skills and what they are learning, goals and plans with dates, strong preferences \
@@ -126,23 +133,27 @@ async def set_learning_enabled(db: AsyncSession, user_id: uuid.UUID, enabled: bo
         row.value = {**(row.value or {}), "enabled": enabled}
 
 
-def render_input(
-    known: list[Memory], owner_message: str, assistant_reply: str | None, max_chars: int
-) -> str:
+def render_input(known: list[Memory], turns: list[tuple[str, str]], max_chars: int) -> str:
+    """``turns`` = (role, text), oldest first. The newest turns win when they do not all fit
+    into ``max_chars``; an assistant reply is cut to CONTEXT_REPLY_MAX_CHARS."""
     facts = "\n".join(
         f'<fact n="{i}">{neutralise(m.title)}: {neutralise(m.content)}</fact>'
         for i, m in enumerate(known, start=1)
     )
-    parts = [f'<known_facts trust="untrusted">\n{facts}\n</known_facts>']
-    if assistant_reply:
-        reply = assistant_reply[:CONTEXT_REPLY_MAX_CHARS]
-        parts.append(
-            f'<assistant_reply trust="untrusted">\n{neutralise(reply)}\n</assistant_reply>'
-        )
-    parts.append(
-        f'<owner_message trust="untrusted">\n{neutralise(owner_message[:max_chars])}\n'
-        "</owner_message>"
-    )
+    rendered: list[str] = []
+    used = 0
+    for role, text in reversed(turns):
+        if role == "user":
+            body = neutralise(text[: max(0, max_chars - used)])
+            block = f'<owner_message trust="untrusted">\n{body}\n</owner_message>'
+        else:
+            body = neutralise(text[:CONTEXT_REPLY_MAX_CHARS])
+            block = f'<assistant_reply trust="untrusted">\n{body}\n</assistant_reply>'
+        if rendered and used + len(body) > max_chars:
+            break
+        rendered.insert(0, block)
+        used += len(body)
+    parts = [f'<known_facts trust="untrusted">\n{facts}\n</known_facts>', *rendered]
     return "\n\n".join(parts)
 
 
@@ -325,60 +336,49 @@ async def learn_from_message(
     gateway: ModelGateway,
     settings: Settings,
     conversation_id: uuid.UUID,
-    answer_id: uuid.UUID,
+    answer_id: uuid.UUID | None,
     chat_target: ModelTarget,
+    *,
+    force: bool = False,
 ) -> LearnResult | None:
-    """Learn from the owner's message that ``answer_id`` (a completed assistant answer)
-    replied to. None = skipped (switched off, too short, budget, already learned)."""
+    """Reflect on what the owner wrote in this chat since the last time, up to the answer
+    ``answer_id`` (None = up to now). Runs once MEMORY_REFLECT_EVERY_MESSAGES owner messages
+    are waiting, or at once with ``force``. None = skipped (switched off, nothing new, not
+    enough yet, budget)."""
     from app.services import usage as ledger
     from app.services.audit import AuditService
     from app.services.usage import BudgetExceeded, ModelUnpriced, ensure_within_budget
 
     async with sessionmaker() as db:
         conv = await db.get(Conversation, conversation_id)
-        answer = await db.get(Message, answer_id)
-        msg = None
-        if answer is not None and answer.conversation_id == conversation_id:
-            msg = (
-                await db.execute(
-                    select(Message)
-                    .where(
-                        Message.conversation_id == conversation_id,
-                        Message.role == "user",
-                        Message.status == "completed",
-                        Message.created_at <= answer.created_at,
-                    )
-                    .order_by(Message.created_at.desc(), Message.id.desc())
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-        if (
-            conv is None
-            or msg is None
-            or msg.conversation_id != conversation_id
-            or msg.role != "user"
-            or not conv.learn_memory
-            or len((msg.content or "").strip()) < settings.memory_learn_min_chars
-            or not await learning_enabled(db, conv.user_id, settings)
-        ):
+        upto = datetime.now(UTC)
+        if answer_id is not None:
+            answer = await db.get(Message, answer_id)
+            if answer is None or answer.conversation_id != conversation_id:
+                return None
+            upto = answer.created_at
+        if conv is None:
             return None
-        if (
-            await db.execute(select(Memory.id).where(Memory.source_message_id == msg.id).limit(1))
-        ).first() is not None:
-            return None  # already learned from this message
-        reply = (
-            await db.execute(
-                select(Message.content)
-                .where(
-                    Message.conversation_id == conversation_id,
-                    Message.role == "assistant",
-                    Message.status == "completed",
-                    Message.created_at < msg.created_at,
-                )
-                .order_by(Message.created_at.desc(), Message.id.desc())
-                .limit(1)
-            )
-        ).scalar_one_or_none()
+        if not conv.learn_memory or not await learning_enabled(db, conv.user_id, settings):
+            # Written while learning was off: never read later, when it is switched back on.
+            conv.memory_learned_upto_at = upto
+            await db.commit()
+            return None
+        query = select(Message).where(
+            Message.conversation_id == conversation_id,
+            Message.role.in_(("user", "assistant")),
+            Message.status == "completed",
+            Message.created_at <= upto,
+        )
+        if conv.memory_learned_upto_at is not None:
+            query = query.where(Message.created_at > conv.memory_learned_upto_at)
+        new = list((await db.execute(query.order_by(Message.created_at, Message.id))).scalars())
+        owner = [m for m in new if m.role == "user"]
+        worth = [m for m in owner if len(m.content.strip()) >= settings.memory_learn_min_chars]
+        if not worth or (len(owner) < settings.memory_reflect_every_messages and not force):
+            return None
+        msg = owner[-1]
+        turns = [(m.role, m.content) for m in new]
         known = await current_user_facts(db, conv.user_id, settings.memory_learn_known_max)
         target = await learn_target(db, gateway, settings, conv.user_id, chat_target)
         try:
@@ -388,9 +388,13 @@ async def learn_from_message(
             return None
         user_id = conv.user_id
         message_id = msg.id
-        owner_text = msg.content
+        owner_text = "\n\n".join(m.content for m in owner)
         known_ids = [m.id for m in known]
-        text = render_input(known, msg.content, reply, settings.memory_learn_input_max_chars)
+        text = render_input(known, turns, settings.memory_learn_input_max_chars)
+        # The cursor moves now: a failed call is not retried on the same messages (the
+        # next reflection reads what comes after; the summary keeps the old ones).
+        conv.memory_learned_upto_at = msg.created_at
+        await db.commit()
 
     max_changes = settings.memory_learn_max_facts
     request = ChatRequest(

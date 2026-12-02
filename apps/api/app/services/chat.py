@@ -286,10 +286,14 @@ class ChatService:
         return message
 
     async def _history(
-        self, conversation_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None = None
+        self,
+        conversation_id: uuid.UUID,
+        after: tuple[datetime, uuid.UUID] | None = None,
+        budget: int | None = None,
     ) -> list[Message]:
         """The latest completed messages; with a summary only those after it (the summary
-        covers the older ones — services/chat_memory.py)."""
+        covers the older ones — services/chat_memory.py), and only as many of the newest as
+        fit into ``budget`` characters."""
         query = select(Message).where(
             Message.conversation_id == conversation_id,
             Message.status == "completed",
@@ -297,14 +301,18 @@ class ChatService:
         )
         if after is not None:
             query = query.where(chat_memory.after_cursor(after))
-        rows = (
-            await self.db.execute(
-                query.order_by(Message.created_at.desc(), Message.id.desc()).limit(
-                    self.settings.chat_context_max_messages - 1
+        newest = list(
+            (
+                await self.db.execute(
+                    query.order_by(Message.created_at.desc(), Message.id.desc()).limit(
+                        self.settings.chat_context_max_messages - 1
+                    )
                 )
-            )
-        ).scalars()
-        return list(reversed(list(rows)))
+            ).scalars()
+        )
+        if budget is not None:
+            newest = newest[: chat_memory.newest_within([len(m.content) for m in newest], budget)]
+        return list(reversed(newest))
 
     async def attachments_by_message(
         self, ids: list[uuid.UUID]
@@ -719,7 +727,11 @@ class ChatService:
         user_id, conversation_id, content = conv.user_id, conv.id, user_msg.content
         cursor = chat_memory.summary_cursor(conv, self.settings)
         history_messages = [
-            m for m in await self._history(conversation_id, cursor) if m.id != user_msg.id
+            m
+            for m in await self._history(
+                conversation_id, cursor, chat_memory.history_budget(self.settings, target.params)
+            )
+            if m.id != user_msg.id
         ]
         history_files = await self.attachments_by_message(
             [m.id for m in history_messages if m.role == "user"]

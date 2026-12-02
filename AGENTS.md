@@ -131,6 +131,7 @@ Each rule exists because breaking it broke something, or would break an invarian
 | Area | Read first |
 |---|---|
 | Tests and bug-fix proof | [docs/internals/testing.md](docs/internals/testing.md) |
+| Memory, chat prompts, recall | [docs/internals/memory.md](docs/internals/memory.md) |
 | Services, modules, flows | [docs/architecture.md](docs/architecture.md) |
 | Why something is the way it is | [docs/decisions.md](docs/decisions.md) |
 

@@ -60,7 +60,7 @@ text, so nothing can plant a "fact" about you.
 
 ```mermaid
 flowchart LR
-    msg["Your message"] --> learn{"moloko reads it<br/>after answering"}
+    msg["Your last few messages"] --> learn{"moloko reads them<br/>in the background"}
     learn -- "new" --> add["➕ add a fact"]
     learn -- "changed" --> upd["✏️ close the old fact,<br/>start a new one"]
     learn -- "no longer true" --> close["🗄️ close the fact"]
@@ -69,15 +69,19 @@ flowchart LR
 
 - ✨ marks what moloko learned; *Undo* brings back what it replaced.
 - Facts keep their dates: "Show facts that are no longer true" shows the history.
+- It reads a chat every few of your messages (`MEMORY_REFLECT_EVERY_MESSAGES`), and always
+  before old messages are folded into the chat's summary. If you correct it ("I already told
+  you…"), it fixes the fact.
 - Switch it off for everything (Settings) or for one chat (the ✨ button next to the model picker).
+  What you write while it is off is never read later.
 
 ## 🪪 Profile
 
 **Where:** Settings → Agents → *Your profile*.
 
 Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
-projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts at
-most once a day; agents can update them too. Edit any part, **lock** what must not change, and bring
+projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts
+within an hour of a change; agents can update them too. Edit any part, **lock** what must not change, and bring
 back any older version.
 
 ## 📨 moloko writes first
