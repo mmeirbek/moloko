@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, SquarePen, WifiOff } from "@/components/icons";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, SquarePen, WifiOff, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { OFFICE, SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
+import { shortcutTarget } from "./shortcuts";
 import { useKeyboard } from "./use-keyboard";
 
 function isActive(pathname: string, href: string) {
@@ -44,6 +45,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [work, setWork] = useState(false);
   const status = useRealtimeStore((s) => s.status);
   useKeyboard();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = shortcutTarget(e);
+      if (!target) return;
+      e.preventDefault();
+      router.push(target);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   // The backend decides whether we are signed in; the UI only reflects it.
   const me = useQuery({ queryKey: authKeys.me, queryFn: ({ signal }) => getMe(signal) });
@@ -124,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex shrink-0 flex-col gap-1.5 px-2 pb-2 sidebar-collapsed:items-center">
           <Button asChild className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
-            <Link href="/chat/new" data-testid="new-chat-sidebar" title={t("work.new")}>
+            <Link href="/chat/new" data-testid="new-chat-sidebar" title={`${t("work.new")} · ⌘⇧O / Ctrl+Shift+O`}>
               <SquarePen />
               <span className="sidebar-collapsed:sr-only">{t("work.new")}</span>
             </Link>
@@ -134,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             variant="ghost"
             className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
           >
-            <Link href="/search" title={t("work.search")} aria-current={isActive(pathname, "/search") ? "page" : undefined}>
+            <Link href="/search" title={`${t("work.search")} · ⌘K / Ctrl+K`} aria-current={isActive(pathname, "/search") ? "page" : undefined}>
               <Search />
               <span className="sidebar-collapsed:sr-only">{t("work.search")}</span>
             </Link>
@@ -174,7 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phone top bar: brand, what needs you, search. Everything else lives under "More". */}
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4 md:hidden">
+        <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b bg-card pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:hidden">
           <Link href="/chat" aria-label="moloko">
             <Logo size="sm" />
           </Link>
@@ -192,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none max-md:keyboard-open:pb-4 md:px-8 md:pt-16 md:pb-8"
+          className="flex-1 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none max-md:pr-[max(1rem,env(safe-area-inset-right))] max-md:pl-[max(1rem,env(safe-area-inset-left))] max-md:keyboard-open:pb-4 md:px-8 md:pt-16 md:pb-8"
         >
           {children}
         </main>
@@ -200,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Phone bar, one-handed: the work list, «Новое» (the cow) in the middle, the office. */}
         <nav
           aria-label={t("nav.label")}
-          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden keyboard-open:hidden"
+          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden keyboard-open:hidden"
         >
           <WorkTab open={work} onOpen={() => setWork(true)} />
           <Link
@@ -219,12 +231,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
     <Dialog open={work} onClose={() => setWork(false)} variant="sheet" labelledBy="work-title" data-testid="work-sheet">
-      <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-4">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto px-4 pb-4">
+        {/* Stays on top while the list scrolls; the sheet closes with its button, not only the strip above. */}
+        <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-2">
           <p id="work-title" className="font-pixel text-lg">
             {t("work.open")}
           </p>
-          <ConnectionStatus />
+          <div className="flex items-center gap-2">
+            <ConnectionStatus />
+            <Button variant="ghost" size="icon" onClick={() => setWork(false)} aria-label={t("common.close")} data-testid="work-sheet-close">
+              <X />
+            </Button>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button asChild>
