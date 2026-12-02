@@ -24,6 +24,10 @@ New here? Install first: [getting-started.md](getting-started.md).
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory (it shows what it used).
 - When a request is real work, moloko hands it to its agents and the chat shows the task.
+- **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
+- **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
+  message box with its send button stays above the keyboard, fields never zoom the page, and
+  dialogs open as sheets from the bottom.
 
 ## 🎭 Roles
 
