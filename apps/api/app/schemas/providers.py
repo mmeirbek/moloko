@@ -89,6 +89,9 @@ class ModelParams(BaseModel):
     # The model's context window in tokens (optional). Limits how much of attached files
     # goes into one request (CHAT_ATTACHMENT_CONTEXT_SHARE of it).
     context_window: int | None = Field(default=None, ge=1000, le=10_000_000)
+    # false = this platform cannot stream an answer that calls tools: such answers arrive
+    # whole (the gateway also falls back by itself once when a platform rejects it).
+    stream_tools: bool | None = None
 
 
 class ModelCreate(BaseModel):

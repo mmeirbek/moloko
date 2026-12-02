@@ -4,6 +4,9 @@
 * decrypts credentials just-in-time (never logged, never returned to clients),
 * bounded retries with exponential backoff for retryable errors — before the first
   streamed token only (a half-streamed answer is never silently restarted),
+* streaming with tools: a platform that rejects it before the first token (``bad_request``)
+  is asked once more without streaming; a model whose params say ``stream_tools: false``
+  goes straight to ``complete()``,
 * token usage and approximate cost (owner prices, else the built-in list — see
   ``providers/pricing.py``).
 """
@@ -34,6 +37,7 @@ from app.providers.base import (
     ModelProvider,
     ProviderError,
     Usage,
+    chunks_of,
 )
 from app.providers.pricing import Price, cost_of, load_catalog, price_for
 from app.providers.registry import build_provider, env_api_key
@@ -247,10 +251,15 @@ class ModelGateway:
 
     async def stream(self, target: ModelTarget, req: ChatRequest) -> AsyncIterator[ChatChunk]:
         request = self.with_defaults(target, req)
+        if request.tools and target.params.get("stream_tools") is False:
+            for chunk in chunks_of(await self.complete(target, request)):
+                yield chunk
+            return
         attempt = 0
         while True:
             adapter = self._adapter_for(target)
             started = False
+            fall_back = False
             try:
                 async for chunk in adapter.stream(request):
                     started = True
@@ -258,10 +267,22 @@ class ModelGateway:
                 return
             except ProviderError as exc:
                 self._log_error(target, exc, attempt)
-                if started or not exc.retryable or attempt >= self.settings.provider_max_retries:
+                # Some OpenAI-compatible platforms refuse tools together with streaming.
+                fall_back = not started and bool(request.tools) and exc.kind == "bad_request"
+                if not fall_back and (
+                    started or not exc.retryable or attempt >= self.settings.provider_max_retries
+                ):
                     raise
             finally:
                 await adapter.aclose()
+            if fall_back:
+                logger.info(
+                    "stream_tools_fallback",
+                    extra={"provider": target.provider_kind, "model": target.model},
+                )
+                for chunk in chunks_of(await self.complete(target, request)):
+                    yield chunk
+                return
             await self._backoff(attempt)
             attempt += 1
 
