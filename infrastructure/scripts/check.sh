@@ -14,6 +14,9 @@ infrastructure/scripts/test-api.sh
 echo "=== speech-to-text service ==="
 infrastructure/scripts/test-stt.sh
 
+echo "=== chess service ==="
+(cd apps/chess && npm ci --no-audit --no-fund && npm run typecheck && npm test)
+
 echo "=== shared types ==="
 npm ci --no-audit --no-fund
 npm run check:types
