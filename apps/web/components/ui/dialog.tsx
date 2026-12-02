@@ -44,10 +44,12 @@ export function Dialog({
       aria-labelledby={labelledBy}
       className={cn(
         // A soft window over the dimmed, slightly blurred page; on phones a sheet from the bottom.
-        "overflow-visible bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-[2px]",
+        "bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-[2px]",
+        // Phones: every dialog is a sheet from the bottom, within the thumb's reach and never
+        // taller than the screen (a long one scrolls inside).
         variant === "sheet"
-          ? "mx-0 mt-auto mb-0 w-full max-w-none rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
-          : "m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl pixel-frame",
+          ? "mx-0 mt-auto mb-0 w-full max-w-none overflow-visible rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
+          : "max-h-[calc(100dvh-2rem)] overflow-y-auto max-sm:mx-0 max-sm:mt-auto max-sm:mb-0 max-sm:max-h-[90dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-t-2xl max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)] sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-2xl sm:pixel-frame",
         className,
       )}
       {...rest}
