@@ -4,7 +4,7 @@ Revision ID: 0034_video
 Revises: 0030_drop_learning
 Create Date: 2026-12-03 03:00:00+00:00
 
-Other open pull requests add 0031–0033; whichever merges later re-chains its down_revision.
+Other open pull requests add 0031 to 0033; whichever merges later re-chains its down_revision.
 """
 
 from collections.abc import Sequence

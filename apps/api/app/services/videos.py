@@ -133,15 +133,18 @@ class VideoService:
         ]
 
     async def _latest_renders(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, VideoRender]:
+        """The newest render of each project (one owner, a handful of renders per project)."""
         if not ids:
             return {}
         rows = await self.db.execute(
             select(VideoRender)
             .where(VideoRender.project_id.in_(ids))
-            .order_by(VideoRender.project_id, VideoRender.created_at.desc())
-            .distinct(VideoRender.project_id)
+            .order_by(VideoRender.created_at.desc())
         )
-        return {r.project_id: r for r in rows.scalars()}
+        latest: dict[uuid.UUID, VideoRender] = {}
+        for render in rows.scalars():
+            latest.setdefault(render.project_id, render)
+        return latest
 
     async def _latest_posters(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
         if not ids:
@@ -153,10 +156,13 @@ class VideoService:
                 VideoRender.status == "completed",
                 VideoRender.poster_asset_id.is_not(None),
             )
-            .order_by(VideoRender.project_id, VideoRender.created_at.desc())
-            .distinct(VideoRender.project_id)
+            .order_by(VideoRender.created_at.desc())
         )
-        return {pid: aid for pid, aid in rows.all() if aid is not None}
+        posters: dict[uuid.UUID, uuid.UUID] = {}
+        for project_id, asset_id in rows.all():
+            if asset_id is not None:
+                posters.setdefault(project_id, asset_id)
+        return posters
 
     async def out(self, project: VideoProject) -> ProjectOut:
         assets = list(

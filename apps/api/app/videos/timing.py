@@ -60,11 +60,15 @@ def align(script: list[str], heard: list[Word], duration: float) -> list[Word] |
     b = [norm(h.w) for h in heard]
     times: list[tuple[float, float] | None] = [None] * len(a)
     matched = 0
-    for block in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
-        for k in range(block.size):
-            h = heard[block.b + k]
-            times[block.a + k] = (h.s, h.e)
-        matched += block.size
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        # Equal words, and a same-length stretch heard slightly differently ("первая" →
+        # "первое"), take Whisper's times one to one.
+        if op == "equal" or (op == "replace" and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1):
+                h = heard[j1 + k]
+                times[i1 + k] = (h.s, h.e)
+            if op == "equal":
+                matched += i2 - i1
     if matched < MIN_MATCH * len(a):
         return None
     out: list[Word] = []
