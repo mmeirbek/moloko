@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
@@ -86,10 +87,34 @@ class ChatResult:
 
 @dataclass(frozen=True)
 class ChatChunk:
-    """A streaming event: text deltas, then exactly one final chunk with ``result``."""
+    """A streaming event: text deltas and finished tool calls (``tool_call``, once each, when
+    its arguments are complete), then exactly one final chunk with ``result``, whose
+    ``tool_calls`` repeats every call in order."""
 
     text: str = ""
+    tool_call: ToolCall | None = None
     result: ChatResult | None = None
+
+
+def chunks_of(result: ChatResult) -> list[ChatChunk]:
+    """A finished answer as a stream: its text, its tool calls, the final chunk."""
+    return [
+        *([ChatChunk(text=result.text)] if result.text else []),
+        *(ChatChunk(tool_call=call) for call in result.tool_calls),
+        ChatChunk(result=result),
+    ]
+
+
+def parse_arguments(raw: str | None) -> dict[str, Any]:
+    """Tool-call arguments as sent by a model. Not JSON → ``{"_raw": …}`` and not an object →
+    ``{"_value": …}``: the tool rejects them as invalid input, the stream does not fail."""
+    if not raw or not raw.strip():
+        return {}
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"_raw": raw}
+    return value if isinstance(value, dict) else {"_value": value}
 
 
 ERROR_MESSAGES: dict[str, str] = {
