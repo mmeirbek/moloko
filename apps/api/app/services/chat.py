@@ -101,7 +101,6 @@ async def chat_prompt(
             ),
             now=now_local,
             owner=await build_owner_context(db, user_id, settings),
-            learning=await prompt.learning_context(db, user_id, now_local, settings),
             summary=chat_memory.summary_block(summary) if summary else "",
             recall=recall,
         )

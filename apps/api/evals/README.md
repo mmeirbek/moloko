@@ -7,7 +7,7 @@ eval that covers it, before and after.
 
 | Eval | Measures |
 |---|---|
-| [companion](companion/) | Whether chat replies use what moloko knows (date, profile, facts, learning) the way a friend would, and ignore commands hidden in memory. |
+| [companion](companion/) | Whether chat replies use what moloko knows (date, profile, facts) the way a friend would, and ignore commands hidden in memory. |
 
 ## Run
 
