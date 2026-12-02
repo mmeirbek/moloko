@@ -532,6 +532,8 @@ tokens (~65k per call), none of them using the prompt cache.
 ## Sprint 14 — moloko writes first (2026-11-30)
 
 - **Off by default** (`system_settings.outreach.enabled`): every check is a paid model call.
+  **Changed 2026-12-03 (owner):** on by default, with the morning digest, because moloko should
+  write first without being asked; silence stays the default answer of each check.
   `OUTREACH_ENABLED` is the server switch; `OUTREACH_MODEL` → `CHAT_SUMMARY_MODEL` → default model.
 - **Heartbeat** (worker, every minute decides if due): `interval_minutes`, quiet hours in the
   owner's time zone, `daily_cap`, "don't write today" (`pause_until`). The model gets the profile,

@@ -4871,7 +4871,7 @@
             "type": "integer"
           },
           "digest_enabled": {
-            "default": false,
+            "default": true,
             "title": "Digest Enabled",
             "type": "boolean"
           },
@@ -4881,7 +4881,7 @@
             "type": "string"
           },
           "enabled": {
-            "default": false,
+            "default": true,
             "title": "Enabled",
             "type": "boolean"
           },

@@ -25,13 +25,13 @@ import {
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 /** The server's defaults (app/outreach/settings.py), for fields the API leaves out. */
 const DEFAULTS: Required<OutreachSettings> = {
-  enabled: false,
+  enabled: true,
   timezone: "UTC",
   interval_minutes: 60,
   quiet_start: "22:00",
   quiet_end: "08:00",
   daily_cap: 3,
-  digest_enabled: false,
+  digest_enabled: true,
   digest_time: "08:30",
   telegram: false,
   pause_until: null,

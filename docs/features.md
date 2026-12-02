@@ -86,7 +86,7 @@ back any older version.
 
 ## 📨 moloko writes first
 
-**Where:** Settings → Notifications → *moloko writes first* (off until you turn it on).
+**Where:** Settings → Notifications → *moloko writes first* (on from the start; turn it off there).
 
 Every so often moloko looks at your profile, dated plans, finished work and what it said recently,
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
