@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
 import { chatKeys } from "@/lib/api/chat";
 import { scheduleKeys } from "@/lib/api/schedules";
+import { videoKeys } from "@/lib/api/videos";
 
 import { RealtimeClient } from "./socket";
 import { useRealtimeStore } from "./store";
@@ -60,6 +61,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }
       if (e.type.startsWith("schedule.")) {
         refresh(scheduleKeys.all);
+      }
+      if (e.type.startsWith("video.")) {
+        // Render progress and project changes (also from the video agent and other devices).
+        refresh(videoKeys.projects);
+        refresh(videoKeys.lists);
       }
       if (e.type === "chat.message_completed") {
         const conversationId = String(e.payload.conversation_id ?? "");

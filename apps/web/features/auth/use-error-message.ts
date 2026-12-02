@@ -68,6 +68,15 @@ const KNOWN = new Set([
   "passkey_invalid",
   "passkey_limit_reached",
   "passkey_already_registered",
+  "video_render_off",
+  "video_render_busy",
+  "video_render_finished",
+  "video_bad_media",
+  "video_no_script",
+  "video_script_failed",
+  "video_stock_failed",
+  "video_too_many_scenes",
+  "video_scene_too_long",
   "server_error",
 ] as const);
 type KnownCode = typeof KNOWN extends Set<infer T> ? T : never;
