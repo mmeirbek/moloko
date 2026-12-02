@@ -37,5 +37,6 @@ echo "→ uv sync";            uv sync --frozen
 echo "→ ruff check";         uv run ruff check .
 echo "→ ruff format --check"; uv run ruff format --check .
 echo "→ mypy";               uv run mypy app tests
+echo "→ import layers";      uv run lint-imports
 echo "→ OpenAPI drift";      uv run python scripts/export_openapi.py --check
 echo "→ pytest";             uv run pytest -q "$@"

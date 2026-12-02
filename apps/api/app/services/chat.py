@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
+from app.memory import prompt
 from app.memory.context import build_owner_context
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
@@ -77,6 +78,34 @@ async def chat_system_prompt(
         HANDOFF_INSTRUCTION if hand_off else "",
     ]
     return "\n\n".join(p for p in parts if p) or None
+
+
+async def chat_prompt(
+    db: AsyncSession,
+    settings: Settings,
+    user_id: uuid.UUID,
+    *,
+    persona_id: uuid.UUID | None,
+    hand_off: bool = False,
+    summary: str = "",
+    recall: str = "",
+    now: datetime | None = None,
+) -> str:
+    """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
+    IDE: instructions, the clock, then what moloko knows (fenced data)."""
+    now_local = await prompt.owner_now(db, user_id, now)
+    return prompt.compose(
+        prompt.ChatPrompt(
+            instructions=await chat_system_prompt(
+                db, user_id, hand_off=hand_off, persona_id=persona_id
+            ),
+            now=now_local,
+            owner=await build_owner_context(db, user_id, settings),
+            learning=await prompt.learning_context(db, user_id, now_local, settings),
+            summary=chat_memory.summary_block(summary) if summary else "",
+            recall=recall,
+        )
+    )
 
 
 def make_title(content: str, max_chars: int) -> str:
@@ -257,10 +286,14 @@ class ChatService:
         return message
 
     async def _history(
-        self, conversation_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None = None
+        self,
+        conversation_id: uuid.UUID,
+        after: tuple[datetime, uuid.UUID] | None = None,
+        budget: int | None = None,
     ) -> list[Message]:
         """The latest completed messages; with a summary only those after it (the summary
-        covers the older ones — services/chat_memory.py)."""
+        covers the older ones — services/chat_memory.py), and only as many of the newest as
+        fit into ``budget`` characters."""
         query = select(Message).where(
             Message.conversation_id == conversation_id,
             Message.status == "completed",
@@ -268,14 +301,18 @@ class ChatService:
         )
         if after is not None:
             query = query.where(chat_memory.after_cursor(after))
-        rows = (
-            await self.db.execute(
-                query.order_by(Message.created_at.desc(), Message.id.desc()).limit(
-                    self.settings.chat_context_max_messages - 1
+        newest = list(
+            (
+                await self.db.execute(
+                    query.order_by(Message.created_at.desc(), Message.id.desc()).limit(
+                        self.settings.chat_context_max_messages - 1
+                    )
                 )
-            )
-        ).scalars()
-        return list(reversed(list(rows)))
+            ).scalars()
+        )
+        if budget is not None:
+            newest = newest[: chat_memory.newest_within([len(m.content) for m in newest], budget)]
+        return list(reversed(newest))
 
     async def attachments_by_message(
         self, ids: list[uuid.UUID]
@@ -690,7 +727,11 @@ class ChatService:
         user_id, conversation_id, content = conv.user_id, conv.id, user_msg.content
         cursor = chat_memory.summary_cursor(conv, self.settings)
         history_messages = [
-            m for m in await self._history(conversation_id, cursor) if m.id != user_msg.id
+            m
+            for m in await self._history(
+                conversation_id, cursor, chat_memory.history_budget(self.settings, target.params)
+            )
+            if m.id != user_msg.id
         ]
         history_files = await self.attachments_by_message(
             [m.id for m in history_messages if m.role == "user"]
@@ -708,7 +749,9 @@ class ChatService:
             self.settings,
             user_id,
             conversation_id,
-            content,
+            chat_memory.recall_queries(
+                [m.content for m in history_messages if m.role == "user"] + [content]
+            ),
         )
         recall_text, recall_used = chat_memory.recall_block(
             recalled, self.settings.chat_recall_max_chars
@@ -754,15 +797,15 @@ class ChatService:
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            # Instructions first, then data: what it always knows about the owner (pinned
-            # memory), the summary of older messages, then recall.
-            system=chat_memory.chat_system(
-                await chat_system_prompt(
-                    self.db, user_id, hand_off=hand_off, persona_id=conv.persona_id
-                ),
-                await build_owner_context(self.db, user_id, self.settings),
-                chat_memory.summary_block(conv.summary or "") if cursor else "",
-                recall_text,
+            system=await chat_prompt(
+                self.db,
+                self.settings,
+                user_id,
+                persona_id=conv.persona_id,
+                hand_off=hand_off,
+                summary=(conv.summary or "") if cursor else "",
+                recall=recall_text,
+                now=now,
             ),
         )
         state = streams.start(

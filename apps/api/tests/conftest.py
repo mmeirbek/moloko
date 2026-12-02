@@ -59,6 +59,8 @@ def make_settings(**overrides: Any) -> Settings:
         # Off unless a test turns it on (tests/test_memory_learn.py): it adds a model call
         # after every answer, which other tests' call counts don't expect.
         "memory_learn_enabled": False,
+        # Tests that turn learning on expect it after every message; batching has its own test.
+        "memory_reflect_every_messages": 1,
         # Off unless a test turns it on (tests/test_personas.py): a role adds instructions
         # other tests' prompt checks don't expect.
         "chat_default_persona": False,

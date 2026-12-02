@@ -175,21 +175,31 @@ class ChatStreamManager:
             await asyncio.gather(*list(self._background), return_exceptions=True)
 
     def learn_after_answer(
-        self, conversation_id: uuid.UUID, answer_id: uuid.UUID, target: ModelTarget
+        self,
+        conversation_id: uuid.UUID,
+        answer_id: uuid.UUID | None,
+        target: ModelTarget,
+        *,
+        force: bool = False,
     ) -> None:
-        """Learn facts about the owner from the message this answer replied to (Sprint 11),
-        in the background; one run per chat at a time (a busy chat skips this message)."""
+        """Reflect on the owner's new messages in this chat (memory/learn.py) in the
+        background; one run per chat at a time (a busy chat catches up next time)."""
         if not self.gateway.settings.memory_learn_enabled or conversation_id in self._learning:
             return
         self._learning.add(conversation_id)
         task = asyncio.create_task(
-            self._learn(conversation_id, answer_id, target), name=f"memory-learn:{conversation_id}"
+            self._learn(conversation_id, answer_id, target, force),
+            name=f"memory-learn:{conversation_id}",
         )
         self._background.add(task)
         task.add_done_callback(self._background.discard)
 
     async def _learn(
-        self, conversation_id: uuid.UUID, answer_id: uuid.UUID, target: ModelTarget
+        self,
+        conversation_id: uuid.UUID,
+        answer_id: uuid.UUID | None,
+        target: ModelTarget,
+        force: bool,
     ) -> None:
         from app.memory.learn import learn_from_message
 
@@ -201,6 +211,7 @@ class ChatStreamManager:
                 conversation_id,
                 answer_id,
                 target,
+                force=force,
             )
         except asyncio.CancelledError:
             raise
@@ -236,13 +247,15 @@ class ChatStreamManager:
             while True:
                 self._summarize_again.discard(conversation_id)
                 try:
-                    await chat_memory.summarize_conversation(
+                    if await chat_memory.summarize_conversation(
                         self.sessionmaker,
                         self.gateway,
                         self.gateway.settings,
                         conversation_id,
                         target,
-                    )
+                    ):
+                        # Messages just left the model's view: reflect on them now.
+                        self.learn_after_answer(conversation_id, None, target, force=True)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:  # noqa: BLE001 — retried after the next answer

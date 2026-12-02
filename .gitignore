@@ -44,3 +44,4 @@ apps/mac-island/build/
 # Temporary folders of the off-site backup scripts (removed on exit)
 .offsite-test.*/
 .offsite-restore.*/
+apps/api/evals/runs/

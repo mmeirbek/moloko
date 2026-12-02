@@ -532,10 +532,9 @@ async def answer_from_telegram(
 ) -> str:
     """The owner wrote in Telegram: the message goes into the moloko chat and gets an answer
     with the same instructions and data as a chat answer."""
-    from app.memory.context import build_owner_context
+    from app.services import chat_memory
     from app.services import usage as ledger
-    from app.services.chat import chat_system_prompt
-    from app.services.chat_memory import chat_system
+    from app.services.chat import chat_prompt
     from app.services.usage import ensure_within_budget
 
     async with sessionmaker() as db:
@@ -546,19 +545,39 @@ async def answer_from_telegram(
         await bus.commit(db)
         target = await gateway.resolve(db, user_id, conv.model_config_id)
         await ensure_within_budget(db, user_id, target)
+        # Like a web chat answer: the summary of older messages, the messages after it,
+        # recall from other chats, and the same system prompt.
+        cursor = chat_memory.summary_cursor(conv, settings)
+        query = select(Message.role, Message.content).where(
+            Message.conversation_id == conv.id, Message.status == "completed"
+        )
+        if cursor is not None:
+            query = query.where(chat_memory.after_cursor(cursor))
         rows = list(
             (
                 await db.execute(
-                    select(Message.role, Message.content)
-                    .where(Message.conversation_id == conv.id, Message.status == "completed")
-                    .order_by(Message.created_at.desc(), Message.id.desc())
-                    .limit(HISTORY_MESSAGES)
+                    query.order_by(Message.created_at.desc(), Message.id.desc()).limit(
+                        HISTORY_MESSAGES
+                    )
                 )
             ).all()
         )
-        system = chat_system(
-            await chat_system_prompt(db, user_id, persona_id=conv.persona_id),
-            await build_owner_context(db, user_id, settings),
+        recalled = await chat_memory.recall(
+            db.bind,  # type: ignore[arg-type]
+            gateway,
+            settings,
+            user_id,
+            conv.id,
+            chat_memory.recall_queries([c for r, c in reversed(rows) if r == "user"]),
+        )
+        recall_text, _ = chat_memory.recall_block(recalled, settings.chat_recall_max_chars)
+        system = await chat_prompt(
+            db,
+            settings,
+            user_id,
+            persona_id=conv.persona_id,
+            summary=(conv.summary or "") if cursor else "",
+            recall=recall_text,
         )
         conv_id = conv.id
     history = tuple(ChatMessage(role=r, content=c) for r, c in reversed(rows))  # type: ignore[arg-type]
@@ -586,6 +605,10 @@ async def answer_from_telegram(
             conversation_id=conv_id,
         )
         await bus.commit(db)
+    try:
+        await chat_memory.summarize_conversation(sessionmaker, gateway, settings, conv_id, target)
+    except Exception as exc:  # noqa: BLE001 — the answer is sent; the summary retries next time
+        logger.warning("telegram_summary_failed", extra={"error": type(exc).__name__})
     return answer
 
 

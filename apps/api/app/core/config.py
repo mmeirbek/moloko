@@ -105,6 +105,11 @@ class Settings(BaseSettings):
 
     # --- Chat -----------------------------------------------------------------
     chat_context_max_messages: int = Field(40, ge=1, le=500)
+    # Text of earlier messages a chat answer sees (characters). Also at most
+    # CHAT_HISTORY_CONTEXT_SHARE of the model's context window when its config says how big it
+    # is. Older messages are folded into the summary before they leave this budget.
+    chat_history_max_chars: int = Field(60_000, ge=2000, le=5_000_000)
+    chat_history_context_share: float = Field(0.4, gt=0, le=0.9)
     chat_max_output_tokens: int = Field(4096, ge=1)
     chat_title_max_chars: int = Field(60, ge=10, le=200)
     # Attached files: any type, any size, any number (0 = no limit). The original is
@@ -224,12 +229,15 @@ class Settings(BaseSettings):
     memory_learn_input_max_chars: int = Field(4000, ge=200, le=50_000)
     memory_learn_known_max: int = Field(80, ge=0, le=500)  # current facts shown to the model
     memory_learn_min_chars: int = Field(12, ge=0, le=1000)  # shorter messages are skipped
+    # Reflect once this many new owner messages are waiting in a chat (and always when older
+    # messages are folded into the summary). 1 = after every message.
+    memory_reflect_every_messages: int = Field(4, ge=1, le=100)
     # Sprint 12: the owner's profile — five short blocks always in chat and agent prompts.
     profile_enabled: bool = True
     profile_block_max_chars: int = Field(1200, ge=100, le=10_000)
     # moloko rewrites unlocked blocks from the current facts at most this often (hours),
-    # and only when facts changed since.
-    profile_consolidate_hours: int = Field(24, ge=1, le=24 * 30)
+    # and only when facts changed since (the check runs hourly).
+    profile_consolidate_hours: int = Field(1, ge=1, le=24 * 30)
     # Sprint 13: the longest role description (it goes into every answer's prompt).
     persona_max_chars: int = Field(4000, ge=200, le=50_000)
     # New chats start with the owner's default role (false = no role unless chosen).

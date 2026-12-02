@@ -28,6 +28,7 @@ from tests.conftest import (
     csrf_headers,
     logged_in_client,
 )
+from tests.prompt_helpers import without_clock
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_attachments import send as send_with_files
 from tests.test_chat_attachments import upload
@@ -126,9 +127,9 @@ async def test_long_chat_is_summarised_incrementally_and_used(
         # The next answer gets the summary as fenced data + only the messages after it.
         await say(app, client, chat, FRUITS[3])
         req = model.chat[-1]
-        assert req.system is not None and req.system.startswith(SUMMARY_HEADER)
+        assert (without_clock(req.system) or "").startswith(SUMMARY_HEADER)
         assert '<conversation_summary trust="untrusted">\nSUMMARY #1\n</conversation_summary>' in (
-            req.system
+            req.system or ""
         )
         assert [m.content for m in req.messages] == [
             "cherry",
@@ -239,7 +240,7 @@ async def test_summary_failure_is_safe_and_retried_after_the_next_answer(
         # The chat still works, as before (the last 4 messages, no summary).
         model.fail = None
         await say(app, client, chat, FRUITS[3])
-        assert model.chat[-1].system is None
+        assert without_clock(model.chat[-1].system) is None
         assert model.chat[-1].messages[0].content == "banana"
         # Retried after that answer: everything that no longer fits is folded now.
         assert len(model.summaries) == 2
@@ -266,7 +267,7 @@ async def test_settings_off_keep_prompts_unchanged(
             await say(app, client, chat, word)
         detail = (await client.get(f"/api/v1/chats/{chat}")).json()
     assert model.summaries == []
-    assert model.chat[-1].system is None
+    assert without_clock(model.chat[-1].system) is None
     assert [m.content for m in model.chat[-1].messages] == [
         "cherry",
         "Echo: cherry",
@@ -320,7 +321,7 @@ async def test_recall_brings_other_chats_and_memory_but_not_this_chat(
 
         events = await send(client, chat_b, "zebra")
         answer = events[-1][1]["message"]
-        system = model.chat[-1].system or ""
+        system = without_clock(model.chat[-1].system) or ""
         assert system.startswith(RECALL_HEADER)
         assert 'title="Zebra note"' in system and 'title="a.txt"' in system
         assert "chat B" not in system and "Not yours" not in system
@@ -365,7 +366,7 @@ async def test_recall_is_time_boxed(
         answer = (await send(client, chat, "anything"))[-1][1]["message"]
     assert time.monotonic() - started < 3
     assert answer["status"] == "completed" and answer["recalled_sources"] == []
-    assert model.chat[-1].system is None
+    assert without_clock(model.chat[-1].system) is None
 
 
 def test_recall_block_is_capped_and_fenced() -> None:
@@ -384,3 +385,27 @@ def test_recall_block_is_capped_and_fenced() -> None:
     assert len(body) <= 600 + len(used)
     assert text.count("</recalled>") == len(used)  # data cannot close the fence
     assert recall_block([], 600) == ("", [])
+
+
+async def test_long_messages_are_folded_by_size_not_only_by_count(
+    app_factory: AppFactory, model: Model
+) -> None:
+    app = await app_factory(
+        **{**SMALL, "chat_context_max_messages": 40}, chat_history_max_chars=2000
+    )
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        await say(app, client, chat, "first " + "a" * 900)
+        assert model.summaries == []  # fits
+        await say(app, client, chat, "second " + "b" * 900)
+        await say(app, client, chat, "third " + "c" * 900)
+        assert model.summaries, "too much text for the model's view must be folded"
+        conv = await conversation(app, chat)
+        assert conv.summary is not None
+        # The answer sees the summary and only the newest messages, within the budget.
+        await say(app, client, chat, "fourth")
+        seen = model.chat[-1]
+        assert sum(len(m.content) for m in seen.messages[:-1]) <= 2000
+        assert "first " not in " ".join(m.content for m in seen.messages)

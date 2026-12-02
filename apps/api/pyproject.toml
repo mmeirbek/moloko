@@ -31,6 +31,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "import-linter>=2.17",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
@@ -49,6 +50,8 @@ ignore = ["S101"]  # assert is fine in tests
 "tests/**" = ["S105", "S106"]  # test passwords
 "migrations/**" = ["E501"]
 "app/agents/templates.py" = ["RUF001"]  # Russian names and descriptions
+"evals/**/cases.py" = ["RUF001"]  # cases are in Russian, like the owner
+"tests/test_eval_grading.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -74,3 +77,44 @@ asyncio_default_test_loop_scope = "session"
 filterwarnings = ["error::DeprecationWarning:app.*"]
 # A test that hangs (rare, seen only in CI) prints where every thread is stuck after 5 minutes.
 faulthandler_timeout = 300
+
+# Layer rules, checked by `lint-imports` (infrastructure/scripts/test-api.sh, CI).
+# Why: a lower layer that imports a higher one can no longer be tested or changed on its own.
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "Only app.main mounts the HTTP routers"
+type = "forbidden"
+source_modules = [
+    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.core", "app.events",
+    "app.ide", "app.integrations", "app.learning", "app.memory", "app.models",
+    "app.orchestrator", "app.outreach", "app.personas", "app.providers", "app.push",
+    "app.repositories", "app.runtimes", "app.sandbox", "app.schedules", "app.schemas",
+    "app.search", "app.services", "app.tasks", "app.tools", "app.workers", "app.workspaces",
+]
+forbidden_modules = ["app.api"]
+
+[[tool.importlinter.contracts]]
+name = "Models and repositories sit at the bottom"
+type = "forbidden"
+source_modules = ["app.models", "app.repositories"]
+forbidden_modules = [
+    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
+    "app.integrations", "app.learning", "app.memory", "app.orchestrator", "app.outreach",
+    "app.personas", "app.providers", "app.push", "app.runtimes", "app.sandbox",
+    "app.schedules", "app.schemas", "app.search", "app.services", "app.tasks", "app.tools",
+    "app.workers", "app.workspaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core (config, db, security, errors) depends on nothing above it"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = [
+    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
+    "app.integrations", "app.learning", "app.memory", "app.orchestrator", "app.outreach",
+    "app.personas", "app.providers", "app.push", "app.repositories", "app.runtimes",
+    "app.sandbox", "app.schedules", "app.search", "app.services", "app.tasks", "app.tools",
+    "app.workers", "app.workspaces",
+]

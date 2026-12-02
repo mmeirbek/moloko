@@ -165,21 +165,21 @@ async def session_log(
 async def ask(
     body: IdeAsk, user: TokenUser, db: DbSession, gateway: GatewayDep, settings: SettingsDep
 ) -> IdeAnswer:
-    from app.memory.context import build_owner_context
     from app.search.query import search as run_search
     from app.services import usage as ledger
-    from app.services.chat import chat_system_prompt
-    from app.services.chat_memory import chat_system
+    from app.services.chat import chat_prompt
     from app.services.usage import ensure_within_budget
 
     target = await gateway.resolve(db, user.id, None)
     await ensure_within_budget(db, user.id, target)
     hits = await run_search(db, gateway, settings, user.id, body.question[:500], limit=5)
     recalled = "\n".join(f"- [{h.source_type}] {h.title}: {h.snippet}" for h in hits)
-    system = chat_system(
-        await chat_system_prompt(db, user.id),
-        await build_owner_context(db, user.id, settings),
-        _fence("recalled", recalled) if recalled else "",
+    system = await chat_prompt(
+        db,
+        settings,
+        user.id,
+        persona_id=None,
+        recall=_fence("recalled", recalled) if recalled else "",
     )
     result = await gateway.complete(
         target,
