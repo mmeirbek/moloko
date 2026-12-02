@@ -34,7 +34,9 @@ import hmac
 import json
 import os
 import re
+import select
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -315,6 +317,8 @@ class Handler(BaseHTTPRequestHandler):
         reader.start()
         timer = threading.Timer(TIMEOUT, lambda: _kill(proc))
         timer.start()
+        # A stop closes the connection: end Claude Code at once, even in a long silent step.
+        threading.Thread(target=_kill_on_hangup, args=(self.connection, proc), daemon=True).start()
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Transfer-Encoding", "chunked")
@@ -362,6 +366,18 @@ def _parse(line: str) -> dict[str, Any] | None:
     except ValueError:
         return None
     return event if isinstance(event, dict) else None
+
+
+def _kill_on_hangup(conn: socket.socket, proc: subprocess.Popen[str]) -> None:
+    while proc.poll() is None:
+        try:
+            readable, _, _ = select.select([conn], [], [], 1.0)
+            if readable and not conn.recv(1, socket.MSG_PEEK):
+                _kill(proc)
+                return
+        except (OSError, ValueError):
+            _kill(proc)
+            return
 
 
 def _kill(proc: subprocess.Popen[str]) -> None:

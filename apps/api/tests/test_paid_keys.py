@@ -21,6 +21,7 @@ def test_what_counts_as_paid() -> None:
     assert not is_paid("openai", "http://host.docker.internal:11434/v1")  # local Ollama
     assert not is_paid("openai", "http://192.168.1.20:8000/v1")
     assert not is_paid("codex", None)
+    assert not is_paid("claude_code", None)
 
 
 def test_switch_hides_kinds_and_ignores_env_keys() -> None:

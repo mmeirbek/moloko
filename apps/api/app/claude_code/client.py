@@ -6,7 +6,7 @@ logged; prompts are never logged either."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -118,7 +118,7 @@ class ClaudeCodeClient:
         model: str | None,
         session_id: str | None,
         wait_seconds: int | None = None,
-    ) -> AsyncIterator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any]]:
         """Claude Code's events (``--output-format stream-json``), then
         ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run."""
         body: dict[str, Any] = {

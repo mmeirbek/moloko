@@ -1,0 +1,538 @@
+"""Claude Code with the owner's Claude subscription (issue #63): the `claude-code` service runs
+Anthropic's Claude Code CLI for agents' tasks; an agent whose model is a Claude Code model has its
+task done by it, step by step in the task's chat. No real sign-in exists in tests: a fake CLI
+(a shell script) stands in for `claude`."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import stat
+import threading
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+import httpx
+import httpx2
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import select
+
+from app.claude_code import client as cc_client
+from app.claude_code_service import server
+from app.models import Task
+from app.models.agent import AgentRun
+from app.models.event import AgentEvent
+from app.models.provider import Provider
+from app.runtimes.claude_code_run import StreamReader, failure
+from tests.conftest import (
+    OWNER_PASSWORD,
+    OWNER_USERNAME,
+    AppFactory,
+    RecordingQueue,
+    csrf_headers,
+    drain,
+    logged_in_client,
+    run_agent,
+)
+
+SECRET = "sk-ant-oat01-" + "s" * 40  # what a real sign-in token looks like
+
+
+def _init(source: str = "none") -> dict[str, Any]:
+    return {"type": "system", "subtype": "init", "session_id": "ses-1", "apiKeySource": source}
+
+
+def _tool(i: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
+    block = {"type": "tool_use", "id": i, "name": name, "input": args}
+    return {"type": "assistant", "message": {"content": [block]}}
+
+
+def _result_of(i: str, text: str, error: bool = False) -> dict[str, Any]:
+    block = {"type": "tool_result", "tool_use_id": i, "content": text, "is_error": error}
+    return {"type": "user", "message": {"content": [block]}}
+
+
+def _say(text: str) -> dict[str, Any]:
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+DONE = "Готово: тесты проходят."
+USAGE = {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 50}
+RESULT = {"type": "result", "is_error": False, "result": DONE, "usage": USAGE}
+TURN: list[dict[str, Any]] = [
+    _init(),
+    _tool("t1", "Bash", {"command": "pytest -q"}),
+    _result_of("t1", "3 passed"),
+    _tool("t2", "Edit", {"file_path": "a.py", "old_string": "x", "new_string": "y"}),
+    _result_of("t2", "ok"),
+    _say(DONE),
+    RESULT,
+    {"type": "moloko.exit", "code": 0, "stderr": ""},
+]
+
+
+# --- the stream ----------------------------------------------------------------------------
+
+
+def test_each_tool_call_becomes_one_step_when_its_result_comes() -> None:
+    reader = StreamReader()
+    shown = [item for event in TURN[:-1] for item in reader.feed(event)]
+    assert [(what, p.get("kind")) for what, p in shown] == [
+        ("step", "command"),
+        ("step", "files"),
+        ("message", None),
+    ]
+    command = shown[0][1]
+    assert command["title"] == "pytest -q" and command["detail"] == "3 passed"
+    assert command["ok"] and command["runtime"] == "claude_code"
+    assert shown[1][1]["title"] == "edit a.py"
+    assert reader.session_id == "ses-1" and reader.result == RESULT
+    # a failed call, a result list of text blocks, an unknown tool, a result nobody asked for
+    reader = StreamReader()
+    reader.feed(_tool("x", "Grep", {"pattern": "TODO"}))
+    [(_, step)] = reader.feed(
+        {
+            "type": "user",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "x",
+                        "is_error": True,
+                        "content": [{"type": "text", "text": "no such dir"}],
+                    }
+                ]
+            },
+        }
+    )
+    assert step == {
+        "runtime": "claude_code",
+        "kind": "tool",
+        "title": "Grep TODO",
+        "detail": "no such dir",
+        "ok": False,
+    }
+    assert reader.feed(_result_of("never-asked", "x")) == []
+    assert reader.feed({"type": "assistant", "message": "not a dict"}) == []
+
+
+def test_errors_are_named_honestly() -> None:
+    assert failure("Claude AI usage limit reached|1796250000").kind == "rate_limited"
+    assert failure("x", 429).kind == "rate_limited"
+    assert failure("Failed to authenticate. API Error: 401 OAuth token", 401).kind == "auth_failed"
+    assert failure("Not logged in · Please run /login").kind == "auth_failed"
+    assert failure("overloaded").kind == "unavailable"
+
+
+def test_the_state_the_owner_sees() -> None:
+    state = cc_client.state_of
+    assert state({"logged_in": False}).state == "not_signed_in"
+    assert state({"logged_in": True, "last_check": None}).state == "signed_in"
+    ok = {"ok": True, "error": None, "at": 1796240000}
+    assert state({"logged_in": True, "last_check": ok}).state == "signed_in"
+    refused = {"ok": False, "error": "API Error: 401 OAuth access token is invalid", "at": 1}
+    s = state({"logged_in": True, "last_check": refused})
+    assert s.state == "expired" and s.error and "401" in s.error and s.checked_at is not None
+    other = {"ok": False, "error": "overloaded", "at": 1}
+    assert state({"logged_in": True, "last_check": other}).state == "error"
+
+
+# --- the service, with a fake `claude` -----------------------------------------------------
+
+
+def _line(event: dict[str, Any]) -> str:
+    return "echo '" + json.dumps(event, separators=(",", ":"), ensure_ascii=False) + "'"
+
+
+FAKE_CLAUDE = "\n".join(
+    [
+        "#!/bin/sh",
+        'D="$CLAUDE_FAKE_DIR"',
+        'case "$1" in',
+        '  --version) echo "2.1.331 (Claude Code)"; exit 0 ;;',
+        '  auth) case "$2" in',
+        '    logout) touch "$D/signed-out"; exit 0 ;;',
+        '    status) if [ -e "$D/signed-out" ]; then',
+        "        " + _line({"loggedIn": False, "authMethod": "none"}) + "; exit 1; fi",
+        "      " + _line({"loggedIn": True, "authMethod": "claude.ai"}) + "; exit 0 ;;",
+        "  esac ;;",
+        "esac",
+        'printf \'%s\\n\' "$@" > "$D/args"',
+        'env > "$D/env"',
+        'cat > "$D/stdin"',
+        'pwd > "$D/cwd"',
+        'mode=$(cat "$D/mode" 2>/dev/null || echo ok)',
+        'case "$mode" in',
+        "  apikey) " + _line(_init("ANTHROPIC_API_KEY")) + "; " + _line(RESULT) + "; exit 0 ;;",
+        "  expired) "
+        + _line(_init())
+        + "; "
+        + _line(
+            {
+                "type": "result",
+                "is_error": True,
+                "api_error_status": 401,
+                "result": "Failed to authenticate. API Error: 401 OAuth access token is invalid.",
+            }
+        )
+        + "; exit 1 ;;",
+        "  hang) " + _line(_init()) + '; echo $$ > "$D/pid"; exec sleep 60 ;;',
+        "esac",
+        *[_line(e) for e in TURN[:-1]],
+        f'echo "warning {SECRET} stays hidden" >&2',
+        "",
+    ]
+)
+
+
+@pytest.fixture
+def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    fake = tmp_path / "claude"
+    fake.write_text(FAKE_CLAUDE)
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    (tmp_path / "ws" / "task1").mkdir(parents=True)
+    monkeypatch.setenv("CLAUDE_FAKE_DIR", str(tmp_path))
+    # what must never reach the CLI: the service's token and anything that bills the API
+    monkeypatch.setenv("CLAUDE_CODE_SERVICE_TOKEN", "secret-token")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-paid")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://elsewhere.example")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "")
+    monkeypatch.setattr(server, "CLAUDE", str(fake))
+    monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
+    monkeypatch.setattr(server, "TOKEN", "secret-token")
+    monkeypatch.setattr(server, "STATE_FILE", tmp_path / "home" / "moloko-state.json")
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+AUTH = {"Authorization": "Bearer secret-token"}
+
+
+def _run(url: str, **body: Any) -> list[dict[str, Any]]:
+    resp = httpx.post(f"{url}/v1/run", headers=AUTH, json={"cwd": "task1", **body}, timeout=30)
+    assert resp.status_code == 200, resp.text
+    return [json.loads(line) for line in resp.text.splitlines()]
+
+
+def test_the_service_runs_claude_code_with_the_plan_and_never_an_api_key(
+    service: str, tmp_path: Path
+) -> None:
+    assert httpx.get(f"{service}/v1/health").json() == {"ok": True}
+    assert httpx.get(f"{service}/v1/status").status_code == 401  # the token is required
+    status = httpx.get(f"{service}/v1/status", headers=AUTH).json()
+    assert status["logged_in"] and status["method"] == "claude.ai"
+    assert status["version"] == "2.1.331 (Claude Code)"
+    escape = httpx.post(f"{service}/v1/run", headers=AUTH, json={"cwd": "../..", "prompt": "x"})
+    assert escape.status_code == 400  # only folders of the workspaces
+
+    events = _run(service, prompt="Fix it", model="opus", session_id="ses-0")
+    assert [e["type"] for e in events] == [e["type"] for e in TURN]
+    assert events[-1]["code"] == 0
+    assert SECRET not in events[-1]["stderr"] and "[redacted]" in events[-1]["stderr"]
+    args = (tmp_path / "args").read_text().split("\n")
+    assert args[:5] == ["-p", "--output-format", "stream-json", "--verbose", "--permission-mode"]
+    assert args[5] == "bypassPermissions"  # the owner gave agents full access (2026-11-04)
+    assert args[args.index("--setting-sources") + 1] == "user"  # not the repository's settings
+    assert args[args.index("--model") + 1] == "opus"
+    assert args[args.index("--resume") + 1] == "ses-0"
+    assert (tmp_path / "stdin").read_text() == "Fix it"
+    assert (tmp_path / "cwd").read_text().strip() == str((tmp_path / "ws" / "task1").resolve())
+    env = dict(line.split("=", 1) for line in (tmp_path / "env").read_text().splitlines() if "=" in line)
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_SERVICE_TOKEN"):
+        assert name not in env
+    assert "CLAUDE_CODE_OAUTH_TOKEN" not in env  # empty in .env = the container's own sign-in
+    assert env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
+
+
+def test_a_run_that_would_bill_an_api_key_is_stopped(service: str, tmp_path: Path) -> None:
+    (tmp_path / "mode").write_text("apikey")
+    events = _run(service, prompt="x")
+    assert [e["type"] for e in events] == ["moloko.refused", "moloko.exit"]
+
+
+def test_a_refused_sign_in_is_remembered_as_expired_and_sign_out_works(
+    service: str, tmp_path: Path
+) -> None:
+    (tmp_path / "mode").write_text("expired")
+    events = _run(service, prompt="x")
+    assert events[-2]["is_error"] and events[-2]["api_error_status"] == 401
+    status = httpx.get(f"{service}/v1/status", headers=AUTH).json()
+    assert cc_client.state_of(status).state == "expired"
+    (tmp_path / "mode").write_text("ok")
+    checked = httpx.post(f"{service}/v1/check", headers=AUTH, timeout=30).json()
+    assert checked["ok"] and cc_client.state_of(checked).state == "signed_in"
+    args = (tmp_path / "args").read_text().split("\n")
+    assert args[args.index("--tools") + 1] == ""  # the check is one answer, no tools
+    out = httpx.post(f"{service}/v1/logout", headers=AUTH, timeout=30).json()
+    assert cc_client.state_of(out).state == "not_signed_in" and out["last_check"] is None
+
+
+def test_a_stop_ends_claude_code_at_once_and_a_timeout_ends_it_too(
+    service: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "mode").write_text("hang")
+    with httpx.stream(
+        "POST", f"{service}/v1/run", headers=AUTH, json={"cwd": "task1", "prompt": "x"}
+    ) as resp:
+        first = next(resp.iter_lines())
+    assert json.loads(first)["type"] == "system"
+    pid = int((tmp_path / "pid").read_text())
+    # the next run gets the service only once the stopped one is gone (one run at a time)
+    (tmp_path / "mode").write_text("ok")
+    assert _run(service, prompt="y", wait_seconds=30)[-1]["code"] == 0
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+
+    (tmp_path / "mode").write_text("hang")
+    monkeypatch.setattr(server, "TIMEOUT", 1)
+    events = _run(service, prompt="z")
+    assert [e["type"] for e in events] == ["system", "moloko.exit"]
+    assert events[-1]["code"] != 0
+
+
+# --- the backend ---------------------------------------------------------------------------
+
+
+def _fake_service(
+    runs: list[dict[str, Any]], replies: list[list[dict[str, Any]]], status: dict[str, Any]
+) -> Any:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.headers["authorization"] == "Bearer t"
+        if request.url.path in ("/v1/status", "/v1/check", "/v1/logout"):
+            return httpx2.Response(200, json=status)
+        runs.append(json.loads(request.content))
+        events = replies[min(len(runs) - 1, len(replies) - 1)]
+        body = "".join(json.dumps(e) + "\n" for e in events)
+        return httpx2.Response(200, text=body, headers={"content-type": "application/x-ndjson"})
+
+    return httpx2.MockTransport(handler)
+
+
+SIGNED_IN = {"logged_in": True, "method": "claude.ai", "version": "2.1.331", "last_check": None}
+
+
+async def _app(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transport: Any
+) -> FastAPI:
+    from app.services.users import UserService
+
+    original = cc_client.ClaudeCodeClient.__init__
+
+    def with_transport(self: Any, settings: Any, transport_: Any = None) -> None:
+        original(self, settings, transport)
+
+    monkeypatch.setattr(cc_client.ClaudeCodeClient, "__init__", with_transport)
+    app = await app_factory(
+        claude_code_url="http://claude-code.test",
+        claude_code_service_token="t",
+        workspace_root=str(tmp_path / "ws"),
+    )
+    async with app.state.db.sessionmaker() as db:
+        await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
+    app.state.queue = RecordingQueue()
+    return app
+
+
+async def _agent(client: httpx.AsyncClient) -> dict[str, Any]:
+    headers = await csrf_headers(client)
+    provider = await client.post(
+        "/api/v1/providers", json={"kind": "claude_code", "name": "Claude Code"}, headers=headers
+    )
+    assert provider.status_code == 201, provider.text
+    synced = await client.post(
+        f"/api/v1/providers/{provider.json()['id']}/sync-models", headers=headers
+    )
+    assert synced.json()["added"] == 4, synced.text  # the CLI's aliases
+    models = (await client.get("/api/v1/models")).json()
+    model = next(m for m in models if m["model"] == "opus")
+    agent = await client.post(
+        "/api/v1/agents", json={"name": "Кодер", "model_config_id": model["id"]}, headers=headers
+    )
+    assert agent.status_code == 201, agent.text
+    return dict(agent.json())
+
+
+async def _events(app: FastAPI, task_id: str) -> tuple[Task, AgentRun, list[AgentEvent]]:
+    async with app.state.db.sessionmaker() as db:
+        task = await db.get(Task, uuid.UUID(task_id))
+        assert task is not None and task.run_id is not None
+        run = await db.get(AgentRun, task.run_id)
+        assert run is not None
+        events = list(
+            (
+                await db.execute(
+                    select(AgentEvent).where(AgentEvent.task_id == task.id).order_by(AgentEvent.seq)
+                )
+            ).scalars()
+        )
+    return task, run, events
+
+
+async def test_an_agent_with_a_claude_code_model_has_its_task_done_by_claude_code(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs: list[dict[str, Any]] = []
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [TURN], SIGNED_IN))
+    async with logged_in_client(app) as client:
+        assert "claude_code" in (await client.get("/api/v1/providers/kinds")).json()
+        agent = await _agent(client)
+        task_id = (await run_agent(client, agent["id"], "Почини тесты")).json()["task"]["id"]
+        await drain(app, app.state.queue)
+    task, run, events = await _events(app, task_id)
+    shown = [
+        (e.type, e.payload.get("kind"), e.payload.get("runtime"))
+        for e in events
+        if e.type in ("agent.codex_step", "agent.message")
+    ]
+    assert task.status == "completed" and task.result == DONE
+    assert shown == [
+        ("agent.codex_step", "command", "claude_code"),
+        ("agent.codex_step", "files", "claude_code"),
+        ("agent.message", None, None),
+    ]
+    assert run.state["claude_session_id"] == "ses-1"
+    assert run.usage["input_tokens"] == 100 and run.usage["output_tokens"] == 20
+    [call] = runs
+    assert call["model"] == "opus" and call["session_id"] is None
+    assert "Почини тесты" in call["prompt"]
+    assert (tmp_path / "ws" / call["cwd"]).is_dir()  # the task's own workspace
+
+
+async def test_the_owners_note_continues_the_session_and_a_plan_limit_is_named(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs: list[dict[str, Any]] = []
+    limit: list[dict[str, Any]] = [
+        _init(),
+        {"type": "result", "is_error": True, "result": "Claude AI usage limit reached|1796250000"},
+        {"type": "moloko.exit", "code": 1, "stderr": ""},
+    ]
+    transport = _fake_service(runs, [TURN, limit], SIGNED_IN)
+    app = await _app(app_factory, tmp_path, monkeypatch, transport)
+    async with logged_in_client(app) as client:
+        agent = await _agent(client)
+        task_id = (await run_agent(client, agent["id"], "Почини тесты")).json()["task"]["id"]
+        resp = await client.post(
+            f"/api/v1/tasks/{task_id}/message",
+            json={"text": "И обнови README"},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+        await drain(app, app.state.queue)
+    task, _, _ = await _events(app, task_id)
+    assert len(runs) == 2
+    assert runs[1]["session_id"] == "ses-1" and "И обнови README" in runs[1]["prompt"]
+    assert (task.status, task.error_code) == ("failed", "provider_rate_limited")
+
+
+@pytest.mark.parametrize(
+    ("reply", "error_code"),
+    [
+        # the service refused a run that would have billed an API key
+        ([{"type": "moloko.refused", "message": "API key"}], "provider_auth_failed"),
+        # killed at the time limit (or the container went away): no result at all
+        ([_init(), {"type": "moloko.exit", "code": -15, "stderr": ""}], "provider_unavailable"),
+    ],
+)
+async def test_a_run_without_an_honest_result_fails(
+    app_factory: AppFactory,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    reply: list[dict[str, Any]],
+    error_code: str,
+) -> None:
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service([], [reply], SIGNED_IN))
+    async with logged_in_client(app) as client:
+        agent = await _agent(client)
+        task_id = (await run_agent(client, agent["id"], "Почини")).json()["task"]["id"]
+        await drain(app, app.state.queue)
+    task, _, _ = await _events(app, task_id)
+    assert (task.status, task.error_code) == ("failed", error_code)
+    assert task.result in (None, "")
+
+
+async def test_a_stop_leaves_the_stream_and_the_task_is_cancelled(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    holder: dict[str, Any] = {}
+    closed: list[bool] = []
+
+    async def stream() -> AsyncIterator[bytes]:
+        try:
+            yield (json.dumps(_init()) + "\n").encode()
+            # the owner presses «Stop» while Claude Code works
+            async with logged_in_client(holder["app"]) as owner:
+                stop = await owner.post(
+                    f"/api/v1/tasks/{holder['task']}/cancel", headers=await csrf_headers(owner)
+                )
+                assert stop.status_code == 200, stop.text
+            for event in TURN[1:]:
+                yield (json.dumps(event) + "\n").encode()
+        finally:
+            closed.append(True)
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/v1/status":
+            return httpx2.Response(200, json=SIGNED_IN)
+        return httpx2.Response(200, content=stream())
+
+    app = await _app(app_factory, tmp_path, monkeypatch, httpx2.MockTransport(handler))
+    holder["app"] = app
+    async with logged_in_client(app) as client:
+        agent = await _agent(client)
+        holder["task"] = (await run_agent(client, agent["id"], "Почини")).json()["task"]["id"]
+        await drain(app, app.state.queue)
+    task, _, events = await _events(app, holder["task"])
+    assert task.status == "cancelled" and task.result != DONE
+    assert not [e for e in events if e.type == "agent.codex_step"]  # nothing after the stop
+    assert closed == [True]  # the connection to the service was closed: it ends the CLI
+
+
+async def test_the_settings_never_see_or_store_a_claude_sign_in(
+    app_factory: AppFactory,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    refused = {
+        **SIGNED_IN,
+        "last_check": {"ok": False, "error": "API Error: 401 OAuth token invalid", "at": 1},
+    }
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service([], [TURN], refused))
+    caplog.set_level(logging.DEBUG)
+    async with logged_in_client(app) as client:
+        status = await client.get("/api/v1/claude-code/status")
+        assert status.status_code == 200
+        assert status.json()["state"] == "expired"
+        assert "claude auth login" in status.json()["login_command"]
+        headers = await csrf_headers(client)
+        checked = await client.post("/api/v1/claude-code/check", headers=headers)
+        assert checked.status_code == 200 and checked.json()["state"] == "expired"
+        out = await client.post("/api/v1/claude-code/logout", headers=headers)
+        assert out.status_code == 200
+        # moloko does not take a Claude token, even through the generic provider form
+        pasted = await client.post(
+            "/api/v1/providers",
+            json={"kind": "claude_code", "name": "Claude", "api_key": SECRET},
+            headers=headers,
+        )
+        assert pasted.status_code == 422 and pasted.json()["error"]["code"] == "sign_in_on_server"
+        provider = await client.post(
+            "/api/v1/providers", json={"kind": "claude_code", "name": "CC"}, headers=headers
+        )
+        patched = await client.patch(
+            f"/api/v1/providers/{provider.json()['id']}", json={"api_key": SECRET}, headers=headers
+        )
+        assert patched.status_code == 422
+        listed = (await client.get("/api/v1/providers")).text
+    assert SECRET not in listed and SECRET not in caplog.text
+    async with app.state.db.sessionmaker() as db:
+        stored = (await db.execute(select(Provider.api_key_encrypted))).scalars().all()
+    assert stored == [None]

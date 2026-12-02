@@ -12,6 +12,7 @@ app/tools/runner.py, so its actions are records here (``agent.codex_step`` with
 from __future__ import annotations
 
 import time
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from app.claude_code.client import PROVIDER, ClaudeCodeClient
@@ -166,27 +167,31 @@ async def run_with_claude_code(
         reader = StreamReader()
         exit_code: int | None = None
         stderr = ""
-        async for event in client.run(
+        events = client.run(
             cwd=str(workspace.id), prompt=text, model=setup.target.model, session_id=session_id
-        ):
-            await ctx.control.check()  # pause / stop: leaving the stream ends Claude Code
-            kind = event.get("type")
-            if kind == "moloko.refused":
-                raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)
-            if kind == "moloko.exit":
-                exit_code = int(event.get("code") or 0)
-                stderr = str(event.get("stderr") or "")
-                continue
-            for what, payload in reader.feed(event):
-                steps += 1
-                if what == "message":
-                    message = {"step": steps, "text": payload["text"][:EXCERPT]}
-                    await emit_step(ctx, steps, "agent.message", message)
-                else:
-                    await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **payload})
-            if kind == "system" and reader.session_id and reader.session_id != session_id:
-                session_id = reader.session_id
-                await save_state(ctx, {"claude_session_id": session_id})
+        )
+        # Closed at once when we leave (a stop, a pause, the time limit): the service ends
+        # Claude Code as soon as the connection closes.
+        async with aclosing(events):
+            async for event in events:
+                await ctx.control.check()  # pause / stop: leaving the stream ends Claude Code
+                kind = event.get("type")
+                if kind == "moloko.refused":
+                    raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)
+                if kind == "moloko.exit":
+                    exit_code = int(event.get("code") or 0)
+                    stderr = str(event.get("stderr") or "")
+                    continue
+                for what, payload in reader.feed(event):
+                    steps += 1
+                    if what == "message":
+                        message = {"step": steps, "text": payload["text"][:EXCERPT]}
+                        await emit_step(ctx, steps, "agent.message", message)
+                    else:
+                        await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **payload})
+                if kind == "system" and reader.session_id and reader.session_id != session_id:
+                    session_id = reader.session_id
+                    await save_state(ctx, {"claude_session_id": session_id})
         result = reader.result
         if result is None:
             raise failure(
