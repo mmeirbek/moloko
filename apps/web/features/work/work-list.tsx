@@ -231,7 +231,7 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
         aria-current={current ? "page" : undefined}
         title={`${title} · ${when}`}
         data-testid="work-chat"
-        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
+        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 pointer-coarse:py-2.5"
       >
         <MessageSquare className={cn("size-4 shrink-0", current ? "" : "text-muted-foreground")} aria-hidden />
         <span className="truncate text-sm">{title}</span>
