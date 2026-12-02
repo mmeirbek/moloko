@@ -280,7 +280,7 @@ export function OfficeView({
           className={cn(
             // the office stays pixel art: its captions read the container's font (Ark Pixel)
             "w-full touch-none overflow-hidden bg-[#0c1024] font-[family-name:var(--font-body)] pixel-frame outline-none select-none focus-visible:[--frame-color:var(--color-ring)]",
-            compact ? "h-full min-h-48" : "aspect-[4/3] max-h-[70vh] sm:aspect-video",
+            compact ? "h-full min-h-48" : "aspect-square max-h-[70vh] sm:aspect-video",
             dropping && "[--frame-color:var(--color-sky)]",
           )}
           data-dropping={dropping || undefined}

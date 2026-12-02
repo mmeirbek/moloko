@@ -53,4 +53,10 @@ describe("office zoom levels", () => {
     expect(clampDpr(4)).toBe(3);
     expect(clampDpr(1.25)).toBe(1.25);
   });
+
+  it("starts at full size on a phone, so agents are big enough to tap", () => {
+    const levels = zoomLevels(3, 1);
+    expect(autoLevel(levels, 1, 3, 390)).toBe(3);
+    expect(autoLevel(levels, 1, 3)).toBe(2);
+  });
 });

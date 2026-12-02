@@ -52,7 +52,7 @@ export class OfficeCamera {
     this.fitLevel = fitZoom(w, h, WORLD_W, WORLD_H);
     this.levels = zoomLevels(dpr, this.fitLevel);
     const level =
-      this.chosen !== null ? nearestLevel(this.levels, this.chosen, dpr) : autoLevel(this.levels, this.fitLevel, dpr);
+      this.chosen !== null ? nearestLevel(this.levels, this.chosen, dpr) : autoLevel(this.levels, this.fitLevel, dpr, w / dpr);
     cam.setZoom(level);
     cam.centerOn(center.x, center.y);
     this.clamp();

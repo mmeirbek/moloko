@@ -37,9 +37,16 @@ export function nearestLevel(levels: number[], scale: number, dpr: number): numb
   return best;
 }
 
-/** The start level when the owner has not chosen one: fit, but not microscopic on phones. */
-export function autoLevel(levels: number[], fit: number, dpr: number): number {
-  const floor = Math.ceil(MIN_AUTO_SCALE * dpr - 1e-9);
+/** Narrower than this (CSS px) the office starts at full size and is panned with a finger. */
+export const NARROW_VIEW = 700;
+
+/**
+ * The start level when the owner has not chosen one: fit, but not microscopic — and on a phone
+ * (narrower than NARROW_VIEW) full size, so the agents are big enough to see and tap.
+ */
+export function autoLevel(levels: number[], fit: number, dpr: number, viewCssWidth = Infinity): number {
+  const min = viewCssWidth < NARROW_VIEW ? 1 : MIN_AUTO_SCALE;
+  const floor = Math.ceil(min * dpr - 1e-9);
   return levels.find((level) => level >= Math.max(fit, floor)) ?? levels.at(-1)!;
 }
 
