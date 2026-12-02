@@ -13,7 +13,7 @@ const CODEX: CliSignIn = {
   namespace: "codex",
   queryKey: providerKeys.codex,
   status: codexStatus,
-  modeLabel: (mode) => (mode === "chatgpt" ? "ChatGPT" : (mode ?? "")),
+  planMode: "chatgpt",
   testId: "codex-card",
 };
 
@@ -24,7 +24,7 @@ const CLAUDE_CODE: CliSignIn = {
   namespace: "claudeCode",
   queryKey: providerKeys.claudeCode,
   status: claudeCodeStatus,
-  modeLabel: (mode, t) => (mode === "subscription" ? t("subscription") : (mode ?? "")),
+  planMode: "subscription",
   testId: "claude-code-card",
 };
 

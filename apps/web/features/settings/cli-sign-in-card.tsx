@@ -18,6 +18,7 @@ type SignInStatus = {
   logged_in: boolean;
   mode?: string | null;
   version: string;
+  expires_at?: string | null;
   login_command: string;
 };
 
@@ -28,7 +29,8 @@ export type CliSignIn = {
   namespace: "codex" | "claudeCode";
   queryKey: readonly string[];
   status: (signal?: AbortSignal) => Promise<SignInStatus>;
-  modeLabel: (mode: string | null | undefined, t: (key: string) => string) => string;
+  /** The `mode` the status reports for the owner's own plan (shown as `t("subscription")`). */
+  planMode: string;
   testId: string;
 };
 
@@ -86,9 +88,14 @@ export function CliSignInCard({ cli, providers }: { cli: CliSignIn; providers: P
           <>
             <p className={s.logged_in ? "inline-flex items-center gap-1.5 text-grass" : "text-muted-foreground"} role="status">
               {s.logged_in && <Check className="size-4" />}
-              {s.logged_in ? t("signedIn", { mode: cli.modeLabel(s.mode, t) }) : t("notSignedIn")}
+              {s.logged_in ? t("signedIn", { mode: s.mode === cli.planMode ? t("subscription") : (s.mode ?? "") }) : t("notSignedIn")}
               {s.version && <span className="text-xs text-muted-foreground">· {s.version}</span>}
             </p>
+            {s.logged_in && s.expires_at && (
+              <p className="text-xs text-muted-foreground" data-testid={`${cli.testId}-expires`}>
+                {t("expires", { date: new Date(s.expires_at).toLocaleDateString() })}
+              </p>
+            )}
             {!s.logged_in && (
               <ol className="flex list-decimal flex-col gap-2 pl-5">
                 <li>{t("step1")}</li>

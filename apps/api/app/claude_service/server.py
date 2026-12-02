@@ -12,7 +12,8 @@ Standard library only — this file is copied into the image as it is.
 
 API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN``):
   GET  /v1/health  → {"ok": true}
-  GET  /v1/status  → {"logged_in": bool, "mode": "subscription"|"api_key"|null, "version": str}
+  GET  /v1/status  → {"logged_in": bool, "mode": "subscription"|"api_key"|null, "version": str,
+                      "expires_at": "<ISO time the sign-in ends>"|null}
   PUT  /v1/github  {"token": "..."|null, "login": "..."|null} — the owner's GitHub access
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "session_id": "..."|null, "wait_seconds": N|null}  (409 if busy longer)
@@ -95,13 +96,24 @@ def login_status() -> dict[str, Any]:
         version = _claude("--version", timeout=30).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return {"logged_in": False, "mode": None, "version": ""}
-    said = (done.stdout + done.stderr).lower()
-    signed_out = "not logged in" in said or "not signed in" in said or "logged out" in said
-    mode = "api_key" if "api key" in said else "subscription"
+    try:  # `claude auth status` prints JSON: loggedIn, authMethod, loginExpiresAt
+        data = json.loads(done.stdout)
+    except ValueError:
+        data = {}
+    if isinstance(data, dict) and "loggedIn" in data:
+        logged_in = bool(data.get("loggedIn"))
+        method = str(data.get("authMethod") or "").lower()
+        expires = data.get("loginExpiresAt")
+    else:  # an older CLI: plain text
+        said = (done.stdout + done.stderr).lower()
+        logged_in = done.returncode == 0 and "not logged in" not in said
+        method, expires = ("api_key" if "api key" in said else ""), None
+    mode = ("api_key" if "api" in method else "subscription") if logged_in else None
     return {
-        "logged_in": done.returncode == 0 and not signed_out,
-        "mode": mode if done.returncode == 0 and not signed_out else None,
+        "logged_in": logged_in,
+        "mode": mode,
         "version": version,
+        "expires_at": str(expires) if logged_in and expires else None,
     }
 
 

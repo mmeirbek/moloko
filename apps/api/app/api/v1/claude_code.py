@@ -19,6 +19,7 @@ class ClaudeCodeStatusOut(BaseModel):
     logged_in: bool
     mode: str | None = Field(description='"subscription" or "api_key" — how it is signed in')
     version: str
+    expires_at: str | None = Field(None, description="When the sign-in ends (ISO time)")
     login_command: str = Field(description="What the owner runs on the server to sign in")
 
 
@@ -35,5 +36,6 @@ async def claude_code_status(ctx: CurrentAuth, settings: SettingsDep) -> ClaudeC
         logged_in=s.logged_in,
         mode=s.mode,
         version=s.version,
+        expires_at=s.expires_at,
         login_command=LOGIN_COMMAND,
     )

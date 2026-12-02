@@ -25,6 +25,7 @@ class ClaudeCodeStatus:
     logged_in: bool
     mode: str | None  # "subscription" | "api_key"
     version: str
+    expires_at: str | None = None  # when the sign-in ends (sign in again before)
 
 
 class ClaudeCodeClient:
@@ -69,6 +70,7 @@ class ClaudeCodeClient:
             bool(data.get("logged_in")),
             data.get("mode"),
             str(data.get("version") or ""),
+            data.get("expires_at"),
         )
 
     async def set_github(self, token: str | None, login: str | None) -> None:

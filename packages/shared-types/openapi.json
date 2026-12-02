@@ -2091,6 +2091,18 @@
             "title": "Configured",
             "type": "boolean"
           },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the sign-in ends (ISO time)",
+            "title": "Expires At"
+          },
           "logged_in": {
             "title": "Logged In",
             "type": "boolean"

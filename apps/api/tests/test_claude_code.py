@@ -93,7 +93,11 @@ FAKE_CLAUDE = "\n".join(
         'pwd > "$CLAUDE_FAKE_DIR/cwd"',
         'env > "$CLAUDE_FAKE_DIR/env"',
         'case "$1" in',
-        '  auth) echo "Logged in with your Claude Max subscription"; exit 0 ;;',
+        "  auth) "
+        + _line(
+            {"loggedIn": True, "authMethod": "claude.ai", "loginExpiresAt": "2027-12-01T00:00:00Z"}
+        )
+        + "; exit 0 ;;",
         '  --version) echo "2.1.334 (Claude Code)"; exit 0 ;;',
         "esac",
         'cat > "$CLAUDE_FAKE_DIR/stdin"',
@@ -130,7 +134,12 @@ def test_the_service_runs_claude_code_and_streams_its_events(
     assert httpx.get(f"{claude_server}/v1/health").json() == {"ok": True}
     assert httpx.get(f"{claude_server}/v1/status").status_code == 401
     status = httpx.get(f"{claude_server}/v1/status", headers=auth).json()
-    assert status == {"logged_in": True, "mode": "subscription", "version": "2.1.334 (Claude Code)"}
+    assert status == {
+        "logged_in": True,
+        "mode": "subscription",
+        "version": "2.1.334 (Claude Code)",
+        "expires_at": "2027-12-01T00:00:00Z",
+    }
     escape = httpx.post(
         f"{claude_server}/v1/run", headers=auth, json={"cwd": "../..", "prompt": "x"}
     )

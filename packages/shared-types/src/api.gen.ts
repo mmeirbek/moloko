@@ -3260,6 +3260,11 @@ export interface components {
              * @description CLAUDE_CODE_URL is set (the service is part of moloko)
              */
             configured: boolean;
+            /**
+             * Expires At
+             * @description When the sign-in ends (ISO time)
+             */
+            expires_at?: string | null;
             /** Logged In */
             logged_in: boolean;
             /**
