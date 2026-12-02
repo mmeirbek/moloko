@@ -58,7 +58,7 @@ function EnabledSwitch({
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 items-center px-1 pixel-frame pixel-sunken outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:opacity-50",
+        "relative hit-area inline-flex h-6 w-11 shrink-0 items-center px-1 pixel-frame pixel-sunken outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:opacity-50",
         on ? "bg-grass/30" : "bg-muted",
       )}
     >

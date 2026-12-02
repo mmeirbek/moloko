@@ -145,7 +145,7 @@ function EarlierTurns({ taskId, depth }: { taskId: string; depth: number }) {
       <AgentTurn agentId={prev.agent_id} label={t("earlier")} status={prev.status} progress={prev.progress} testId="earlier-turn">
         <button
           type="button"
-          className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground pointer-coarse:py-2"
           aria-expanded={steps}
           onClick={() => setSteps((v) => !v)}
         >
@@ -240,7 +240,7 @@ function PartTurn({ part }: { part: TaskOut }) {
       </span>
       <button
         type="button"
-        className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground pointer-coarse:py-2"
         aria-expanded={shown}
         onClick={() => setOpen(!shown)}
       >
@@ -305,7 +305,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
     <div className="-mt-2 flex h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] min-w-0 gap-4 md:h-[calc(100dvh-5.5rem)]">
       <section className="flex min-w-0 flex-1 flex-col" aria-label={tChat("label")}>
         <header className="flex flex-wrap items-center gap-2 border-b pb-2">
-          <Link href="/tasks" className="inline-flex items-center text-muted-foreground" aria-label={t("allTasks")}>
+          <Link href="/tasks" className="relative hit-area inline-flex items-center text-muted-foreground" aria-label={t("allTasks")}>
             <ArrowLeft className="size-4" />
           </Link>
           {/* Phones: two lines of the title rather than a few letters; the bottles are for wide screens. */}

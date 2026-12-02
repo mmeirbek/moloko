@@ -240,7 +240,7 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
         type="button"
         aria-label={t("deleteChat", { title })}
         // Hidden until hover only where there is hover: touch screens always see it.
-        className="flex size-8 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+        className="relative hit-area flex size-8 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
         disabled={remove.isPending}
         onClick={async () => {
           if (await confirm({ title: t("confirmDelete"), confirmLabel: tc("delete"), destructive: true })) remove.mutate(chat.id);
