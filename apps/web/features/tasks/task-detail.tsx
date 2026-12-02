@@ -302,7 +302,7 @@ export function TaskDetailView({ taskId }: { taskId: string }) {
 
   return (
     // The task as a chat (like Claude Code): the conversation in the middle, the details on the right.
-    <div className="-mt-2 flex h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))] min-w-0 gap-4 md:h-[calc(100dvh-5.5rem)]">
+    <div className="-mt-2 flex h-[calc(100dvh-10.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 gap-4 md:h-[calc(100dvh-5.5rem)]">
       <section className="flex min-w-0 flex-1 flex-col" aria-label={tChat("label")}>
         <header className="flex flex-wrap items-center gap-2 border-b pb-2">
           <Link href="/tasks" className="relative hit-area inline-flex items-center text-muted-foreground" aria-label={t("allTasks")}>
