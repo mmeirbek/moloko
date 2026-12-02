@@ -19,6 +19,7 @@ from app.providers.base import (
     ToolCall,
     Usage,
     error_kind_for_status,
+    parse_arguments,
 )
 
 
@@ -121,14 +122,71 @@ def _kwargs(req: ChatRequest) -> dict[str, Any]:
     return kwargs
 
 
-def _parse_arguments(raw: str | None) -> dict[str, Any]:
-    if not raw:
-        return {}
-    try:
-        value = json.loads(raw)
-    except json.JSONDecodeError:
-        return {"_raw": raw}
-    return value if isinstance(value, dict) else {"_value": value}
+class ToolCallParts:
+    """Tool calls assembled from stream fragments. OpenAI sends the ``index`` on every
+    fragment, the ``id`` and name on the first and the arguments in pieces. Compatible
+    platforms differ: some send each call whole in one chunk, some omit ``index``, some reuse
+    index 0 for every call. So: by index, unless a different id arrives for it (a new call);
+    without an index by id; with neither, the fragment continues the latest call."""
+
+    def __init__(self) -> None:
+        self._calls: list[dict[str, Any]] = []
+        self._by_index: dict[int, int] = {}
+        self._by_id: dict[str, int] = {}
+        self._emitted = 0
+
+    def _new(self, index: int | None, call_id: str | None) -> int:
+        self._calls.append({"id": call_id or "", "name": "", "args": []})
+        position = len(self._calls) - 1
+        if index is not None:
+            self._by_index[index] = position
+        if call_id:
+            self._by_id[call_id] = position
+        return position
+
+    def _position(self, index: int | None, call_id: str | None) -> int:
+        if call_id and call_id in self._by_id:
+            return self._by_id[call_id]
+        if index is not None and index in self._by_index:
+            position = self._by_index[index]
+            known = self._calls[position]["id"]
+            if call_id and known and known != call_id:
+                return self._new(index, call_id)
+            if call_id and not known:
+                self._calls[position]["id"] = call_id
+                self._by_id[call_id] = position
+            return position
+        if index is None and not call_id and self._calls:
+            return len(self._calls) - 1
+        return self._new(index, call_id)
+
+    def add(self, fragment: Any) -> None:
+        position = self._position(getattr(fragment, "index", None), getattr(fragment, "id", None))
+        call = self._calls[position]
+        function = getattr(fragment, "function", None)
+        if function is not None:
+            if function.name and not call["name"]:
+                call["name"] = function.name
+            if function.arguments:
+                call["args"].append(function.arguments)
+
+    def _call(self, position: int) -> ToolCall | None:
+        call = self._calls[position]
+        if not call["name"]:
+            return None  # nothing to run: a malformed fragment
+        call_id = call["id"] or f"call_{position}"
+        return ToolCall(
+            id=call_id, name=call["name"], arguments=parse_arguments("".join(call["args"]))
+        )
+
+    def finish(self) -> list[ToolCall]:
+        """The calls not handed out yet (at a finish reason or the end of the stream)."""
+        ready = [self._call(i) for i in range(self._emitted, len(self._calls))]
+        self._emitted = len(self._calls)
+        return [c for c in ready if c is not None]
+
+    def all(self) -> tuple[ToolCall, ...]:
+        return tuple(c for c in (self._call(i) for i in range(len(self._calls))) if c is not None)
 
 
 # Always passed explicitly: when base_url is None the SDK falls back to the OPENAI_BASE_URL
@@ -242,7 +300,7 @@ class OpenAIProvider:
         choice = resp.choices[0]
         calls = tuple(
             ToolCall(
-                id=tc.id, name=tc.function.name, arguments=_parse_arguments(tc.function.arguments)
+                id=tc.id, name=tc.function.name, arguments=parse_arguments(tc.function.arguments)
             )
             for tc in (choice.message.tool_calls or [])
             if getattr(tc, "function", None) is not None
@@ -251,49 +309,62 @@ class OpenAIProvider:
             **_usage_fields(resp.usage),
         )
         return ChatResult(
-            text=choice.message.content or "",
+            text=choice.message.content or getattr(choice.message, "refusal", None) or "",
             tool_calls=calls,
             usage=usage,
             stop_reason=choice.finish_reason,
             model=resp.model,
         )
 
+    async def _open_stream(self, req: ChatRequest) -> tuple[ChatRequest, Any]:
+        """The stream, and the request it was opened with (without pictures for a model that
+        rejected them)."""
+        try:
+            return req, await self._client.chat.completions.create(
+                **_kwargs(req), stream=True, stream_options={"include_usage": True}
+            )
+        except openai.OpenAIError as exc:
+            if not _rejected_pictures(req, _map_error(exc)):
+                raise
+        req = without_images(req)  # a text-only model: the same chat, words only
+        return req, await self._client.chat.completions.create(
+            **_kwargs(req), stream=True, stream_options={"include_usage": True}
+        )
+
     async def stream(self, req: ChatRequest) -> AsyncIterator[ChatChunk]:
-        if req.tools:  # tool calling goes through complete(); keep streaming text-only
-            result = await self.complete(req)
-            if result.text:
-                yield ChatChunk(text=result.text)
-            yield ChatChunk(result=result)
-            return
         parts: list[str] = []
+        calls = ToolCallParts()
         usage = Usage()
         finish: str | None = None
         model: str | None = None
         try:
-            try:
-                stream = await self._client.chat.completions.create(
-                    **_kwargs(req), stream=True, stream_options={"include_usage": True}
-                )
-            except openai.OpenAIError as exc:
-                if not _rejected_pictures(req, _map_error(exc)):
-                    raise
-                req = without_images(req)  # a text-only model: the same chat, words only
-                stream = await self._client.chat.completions.create(
-                    **_kwargs(req), stream=True, stream_options={"include_usage": True}
-                )
+            req, stream = await self._open_stream(req)
             async for chunk in stream:
                 model = chunk.model or model
                 if chunk.usage is not None:
                     usage = Usage(**_usage_fields(chunk.usage))
                 for choice in chunk.choices:
+                    delta = choice.delta
+                    text = (delta.content or getattr(delta, "refusal", None)) if delta else None
+                    if text:
+                        parts.append(text)
+                        yield ChatChunk(text=text)
+                    for fragment in (delta.tool_calls if delta else None) or []:
+                        calls.add(fragment)
                     if choice.finish_reason:
                         finish = choice.finish_reason
-                    delta = choice.delta.content if choice.delta else None
-                    if delta:
-                        parts.append(delta)
-                        yield ChatChunk(text=delta)
+                        for call in calls.finish():
+                            yield ChatChunk(tool_call=call)
         except openai.OpenAIError as exc:
             raise _map_error(exc) from exc
+        for call in calls.finish():  # a platform that never sent a finish reason
+            yield ChatChunk(tool_call=call)
         yield ChatChunk(
-            result=ChatResult(text="".join(parts), usage=usage, stop_reason=finish, model=model)
+            result=ChatResult(
+                text="".join(parts),
+                tool_calls=calls.all(),
+                usage=usage,
+                stop_reason=finish,
+                model=model,
+            )
         )
