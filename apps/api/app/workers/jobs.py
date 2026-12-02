@@ -177,3 +177,42 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
         await db.commit()
     if cleaned:
         logger.info("workspaces_cleaned", extra={"count": cleaned})
+
+
+CHESS_LOCK = "moloko:chess:analysis"
+CHESS_TICK_SECONDS = 50  # analyse games for at most this long per minute
+
+
+async def chess_tick(ctx: dict[str, Any]) -> None:
+    """Every minute (when CHESS_URL is set): import the chess accounts that are due, then
+    analyse queued games one at a time. The lock keeps one analysis at a time across ticks
+    and workers, so a game still ``running`` when it is taken was left by a stopped worker."""
+    import time
+    from datetime import UTC, datetime
+
+    from app.chess import service, sync
+    from app.chess.client import ChessClient, ChessUnavailable
+
+    settings: Settings = ctx["settings"]
+    if not settings.chess_url:
+        return
+    sessionmaker = ctx["db"].sessionmaker
+    lock_seconds = settings.chess_request_timeout_seconds * 4 + 600
+    if not await ctx["redis"].set(CHESS_LOCK, "1", nx=True, ex=lock_seconds):
+        return
+    started = time.monotonic()
+    try:
+        added = await sync.sync_due(sessionmaker, settings)
+        if added:
+            logger.info("chess_games_imported", extra={"count": added})
+        await service.requeue_running(sessionmaker)
+        engine = ChessClient(settings)
+        while time.monotonic() - started < CHESS_TICK_SECONDS:
+            game_id = await service.claim_next(sessionmaker, settings, datetime.now(UTC))
+            if game_id is None:
+                break
+            await service.analyse_game(sessionmaker, engine, ctx["gateway"], settings, game_id)
+    except ChessUnavailable:
+        logger.warning("chess_service_unavailable")
+    finally:
+        await ctx["redis"].delete(CHESS_LOCK)
