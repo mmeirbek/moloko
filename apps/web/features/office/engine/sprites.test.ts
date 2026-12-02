@@ -5,7 +5,7 @@ import { BADGES, FRAME, FRAMES, ICONS, paletteFor, POSE_FRAMES } from "./sprites
 
 describe("pixel art", () => {
   it("every frame is 16×16 and only uses palette keys", () => {
-    const allowed = new Set([".", "o", "s", "h", "c", "p", "f", "e", "w", "d"]);
+    const allowed = new Set([".", "o", "s", "h", "c", "p", "f", "e", "w", "d", "m", "q"]);
     for (const [name, grid] of Object.entries(FRAMES)) {
       expect(grid, name).toHaveLength(FRAME);
       for (const line of grid) {

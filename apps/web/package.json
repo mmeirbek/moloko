@@ -8,7 +8,8 @@
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "office:sandbox": "vite --config scripts/office-sandbox/vite.config.mts"
   },
   "dependencies": {
     "@assistant-ui/react": "0.15.32",
@@ -39,6 +40,7 @@
     "eslint-config-next": "16.4.3",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
+    "vite": "8.3.5",
     "vitest": "5.0.5"
   }
 }

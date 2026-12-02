@@ -4,9 +4,11 @@
  * Legend: '#' wall, '.' floor, 'D' desk, 'B' task board (on the wall), 'S' sofa seat,
  * 'T' meeting table, 'K' bookshelf, 'b' waiting-bench seat, 'P' plant, 'R' rug (walkable),
  * 'G' the cow's pasture (grass, walkable), 'H' hay bale, 'C' coffee counter (on the wall),
- * 'W' water cooler.
+ * 'W' water cooler, 't' coffee table, 'L' floor lamp, 'X' server rack, 'k' kitchen counter,
+ * 'M' coffee machine (on the counter), 'F' fridge, 'O' cafe table, 'u' stool, 'Y' printer,
+ * 'Z' filing cabinet.
  *
- * Sofa and bench tiles are seats: a character can walk *to* one and sit there, but nobody
+ * Sofa, bench and stool tiles are seats: a character can walk *to* one and sit there, but nobody
  * walks *through* them (see `stepsTo`).
  */
 export const TILE = 16;
@@ -31,17 +33,17 @@ export const LAYOUT = [
   "#.............................GGGGGGGG.#",
   "#.............................GGGGGGGG.#",
   "#..........................P..GGGGGGGG.#",
-  "#......................................#",
-  "#.RRRRRRR..........................P...#",
-  "#.RRRRRRR..............................#",
-  "#.SSSSSSS......................bbbbbbb.#",
-  "#P.....................................#",
-  "#...........P............W.............#",
+  "#.....................................X#",
+  "#.RRtttRR..........................P..X#",
+  "#.RRRRRRR...............uOOu...........#",
+  "#.SSSSSSSL..............uOOu...bbbbbbb.#",
+  "#P...........................F.........#",
+  "#...........PYZZZ.....WkkMkkkF.........#",
   "###################..###################",
 ];
 
-const BLOCKING = new Set(["#", "D", "B", "S", "T", "K", "b", "P", "H", "C", "W"]);
-const SEATS = new Set(["S", "b"]);
+const BLOCKING = new Set(["#", "D", "B", "S", "T", "K", "b", "P", "H", "C", "W", "t", "L", "X", "k", "M", "F", "O", "u", "Y", "Z"]);
+const SEATS = new Set(["S", "b", "u"]);
 
 /** Free floor: characters walk here. */
 export function walkable(col: number, row: number): boolean {
@@ -81,7 +83,7 @@ export const ZONES = {
   lounge: [
     ...row(18, [2, 3, 4, 5, 6, 7, 8]),
     ...row(17, [2, 3, 4, 5, 6, 7, 8]),
-    ...row(16, [2, 3, 4, 5, 6, 7, 8]),
+    ...row(16, [2, 3, 7, 8]),
     ...row(15, [2, 3, 4, 5, 6, 7, 8, 9, 10]),
   ],
   /** planning → in front of the task board */

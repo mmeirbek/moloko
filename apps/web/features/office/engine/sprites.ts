@@ -11,7 +11,8 @@ import type { AgentHud } from "./bus";
 
 export const FRAME = 16;
 
-/** palette keys: . transparent  o outline  s skin  h hair  c shirt  p pants  f shoes  e eyes  w white  d paper */
+/** palette keys: . transparent  o outline  s skin  h hair  c shirt  p pants  f shoes  e eyes  w white  d paper
+ *  m mug  q coffee */
 const FRONT = [
   "................",
   ".....hhhhhh.....",
@@ -50,7 +51,57 @@ const BACK = [
   "................",
 ];
 
+/** Seen from the side, facing right (flipped for left). */
+const SIDE = [
+  "................",
+  "......hhhhh.....",
+  ".....hhhhhhh....",
+  ".....hhhssss....",
+  ".....hhssses....",
+  ".....hsssssss...",
+  "......sssss.....",
+  "......cccc......",
+  ".....cccccc.....",
+  ".....ccsccc.....",
+  "......cscc......",
+  "......pppp......",
+  "......pppp......",
+  "......pppp......",
+  "......ffff......",
+  "................",
+];
+
 type Grid = string[];
+
+function shiftUp(base: Grid): Grid {
+  return [...base.slice(1), "................"];
+}
+
+/** Put a coffee mug (2×2) into a frame at column `x`, row `y`. */
+function withMug(base: Grid, x: number, y: number): Grid {
+  return base.map((line, r) => {
+    if (r !== y && r !== y + 1) return line;
+    const row = line.split("");
+    row[x] = r === y ? "q" : "m";
+    row[x + 1] = "m";
+    return row.join("");
+  });
+}
+
+/** Four steps of a walk: a stride, passing (a pixel higher), the other stride, passing. */
+function walkCycle(base: Grid, strideA: Record<number, string>, strideB: Record<number, string>): Grid[] {
+  return [replaceRows(base, strideA), shiftUp(base), replaceRows(base, strideB), shiftUp(base)];
+}
+
+const FRONT_STRIDE_A = { 9: "...scccccccc....", 10: "....ccccccccs...", 12: "...ppp...ppp....", 13: "...ppp....ppp...", 14: "...fff....fff..." };
+const FRONT_STRIDE_B = { 9: "....ccccccccs...", 10: "...scccccccc....", 12: "....ppp...ppp...", 13: "...ppp....ppp...", 14: "...fff.....fff.." };
+const SIDE_STRIDE_A = { 9: "....sccccc......", 10: "......cccc......", 12: ".....pp..pp.....", 13: "....pp....pp....", 14: "....ff.....ff..." };
+const SIDE_STRIDE_B = { 9: "......ccccs.....", 10: "......cccc......", 12: ".....pp..pp.....", 13: "....pp....pp....", 14: "...ff.....ff...." };
+const [WALK_D1, WALK_D2, WALK_D3, WALK_D4] = walkCycle(FRONT, FRONT_STRIDE_A, FRONT_STRIDE_B);
+const [WALK_U1, WALK_U2, WALK_U3, WALK_U4] = walkCycle(BACK, FRONT_STRIDE_A, FRONT_STRIDE_B);
+const [WALK_S1, WALK_S2, WALK_S3, WALK_S4] = walkCycle(SIDE, SIDE_STRIDE_A, SIDE_STRIDE_B);
+const SIT = replaceRows(FRONT, { 11: "...pppppppppp...", 12: "...pppppppppp...", 13: "...ff......ff...", 14: "................" });
+const TALK = replaceRows(FRONT, { 5: "....sssoosss....", 7: "....cccccccc.s..", 8: "...scccccccc.s..", 9: "....cccccccc...." });
 
 function replaceRows(base: Grid, rows: Record<number, string>): Grid {
   return base.map((line, i) => rows[i] ?? line);
@@ -66,16 +117,37 @@ function shiftDown(base: Grid, from: number, to: number): Grid {
 export const FRAMES: Record<string, Grid> = {
   stand: FRONT,
   breathe: shiftDown(FRONT, 1, 10),
-  walk1: replaceRows(FRONT, {
-    12: "...ppp...ppp....",
-    13: "...ppp....ppp...",
-    14: "...fff....fff...",
-  }),
-  walk2: replaceRows(FRONT, {
-    12: "....ppp...ppp...",
-    13: "...ppp....ppp...",
-    14: "..fff.....fff...",
-  }),
+  walk1: WALK_D1!,
+  walk2: WALK_D2!,
+  walk3: WALK_D3!,
+  walk4: WALK_D4!,
+  walkU1: WALK_U1!,
+  walkU2: WALK_U2!,
+  walkU3: WALK_U3!,
+  walkU4: WALK_U4!,
+  walkS1: WALK_S1!,
+  walkS2: WALK_S2!,
+  walkS3: WALK_S3!,
+  walkS4: WALK_S4!,
+  // carrying a coffee back to the desk: the mug in the leading hand
+  carry1: withMug(WALK_D1!, 12, 9),
+  carry2: withMug(WALK_D2!, 12, 8),
+  carry3: withMug(WALK_D3!, 12, 9),
+  carry4: withMug(WALK_D4!, 12, 8),
+  carryS1: withMug(WALK_S1!, 10, 9),
+  carryS2: withMug(WALK_S2!, 10, 8),
+  carryS3: withMug(WALK_S3!, 10, 9),
+  carryS4: withMug(WALK_S4!, 10, 8),
+  sip1: withMug(replaceRows(FRONT, { 8: "...sccccccccs..." }), 12, 9),
+  sip2: withMug(replaceRows(FRONT, { 7: "....cccccccc.s..", 8: "...scccccccc...." }), 11, 5),
+  talk1: TALK,
+  talk2: replaceRows(TALK, { 5: "....ssssssss....", 7: "....cccccccc....", 8: "...sccccccccs.s." }),
+  sit1: SIT,
+  sit2: shiftDown(SIT, 1, 10),
+  sitRead1: replaceRows(SIT, { 8: "...sddddddddds..", 9: "...sdwwwwwwwds..", 10: "....dddddddd...." }),
+  sitRead2: replaceRows(SIT, { 4: "....ssssssss....", 8: "...sddddddddds..", 9: "...sdwwwwwwwds..", 10: "....dddddddd...." }),
+  look1: BACK,
+  look2: shiftDown(BACK, 1, 10),
   type1: replaceRows(BACK, {
     7: "...scccccccs....",
     8: "....cccccccc....",
@@ -136,8 +208,19 @@ export const FRAMES: Record<string, Grid> = {
   slump2: shiftDown(replaceRows(FRONT, { 4: "....soossoos...." }), 1, 8),
 };
 
-/** Every pose has two frames; walking uses walk1/walk2. */
+/** Every pose has two frames; walks and carrying have four, one set per direction. */
 export const POSE_FRAMES = {
+  walkUp: ["walkU1", "walkU2", "walkU3", "walkU4"],
+  walkSide: ["walkS1", "walkS2", "walkS3", "walkS4"],
+  carry: ["carry1", "carry2", "carry3", "carry4"],
+  carryUp: ["walkU1", "walkU2", "walkU3", "walkU4"],
+  carrySide: ["carryS1", "carryS2", "carryS3", "carryS4"],
+  sip: ["sip1", "sip1", "sip2", "sip1"],
+  talk: ["talk1", "talk2"],
+  sit: ["sit1", "sit2"],
+  sitRead: ["sitRead1", "sitRead2"],
+  look: ["look1", "look2"],
+  stretch: ["cheer1", "stand"],
   rest: ["stand", "breathe"],
   think: ["think1", "think2"],
   type: ["type1", "type2"],
@@ -146,7 +229,7 @@ export const POSE_FRAMES = {
   frozen: ["stand", "stand"],
   cheer: ["cheer1", "cheer2"],
   slump: ["slump1", "slump2"],
-  walk: ["walk1", "walk2"],
+  walk: ["walk1", "walk2", "walk3", "walk4"],
 } as const;
 
 export const FRAME_ORDER = Object.keys(FRAMES);
@@ -165,6 +248,9 @@ export interface Palette {
   e: string;
   w: string;
   d: string;
+  /** a coffee mug and its coffee */
+  m: string;
+  q: string;
   /** an animal's head (animals.ts): fur, light fur, marks, nose, second accent */
   a?: string;
   b?: string;
@@ -187,6 +273,8 @@ export function paletteFor(id: string, kind: string, species?: Species): Palette
     e: "#1b1b2e",
     w: "#ffffff",
     d: "#f6efdc",
+    m: "#f4f1ea",
+    q: "#6b3f22",
   };
   if (!species) return human;
   const art = ANIMAL_ART[species];

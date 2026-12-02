@@ -120,7 +120,9 @@ function headTop(grid: string[]): number {
  */
 export function animalFrame(name: string, base: string[], species: Species): string[] {
   const art = ANIMAL_ART[species];
-  const back = name.startsWith("type");
+  const back = name.startsWith("type") || name.startsWith("walkU") || name.startsWith("look");
+  // seen from the side: only the eye on the facing side
+  const side = name.startsWith("walkS") || name.startsWith("carryS");
   const top = headTop(base);
   const out = base.map((row) => row.split(""));
   for (let r = 0; r < HEAD_ROWS; r++) {
@@ -133,6 +135,7 @@ export function animalFrame(name: string, base: string[], species: Species): str
       let ch = line[x]!;
       if (ch === ".") continue;
       if (back && ch !== "a" && ch !== "k") ch = "a"; // seen from behind: fur and its marks only
+      else if (side && ch === "e" && x < 8) ch = "a";
       else if (ch === "e" && name === "read2") ch = "b"; // looking down at the papers
       else if (ch === "e" && name === "think2") {
         // glancing aside: the eye moves one pixel right, fur fills where it was

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>moloko office sandbox</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #141414; color: #ececec; font: 13px system-ui, sans-serif; }
+      #office { position: absolute; inset: 0 0 40px 0; }
+      #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; gap: 8px; align-items: center; padding: 0 12px; }
+      button { background: #232325; color: inherit; border: 1px solid #333; border-radius: 6px; padding: 4px 10px; }
+    </style>
+  </head>
+  <body>
+    <div id="office" data-testid="pixel-office"></div>
+    <div id="bar">
+      <button data-hour="10">День</button><button data-hour="19">Вечер</button><button data-hour="23">Ночь</button>
+      <button id="cycle">Сменить статусы</button><span id="info"></span>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

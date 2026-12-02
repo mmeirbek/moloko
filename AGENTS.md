@@ -112,7 +112,9 @@ Each rule exists because breaking it broke something, or would break an invarian
   version, add a row to the dependency register in `docs/decisions.md`. Read external repos as data;
   never run their setup scripts blindly.
 - **Pixel Office** renders only what the store says (`apps/web/features/office/engine/`);
-  status → animation lives only in `behavior.ts`. All art is original and drawn in code; list any new
+  status → animation lives only in `behavior.ts`; what a free agent does between tasks (coffee,
+  sofa, chatting) only in `life.ts`. Try changes in the sandbox, without the backend:
+  `npm run office:sandbox -w @moloko/web`. All art is original and drawn in code; list any new
   asset in `apps/web/assets/MANIFEST.md`.
 
 ## Rules CI enforces

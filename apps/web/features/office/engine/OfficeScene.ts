@@ -10,8 +10,12 @@
 import * as Phaser from "phaser";
 
 import { SeatAssigner } from "./assign";
-import { behaviorFor, cowBehaviorFor, hudModeFor, type Behavior, type CowBehavior, type Indicator } from "./behavior";
-import type { AgentHud, CameraAction, OfficeAgent, OfficeBus, OfficeEnv } from "./bus";
+import { behaviorFor, cowBehaviorFor, hudModeFor, type Behavior, type Indicator } from "./behavior";
+import type { AgentHud, OfficeAgent, OfficeBus, OfficeEnv } from "./bus";
+import { addAmbient } from "./ambient";
+import { OfficeCamera } from "./camera";
+import type { Character, TagStyle } from "./character";
+import { Routines } from "./routines";
 import {
   BUBBLE_COLORS,
   bubbleRows,
@@ -29,8 +33,9 @@ import {
 } from "./cow";
 import { isNight, skyFor } from "./daynight";
 import { deskMarkSpot, monitorSpot, paintMap, paintOffice, paintWindows, petSpot, PROP_ART, propPlacements } from "./decor";
+import { FURNITURE_ART, furniturePlacements } from "./furniture";
 import { BAR_INNER, barFill, hudText } from "./hud";
-import { COLS, DESKS, isSeat, ROWS, stepsTo, tileCenter, walkable, WORLD_H, WORLD_W, ZONES, type Spot } from "./map";
+import { DESKS, stepsTo, tileCenter, walkable, WORLD_H, WORLD_W, ZONES, type Spot } from "./map";
 import { findPath, smoothPath, type Cell } from "./pathfinding";
 import {
   BADGE_H,
@@ -54,7 +59,6 @@ import {
   paletteFor,
   POSE_FRAMES,
 } from "./sprites";
-import { autoLevel, fitZoom, nearestLevel, stepLevel, zoomLevels, zoomPercent } from "./zoom";
 
 const SPEED = 56; // px per second
 /** name tags and progress captions: the site's pixel text font (Ark Pixel 12) at its own size, CSS px */
@@ -68,7 +72,6 @@ const TAG_STYLES = {
   focus: { background: "#f5ecd6", color: "#10142b" },
   approval: { background: "#f0b43c", color: "#10142b" },
 } as const;
-type TagStyle = keyof typeof TAG_STYLES;
 
 const SHADOW_SMALL = [".xxxxxxxxxx.", "xxxxxxxxxxxx", ".xxxxxxxxxx."];
 const SHADOW_COW = [".xxxxxxxxxxxxxxxxxx.", "xxxxxxxxxxxxxxxxxxxx", ".xxxxxxxxxxxxxxxxxx."];
@@ -81,48 +84,19 @@ const RING_COW = [
   "....xxxxxxxxxxxxxx....",
 ];
 
-interface Character {
-  agent: OfficeAgent;
-  sprite: Phaser.GameObjects.Sprite;
-  shadow: Phaser.GameObjects.Image;
-  badge: Phaser.GameObjects.Image;
-  label: Phaser.GameObjects.Text;
-  cell: Cell;
-  path: Cell[];
-  target: Spot | null;
-  behavior: Behavior;
-  leaving: boolean;
-  desk: number | null;
-  /** the Orchestrator = the cow */
-  cow: CowBehavior | null;
-  bubble: Phaser.GameObjects.Image | null;
-  pet: Phaser.GameObjects.Image | null;
-  patrol: { index: number; timer: Phaser.Time.TimerEvent | null } | null;
-  clicks: number[];
-  mooUntil: number;
-  hovered: boolean;
-  /** progress over the head (from React; null = nothing to show) */
-  hud: AgentHud | null;
-  hudKey: string;
-  bar: Phaser.GameObjects.Image;
-  /** the filled part of the bar, or the running "busy" stripes when progress is unknown */
-  fill: Phaser.GameObjects.Sprite;
-  /** caption over the bar ("42%", "шаг 3", "ждёт одобрения" + what it does when focused) */
-  tag: Phaser.GameObjects.Text;
-  tagStyle: TagStyle | null;
-  /** the caption sits under the name tag (no room above, e.g. at the task board) */
-  tagBelow: boolean;
-  /** its sprite sheet (the agent's animal) */
-  texture: string;
-  /** free between tasks: out for a walk round the office, and when it goes next */
-  strolling: boolean;
-  stroll: Phaser.Time.TimerEvent | null;
-}
 
 const DAY_ENV: OfficeEnv = { hour: 12, locale: "ru", season: null, attention: false };
 
 export class OfficeScene extends Phaser.Scene {
   private bus!: OfficeBus;
+  private camera!: OfficeCamera;
+  private routines = new Routines({
+    scene: this,
+    characters: () => this.characters.values(),
+    walkTo: (c, spot) => this.walkTo(c, spot),
+    play: (c, pose) => this.playPose(c, pose),
+    goHome: (c) => this.walkHome(c),
+  });
   private characters = new Map<string, Character>();
   private seats = new SeatAssigner({
     desk: DESKS.length,
@@ -138,6 +112,7 @@ export class OfficeScene extends Phaser.Scene {
   private windows!: Phaser.Textures.CanvasTexture;
   private shade!: Phaser.GameObjects.Rectangle;
   private glows: Phaser.GameObjects.Image[] = [];
+  private ambient: { setDark(dark: boolean): void } | null = null;
   private monitors: Phaser.GameObjects.Image[] = [];
   /** amber frames around desks whose agent waits for the owner's approval */
   private deskMarks: Phaser.GameObjects.Image[] = [];
@@ -146,18 +121,11 @@ export class OfficeScene extends Phaser.Scene {
   private font = FALLBACK_FONT;
   private selected: string | null = null;
   private ring!: Phaser.GameObjects.Image;
-  private pinchStart: number | null = null;
-  private dragging = false;
   private lastPublish = 0;
   private lastLabels = 0;
   private off: Array<() => void> = [];
   // camera
-  private dpr = 1;
-  private levels: number[] = [1];
-  private fitLevel = 1;
   /** CSS scale the owner chose on this device; null = automatic */
-  private chosen: number | null = null;
-  private viewKey = "";
 
   constructor() {
     super("office");
@@ -165,27 +133,37 @@ export class OfficeScene extends Phaser.Scene {
 
   create(): void {
     this.bus = this.game.registry.get("bus") as OfficeBus;
-    this.dpr = (this.game.registry.get("dpr") as number | undefined) ?? 1;
     this.font = (this.game.registry.get("font") as string | undefined) || FALLBACK_FONT;
     const remembered = this.game.registry.get("zoom") as number | null | undefined;
-    this.chosen = typeof remembered === "number" && remembered > 0 ? remembered : null;
+    this.camera = new OfficeCamera(
+      this,
+      this.bus,
+      typeof remembered === "number" && remembered > 0 ? remembered : null,
+      () => this.rescaleText(),
+    );
 
     this.makeTextures();
     this.add.image(0, 0, "office:base").setOrigin(0, 0).setDepth(-1000);
     this.windows = this.textures.createCanvas("office:windows", WORLD_W, WORLD_H)!;
     this.add.image(0, 0, "office:windows").setOrigin(0, 0).setDepth(-999);
     this.placeProps();
+    this.ambient = addAmbient(this);
     this.shade = this.add.rectangle(0, 0, WORLD_W, WORLD_H, 0x0c1024, 0).setOrigin(0, 0).setDepth(20_000);
     this.applyEnv(DAY_ENV);
     this.ring = this.add.image(0, 0, "ring:small").setVisible(false).setDepth(-1);
 
     this.cameras.main.setRoundPixels(true);
-    this.layoutCamera(false);
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => this.layoutCamera(true));
-    this.setupInput();
+    this.camera.layout(false);
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => this.camera.layout(true));
+    this.off.push(
+      this.camera.setupInput(() => {
+        this.bus.emit("selected", null);
+        this.select(null);
+      }),
+    );
 
     this.off.push(this.bus.on("agents", (agents) => this.syncAgents(agents)));
-    this.off.push(this.bus.on("camera", (action) => this.onCamera(action)));
+    this.off.push(this.bus.on("camera", (action) => this.camera.onAction(action)));
     this.off.push(this.bus.on("select", (id) => this.select(id, true)));
     this.off.push(this.bus.on("message", ({ from, to }) => this.flyEnvelope(from, to)));
     this.off.push(this.bus.on("env", (env) => this.applyEnv(env)));
@@ -209,7 +187,9 @@ export class OfficeScene extends Phaser.Scene {
 
   private makeTextures(): void {
     this.canvasTexture("office:base", WORLD_W, WORLD_H, paintOffice);
-    for (const [name, art] of Object.entries(PROP_ART)) this.canvasTexture(`prop:${name}`, art.w, art.h, art.paint);
+    for (const [name, art] of Object.entries({ ...PROP_ART, ...FURNITURE_ART })) {
+      this.canvasTexture(`prop:${name}`, art.w, art.h, art.paint);
+    }
     for (const indicator of Object.keys(BADGES) as Exclude<Indicator, "none">[]) {
       this.canvasTexture(`badge:${indicator}`, BADGE_W, BADGE_H, (ctx) => paintBadge(ctx, indicator));
     }
@@ -223,6 +203,7 @@ export class OfficeScene extends Phaser.Scene {
       ["bubble:moo:ru", bubbleRows("МУ!"), BUBBLE_COLORS],
       ["bubble:moo:en", bubbleRows("MOO!"), BUBBLE_COLORS],
       ["bubble:zzz", bubbleRows("Zz"), BUBBLE_COLORS],
+      ["bubble:talk", bubbleRows("…"), BUBBLE_COLORS],
       ["envelope", ENVELOPE, ENVELOPE_COLORS],
       ...Object.entries(PETS).map(([name, rows]): [string, string[], Record<string, string>] => [`pet:${name}`, rows, PET_COLORS]),
     ];
@@ -252,7 +233,7 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   private placeProps(): void {
-    for (const prop of propPlacements()) {
+    for (const prop of [...propPlacements(), ...furniturePlacements()]) {
       this.add.image(prop.x, prop.y, `prop:${prop.art}`).setOrigin(0, 0).setDepth(prop.depth);
     }
     for (const desk of DESKS) {
@@ -302,7 +283,7 @@ export class OfficeScene extends Phaser.Scene {
       this.anims.create({
         key: `${key}:${pose}`,
         frames: frames.map((frame) => ({ key, frame })),
-        frameRate: pose === "walk" ? 6 : pose === "type" ? 5 : 2,
+        frameRate: /^(walk|carry)/.test(pose) ? 8 : pose === "type" ? 5 : pose === "talk" ? 3 : pose === "sip" ? 1.5 : 2,
         repeat: -1,
       });
     }
@@ -389,8 +370,13 @@ export class OfficeScene extends Phaser.Scene {
       tagStyle: null,
       tagBelow: false,
       texture: key,
-      strolling: false,
-      stroll: null,
+      activity: null,
+      life: null,
+      carrying: false,
+      partner: null,
+      talk: isCow ? null : this.add.image(x, y, "bubble:talk").setOrigin(0.5, 1).setVisible(false),
+      dir: "down",
+      cheered: false,
     };
     sprite.on("pointerdown", (p: Phaser.Input.Pointer) => {
       p.event.stopPropagation();
@@ -449,7 +435,7 @@ export class OfficeScene extends Phaser.Scene {
 
   /** Whole device pixels per pixel of the map's text, so the pixel font stays crisp (1, 2 or 3). */
   private textUnit(): number {
-    return Math.max(1, Math.round(this.dpr));
+    return Math.max(1, Math.round(this.camera.dpr));
   }
 
   /**
@@ -527,7 +513,7 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   private leave(character: Character): void {
-    this.stopStroll(character);
+    this.routines.cancel(character);
     character.leaving = true;
     this.applyHud(character, null);
     character.badge.setVisible(false);
@@ -548,6 +534,10 @@ export class OfficeScene extends Phaser.Scene {
     return zone[this.seats.seat(behavior.place, id)] ?? zone[0]!;
   }
 
+  private deskOf(character: Character): Spot | null {
+    return character.desk !== null ? DESKS[character.desk]!.seat : null;
+  }
+
   private cowFacts(): { night: boolean; attention: boolean } {
     return { night: isNight(this.env.hour), attention: this.env.attention };
   }
@@ -557,7 +547,7 @@ export class OfficeScene extends Phaser.Scene {
       this.routeCow(character);
       return;
     }
-    this.stopStroll(character);
+    this.routines.cancel(character);
     const behavior = behaviorFor(character.agent.status);
     character.behavior = behavior;
     // free spots in other zones (desks stay reserved for the agent's lifetime)
@@ -586,70 +576,37 @@ export class OfficeScene extends Phaser.Scene {
       return;
     }
     character.bubble?.setVisible(false);
-    character.sprite.play(this.animKey(character, character.cow?.place === "patrol" ? "carry" : "walk"), true);
+    character.talk?.setVisible(false);
+    if (character.cow !== null) {
+      character.sprite.play(this.animKey(character, character.cow.place === "patrol" ? "carry" : "walk"), true);
+    } else {
+      character.dir = "down";
+      character.sprite.play(this.animKey(character, this.walkPose(character)), true);
+    }
+  }
+
+  /** The walk (or walking with a coffee) for the way it is going. */
+  private walkPose(c: Character): string {
+    const base = c.carrying ? "carry" : "walk";
+    return c.dir === "up" ? `${base}Up` : c.dir === "side" ? `${base}Side` : base;
+  }
+
+  /** Back to its own desk without dropping what it carries (a routine ends). */
+  private walkHome(character: Character): void {
+    const spot = this.spotFor(character, behaviorFor(character.agent.status));
+    if (spot === null) return this.applyPose(character);
+    character.target = spot;
+    this.walkTo(character, spot);
+  }
+
+  /** A pose of the routine (life.ts), facing the viewer. */
+  private playPose(character: Character, pose: string): void {
+    const key = pose === "stand" ? `${character.texture}:rest` : this.animKey(character, pose);
+    character.sprite.play(key, true).setFlipX(false).setAlpha(1);
   }
 
   private animKey(character: Character, pose: string): string {
     return character.cow !== null ? `cow:${this.env.season ?? "plain"}:${pose}` : `${character.texture}:${pose}`;
-  }
-
-  // --- walks between tasks -------------------------------------------------------------------
-
-  /**
-   * A free agent (idle, nothing to do) does not sit still all day: after a while at its desk it
-   * strolls to a random free spot of the office, looks around there, perhaps walks on, and comes
-   * back (owner: «агенты должны спокойно ходить, а не по определённой дороге»). Any task brings
-   * it straight back to its desk (route() cancels the walk).
-   */
-  private planStroll(character: Character): void {
-    if (character.cow !== null || character.leaving || character.agent.status !== "idle") return;
-    this.stopStroll(character);
-    const away = character.strolling;
-    const wait = away ? Phaser.Math.Between(4000, 11000) : Phaser.Math.Between(9000, 26000);
-    character.stroll = this.time.delayedCall(wait, () => {
-      character.stroll = null;
-      if (character.leaving || character.agent.status !== "idle") return;
-      // out on a walk: walk on now and then, otherwise back to the desk
-      if (away && Math.random() < 0.55) {
-        character.strolling = false;
-        this.route(character);
-        return;
-      }
-      const spot = this.freeSpot(character);
-      if (!spot) {
-        this.planStroll(character);
-        return;
-      }
-      character.strolling = true;
-      character.target = spot;
-      this.walkTo(character, spot);
-    });
-  }
-
-  private stopStroll(character: Character): void {
-    character.stroll?.remove(false);
-    character.stroll = null;
-    character.strolling = false;
-  }
-
-  /** A random walkable floor tile nobody stands on or heads for, a calm walk away. */
-  private freeSpot(character: Character): Spot | null {
-    const taken = new Set<string>();
-    for (const c of this.characters.values()) {
-      if (c === character) continue;
-      taken.add(`${c.cell.col},${c.cell.row}`);
-      if (c.target) taken.add(`${c.target.col},${c.target.row}`);
-    }
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const col = Phaser.Math.Between(1, COLS - 2);
-      const row = Phaser.Math.Between(1, ROWS - 2);
-      if (!walkable(col, row) || isSeat(col, row) || taken.has(`${col},${row}`)) continue;
-      const far = Math.abs(col - character.cell.col) + Math.abs(row - character.cell.row);
-      if (far < 4 || far > 26) continue;
-      const path = findPath(character.cell, { col, row }, stepsTo({ col, row }));
-      if (path && path.length <= 34) return { col, row, facing: Math.random() < 0.5 ? "down" : "up" };
-    }
-    return null;
   }
 
   // --- the cow ------------------------------------------------------------------------------
@@ -738,6 +695,7 @@ export class OfficeScene extends Phaser.Scene {
     this.env = env;
     const sky = skyFor(env.hour);
     this.shade.setFillStyle(sky.tint, sky.tintAlpha);
+    this.ambient?.setDark(sky.tintAlpha > 0.1);
     paintWindows(this.windows.context, sky, env.hour);
     this.windows.refresh();
     this.refreshMonitors();
@@ -769,6 +727,7 @@ export class OfficeScene extends Phaser.Scene {
       character.fill.destroy();
       character.tag.destroy();
       character.bubble?.destroy();
+      character.talk?.destroy();
       if (character.pet) {
         this.tweens.killTweensOf(character.pet);
         character.pet.destroy();
@@ -779,8 +738,9 @@ export class OfficeScene extends Phaser.Scene {
       this.refreshMonitors();
       return;
     }
+    if (this.routines.arrived(character)) return;
     this.applyPose(character);
-    this.planStroll(character);
+    if (character.path.length === 0 && character.target === this.deskOf(character)) this.routines.plan(character);
     if (character.patrol) {
       const cow = character;
       character.patrol.timer = this.time.delayedCall(1600, () => this.patrolNext(cow));
@@ -792,7 +752,8 @@ export class OfficeScene extends Phaser.Scene {
       this.applyCowPose(character);
       return;
     }
-    const { pose, indicator, animated } = character.behavior;
+    const { indicator, animated } = character.behavior;
+    const pose = character.behavior.pose === "cheer" && character.cheered ? "rest" : character.behavior.pose;
     const key = this.animKey(character, pose);
     if (animated) character.sprite.play(key, true);
     else character.sprite.stop();
@@ -890,14 +851,7 @@ export class OfficeScene extends Phaser.Scene {
       const mine = c.agent.id === id;
       c.label.setBackgroundColor(mine ? "#f5ecd6" : "rgba(16,20,43,0.82)").setColor(mine ? "#10142b" : "#f5ecd6");
     }
-    if (character && reveal) {
-      const view = this.cameras.main.worldView;
-      const { x, y } = character.sprite;
-      if (!Phaser.Geom.Rectangle.Contains(view, x, y - 8)) {
-        this.cameras.main.centerOn(x, y - 8);
-        this.clampCamera();
-      }
-    }
+    if (character && reveal) this.camera.reveal(character.sprite.x, character.sprite.y - 8);
     this.layoutLabels();
   }
 
@@ -919,7 +873,16 @@ export class OfficeScene extends Phaser.Scene {
           if (c.path.length === 0) this.arrive(c);
         } else {
           c.sprite.setPosition(c.sprite.x + (dx / dist) * step, c.sprite.y + (dy / dist) * step);
-          if (Math.abs(dx) > 0.5) c.sprite.setFlipX(dx < 0);
+          if (c.cow !== null) {
+            if (Math.abs(dx) > 0.5) c.sprite.setFlipX(dx < 0);
+          } else {
+            const dir = Math.abs(dx) > Math.abs(dy) ? "side" : dy < 0 ? "up" : "down";
+            if (dir !== c.dir) {
+              c.dir = dir;
+              c.sprite.play(this.animKey(c, this.walkPose(c)), true);
+            }
+            c.sprite.setFlipX(dir === "side" && dx < 0);
+          }
         }
       }
       if (!c.sprite.active) continue;
@@ -943,14 +906,15 @@ export class OfficeScene extends Phaser.Scene {
       c.badge.setPosition(headX, stack).setDepth(21_000 + c.sprite.y);
       const bubbleBottom = c.bar.visible ? stack : y - 17;
       c.bubble?.setPosition(x + 4, bubbleBottom).setDepth(30_000);
+      c.talk?.setPosition(x, y - 16).setDepth(30_000);
       if (c.badge.visible) stack -= BADGE_H;
       if (c.bubble?.visible) stack = Math.min(stack, bubbleBottom - c.bubble.height);
       c.label.setPosition(this.inView(x, c.label.displayWidth), y + 4).setDepth(25_000 + c.sprite.y);
       if (c.hud) this.placeTag(c, x, y, stack - 1);
       if (this.selected === c.agent.id) this.ring.setPosition(x, y + 2).setDepth(c.sprite.y - 0.4);
     }
-    this.handlePinch();
-    this.clampCamera();
+    this.camera.handlePinch();
+    this.camera.clamp();
     if (time - this.lastLabels > 160) {
       this.lastLabels = time;
       this.layoutLabels();
@@ -1012,7 +976,7 @@ export class OfficeScene extends Phaser.Scene {
    * and ten of them would cover the office — the bars themselves always show).
    */
   private layoutLabels(): void {
-    const all = this.cameras.main.zoom / this.dpr >= LABELS_FROM_SCALE;
+    const all = this.cameras.main.zoom / this.camera.dpr >= LABELS_FROM_SCALE;
     type Item = { c: Character; text: Phaser.GameObjects.Text; below: boolean; forced: boolean; rank: number };
     const items: Item[] = [];
     for (const c of this.characters.values()) {
@@ -1043,10 +1007,23 @@ export class OfficeScene extends Phaser.Scene {
     }
   }
 
+  /** After a zoom: the map's text keeps its size on screen and stays crisp. */
+  private rescaleText(): void {
+    const zoom = this.cameras.main.zoom;
+    const unit = this.textUnit();
+    for (const c of this.characters.values()) {
+      for (const text of [c.label, c.tag]) {
+        if (text.style.resolution !== unit) text.setResolution(unit); // moved to another screen
+        text.setScale(unit / zoom);
+      }
+    }
+    this.layoutLabels();
+  }
+
   /** Read-only snapshot for tests and assistive tech: what is drawn where (CSS px). */
   private publishState(): void {
     const cam = this.cameras.main;
-    const toCss = cam.zoom / this.dpr;
+    const toCss = cam.zoom / this.camera.dpr;
     const state = [...this.characters.values()]
       .filter((c) => !c.leaving)
       .map((c) => ({
@@ -1071,178 +1048,6 @@ export class OfficeScene extends Phaser.Scene {
         y: Math.round((c.sprite.y - 6 - cam.worldView.y) * toCss),
       }));
     this.game.canvas.dataset.agents = JSON.stringify(state);
-  }
-
-  // --- camera -----------------------------------------------------------------------------
-
-  /** The world point at the centre of the view (Camera.midPoint is only refreshed at render). */
-  private viewCenter(): { x: number; y: number } {
-    const cam = this.cameras.main;
-    return { x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 };
-  }
-
-  /** (Re)compute the zoom levels for the view's size and apply the chosen or automatic one. */
-  private layoutCamera(keepCenter: boolean): void {
-    const cam = this.cameras.main;
-    const dpr = (this.game.registry.get("dpr") as number | undefined) ?? 1;
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const key = `${w}x${h}@${dpr}`;
-    if (keepCenter && key === this.viewKey) return;
-    this.viewKey = key;
-    const center = keepCenter ? this.viewCenter() : { x: WORLD_W / 2, y: WORLD_H / 2 };
-    cam.setSize(w, h);
-    this.dpr = dpr;
-    this.fitLevel = fitZoom(w, h, WORLD_W, WORLD_H);
-    this.levels = zoomLevels(dpr, this.fitLevel);
-    const level =
-      this.chosen !== null
-        ? nearestLevel(this.levels, this.chosen, dpr)
-        : autoLevel(this.levels, this.fitLevel, dpr);
-    cam.setZoom(level);
-    cam.centerOn(center.x, center.y);
-    this.clampCamera();
-    this.afterZoom();
-  }
-
-  /** Zoom to a level; `anchor` (game px) keeps the point under the finger / cursor in place. */
-  private zoomTo(level: number, anchor?: { x: number; y: number }): void {
-    const cam = this.cameras.main;
-    const before = cam.zoom;
-    if (level === before) return;
-    const center = this.viewCenter();
-    let next = center;
-    if (anchor) {
-      const ax = anchor.x - cam.width / 2;
-      const ay = anchor.y - cam.height / 2;
-      next = { x: center.x + ax / before - ax / level, y: center.y + ay / before - ay / level };
-    }
-    cam.setZoom(level);
-    cam.centerOn(next.x, next.y);
-    this.clampCamera();
-  }
-
-  /** One step in or out (buttons, keys, Ctrl/⌘ + wheel, pinch): the owner's choice is remembered. */
-  private zoomStep(direction: 1 | -1, anchor?: { x: number; y: number }): void {
-    const level = stepLevel(this.levels, this.cameras.main.zoom, direction);
-    this.chosen = level / this.dpr;
-    this.zoomTo(level, anchor);
-    this.afterZoom();
-  }
-
-  private onCamera(action: CameraAction): void {
-    const cam = this.cameras.main;
-    if (action === "in" || action === "out") return this.zoomStep(action === "in" ? 1 : -1);
-    if (action === "fit") {
-      this.chosen = null;
-      cam.setZoom(this.fitLevel);
-      cam.centerOn(WORLD_W / 2, WORLD_H / 2);
-      this.clampCamera();
-      this.afterZoom();
-      return;
-    }
-    // keyboard panning: about 64 CSS px per press
-    const step = Math.max(8, (64 * this.dpr) / cam.zoom);
-    const dx = action === "left" ? -step : action === "right" ? step : 0;
-    const dy = action === "up" ? -step : action === "down" ? step : 0;
-    const center = this.viewCenter();
-    cam.centerOn(center.x + dx, center.y + dy);
-    this.clampCamera();
-  }
-
-  /** Tell React, resize the name tags, show the grab cursor when the office can be dragged. */
-  private afterZoom(): void {
-    const cam = this.cameras.main;
-    const zoom = cam.zoom;
-    const unit = this.textUnit();
-    for (const c of this.characters.values()) {
-      for (const text of [c.label, c.tag]) {
-        if (text.style.resolution !== unit) text.setResolution(unit); // moved to another screen
-        text.setScale(unit / zoom);
-      }
-    }
-    const pannable = cam.width / zoom < WORLD_W - 0.5 || cam.height / zoom < WORLD_H - 0.5;
-    this.input.setDefaultCursor(pannable ? "grab" : "default");
-    this.bus.emit("zoom", {
-      percent: zoomPercent(zoom, this.dpr),
-      canZoomIn: zoom < this.levels.at(-1)!,
-      canZoomOut: zoom > this.levels[0]!,
-      fitted: zoom <= this.fitLevel,
-      chosen: this.chosen,
-    });
-    this.layoutLabels();
-  }
-
-  /** Keep the office in view; centre it when it is smaller than the view. */
-  private clampCamera(): void {
-    const cam = this.cameras.main;
-    const viewW = cam.width / cam.zoom;
-    const viewH = cam.height / cam.zoom;
-    const mid = this.viewCenter();
-    const cx = viewW >= WORLD_W ? WORLD_W / 2 : Phaser.Math.Clamp(mid.x, viewW / 2, WORLD_W - viewW / 2);
-    const cy = viewH >= WORLD_H ? WORLD_H / 2 : Phaser.Math.Clamp(mid.y, viewH / 2, WORLD_H - viewH / 2);
-    if (Math.abs(cx - mid.x) > 0.01 || Math.abs(cy - mid.y) > 0.01) cam.centerOn(cx, cy);
-  }
-
-  private setupInput(): void {
-    this.input.addPointer(1);
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      this.dragging = over.length === 0;
-      if (over.length === 0 && !this.input.pointer2.isDown) {
-        this.bus.emit("selected", null);
-        this.select(null);
-      }
-      if (this.dragging && this.input.manager.defaultCursor === "grab") this.input.setDefaultCursor("grabbing");
-    });
-    this.input.on("pointerup", () => {
-      this.dragging = false;
-      if (this.input.manager.defaultCursor === "grabbing") this.input.setDefaultCursor("grab");
-    });
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (!p.isDown || !this.dragging || this.input.pointer2.isDown) return;
-      const cam = this.cameras.main;
-      cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
-      cam.scrollY -= (p.y - p.prevPosition.y) / cam.zoom;
-    });
-    // A plain wheel scrolls the page past the office; Ctrl/⌘ + wheel (a trackpad pinch sends
-    // ctrlKey too) zooms one step at a time around the cursor. Own non-passive listener.
-    const canvas = this.game.canvas;
-    let lastZoom = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      if (e.timeStamp - lastZoom < 180) return; // a pinch is dozens of tiny events
-      lastZoom = e.timeStamp;
-      const rect = canvas.getBoundingClientRect();
-      const scale = canvas.width / Math.max(1, rect.width);
-      this.zoomStep(e.deltaY > 0 ? -1 : 1, { x: (e.clientX - rect.left) * scale, y: (e.clientY - rect.top) * scale });
-    };
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    this.off.push(() => canvas.removeEventListener("wheel", onWheel));
-  }
-
-  /** Two fingers: pinch to zoom around the point between them (whole steps). */
-  private handlePinch(): void {
-    const a = this.input.pointer1;
-    const b = this.input.pointer2;
-    if (!a.isDown || !b.isDown) {
-      this.pinchStart = null;
-      return;
-    }
-    const distance = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-    if (this.pinchStart === null) {
-      this.pinchStart = distance;
-      this.dragging = false;
-      return;
-    }
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    if (distance / this.pinchStart > 1.3) {
-      this.zoomStep(1, mid);
-      this.pinchStart = distance;
-    } else if (distance / this.pinchStart < 0.77) {
-      this.zoomStep(-1, mid);
-      this.pinchStart = distance;
-    }
   }
 }
 

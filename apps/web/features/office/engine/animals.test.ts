@@ -20,7 +20,7 @@ describe("office animals", () => {
     }
   });
 
-  it("puts the head on every body frame: a face in front, fur from behind", () => {
+  it("puts the head on every body frame: a face in front, one eye from the side, fur from behind", () => {
     for (const species of ANIMALS) {
       for (const [name, base] of Object.entries(FRAMES)) {
         const frame = animalFrame(name, base, species);
@@ -28,8 +28,10 @@ describe("office animals", () => {
         for (const row of frame) expect(row).toHaveLength(FRAME);
         const head = frame.join("");
         expect(head).not.toMatch(/h/); // no human hair left
-        if (name.startsWith("type") || name === "read2") expect(head, `${species} ${name}`).not.toMatch(/e/);
-        else expect(head.match(/e/g), `${species} ${name}`).toHaveLength(2);
+        const behind = /^(type|walkU|look)/.test(name) || name === "read2";
+        const side = /^(walkS|carryS)/.test(name);
+        if (behind) expect(head, `${species} ${name}`).not.toMatch(/e/);
+        else expect(head.match(/e/g), `${species} ${name}`).toHaveLength(side ? 1 : 2);
         expect(frame.slice(7).join(""), "the body stays").toContain("c");
       }
     }
