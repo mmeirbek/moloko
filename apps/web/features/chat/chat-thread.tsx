@@ -511,7 +511,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onVoice={agentsMode ? undefined : sendVoice}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      <div className="flex items-center gap-1">
+                      <div className="flex min-w-0 items-center gap-1">
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker
                             personas={personas.data}
