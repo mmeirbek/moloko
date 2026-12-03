@@ -3,14 +3,16 @@
 import type { MeResponse } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { LogOut } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { authKeys, getHealth, getMe, systemKeys, updateProfile } from "@/lib/api/auth";
+import { authKeys, getHealth, getMe, logout, systemKeys, updateProfile } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 
 function StatusRow({ label, ok }: { label: string; ok: boolean | null }) {
@@ -76,8 +78,28 @@ export function AccountCard() {
             date: format.dateTime(new Date(session.expires_at), { dateStyle: "medium", timeStyle: "short" }),
           })}
         </p>
+        <SignOutButton />
       </CardContent>
     </Card>
+  );
+}
+
+/** Signing out on a phone: the «Работа» sheet keeps only work and places, the account is here. */
+function SignOutButton() {
+  const t = useTranslations("system");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const signOut = useMutation({
+    mutationFn: logout,
+    onSettled: () => {
+      queryClient.clear();
+      router.replace("/login");
+    },
+  });
+  return (
+    <Button variant="outline" className="self-start" onClick={() => signOut.mutate()} disabled={signOut.isPending} data-testid="sign-out">
+      <LogOut /> {t("logout")}
+    </Button>
   );
 }
 

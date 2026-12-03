@@ -1,17 +1,18 @@
-import { Bell, Bot, Brain, CalendarDays, FileText, Monitor, Settings2, type IconComponent } from "@/components/icons";
+import { Bell, Bot, Brain, CalendarDays, FileText, Monitor, Plug, Settings2, type IconComponent } from "@/components/icons";
 
 /*
  * Settings, like the iPhone's: a short list of sections, each on its own page (owner: the long
  * page with a jump bar on top was pointless and awkward to scroll). In the order a new owner
  * needs them — without an AI provider nothing works.
  */
-export const SECTIONS = ["ai", "notifications", "agents", "appearance", "system"] as const;
+export const SECTIONS = ["ai", "notifications", "agents", "integrations", "appearance", "system"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 export const SECTION_ICONS: Record<SectionId, IconComponent> = {
   ai: Brain,
   notifications: Bell,
   agents: Bot,
+  integrations: Plug,
   appearance: Monitor,
   system: Settings2,
 };
