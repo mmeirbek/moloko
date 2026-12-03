@@ -2,13 +2,15 @@
 
 import type { MessageOut } from "@moloko/shared-types";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Mic, X } from "@/components/icons";
+import { ArrowUp, Mic, MicOff, Plus, Settings2, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { VoiceOrb } from "@/features/voice/orb/voice-orb";
 import { cn } from "@/lib/utils";
 
+import { VoiceModeSettingsBlock } from "./settings-block";
 import type { Phase } from "./turns";
 import type { Timings, useConversation } from "./use-conversation";
 
@@ -32,10 +34,15 @@ const ORB: Record<Phase, string> = {
   paused: "border-border bg-muted",
 };
 
+/** A round 48 px button of the bottom row (the finger gets 44 px or more). */
+const ROUND =
+  "flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-4 focus-visible:ring-ring active:scale-95 [&_svg]:size-5";
+
 /**
- * Voice mode (Sprint 21): a calm full screen over the chat — a big circle that shows who has
- * the turn, what was heard and what moloko is saying, and one big button to end. Built for the
- * phone first (thumb reach, safe areas); the same on a desktop.
+ * Voice mode (Sprint 21; layout after the owner's ChatGPT reference, issue #116): a full screen
+ * over the chat — black at night, white by day — with the orb large in the middle, a minimal top
+ * bar (who is talking, settings) and one bottom row: «+ Ask…» to type a question instead of saying
+ * it, the microphone's mute button and ✕ to end. The phase is a small line under the orb.
  */
 export function VoiceModeScreen({
   conversation,
@@ -44,6 +51,7 @@ export function VoiceModeScreen({
   showTimings,
   orb: showOrb,
   onClose,
+  onSettingsChanged,
 }: {
   conversation: Conversation;
   messages: MessageOut[];
@@ -53,12 +61,16 @@ export function VoiceModeScreen({
   /** The living orb (issue #104); off = the simple circle. */
   orb: boolean;
   onClose: () => void;
+  /** The settings sheet was closed: read the device's voice mode settings again. */
+  onSettingsChanged?: () => void;
 }) {
   const t = useTranslations("voiceMode");
-  const { state, heard, timings, resume, onLevel, emotion, speechLevel } = conversation;
+  const { state, heard, timings, resume, onLevel, emotion, speechLevel, muted, setMuted, say } = conversation;
   const dialog = useRef<HTMLDialogElement>(null);
   const orb = useRef<HTMLDivElement>(null);
   const micLevel = useRef(0);
+  const [typed, setTyped] = useState("");
+  const [settings, setSettings] = useState(false);
   const phase = state.phase;
 
   useEffect(() => {
@@ -80,6 +92,14 @@ export function VoiceModeScreen({
 
   const answer = phase === "thinking" || phase === "speaking" ? liveAnswer(messages) : "";
   const noticeKey = state.notice ? (`notices.${state.notice}` as Parameters<typeof t>[0]) : null;
+  const status = muted && (phase === "listening" || phase === "hearing") ? t("muted") : t(`phase.${phase}`);
+
+  function send() {
+    const text = typed.trim();
+    if (!text) return;
+    setTyped("");
+    void say(text);
+  }
 
   return (
     <dialog
@@ -89,24 +109,33 @@ export function VoiceModeScreen({
         onClose();
       }}
       aria-labelledby="voice-mode-status"
-      className="fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col items-center bg-background p-0 text-foreground backdrop:bg-background"
+      // Light: white (like ChatGPT by day); dark: black. With the keyboard open it fits above it.
+      className="fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col items-center bg-white p-0 text-foreground backdrop:bg-white keyboard-open:h-(--vvh) dark:bg-black dark:backdrop:bg-black"
       data-testid="voice-mode"
     >
-      <header className="flex w-full items-center justify-center px-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-sm text-muted-foreground">
-        <span className="truncate">{title}</span>
+      <header className="flex w-full items-center justify-between gap-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))]">
+        <span className="min-w-0 truncate text-sm text-muted-foreground">{title}</span>
+        <button
+          type="button"
+          onClick={() => setSettings(true)}
+          aria-label={t("settingsOpen")}
+          title={t("settingsOpen")}
+          className={cn(ROUND, "size-11 border border-foreground/20 hover:bg-foreground/5")}
+          data-testid="voice-mode-settings-open"
+        >
+          <Settings2 />
+        </button>
       </header>
 
-      <div className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-6">
+      {/* pt: room as tall as the lines under the orb, so the orb itself sits in the middle. */}
+      <div className="flex min-h-0 w-full max-w-xl flex-1 flex-col items-center justify-center gap-3 px-6 pt-20 [@media(max-height:600px)]:pt-0">
         {showOrb ? (
-          <VoiceOrb phase={phase} emotion={emotion} level={level} className="-my-8 size-72 sm:size-80" />
+          <VoiceOrb phase={phase} emotion={emotion} level={level} className="-my-6 size-80 max-h-[45dvh] max-w-[90vw] sm:size-96" />
         ) : (
           <div
             ref={orb}
             aria-hidden
-            className={cn(
-              "flex size-44 items-center justify-center rounded-full border-4 sm:size-56",
-              ORB[phase],
-            )}
+            className={cn("flex size-44 items-center justify-center rounded-full border-4 sm:size-56", ORB[phase])}
             style={{
               transform: phase === "hearing" || phase === "listening" ? "scale(calc(1 + var(--level, 0) * 0.25))" : undefined,
               transition: "transform 80ms linear, background-color 300ms, border-color 300ms",
@@ -124,13 +153,13 @@ export function VoiceModeScreen({
           </div>
         )}
 
-        <p id="voice-mode-status" role="status" aria-live="polite" className="text-xl font-medium">
-          {t(`phase.${phase}`)}
+        <p id="voice-mode-status" role="status" aria-live="polite" className="text-sm text-muted-foreground">
+          {status}
         </p>
 
-        <div className="flex min-h-24 w-full flex-col gap-3 text-center">
-          {heard && <p className="text-base text-muted-foreground">«{heard}»</p>}
-          {answer && <p className="text-lg leading-relaxed">{answer}</p>}
+        <div className="flex min-h-16 w-full flex-col gap-2 overflow-hidden text-center">
+          {heard && <p className="line-clamp-2 text-sm text-muted-foreground">«{heard}»</p>}
+          {answer && <p className="line-clamp-4 text-base leading-relaxed">{answer}</p>}
           {noticeKey && t.has(noticeKey) && (
             <p role="alert" className="text-sm text-destructive">
               {t(noticeKey)}
@@ -139,24 +168,93 @@ export function VoiceModeScreen({
         </div>
       </div>
 
-      <footer className="flex w-full flex-col items-center gap-4 px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <footer className="flex w-full max-w-xl flex-col items-center gap-3 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] keyboard-open:pb-2">
         {phase === "paused" && (
-          <Button className="h-14 w-full max-w-xs text-base" onClick={() => void resume()} data-testid="voice-mode-resume">
+          <Button className="h-12 w-full max-w-xs rounded-full text-base" onClick={() => void resume()} data-testid="voice-mode-resume">
             <Mic /> {t("resume")}
           </Button>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("end")}
-          title={t("end")}
-          className="flex size-20 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-ring active:scale-95"
-          data-testid="voice-mode-end"
-        >
-          <X className="size-9" />
-        </button>
+        <div className="flex w-full items-center gap-3">
+          <form
+            className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-foreground/25 pr-1.5 pl-4 transition-colors focus-within:border-ring"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            {/* «+» as in the reference: a tap on it starts typing. */}
+            <label htmlFor="voice-mode-ask" className="shrink-0 text-muted-foreground">
+              <Plus className="size-5" aria-hidden />
+            </label>
+            <input
+              id="voice-mode-ask"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={t("ask")}
+              aria-label={t("askLabel")}
+              enterKeyHint="send"
+              autoComplete="off"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              data-testid="voice-mode-ask"
+            />
+            {typed.trim() && (
+              <button
+                type="submit"
+                aria-label={t("askSend")}
+                title={t("askSend")}
+                className="relative hit-area flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ArrowUp className="size-4" />
+              </button>
+            )}
+          </form>
+          <button
+            type="button"
+            onClick={() => setMuted(!muted)}
+            aria-pressed={muted}
+            aria-label={muted ? t("unmute") : t("mute")}
+            title={muted ? t("unmute") : t("mute")}
+            className={cn(
+              ROUND,
+              muted ? "bg-destructive/15 text-destructive ring-1 ring-destructive/40" : "border border-foreground/25 hover:bg-foreground/5",
+            )}
+            data-testid="voice-mode-mute"
+          >
+            <MicOff />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("end")}
+            title={t("end")}
+            className={cn(ROUND, "bg-foreground text-background shadow-sm hover:bg-foreground/90")}
+            data-testid="voice-mode-end"
+          >
+            <X />
+          </button>
+        </div>
         {showTimings && timings && <TimingsLine timings={timings} />}
       </footer>
+
+      <Dialog
+        open={settings}
+        onClose={() => {
+          setSettings(false);
+          onSettingsChanged?.();
+        }}
+        labelledBy="voice-mode-settings-title"
+        data-testid="voice-mode-settings-sheet"
+      >
+        <div className="flex flex-col gap-2 px-5 pb-5 [&>fieldset]:mt-0 [&>fieldset]:min-w-0 [&>fieldset]:border-t-0 [&_select]:max-w-full">
+          <h2 id="voice-mode-settings-title" className="sr-only">
+            {t("settings.title")}
+          </h2>
+          <VoiceModeSettingsBlock />
+          <Button className="mt-3 self-end" onClick={() => setSettings(false)}>
+            {t("settingsClose")}
+          </Button>
+        </div>
+      </Dialog>
     </dialog>
   );
 }

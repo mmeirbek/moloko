@@ -57,6 +57,7 @@ export class VoiceAudio {
   private deviceSpeaking = false;
   /** Moloko is talking: ask for a louder, longer voice before calling it an interruption. */
   guarded = false;
+  private muted = false;
 
   /**
    * Call synchronously inside the tap that opens voice mode: it creates and starts the one
@@ -103,6 +104,7 @@ export class VoiceAudio {
     }
     this.stream = stream;
     for (const track of stream.getAudioTracks()) {
+      track.enabled = !this.muted;
       track.onended = () => !this.closed && this.events.onInterrupted();
       track.onmute = () => !this.closed && this.events.onInterrupted();
     }
@@ -135,6 +137,15 @@ export class VoiceAudio {
     this.stream = this.source = this.processor = this.mute = null;
   }
 
+  /** The owner's mute button: the microphone sends nothing (a half-heard phrase is dropped). */
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    this.stream?.getAudioTracks().forEach((t) => (t.enabled = !muted));
+    this.vad.reset();
+    this.utterance = null;
+    this.preroll = [];
+  }
+
   /** After an interruption, from a tap: restart the sound and, if it is gone, the microphone. */
   async resume(): Promise<void> {
     await this.ctx.resume();
@@ -145,6 +156,7 @@ export class VoiceAudio {
   }
 
   private frame(samples: Float32Array) {
+    if (this.muted) return this.events.onLevel?.(0);
     const ms = (samples.length / this.ctx.sampleRate) * 1000;
     const level = rms(samples);
     this.events.onLevel?.(Math.min(1, level * 8));

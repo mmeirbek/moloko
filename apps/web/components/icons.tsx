@@ -46,6 +46,7 @@ import {
   Menu as LucideMenu,
   MessageSquare as LucideMessageSquare,
   Mic as LucideMic,
+  MicOff as LucideMicOff,
   Minus as LucideMinus,
   Monitor as LucideMonitor,
   Moon as LucideMoon,
@@ -141,6 +142,7 @@ export const Maximize = icon(LucideMaximize, "Maximize");
 export const Menu = icon(LucideMenu, "Menu");
 export const MessageSquare = icon(LucideMessageSquare, "MessageSquare");
 export const Mic = icon(LucideMic, "Mic");
+export const MicOff = icon(LucideMicOff, "MicOff");
 export const Minus = icon(LucideMinus, "Minus");
 export const Monitor = icon(LucideMonitor, "Monitor");
 export const Moon = icon(LucideMoon, "Moon");
