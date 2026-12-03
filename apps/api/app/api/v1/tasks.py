@@ -20,6 +20,7 @@ from app.schemas.tasks import (
     TaskOut,
     TaskOwnerMessage,
     TaskUpdate,
+    TurnOut,
 )
 from app.services.idempotency import idempotent
 from app.services.task_files import receive_task_file
@@ -215,6 +216,14 @@ async def task_events(
     return [
         event_out(e) for e in await TaskService(db, queue).events(ctx.user.id, task_id, limit=limit)
     ]
+
+
+@router.get("/{task_id}/turns", response_model=list[TurnOut], summary="The run's turns")
+async def task_turns(
+    task_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, queue: QueueDep
+) -> list[TurnOut]:
+    turns = await TaskService(db, queue).turns(ctx.user.id, task_id)
+    return [TurnOut.model_validate(t) for t in turns]
 
 
 @router.get(
