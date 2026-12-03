@@ -51,6 +51,13 @@ ignore = ["S101"]  # assert is fine in tests
 "app/agents/templates.py" = ["RUF001"]  # Russian names and descriptions
 "evals/**/cases.py" = ["RUF001"]  # cases are in Russian, like the owner
 "tests/test_eval_grading.py" = ["RUF001"]
+"app/chess/review.py" = ["RUF001", "E501"]  # Russian review text; the SAN regexes
+"tests/test_chess.py" = ["RUF001"]
+"app/memory/help.py" = ["RUF001"]  # Russian rules and topic words
+"tests/test_help_preferences.py" = ["RUF001"]
+"tests/test_memory_trust.py" = ["RUF001"]
+"app/memory/sleep_steps.py" = ["RUF001"]  # Russian month names and examples
+"tests/test_memory_sleep.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -86,7 +93,8 @@ root_package = "app"
 name = "Only app.main mounts the HTTP routers"
 type = "forbidden"
 source_modules = [
-    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.core", "app.events",
+    "app.agents", "app.chess", "app.claude_code", "app.claude_code_service", "app.cli",
+    "app.codex", "app.codex_service", "app.core", "app.events",
     "app.ide", "app.integrations", "app.memory", "app.models",
     "app.orchestrator", "app.outreach", "app.personas", "app.providers", "app.push",
     "app.repositories", "app.runtimes", "app.sandbox", "app.schedules", "app.schemas",
@@ -100,7 +108,8 @@ name = "Models and repositories sit at the bottom"
 type = "forbidden"
 source_modules = ["app.models", "app.repositories"]
 forbidden_modules = [
-    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
+    "app.agents", "app.chess", "app.claude_code", "app.claude_code_service", "app.cli",
+    "app.codex", "app.codex_service", "app.events", "app.ide",
     "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.runtimes", "app.sandbox",
     "app.schedules", "app.schemas", "app.search", "app.services", "app.tasks", "app.tools",
@@ -112,7 +121,8 @@ name = "Core (config, db, security, errors) depends on nothing above it"
 type = "forbidden"
 source_modules = ["app.core"]
 forbidden_modules = [
-    "app.agents", "app.cli", "app.codex", "app.codex_service", "app.events", "app.ide",
+    "app.agents", "app.chess", "app.claude_code", "app.claude_code_service", "app.cli",
+    "app.codex", "app.codex_service", "app.events", "app.ide",
     "app.integrations", "app.memory", "app.orchestrator", "app.outreach",
     "app.personas", "app.providers", "app.push", "app.repositories", "app.runtimes",
     "app.sandbox", "app.schedules", "app.search", "app.services", "app.tasks", "app.tools",

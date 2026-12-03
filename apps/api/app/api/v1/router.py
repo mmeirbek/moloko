@@ -18,13 +18,19 @@ from app.api.v1 import (
     ai_services,
     auth,
     chats,
+    chess,
+    claude_code,
     codex,
     coding,
     costs,
+    episodes,
     events,
     health,
+    help,
     ide,
     memories,
+    memory_sleep,
+    memory_used,
     outreach,
     passkeys,
     personas,
@@ -53,6 +59,7 @@ protected.include_router(auth.protected_router)
 protected.include_router(passkeys.protected_router)
 protected.include_router(providers.router)
 protected.include_router(codex.router)
+protected.include_router(claude_code.router)
 protected.include_router(chats.router)
 protected.include_router(agents.router)
 protected.include_router(tasks.router)
@@ -61,7 +68,11 @@ protected.include_router(system.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(memories.router)
+protected.include_router(memory_used.router)
+protected.include_router(episodes.router)
 protected.include_router(profile.router)
+protected.include_router(help.router)
+protected.include_router(memory_sleep.router)
 protected.include_router(personas.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)
@@ -70,6 +81,7 @@ protected.include_router(tokens.router)
 protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
+protected.include_router(chess.router)
 protected.include_router(ai_services.router)
 protected.include_router(search.router)
 protected.include_router(videos.router)

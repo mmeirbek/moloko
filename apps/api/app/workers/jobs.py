@@ -167,6 +167,15 @@ async def profile_consolidation(ctx: dict[str, Any]) -> None:
         logger.info("profile_consolidated", extra={"count": done})
 
 
+async def memory_sleep(ctx: dict[str, Any]) -> None:
+    """Every 30 minutes: the nightly memory tidy-up for owners who are quiet and due."""
+    from app.memory.sleep import sleep_due
+
+    done = await sleep_due(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+    if done:
+        logger.info("memory_sleep_ran", extra={"count": done})
+
+
 async def outreach(ctx: dict[str, Any]) -> None:
     """Every minute: moloko's heartbeats and morning digests that are due (Sprint 14)."""
     from app.outreach.engine import run_due
@@ -198,3 +207,42 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
         logger.info("workspaces_cleaned", extra={"count": cleaned})
     if media:
         logger.info("video_stock_cleaned", extra={"count": media})
+
+
+CHESS_LOCK = "moloko:chess:analysis"
+CHESS_TICK_SECONDS = 50  # analyse games for at most this long per minute
+
+
+async def chess_tick(ctx: dict[str, Any]) -> None:
+    """Every minute (when CHESS_URL is set): import the chess accounts that are due, then
+    analyse queued games one at a time. The lock keeps one analysis at a time across ticks
+    and workers, so a game still ``running`` when it is taken was left by a stopped worker."""
+    import time
+    from datetime import UTC, datetime
+
+    from app.chess import service, sync
+    from app.chess.client import ChessClient, ChessUnavailable
+
+    settings: Settings = ctx["settings"]
+    if not settings.chess_url:
+        return
+    sessionmaker = ctx["db"].sessionmaker
+    lock_seconds = settings.chess_request_timeout_seconds * 4 + 600
+    if not await ctx["redis"].set(CHESS_LOCK, "1", nx=True, ex=lock_seconds):
+        return
+    started = time.monotonic()
+    try:
+        added = await sync.sync_due(sessionmaker, settings)
+        if added:
+            logger.info("chess_games_imported", extra={"count": added})
+        await service.requeue_running(sessionmaker)
+        engine = ChessClient(settings)
+        while time.monotonic() - started < CHESS_TICK_SECONDS:
+            game_id = await service.claim_next(sessionmaker, settings, datetime.now(UTC))
+            if game_id is None:
+                break
+            await service.analyse_game(sessionmaker, engine, ctx["gateway"], settings, game_id)
+    except ChessUnavailable:
+        logger.warning("chess_service_unavailable")
+    finally:
+        await ctx["redis"].delete(CHESS_LOCK)

@@ -119,7 +119,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
         </dl>
       )}
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">{t("exactArgs")}</summary>
+        <summary className="cursor-pointer text-muted-foreground pointer-coarse:py-2">{t("exactArgs")}</summary>
         <pre className="mt-2 max-h-64 overflow-auto bg-muted p-3 text-xs whitespace-pre-wrap break-all">
           {JSON.stringify(approval.args, null, 2)}
         </pre>

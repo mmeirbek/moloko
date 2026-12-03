@@ -34,6 +34,7 @@ from app.providers.base import (
     ModelProvider,
     ProviderError,
     Usage,
+    result_chunks,
 )
 from app.providers.pricing import Price, cost_of, load_catalog, price_for
 from app.providers.registry import build_provider, env_api_key
@@ -247,6 +248,11 @@ class ModelGateway:
 
     async def stream(self, target: ModelTarget, req: ChatRequest) -> AsyncIterator[ChatChunk]:
         request = self.with_defaults(target, req)
+        # A model marked `stream_tools: false` answers a request with tools all at once.
+        if request.tools and target.params.get("stream_tools") is False:
+            for chunk in result_chunks(await self.complete(target, req)):
+                yield chunk
+            return
         attempt = 0
         while True:
             adapter = self._adapter_for(target)
@@ -258,12 +264,18 @@ class ModelGateway:
                 return
             except ProviderError as exc:
                 self._log_error(target, exc, attempt)
+                # Some compatible platforms refuse streaming together with tools: ask once
+                # more without streaming. Never after a token (no half-streamed restarts).
+                if request.tools and not started and exc.kind == "bad_request":
+                    break
                 if started or not exc.retryable or attempt >= self.settings.provider_max_retries:
                     raise
             finally:
                 await adapter.aclose()
             await self._backoff(attempt)
             attempt += 1
+        for chunk in result_chunks(await self.complete(target, req)):
+            yield chunk
 
     async def list_models(self, kind: str, api_key: str | None, base_url: str | None) -> list[Any]:
         adapter = self.adapter(kind, api_key, base_url)

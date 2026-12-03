@@ -1,6 +1,6 @@
 """Keeps `search_chunks` in step with its sources (worker job, every few seconds).
 
-Sources: memories, text files in workspaces, and text/PDF files sent in chats — and the
+Sources: memories, episodes, text files in workspaces, and text/PDF files sent in chats — and the
 work history (owner request: agents can always check what was done): finished tasks of all
 agents (subagents and the Orchestrator included), delivered agent↔agent messages and
 completed chat messages. Each source is split into chunks; when semantic search is on and
@@ -20,7 +20,7 @@ import hashlib
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, time
 from typing import Any
 
 from sqlalchemy import delete, func, select, text
@@ -29,9 +29,11 @@ from sqlalchemy.orm import aliased
 
 from app.agents.state import TERMINAL_TASK
 from app.core.config import Settings
+from app.memory.episodes import date_span
 from app.models.agent import Agent
 from app.models.agent_message import AgentMessage
 from app.models.chat import Attachment, Conversation, Message
+from app.models.episode import Episode
 from app.models.memory import Memory
 from app.models.search import SearchChunk, vector_literal
 from app.models.task import Task
@@ -100,6 +102,18 @@ def _hash(*parts: str) -> str:
     return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 
 
+def episode_text(e: Episode) -> str:
+    """What search sees of an episode: the date is in the text, so "in November" finds it."""
+    lines = [e.title, f"{date_span(e)} · {e.status}", e.what]
+    if e.feeling:
+        lines.append(f"Feeling: {e.feeling}")
+    if e.outcome:
+        lines.append(f"Outcome: {e.outcome}")
+    if e.tags:
+        lines.append(" ".join(f"#{t}" for t in e.tags))
+    return "\n\n".join(line.strip() for line in lines if line.strip())
+
+
 async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) -> list[Source]:
     from app.services.workspaces import workspace_dir
 
@@ -117,6 +131,25 @@ async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) 
                 agent_id=m.agent_id,
                 memory_type=m.memory_type,
                 project=m.project,
+            )
+        )
+    for e in (
+        await db.execute(
+            select(Episode).where(
+                Episode.user_id == user_id, Episode.valid_to.is_(None), Episode.private.is_(False)
+            )
+        )
+    ).scalars():
+        body = episode_text(e)
+        out.append(
+            Source(
+                "episode",
+                e.id,
+                e.title,
+                body,
+                _hash(body),
+                source_at=datetime.combine(e.happened_at, time(), UTC),
+                meta={"status": e.status},
             )
         )
     # Only the start of a big file is indexed (MAX_CHUNKS_PER_SOURCE chunks anyway).

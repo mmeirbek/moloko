@@ -152,6 +152,7 @@ export function TaskComposer({ task, className }: { task: TaskOut; className?: s
   return (
     <div
       className={cn("flex flex-col gap-1.5", className)}
+      data-composer
       data-testid={mode === "message" ? "message-agent" : mode === "continue" ? "continue-task" : `composer-${mode}`}
     >
       <form

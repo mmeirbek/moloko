@@ -6,6 +6,7 @@ import type {
   ConversationPage,
   ConversationSummaryOut,
   ConversationUpdate,
+  MemoryOpOut,
   MessageOut,
   MessagePage,
   ModelOut,
@@ -69,6 +70,8 @@ export type StreamHandlers = {
   onSnapshot?: (text: string) => void;
   onDelta?: (text: string) => void;
   onFinished?: (message: MessageOut) => void;
+  /** The answer searched or changed memory (a chip in the thread; also saved on the answer). */
+  onMemoryOp?: (op: MemoryOpOut) => void;
   /** The chat gave the message to the agents (its answer is removed; theirs comes later). */
   onHandedOff?: (handoff: { message_id: string; task_id: string; run_id: string }) => void;
 };
@@ -85,6 +88,8 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
       handlers.onDelta?.(String(d.text ?? ""));
     } else if (event === "message.completed" || event === "message.failed") {
       handlers.onFinished?.(d.message as MessageOut);
+    } else if (event === "message.memory_op") {
+      handlers.onMemoryOp?.(d as unknown as MemoryOpOut);
     } else if (event === "message.handed_off") {
       handlers.onHandedOff?.({ message_id: String(d.message_id), task_id: String(d.task_id), run_id: String(d.run_id) });
     }

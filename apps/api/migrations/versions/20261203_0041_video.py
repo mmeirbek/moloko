@@ -1,10 +1,10 @@
 """Video studio (#68): projects, media assets, renders, posts.
 
-Revision ID: 0034_video
-Revises: 0030_drop_learning
+Revision ID: 0041_video
+Revises: 0040_memory_mention
 Create Date: 2026-12-03 03:00:00+00:00
 
-Other open pull requests add 0031 to 0033; whichever merges later re-chains its down_revision.
+If another pull request also adds 0041, whichever merges later re-chains its down_revision.
 """
 
 from collections.abc import Sequence
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0034_video"
-down_revision: str | Sequence[str] | None = "0030_drop_learning"
+revision: str = "0041_video"
+down_revision: str | Sequence[str] | None = "0040_memory_mention"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

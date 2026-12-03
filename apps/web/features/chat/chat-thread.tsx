@@ -31,12 +31,15 @@ import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
+import { useAnswerFeedback } from "./answer-feedback";
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
-import { RecalledSources, SummaryNotice } from "./chat-memory";
+import { SummaryNotice } from "./chat-memory";
+import { citable } from "./memory-used";
+import { MemoryUsedPanel } from "./memory-used-panel";
 import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
-import { MarkdownText } from "./markdown";
+import { CitationContext, MarkdownText, type Citations } from "./markdown";
 import { ModelPicker } from "./model-picker";
 import { PersonaPicker } from "./persona-picker";
 import { useAgentTask } from "./use-agent-task";
@@ -128,6 +131,33 @@ function ReadAloudButton({ id, text }: { id: string; text: string }) {
   );
 }
 
+/** Under a finished answer: copy, read aloud, 👍/👎 (with its reasons panel), the model. */
+function AnswerActions({ message }: { message: MessageOut }) {
+  const t = useTranslations("chat");
+  const feedback = useAnswerFeedback(message);
+  return (
+    <>
+      <ActionBarPrimitive.Root className="-ml-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <ActionBarPrimitive.Copy asChild>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={t("copy")} title={t("copy")}>
+            <Copy className="[[data-copied]_&]:hidden" />
+            <Check className="hidden [[data-copied]_&]:block" />
+          </Button>
+        </ActionBarPrimitive.Copy>
+        <ReadAloudButton id={message.id} text={message.content} />
+        {feedback.buttons}
+        {message.model && (
+          <span>
+            {message.model}
+            {message.output_tokens != null && ` · ${t("tokens", { count: message.output_tokens })}`}
+          </span>
+        )}
+      </ActionBarPrimitive.Root>
+      {feedback.panel}
+    </>
+  );
+}
+
 function AssistantMessage() {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
@@ -140,6 +170,22 @@ function AssistantMessage() {
     const key = `errors.${m.error_code}` as Parameters<typeof t>[0];
     return t.has(key) ? t(key) : m.error_message;
   };
+  // «Что я использовал»: collapsed until opened, or until a [n] in the text is tapped.
+  const [usedOpen, setUsedOpen] = useState(false);
+  const [focus, setFocus] = useState<{ n: number; at: number } | null>(null);
+  const memoryUsed = message?.memory_used;
+  const citations = useMemo<Citations | null>(() => {
+    const known = citable(memoryUsed);
+    if (known.size === 0) return null;
+    return {
+      known,
+      onCite: (n) => {
+        setUsedOpen(true);
+        setFocus({ n, at: Date.now() });
+      },
+      label: (n) => t("used.cite", { n }),
+    };
+  }, [memoryUsed, t]);
 
   return (
     <MessagePrimitive.Root className="flex gap-3">
@@ -150,7 +196,9 @@ function AssistantMessage() {
           {streaming && !message?.content ? (
             <Thinking phases={[t("thinking"), t("pondering"), t("composing"), t("stillThinking")]} since={message?.created_at} className="py-1.5 text-muted-foreground" />
           ) : (
-            <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+            <CitationContext.Provider value={citations}>
+              <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+            </CitationContext.Provider>
           )}
         </div>
         {streaming && !!message?.content && <Thinking label={t("writing")} className="text-xs text-muted-foreground" />}
@@ -168,24 +216,8 @@ function AssistantMessage() {
           </div>
         )}
         {cancelled && <p className="text-xs text-muted-foreground">{t("stopped")}</p>}
-        {message?.status === "completed" && (
-          <ActionBarPrimitive.Root className="-ml-2 flex items-center gap-1 text-xs text-muted-foreground">
-            <ActionBarPrimitive.Copy asChild>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={t("copy")} title={t("copy")}>
-                <Copy className="[[data-copied]_&]:hidden" />
-                <Check className="hidden [[data-copied]_&]:block" />
-              </Button>
-            </ActionBarPrimitive.Copy>
-            <ReadAloudButton id={message.id} text={message.content} />
-            {message.model && (
-              <span>
-                {message.model}
-                {message.output_tokens != null && ` · ${t("tokens", { count: message.output_tokens })}`}
-              </span>
-            )}
-          </ActionBarPrimitive.Root>
-        )}
-        {message && !failed && message.recalled_sources && <RecalledSources sources={message.recalled_sources} />}
+        {message?.status === "completed" && <AnswerActions message={message} />}
+        {message && !failed && <MemoryUsedPanel message={message} open={usedOpen} onOpenChange={setUsedOpen} focus={focus} />}
       </div>
     </MessagePrimitive.Root>
   );
@@ -511,7 +543,9 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onVoice={agentsMode ? undefined : sendVoice}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      <div className="flex items-center gap-1">
+                      // Phones: role, model and memory get their own row above the buttons, so the model's name
+                      // stays readable instead of shrinking to a letter.
+                      <div className="flex min-w-0 items-center gap-1 max-sm:order-first max-sm:basis-full">
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker
                             personas={personas.data}

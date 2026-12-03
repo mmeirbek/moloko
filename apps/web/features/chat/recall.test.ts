@@ -21,6 +21,8 @@ describe("recalled sources", () => {
     expect(recallHref({ ...base, agent_id: "ag" })).toBe("/office/agents/ag");
     expect(recallHref(base)).toBe("/settings/agents");
     expect(recallKind(base)).toBe("memory");
+    expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/settings/agents#episodes");
+    expect(recallKind({ ...base, type: "episode", id: "e1" })).toBe("memory");
   });
 
   it("have no link when there is nowhere to go", () => {

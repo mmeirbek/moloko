@@ -2,7 +2,8 @@
 
 Stored in ``system_settings``: ``outreach`` (what the owner chose) and ``outreach_state``
 (when it last checked, how many it sent today, the digest date, the Telegram cursor, the chat
-the messages go to). Off by default: every check is a model call the owner pays for.
+the messages go to). On by default (owner's decision, 2026-12-03): moloko should write first
+without being asked. Each check is a cheap model call; silence stays the default answer.
 """
 
 from __future__ import annotations
@@ -27,13 +28,13 @@ _HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 class OutreachSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    enabled: bool = False
+    enabled: bool = True
     timezone: str = "UTC"
     interval_minutes: int = Field(60, ge=15, le=24 * 60)
     quiet_start: str = "22:00"
     quiet_end: str = "08:00"
     daily_cap: int = Field(3, ge=0, le=20)
-    digest_enabled: bool = False
+    digest_enabled: bool = True
     digest_time: str = "08:30"
     telegram: bool = Field(False, description="Also send to Telegram (when connected)")
     pause_until: date | None = Field(None, description="'Don't write today': silent until then")
@@ -63,6 +64,8 @@ class OutreachState(BaseModel):
     conversation_id: uuid.UUID | None = None
     telegram_offset: int = 0
     telegram_link_code: str | None = None
+    # When the digest last listed the help rules learned that week.
+    help_week_at: datetime | None = None
 
 
 async def _row(db: AsyncSession, user_id: uuid.UUID, key: str, lock: bool) -> SystemSetting | None:

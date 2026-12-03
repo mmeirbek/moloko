@@ -163,6 +163,7 @@ class Settings(BaseSettings):
     chat_recall_types: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "memory",
+            "episode",
             "attachment",
             "task",
             "chat_message",
@@ -232,12 +233,43 @@ class Settings(BaseSettings):
     # Reflect once this many new owner messages are waiting in a chat (and always when older
     # messages are folded into the summary). 1 = after every message.
     memory_reflect_every_messages: int = Field(4, ge=1, le=100)
+    # Memory v3: episodes — what happened in the owner's life, when, what they felt (only in
+    # their own words) and how it ended. Learned in the same reflection call as facts (no extra
+    # model call); open ones and those of the last 7 days go into chat prompts within
+    # EPISODES_CONTEXT_MAX_CHARS.
+    memory_episodes: bool = True
+    episodes_context_max_chars: int = Field(1200, ge=200, le=20_000)
+    # Memory v3: the chat can search memory and, when learning is on, remember, correct and
+    # forget facts mid-answer (app/memory/chat_tools.py) — only in the owner's own words.
+    chat_memory_tools: bool = True
+    chat_memory_writes_per_answer: int = Field(3, ge=0, le=20)
+    chat_memory_tool_steps: int = Field(3, ge=1, le=10)  # model steps per answer at most
     # Sprint 12: the owner's profile — five short blocks always in chat and agent prompts.
     profile_enabled: bool = True
     profile_block_max_chars: int = Field(1200, ge=100, le=10_000)
     # moloko rewrites unlocked blocks from the current facts at most this often (hours),
     # and only when facts changed since (the check runs hourly).
     profile_consolidate_hours: int = Field(1, ge=1, le=24 * 30)
+    # Memory v3: rules about how the owner likes to be helped (👍/👎, their words in chat).
+    # The longest rule; how many times one feedback chip must repeat (within
+    # HELP_EVIDENCE_DAYS) before moloko proposes a rule from it; rules from one reflection.
+    help_pref_max_chars: int = Field(300, ge=40, le=2000)
+    help_propose_min_evidence: int = Field(3, ge=1, le=100)
+    help_evidence_days: int = Field(30, ge=1, le=365)
+    help_learn_max: int = Field(2, ge=0, le=10)
+    # Memory v3: the nightly tidy-up (memory/sleep.py). Every 30 minutes the worker takes an
+    # owner who has been quiet for MEMORY_SLEEP_IDLE_MINUTES and was tidied more than
+    # MEMORY_SLEEP_HOURS ago: merges duplicate facts, closes stale ones, proposes patterns and
+    # keeps the profile short. Never more than MEMORY_SLEEP_MAX_CALLS model calls and
+    # MEMORY_SLEEP_MAX_USD dollars per run. Model: MEMORY_SLEEP_MODEL, else MEMORY_LEARN_MODEL.
+    memory_sleep_enabled: bool = True
+    memory_sleep_model: str = ""
+    memory_sleep_idle_minutes: int = Field(120, ge=1, le=24 * 60 * 7)
+    memory_sleep_hours: int = Field(24, ge=1, le=24 * 30)
+    memory_sleep_max_calls: int = Field(6, ge=0, le=50)
+    memory_sleep_max_usd: float = Field(0.05, ge=0, le=10)
+    # Patterns the owner accepted go into chat prompts within this many characters.
+    observations_context_max_chars: int = Field(600, ge=100, le=10_000)
     # Sprint 13: the longest role description (it goes into every answer's prompt).
     persona_max_chars: int = Field(4000, ge=200, le=50_000)
     # New chats start with the owner's default role (false = no role unless chosen).
@@ -402,6 +434,41 @@ class Settings(BaseSettings):
     codex_url: str | None = None
     codex_service_token: SecretStr | None = None
     codex_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    # --- Claude Code signed in with the owner's Claude subscription (service `claude-code`,
+    # issue #63). Unset CLAUDE_CODE_URL = off. The sign-in stays in that container; agents whose
+    # model is a Claude Code model run through it. Models are the CLI's own aliases.
+    claude_code_url: str | None = None
+    claude_code_service_token: SecretStr | None = None
+    claude_code_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    claude_code_models: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["sonnet", "opus", "haiku", "fable"]
+    )
+
+    # --- Chess (optional service `chess`, COMPOSE_PROFILES=chess). Unset CHESS_URL = off.
+    chess_url: str | None = None
+    chess_service_token: SecretStr | None = None
+    chess_request_timeout_seconds: int = Field(300, ge=10, le=3600)
+    # Import: every this many minutes; at most this many games on an account's first import.
+    chess_sync_minutes: int = Field(15, ge=1, le=24 * 60)
+    chess_backfill_games: int = Field(200, ge=0, le=5000)
+    # Older games (the first import) are analysed only in these hours of the owner's day ("1-7").
+    chess_night_hours: str = Field("1-7", pattern=r"^\d{1,2}-\d{1,2}$")
+    # Games of other speeds (bullet, ultraBullet) are imported but not analysed.
+    chess_analyse_speeds: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["blitz", "rapid", "classical", "correspondence"]
+    )
+    # Engine budget in nodes (reproducible, independent of load): every move, and a deeper
+    # MultiPV pass at each of the owner's mistakes. Interactive evaluations use time.
+    chess_nodes_per_ply: int = Field(1_000_000, ge=10_000, le=20_000_000)
+    chess_nodes_deep: int = Field(4_000_000, ge=10_000, le=20_000_000)
+    chess_eval_movetime_ms: int = Field(1500, ge=100, le=5000)
+    # A short review per game written by a model that only explains the engine's lines;
+    # false (or no usable model) = the template review. CHESS_REVIEW_MODEL: one of your enabled
+    # models by name; empty = CHAT_SUMMARY_MODEL, else your default model.
+    chess_review_enabled: bool = True
+    chess_review_model: str = ""
+    chess_lichess_url: str = "https://lichess.org"
+    chess_chesscom_url: str = "https://api.chess.com"
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
@@ -499,6 +566,10 @@ class Settings(BaseSettings):
         "render_url",
         "pexels_api_key",
         "pixabay_api_key",
+        "claude_code_url",
+        "claude_code_service_token",
+        "chess_url",
+        "chess_service_token",
         mode="before",
     )
     @classmethod
@@ -515,6 +586,8 @@ class Settings(BaseSettings):
         "webauthn_origins",
         "chat_recall_types",
         "tts_local_languages",
+        "claude_code_models",
+        "chess_analyse_speeds",
         mode="before",
     )
     @classmethod

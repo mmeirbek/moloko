@@ -10,7 +10,7 @@
 
 **Your own AI companion and AI office — on your own computer.**
 
-It remembers you, talks to you as a friend, mentor or teacher, writes first when it matters,
+It remembers you, talks to you as a friend or mentor, writes first when it matters,
 and runs a team of AI agents that do real work in the background.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -35,7 +35,7 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 |---|---|
 | 🏠 | **Yours.** Runs on your hardware. Data stays in your PostgreSQL. |
 | 🧠 | **Remembers.** Learns from what you write, keeps a profile, recalls past chats. |
-| 🤝 | **Companion.** Friend, mentor, teacher, coach, code reviewer — checks in on you. |
+| 🤝 | **Companion.** Friend, mentor, code reviewer — checks in on you. |
 | 🛠️ | **Works.** Orchestrator splits tasks between AI agents with real tools — your approval for anything risky. |
 | 💸 | **Transparent.** Built-in prices, prompt caching, monthly spending limit. |
 
@@ -43,10 +43,10 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 
 | | Feature | In short |
 |---|---|---|
-| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in. Files, pictures, voice input. |
+| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in, Claude Code with your Claude subscription. Files, pictures, voice input. |
 | 🧠 | **Memory** | Learns facts from your messages, keeps them with dates ("used to… now…"), every change can be undone. |
 | 🪪 | **Profile** | Five short notes about you (who you are, goals, projects, skills, how you like help) that every chat and agent sees. |
-| 🎭 | **Roles** | Friend, mentor, teacher, coach, code reviewer, or your own — chosen per chat, each with its own voice. |
+| 🎭 | **Roles** | Friend, mentor, code reviewer, or your own — chosen per chat, each with its own voice. |
 | 📨 | **Writes first** | A gentle check-in when something matters, a morning digest, quiet hours, a daily cap. In the app, as a push notification, or in Telegram. |
 | 🔊 | **Voice** | Speak your question, hear the answer. Local speech recognition; speech output locally, through your provider or on your device. |
 | 🎓 | **Learning** | Moved to its own product, [moloko learn](https://github.com/mmeirbek/moloko-learn): review cards, streaks, weekly plans. |
@@ -138,7 +138,7 @@ Step-by-step guide, updates and backups: **[docs/getting-started.md](docs/gettin
 1. **Add an AI provider** — Settings → AI → *AI providers*: paste an API key, or add a free provider.
 2. **Set a monthly limit** — Settings → *Costs*: a limit with "stop at the limit" on.
 3. **Say hello** — open a chat. Tell moloko a bit about yourself; it learns as you talk.
-4. **Pick a role** — next to the model in the chat: friend, mentor, teacher, coach or reviewer.
+4. **Pick a role** — next to the model in the chat: friend, mentor or reviewer.
 5. **Optional** — let moloko write first (Settings → Notifications), connect Telegram, connect your
    IDE (Integrations → IDE).
 

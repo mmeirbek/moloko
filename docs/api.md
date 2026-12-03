@@ -42,6 +42,9 @@ Base path `/api/v1`, JSON only. Interactive docs at `/api/docs` when `ENVIRONMEN
 | 401 / 400 | `passkey_expired` | The passkey prompt's challenge is gone (too old, already used, other browser/session); 401 at sign-in, 400 when adding |
 | 400 | `passkey_invalid` | A new passkey could not be verified |
 | 409 | `passkey_limit_reached` / `passkey_already_registered` | `WEBAUTHN_MAX_CREDENTIALS` reached (`details: {max}`) / that credential is already saved |
+| 422 | `chess_username_invalid` / `chess_invalid` | A lichess / chess.com username that is not 2–30 letters, digits, `_` or `-` / a FEN or PGN the chess service rejects |
+| 409 | `chess_analysis_running` | "Analyse again" while the game is being analysed |
+| 503 | `chess_unavailable` | The chess service is not set up or not running (`CHESS_URL`, `COMPOSE_PROFILES=chess`) |
 | 429 | `too_many_attempts` | Login (or a password confirmation) locked out; see `Retry-After` |
 | 500 | `internal_error` | Unexpected bug (details only in server log) |
 | 503 | `database_unavailable` / `redis_unavailable` | A dependency is down; see `Retry-After` |
@@ -93,12 +96,13 @@ curl -b jar $B/api/v1/auth/me
 | POST | `/chats` | `{title?, model_config_id?}` |
 | GET / PATCH / DELETE | `/chats/{id}` | Read, rename / change model, delete (cascades messages; audited) |
 | GET | `/chats/{id}/messages?limit&cursor` | Newest page first, items oldest→newest; `next_cursor` = older |
-| POST | `/chats/{id}/messages` | `{content, model_config_id?}` → **SSE**: `message.created` `{user_message, assistant_message}`, `message.delta` `{message_id, text}`…, then `message.completed` or `message.failed` `{message}`. Heartbeat comments every 15 s. `409 generation_in_progress` if an answer is running; `409 no_model_configured` / `model_unavailable` |
+| POST | `/chats/{id}/messages` | `{content, model_config_id?}` → **SSE**: `message.created` `{user_message, assistant_message}`, `message.delta` `{message_id, text}`… (and `message.memory_op` `{message_id, op, title, id?, undo?, undone}` when the answer searched or changed memory), then `message.completed` or `message.failed` `{message}`. Heartbeat comments every 15 s. `409 generation_in_progress` if an answer is running; `409 no_model_configured` / `model_unavailable` |
 | GET | `/chats/{id}/messages/{mid}/stream` | **SSE** re-attach: `message.snapshot` `{text}` then deltas, or the saved final event if already finished |
 | POST | `/chats/{id}/messages/{mid}/cancel` | Stop a running answer → `{cancelled}`; the partial text is kept with status `cancelled` |
 
 Assistant message `status`: `streaming` → `completed` \| `failed` (with `error_code`, `error_message`, `error_id`) \| `cancelled`.
-Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`.
+Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [{id, n}], prefs: [{id}], observations: [{id}], recall: [same items as recalled_sources, with n], ops: [{op, title, id?, undo?, undone}]}` — what memory gave the model for this answer; `n` is the number the fact or episode carried in the prompt (facts and episodes are numbered separately; recall sources continue after the facts, so the web chat's `[n]` citations name one source). `null` on older answers and on messages that are not chat answers. `prefs` lists the help rules (`{id}`) rendered into the `help_style` block of that answer; `observations` the accepted patterns in its prompt. `ops`: what the answer did with memory (`search` \| `remember` \| `correct` \| `forget`), saved as it happens; a change carries its `memory_ops` row `id` and the memory id to send to `POST /memories/{undo}/undo`, and `undone` once the owner reverted it. Answers in `GET /chats/{id}/messages` also carry `feedback` `{rating, reasons, note}` or `null`.
+Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`, `memory_tool_steps` (the model only called memory tools and never answered).
 
 ## Endpoints — agents, tasks, events, system (Sprint 3)
 
@@ -151,10 +155,15 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/agents/{id}/memory-context` | `{enabled, text, included[], omitted[], chars, max_chars}` — exactly what the agent's prompt receives |
 | GET | `/memories?agent_id&shared&memory_type&project&q&limit&include_past` | Memory entries: current first (pinned, then newest); `include_past=true` adds facts that are no longer true |
 | GET / PUT | `/memories/learning` | `{enabled, available}`: learn facts about the owner from chats (Sprint 11) |
-| POST | `/memories/{id}/undo` | Undo what moloko learned: a learned fact is deleted and the fact it replaced is current again; a fact moloko closed is current again |
+| POST | `/memories/{id}/wrong` | Optional body `{content?}`. "Wrong" from an answer's panel: closes the fact (kept as history); with `content` (the owner's words) a new fact (`created_by="user"`, same title) replaces it — also later, on the closed fact. → the new fact, else the closed one. Audit `memory.marked_wrong`. `422 memory_already_replaced` when it already has a replacement |
+| GET | `/messages/{id}/memory-used` | `{facts: [{n, id, status: current\|closed\|replaced\|gone, title, content, mention, created_by, replacement}], episodes: [{n, id, status: open\|closed\|gone, title, what, happened_at}], prefs: [{id, status: active\|proposed\|off\|gone, text}]}` — what the answer used, as it is now (`replacement` = the current text of a corrected fact) |
+| POST | `/messages/{id}/memory-undo` | Undo every change the chat made to memory in this answer, newest first, all or none → `{undone}`. Audit `memory.answer_undone` |
+| POST | `/memories/{id}/undo` | Undo what moloko learned or the chat saved: that fact is deleted and the fact it replaced is current again; a fact moloko closed (or the chat forgot) is current again. The chat's op is marked `undone` |
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
-| GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
+| GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned, mention` — saves a new revision; `mention: false` = known and searchable, never put into a prompt by itself); forget (deletes the entry and its history). Every change also emits `memory.changed` `{memory_id, action}` |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET | `/episodes?status&limit` | Episodes (what happened, when, `feeling` in the owner's words, `valence` −2..2, `outcome`, `status` open\|closed, `tags`), open first, then newest. Private ones are never listed |
+| PATCH / DELETE | `/episodes/{id}` | Edit or close (only the fields sent; `null` clears an optional one; clearing `feeling` clears `valence`) → `EpisodeOut`; forget (deletes it). Audit `episode.updated` / `episode.deleted`. Errors: `404`, `422 invalid_episode` (empty title/what, ends before it starts), `422 memory_too_long` |
 | POST | `/tasks/{id}/plan/approve`, `/tasks/{id}/plan/reject` | A coding plan waiting for the owner (`waiting / plan_approval`): approve, or send back `{feedback}` (re-plan) |
 | GET / PUT | `/coding/spec-gate` | `{enabled, available}`: wait for approval of coding plans before any code |
 | GET / POST / DELETE | `/tokens`, `/tokens/{id}` | Personal access tokens for the IDE bridge (the token is returned once) |
@@ -174,7 +183,16 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | PATCH | `/profile/{key}` | `{content?, locked?}` (the owner may write a locked block) |
 | GET | `/profile/{key}/revisions` | Block history, newest first |
 | POST | `/profile/{key}/restore` | `{revision}`: bring a version back |
-| POST | `/profile/rewrite` | moloko rewrites the unlocked blocks from the current facts now |
+| POST | `/profile/rewrite` | moloko rewrites the unlocked blocks from the current facts now (never `help_style`: it is rendered from the help rules; writing its content locks it) |
+| PUT / DELETE | `/messages/{id}/feedback` | 👍/👎 on a finished answer `{rating: 1\|-1, reasons?: [too_long, too_short, wrong, tone, pushy, off_topic \| good_format with 👍], note?}` → `{feedback, preference?, rule_rejected?, proposed[]}`; replaces an earlier rating / takes it back. `422 invalid_feedback` for a chip on the wrong side or a question |
+| GET / POST | `/help-preferences` | «Как мне помогать»: `{items, profile_locked, scopes, max_chars}`; add a rule in your words `{text, scope?}` (active at once). `422 help_rule_rejected` for a rule that would change whether mistakes or risks are mentioned |
+| PATCH / DELETE | `/help-preferences/{id}` | `{text?, scope?, status?: active\|off}`; delete |
+| POST | `/help-preferences/{id}/accept` / `/reject` | A proposed rule → active / off (not proposed again) |
+| GET | `/memory-sleep?limit` | The nightly tidy-up's journal: `{enabled, runs}`, newest first. A run: `{started_at, finished_at, calls, cost_usd, merged, closed, proposed, stopped, error, items}`; `stopped` = a cap (`max_calls` \| `max_usd` \| `budget` \| `model_unpriced`), `error` an error code (`interrupted` = the worker stopped mid-run). Items: `merge` \| `merge_proposed` \| `close` \| `episode` \| `observation` \| `help` \| `profile`, with the facts they closed (`{id, title, current}`), the merged fact, the episode, the observation or help rule, and `can_undo` |
+| POST | `/memory-sleep/runs/{run_id}/items/{item_id}/undo` | Undo one item → the run. Merged facts come back (the merged fact is deleted), a closed fact is current again (an episode made from it is withdrawn), profile blocks get their previous text. `409 sleep_item_changed` when it changed since (merge again later in a chain: undo the newer one first) |
+| POST | `/memory-sleep/runs/{run_id}/items/{item_id}/accept` / `/reject` | The owner's answer to a proposed merge of pinned facts: merged now (stays pinned, undoable) / never proposed again |
+| GET | `/observations?status` | Patterns the tidy-up noticed: `{text, kind: pattern\|mood\|habit, status: proposed\|accepted\|rejected, episode_ids}`. Only accepted ones reach chat prompts |
+| POST | `/observations/{id}/accept` / `/reject` | Accept (chats see it from now on) / reject (never shown, never proposed again); either can be changed back. Audit `memory.observation_*` |
 | GET | `/tasks?agent_id={id}&status=all` | Per-agent task history (already available since Sprint 3) |
 
 ## Endpoints — tools & integrations (Sprint 7)
@@ -228,7 +246,7 @@ Realtime: `budget.warning` with `{month, percent, spent_usd, limit_usd, hard_sto
 | POST | `/ai/transcribe` | multipart `audio` (+ `language`) → `{text}`; `409 ai_service_unavailable` without an OpenAI-type provider, `413 audio_too_large` |
 | GET | `/ai/settings` | (2026-11-02) also `voice_available`, `voice_engine: local\|provider\|null`, `voice_model`, `local_stt_status: off\|ready\|loading\|missing\|error\|unreachable`, `local_stt_model`; `available` is for search by meaning |
 | POST | `/ai/transcribe` | (2026-11-02) the local Whisper service first (`STT_URL`), then the provider; `language` "" = detect, `ru`/`en` = hint; ≤ `VOICE_UPLOAD_MAX_BYTES`; the provider path also ≤ `TRANSCRIPTION_PROVIDER_MAX_BYTES` (25 MB); `503 voice_unavailable` when the local model is still loading and there is no provider; `422 audio_unreadable` |
-| GET | `/search?q&types=memory,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
+| GET | `/search?q&types=memory,episode,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
 | GET | `/search/status` | `{chunks, with_vectors, sources}` |
 | GET | `/tasks/{id}/export.md` | The task and its result as Markdown (download) |
 | POST | `/tasks/{id}/export.pdf` | PDF of the result (`409 pdf_unavailable` without the sandbox browser, `409 nothing_to_export`) |
@@ -285,3 +303,35 @@ Off (`404 passkeys_disabled`, list says `enabled: false`) until `WEBAUTHN_RP_ID`
 | DELETE | `/auth/passkeys/{id}` | session | Body `{"password"}` → `204`; wrong password → `403 invalid_password` (counts toward the lockout); audit `auth.passkey_deleted` |
 | POST | `/auth/passkeys/login/options` | **public** | No body → `{"options": PublicKeyCredentialRequestOptionsJSON, "expires_in_seconds"}` (no `allowCredentials`: the device offers its passkeys; user verification required). Sets the `moloko_passkey` flow cookie (HttpOnly, SameSite=Strict, path `/api/v1/auth/passkeys/login`) that the challenge is bound to |
 | POST | `/auth/passkeys/login/verify` | **public** | Body `{"credential"}` → `{"user","session"}` exactly like `/auth/login` (session cookie with the owner's lifetime, CSRF rotated, audit `auth.login` `{method: "passkey", passkey_id}`). `401 passkey_rejected` / `401 passkey_expired` (audit `auth.login_failed` with `method: passkey`, counted toward the lockout), `429 too_many_attempts` |
+
+## Endpoints — Claude Code with the owner's Claude subscription (issue #63)
+
+The sign-in lives only in the `claude-code` container (Anthropic's own flow); these endpoints never take or return a credential. `ClaudeCodeStatusOut`: `{state: off|unreachable|not_signed_in|signed_in|expired|error, method, version, expires_at, checked_at, error, login_command}`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/claude-code/status` | The sign-in's state (no model call) |
+| POST | `/claude-code/check` | One tiny real request through the plan; the result is remembered (`checked_at`), and a refused sign-in reads `expired`. Audit `claude_code.checked` |
+| POST | `/claude-code/logout` | `claude auth logout` in the container. Audit `claude_code.signed_out` |
+
+Provider kind `claude_code` (`POST /providers`, then `sync-models`: the aliases in `CLAUDE_CODE_MODELS`) takes no key: an `api_key` → `422 sign_in_on_server`. Agents' steps arrive as `agent.codex_step` with `runtime: "claude_code"`.
+
+## Endpoints — chess (issue #66, 2026-12-03)
+
+The owner's lichess / chess.com games, analysed by the optional `chess` service (Stockfish). All
+routes work without the service (`available: false`); imports and analyses then simply do not run.
+POST/PUT need CSRF.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/chess` | `{available, accounts: ChessAccountOut[], statuses: {queued, running, done, failed, skipped}}` |
+| PUT | `/chess/accounts` | `{lichess?, chesscom?}` — a username per site; empty or `null` removes that account (its games stay). `422 chess_username_invalid` → `ChessAccountOut[]` `{site, username, enabled, last_sync_at, last_error}` |
+| POST | `/chess/sync` | `202 {accounts}` — import at the worker's next tick (within a minute) |
+| GET | `/chess/games?speed&result=win\|loss\|draw&before&limit` | Newest first → `ChessGameOut[]` `{id, site, url, played_at, my_color, white, black, ratings, result, my_result, speed, time_control, eco, opening, analysis_status, accuracy, blunders, mistakes, inaccuracies}` |
+| GET | `/chess/games/{id}` | `ChessGameDetail`: the above + `pgn`, `evals[] {ply, san, cp, mate, win (White's Win% after the move), best_san}`, `mistakes_list[] {ply, fen, played_san, best_san, lines[] {san, pv_san, cp, mate, win}, win_before, win_after, win_drop, severity, phase, tags, clock_ms}` (the owner's moves only), `review`, `review_kind (model\|model_cut\|template)`, `review_model`, `analysis_error`, `analysed_at` |
+| POST | `/chess/games/{id}/reanalyse` | Back to the queue with priority (any status but `running`: `409 chess_analysis_running`) → `ChessGameOut` |
+
+Realtime: `chess.game.updated` `{game_id, status}` on every analysis status change,
+`chess.games.imported` `{site, added, error}` after each account import, `chess.accounts.updated`.
+Agent tools use `503 chess_unavailable` / `422 chess_invalid` from the service client as their
+error text.

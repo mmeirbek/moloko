@@ -89,7 +89,7 @@ async def _save(db: DbSession, memory: Memory) -> None:
 
 @router.get("/context", response_model=IdeContext, summary="Who the owner is (profile, facts)")
 async def context(user: TokenUser, db: DbSession, settings: SettingsDep) -> IdeContext:
-    facts = await current_user_facts(db, user.id, 40)
+    facts = await current_user_facts(db, user.id, 40, mentionable=True)
     skills = (
         await db.execute(
             select(Skill.name, Skill.description).where(
@@ -174,18 +174,20 @@ async def ask(
     await ensure_within_budget(db, user.id, target)
     hits = await run_search(db, gateway, settings, user.id, body.question[:500], limit=5)
     recalled = "\n".join(f"- [{h.source_type}] {h.title}: {h.snippet}" for h in hits)
-    system = await chat_prompt(
+    built = await chat_prompt(
         db,
         settings,
         user.id,
         persona_id=None,
         recall=_fence("recalled", recalled) if recalled else "",
+        relevant=[h.source_id for h in hits if h.source_type == "memory"],
+        message=body.question,
     )
     result = await gateway.complete(
         target,
         ChatRequest(
             model=target.model,
-            system=system,
+            system=built.system,
             messages=(ChatMessage(role="user", content=body.question),),
             max_tokens=settings.chat_max_output_tokens,
         ),

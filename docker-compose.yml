@@ -119,9 +119,25 @@ x-backend-env: &backend-env
   MEMORY_LEARN_KNOWN_MAX: ${MEMORY_LEARN_KNOWN_MAX:-80}
   MEMORY_LEARN_MIN_CHARS: ${MEMORY_LEARN_MIN_CHARS:-12}
   MEMORY_REFLECT_EVERY_MESSAGES: ${MEMORY_REFLECT_EVERY_MESSAGES:-4}
+  MEMORY_EPISODES: ${MEMORY_EPISODES:-true}
+  EPISODES_CONTEXT_MAX_CHARS: ${EPISODES_CONTEXT_MAX_CHARS:-1200}
+  CHAT_MEMORY_TOOLS: ${CHAT_MEMORY_TOOLS:-true}
+  CHAT_MEMORY_WRITES_PER_ANSWER: ${CHAT_MEMORY_WRITES_PER_ANSWER:-3}
+  CHAT_MEMORY_TOOL_STEPS: ${CHAT_MEMORY_TOOL_STEPS:-3}
   PROFILE_ENABLED: ${PROFILE_ENABLED:-true}
   PROFILE_BLOCK_MAX_CHARS: ${PROFILE_BLOCK_MAX_CHARS:-1200}
   PROFILE_CONSOLIDATE_HOURS: ${PROFILE_CONSOLIDATE_HOURS:-1}
+  HELP_PREF_MAX_CHARS: ${HELP_PREF_MAX_CHARS:-300}
+  HELP_PROPOSE_MIN_EVIDENCE: ${HELP_PROPOSE_MIN_EVIDENCE:-3}
+  HELP_EVIDENCE_DAYS: ${HELP_EVIDENCE_DAYS:-30}
+  HELP_LEARN_MAX: ${HELP_LEARN_MAX:-2}
+  MEMORY_SLEEP_ENABLED: ${MEMORY_SLEEP_ENABLED:-true}
+  MEMORY_SLEEP_MODEL: ${MEMORY_SLEEP_MODEL-}
+  MEMORY_SLEEP_IDLE_MINUTES: ${MEMORY_SLEEP_IDLE_MINUTES:-120}
+  MEMORY_SLEEP_HOURS: ${MEMORY_SLEEP_HOURS:-24}
+  MEMORY_SLEEP_MAX_CALLS: ${MEMORY_SLEEP_MAX_CALLS:-6}
+  MEMORY_SLEEP_MAX_USD: ${MEMORY_SLEEP_MAX_USD:-0.05}
+  OBSERVATIONS_CONTEXT_MAX_CHARS: ${OBSERVATIONS_CONTEXT_MAX_CHARS:-600}
   PERSONA_MAX_CHARS: ${PERSONA_MAX_CHARS:-4000}
   CHAT_DEFAULT_PERSONA: ${CHAT_DEFAULT_PERSONA:-true}
   OUTREACH_ENABLED: ${OUTREACH_ENABLED:-true}
@@ -132,6 +148,26 @@ x-backend-env: &backend-env
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
   CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
+  # Claude Code signed in with the owner's Claude plan (service `claude-code`); empty in .env = off
+  CLAUDE_CODE_URL: ${CLAUDE_CODE_URL-http://claude-code:8096}
+  CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
+  CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
+  CLAUDE_CODE_MODELS: ${CLAUDE_CODE_MODELS:-sonnet,opus,haiku,fable}
+  # Chess (optional service `chess`, COMPOSE_PROFILES=chess); empty CHESS_URL = off
+  CHESS_URL: ${CHESS_URL-}
+  CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
+  CHESS_REQUEST_TIMEOUT_SECONDS: ${CHESS_REQUEST_TIMEOUT_SECONDS:-300}
+  CHESS_SYNC_MINUTES: ${CHESS_SYNC_MINUTES:-15}
+  CHESS_BACKFILL_GAMES: ${CHESS_BACKFILL_GAMES:-200}
+  CHESS_NIGHT_HOURS: ${CHESS_NIGHT_HOURS:-1-7}
+  CHESS_ANALYSE_SPEEDS: ${CHESS_ANALYSE_SPEEDS:-blitz,rapid,classical,correspondence}
+  CHESS_NODES_PER_PLY: ${CHESS_NODES_PER_PLY:-1000000}
+  CHESS_NODES_DEEP: ${CHESS_NODES_DEEP:-4000000}
+  CHESS_EVAL_MOVETIME_MS: ${CHESS_EVAL_MOVETIME_MS:-1500}
+  CHESS_REVIEW_ENABLED: ${CHESS_REVIEW_ENABLED:-true}
+  CHESS_REVIEW_MODEL: ${CHESS_REVIEW_MODEL-}
+  CHESS_LICHESS_URL: ${CHESS_LICHESS_URL:-https://lichess.org}
+  CHESS_CHESSCOM_URL: ${CHESS_CHESSCOM_URL:-https://api.chess.com}
   STT_MODEL: ${STT_MODEL:-large-v3-turbo}
   STT_TIMEOUT_SECONDS: ${STT_TIMEOUT_SECONDS:-900}
   VOICE_UPLOAD_MAX_BYTES: ${VOICE_UPLOAD_MAX_BYTES:-200000000}
@@ -145,7 +181,7 @@ x-backend-env: &backend-env
   CHAT_RECALL_TOP_K: ${CHAT_RECALL_TOP_K:-5}
   CHAT_RECALL_MAX_CHARS: ${CHAT_RECALL_MAX_CHARS:-3000}
   CHAT_RECALL_TIMEOUT_SECONDS: ${CHAT_RECALL_TIMEOUT_SECONDS:-2}
-  CHAT_RECALL_TYPES: ${CHAT_RECALL_TYPES:-memory,attachment,task,chat_message,agent_message}
+  CHAT_RECALL_TYPES: ${CHAT_RECALL_TYPES:-memory,episode,attachment,task,chat_message,agent_message}
   TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-gpt-4o-mini-transcribe}
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
   EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
@@ -179,6 +215,7 @@ services:
       dockerfile: postgres.Dockerfile
     image: moloko-postgres:local
     restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY:-1536m}  # one service never takes the whole machine (#61)
     <<: *hardening
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-moloko}
@@ -198,6 +235,7 @@ services:
   redis:
     image: valkey/valkey:9.1.3-alpine
     restart: unless-stopped
+    mem_limit: ${REDIS_MEMORY:-512m}  # one service never takes the whole machine (#61)
     <<: *hardening
     # Valkey (Redis-compatible, BSD-3) holds no durable state (spec invariant 2); snapshots only speed up restarts.
     volumes:
@@ -216,6 +254,7 @@ services:
       dockerfile: infrastructure/docker/api.Dockerfile
     image: moloko-backend:local
     restart: unless-stopped
+    mem_limit: ${BACKEND_MEMORY:-2g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -235,7 +274,7 @@ services:
       - media:/data/media  # video studio: recordings, clips, renders (#68)
       - ${BACKUP_DIR:-./backups}:/backups:ro  # backup status for Settings → Backups
     # "internal" for PostgreSQL/Redis, "edge" for Caddy and outbound calls to AI providers.
-    networks: [internal, edge, codex-rpc]
+    networks: [internal, edge, codex-rpc, claude-code-rpc]
     healthcheck:
       test:
         - CMD
@@ -253,6 +292,7 @@ services:
     image: moloko-backend:local  # same image as the backend
     command: ["arq", "app.workers.main.WorkerSettings"]
     restart: unless-stopped
+    mem_limit: ${WORKER_MEMORY:-2g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -270,7 +310,7 @@ services:
       - workspaces:/data/workspaces  # file tools work here
       - media:/data/media  # video renders: voice, stock clips, finished videos (#68)
     # Needs PostgreSQL/Redis (internal) and AI providers (edge). No published ports.
-    networks: [internal, edge, codex-rpc]
+    networks: [internal, edge, codex-rpc, claude-code-rpc]
     healthcheck:
       test: ["CMD", "arq", "--check", "app.workers.main.WorkerSettings"]
       interval: 30s
@@ -291,6 +331,7 @@ services:
     command: ["uvicorn", "app.sandbox.runner:app", "--factory", "--host", "0.0.0.0",
               "--port", "8090", "--no-server-header"]
     restart: unless-stopped
+    mem_limit: ${SANDBOX_MEMORY:-512m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -338,6 +379,7 @@ services:
     entrypoint: []
     command: ["python", "-m", "app.sandbox.egress"]
     restart: unless-stopped
+    mem_limit: ${EGRESS_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     cap_drop: [ALL]
@@ -362,6 +404,7 @@ services:
     entrypoint: []
     command: ["python", "-m", "app.sandbox.egress"]
     restart: unless-stopped
+    mem_limit: ${EGRESS_PACKAGES_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     cap_drop: [ALL]
@@ -541,6 +584,80 @@ services:
       start_period: 10s
     logging: *logging
 
+  # Anthropic's Claude Code CLI signed in with the owner's Claude subscription (issue #63) runs
+  # agents' coding tasks in their workspace (apps/api/app/claude_code_service/server.py). Only
+  # the backend and the worker reach it (claude-code-rpc + a token); it goes out on
+  # claude-code-out (Anthropic, and what the task's commands fetch). No docker socket, no
+  # database, no API key. Sign in once: docker compose exec claude-code claude auth login
+  claude-code:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/claude-code.Dockerfile
+    image: moloko-claude-code:local
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g
+    cap_drop: [ALL]
+    environment:
+      CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
+      CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
+      CLAUDE_CODE_WORKSPACES: /data/workspaces
+      # optional: a `claude setup-token` token instead of signing in inside the container
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    volumes:
+      - workspaces:/data/workspaces
+      - claude-code-home:/claude-home  # the sign-in: like a password, never backed up
+    cpus: ${CLAUDE_CODE_CPUS:-4}
+    mem_limit: ${CLAUDE_CODE_MEMORY:-4g}
+    pids_limit: 1024
+    networks: [claude-code-rpc, claude-code-out]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8096/v1/health', timeout=4)"
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+
+  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + the Stockfish engine as a separate
+  # program (apps/chess). Only the backend and the worker reach it (internal network + a token);
+  # no internet, no volumes, no Docker socket. Idle (0 % CPU) between analyses.
+  chess:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/chess.Dockerfile
+    image: moloko-chess:local
+    profiles: ["chess"]
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    environment:
+      CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
+      CHESS_ENGINE_PROCESSES: ${CHESS_ENGINE_PROCESSES:-1}
+      CHESS_ENGINE_THREADS: ${CHESS_ENGINE_THREADS:-3}
+      CHESS_ENGINE_HASH_MB: ${CHESS_ENGINE_HASH_MB:-256}
+      CHESS_REQUEST_TIMEOUT_SECONDS: ${CHESS_REQUEST_TIMEOUT_SECONDS:-300}
+    cpus: ${CHESS_CPUS:-3}  # of 12 threads on the server; stt already takes 6
+    mem_limit: ${CHESS_MEMORY:-768m}
+    pids_limit: 128
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8097/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+
   # Image of the agents' commands (Python 3.12 + Node.js 22 + git); not a running service.
   # deploy.sh and e2e.sh build it: docker compose --profile sandbox-image build sandbox-image
   sandbox-image:
@@ -577,6 +694,7 @@ services:
     entrypoint: []
     command: ["sh", "/scripts/loop.sh"]
     restart: unless-stopped
+    mem_limit: ${BACKUP_MEMORY:-1g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -631,6 +749,7 @@ services:
       dockerfile: infrastructure/docker/web.Dockerfile
     image: moloko-frontend:local
     restart: unless-stopped
+    mem_limit: ${FRONTEND_MEMORY:-1g}  # one service never takes the whole machine (#61)
     <<: *hardening
     cap_drop: [ALL]
     networks: [edge]
@@ -645,6 +764,7 @@ services:
   caddy:
     image: caddy:2.11.7-alpine
     restart: unless-stopped
+    mem_limit: ${CADDY_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
@@ -682,6 +802,9 @@ networks:
   codex-rpc:
     internal: true  # backend and worker → codex only
   codex-out: {}  # codex's way out (OpenAI); no other service is on it
+  claude-code-rpc:
+    internal: true  # backend and worker → claude-code only
+  claude-code-out: {}  # claude-code's way out (Anthropic); no other service is on it
 
 volumes:
   workspaces:
@@ -692,6 +815,7 @@ volumes:
     name: ${MEDIA_VOLUME:-moloko_media}  # video studio (#68); not in the backup yet (owner decides)
   stt-models:  # re-downloadable, not backed up
   codex-home:  # Codex's sign-in and sessions; not backed up (sign in again after a restore)
+  claude-code-home:  # Claude Code's sign-in and sessions; not backed up (sign in again)
   postgres-data:
   valkey-data:
   caddy-data:

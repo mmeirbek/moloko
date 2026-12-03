@@ -83,6 +83,22 @@ jobs:
       - name: Render checks
         run: infrastructure/scripts/test-render.sh
 
+  chess:
+    name: Chess service (types, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/chess
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.23.4"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
   web:
     name: Frontend (lint, types, tests, build)
     runs-on: ubuntu-24.04
@@ -118,10 +134,18 @@ jobs:
           docker build -f infrastructure/docker/stt.Dockerfile -t moloko-stt:ci .
           docker build -f infrastructure/docker/sandbox-runner.Dockerfile -t moloko-sandbox:ci infrastructure/docker
           docker build -f infrastructure/docker/codex.Dockerfile -t moloko-codex:ci .
+          docker build -f infrastructure/docker/claude-code.Dockerfile -t moloko-claude-code:ci .
+          docker build -f infrastructure/docker/chess.Dockerfile -t moloko-chess:ci .
+      - name: Chess image answers with Stockfish (no network, read-only)
+        run: infrastructure/scripts/smoke-chess.sh moloko-chess:ci
       - name: Codex image runs the pinned Codex CLI and its service (as uid 10001, no network)
         run: >-
           docker run --rm --network none --read-only --tmpfs /tmp --user 10001:10001 moloko-codex:ci
           sh -c 'codex --version && node --version && git --version && python -c "import ast; ast.parse(open(\"/opt/moloko/codex_server.py\").read())"'
+      - name: Claude Code image runs the pinned CLI and its service (as uid 10001, no network)
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp --user 10001:10001 moloko-claude-code:ci
+          sh -c 'claude --version && node --version && git --version && python -c "import ast; ast.parse(open(\"/opt/moloko/claude_code_server.py\").read())"'
       - name: Sandbox image has Python, Node.js and git (as the sandbox user, no network)
         run: >-
           docker run --rm --network none --read-only --user 10001:10001 moloko-sandbox:ci

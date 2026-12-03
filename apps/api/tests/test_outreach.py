@@ -160,8 +160,11 @@ async def test_worker_respects_the_switches_and_writes_one_digest(
     )
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        assert await engine.run_due(sessionmaker, gateway, settings) == 0  # off by default
-        assert brain.heartbeats == []
+        defaults = OutreachSettings()
+        assert defaults.enabled and defaults.digest_enabled  # on from the start (2026-12-03)
+        await enable(client, enabled=False)
+        assert await engine.run_due(sessionmaker, gateway, settings) == 0  # the owner's off switch
+        assert brain.heartbeats == [] and brain.digests == []
         await enable(client, digest_enabled=True, digest_time="00:00", daily_cap=0)
     # A cap of 0 means no heartbeats; the digest still comes, once a day.
     now = datetime(2026, 12, 1, 0, 30, tzinfo=UTC)  # 30 minutes after digest_time (UTC)
@@ -222,10 +225,17 @@ async def test_telegram_link_and_reply(
         tg = (await client.get("/api/v1/outreach")).json()["telegram"]
         assert tg["linked"] and tg["link_code"] is None
 
-        # The owner writes; the answer comes back to Telegram and lives in the moloko chat.
+        # The owner writes; the answer comes back to Telegram and lives in the moloko chat,
+        # with what memory it used, like a web chat answer.
+        fact = (await remember(client, title="Tea", content="Likes green tea")).json()
         inbox += [telegram.Update(3, 555, "what's up"), telegram.Update(4, 999, "intruder")]
         await engine.poll_telegram(sessionmaker, gateway, settings)
         assert sent[-1] == (555, "Echo: what's up") and len(sent) == 2
+        async with sessionmaker() as db:
+            used = (
+                await db.execute(select(Message.memory_used).where(Message.content == sent[-1][1]))
+            ).scalar_one()
+        assert used is not None and used["facts"] == [{"id": fact["id"], "n": 1}]
 
         # moloko's own messages go to Telegram too when the owner wants that.
         await enable(client, telegram=True)

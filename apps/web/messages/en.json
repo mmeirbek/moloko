@@ -2,6 +2,7 @@
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
+    "close": "Close",
     "errorId": "Error ID: {id}",
     "cancel": "Cancel",
     "yes": "Yes",
@@ -36,6 +37,7 @@
       "agentOffice": "Your permanent agents at their desks",
       "integrations": "GitHub, MCP servers and agent tools",
       "settings": "AI providers, notifications, costs, backups",
+      "chess": "Your lichess and chess.com games, analysed by the engine",
       "videos": "Short vertical videos for TikTok and YouTube Shorts"
     },
     "sidebar": "Sidebar",
@@ -45,6 +47,7 @@
     "widthPx": "{px} pixels",
     "collapse": "Fold the sidebar",
     "expand": "Unfold the sidebar",
+    "chess": "Chess",
     "videos": "Videos"
   },
   "auth": {
@@ -167,6 +170,9 @@
     "passkey_already_registered": "This passkey is already added.",
     "full_access_not_allowed": "Only your own persistent agents can get full access — not the Orchestrator.",
     "password_required": "Enter your moloko password to confirm.",
+    "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in.",
+    "help_rule_rejected": "I can't take that rule: a rule changes how I answer (length, format, tone, language, how pushy), but it can't make me agree or stay quiet about a mistake or a risk.",
+    "invalid_feedback": "This rating doesn't fit the answer. Check the reasons and the length of the note.",
     "video_render_off": "Video rendering is not switched on on this server (COMPOSE_PROFILES=video and RENDER_URL — see the install guide).",
     "video_render_busy": "This video is already being rendered.",
     "video_render_finished": "The render has already finished.",
@@ -261,6 +267,11 @@
         }
       }
     },
+    "chess": {
+      "title": "Chess",
+      "description": "Games from lichess and chess.com: Stockfish finds the mistakes, moloko briefly explains the key ones.",
+      "game": "Game"
+    },
     "videos": {
       "title": "Videos",
       "description": "Idea → a script in your style → your voice → captions → a finished 1080×1920 video."
@@ -315,7 +326,8 @@
       "provider_unknown": "The provider request failed.",
       "interrupted": "The answer was interrupted because the server restarted.",
       "internal_error": "Something went wrong while generating the answer.",
-      "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again."
+      "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again.",
+      "memory_tool_steps": "The model searched memory but never answered. Ask again."
     },
     "agentsMode": "Hand to agents",
     "handOff": "Hand off to agents",
@@ -354,12 +366,21 @@
       "noSummary": "No summary yet.",
       "loading": "Loading…",
       "close": "Close",
-      "recalled": "Taken into account from the past:",
       "kinds": {
         "chat": "chat",
         "task": "task",
         "memory": "memory",
         "other": "other"
+      },
+      "ops": {
+        "searching": "Searching memory…",
+        "searched": "Looked in memory: {title}",
+        "remembered": "Remembered: {title}",
+        "corrected": "Corrected: {title}",
+        "forgot": "Forgot: {title}",
+        "other": "Memory: {title}",
+        "undo": "Undo",
+        "undone": "undone"
       }
     },
     "mention": {
@@ -371,7 +392,81 @@
     "stillThinking": "Still thinking",
     "writing": "Writing",
     "readAloud": "Read aloud",
-    "stopReading": "Stop reading"
+    "stopReading": "Stop reading",
+    "feedback": {
+      "good": "Good answer",
+      "bad": "Bad answer",
+      "undo": "Remove rating",
+      "whatGood": "What was good?",
+      "whatBad": "What was wrong?",
+      "reasons": {
+        "too_long": "Too long",
+        "too_short": "Too short",
+        "wrong": "Wrong",
+        "tone": "Tone",
+        "pushy": "Pushy",
+        "off_topic": "Off topic",
+        "good_format": "Good format"
+      },
+      "notePlaceholder": "How should I answer next time? (optional)",
+      "save": "Done",
+      "close": "Close",
+      "saved": "Thanks, noted.",
+      "rule": "Got it, new rule: “{text}”.",
+      "proposed": "Looks like a rule: “{text}”. Confirm it in settings.",
+      "rejected": "I can't take that rule: I'll still mention mistakes and risks — briefly, if you like.",
+      "settingsLink": "How to help me"
+    },
+    "used": {
+      "title": "What I used",
+      "parts": {
+        "facts": "{count, plural, one {# fact} other {# facts}}",
+        "profile": "profile",
+        "episodes": "{count, plural, one {# event} other {# events}}",
+        "prefs": "{count, plural, one {# rule} other {# rules}}",
+        "recall": "{count, plural, one {# from past chats} other {# from past chats}}",
+        "observations": "{count, plural, one {# observation} other {# observations}}"
+      },
+      "sections": {
+        "facts": "Facts",
+        "profile": "Profile",
+        "episodes": "Events",
+        "prefs": "How to help me",
+        "recall": "From past chats and tasks",
+        "observations": "What I noticed"
+      },
+      "loading": "Loading…",
+      "searched": "Searched memory: {queries}",
+      "settings": "All memory is in Settings",
+      "cite": "Source {n}: show",
+      "wrong": "Wrong",
+      "wrongHint": "What is right? I'll remember it in your words.",
+      "wrongPlaceholder": "For example: I live in Almaty",
+      "save": "Save",
+      "skip": "Not now",
+      "fix": "Write what is right",
+      "restore": "Restore",
+      "dontMention": "Don't mention",
+      "mentionAgain": "Mention again",
+      "muted": "Known, but I don't bring it up",
+      "replaced": "Already corrected: {text}",
+      "closed": "Already corrected: no longer taken as true",
+      "gone": "This fact is no longer in memory",
+      "episodeClose": "Close",
+      "episodeOpen": "Reopen",
+      "episodeEdit": "Edit",
+      "episodeClosed": "closed",
+      "episodeGone": "This event is no longer in memory",
+      "prefOff": "Turn off",
+      "prefOn": "Turn on",
+      "prefIsOff": "off",
+      "prefGone": "This rule is gone",
+      "undoAll": "Undo all",
+      "observationWrong": "Wrong",
+      "observationBack": "Restore",
+      "observationOff": "no longer used",
+      "observationGone": "This observation is gone"
+    }
   },
   "settings": {
     "providers": {
@@ -504,6 +599,36 @@
       "copy": "Copy",
       "copied": "Copied",
       "caution": "For automation OpenAI recommends an API key; the ChatGPT sign-in is for private trusted machines (your server is one). Codex tasks run one at a time: one sign-in must not serve parallel runs. The sign-in file stays inside the codex container."
+    },
+    "claudeCode": {
+      "title": "Claude Code — Claude subscription",
+      "description": "The models of your Claude Pro or Max plan. An agent with a Claude Code model does its task through Anthropic's official Claude Code CLI, right in the task's folder; its steps show in the task's chat. No paid API key is used.",
+      "state": {
+        "off": "The claude-code service is not on for this server (CLAUDE_CODE_URL is empty).",
+        "unreachable": "The claude-code service does not answer — check the container: docker compose ps claude-code",
+        "not_signed_in": "Not signed in yet",
+        "signed_in": "Signed in",
+        "expired": "The sign-in expired or was revoked — sign in again",
+        "error": "Signed in, but the check failed"
+      },
+      "checkedAt": "Checked: {when}",
+      "step1": "On the server, in the moloko folder, run this command, open the link it shows (a phone works), sign in to Claude and paste the code back into the terminal:",
+      "step2": "Press «Check» — moloko makes one tiny request through your plan.",
+      "step3": "Press «Connect» — the Claude Code models appear in the list and can be picked for an agent.",
+      "refreshState": "Refresh",
+      "check": "Check",
+      "checking": "Checking…",
+      "connect": "Connect",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "refresh": "Refresh models",
+      "added": "Models: {count}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "logout": "Sign out",
+      "logoutConfirm": "Sign out of Claude on the server?",
+      "logoutHint": "Agents with Claude Code models stop working until you sign in again. If the sign-in comes from CLAUDE_CODE_OAUTH_TOKEN in .env, remove it there.",
+      "caution": "You sign in with Anthropic's own flow inside the claude-code container, and the sign-in stays there (not backed up) — moloko never sees it. Tasks run one at a time and use your plan's limits. The agent has full access inside the container."
     }
   },
   "realtime": {
@@ -739,6 +864,13 @@
         "search": "Codex searched: {what}",
         "tool": "Codex: {what}",
         "error": "Codex: error — {what}"
+      },
+      "claudeCode": {
+        "command": "Claude Code ran: {what}",
+        "files": "Claude Code changed files: {what}",
+        "search": "Claude Code searched: {what}",
+        "tool": "Claude Code: {what}",
+        "error": "Claude Code: error — {what}"
       },
       "specGoal": "Spec — goal: {goal}",
       "specAcceptance": "Acceptance criteria (the result is checked against them):",
@@ -1182,7 +1314,35 @@
     "learningOff": "Switched off on this server (MEMORY_LEARN_ENABLED).",
     "showPast": "Show facts that are no longer true",
     "chatLearn": "Learn about me in this chat",
-    "chatLearnOff": "moloko does not learn facts from this chat"
+    "chatLearnOff": "moloko does not learn facts from this chat",
+    "mentionOff": "Don't mention",
+    "mentionOn": "Mention again",
+    "muted": "not brought up"
+  },
+  "episodes": {
+    "sectionTitle": "Events",
+    "sectionDescription": "What happened in your life: when, what you felt and how it ended. moloko asks how things went and keeps the open and recent ones in mind.",
+    "intro": "moloko notes events from your own chat messages. A feeling is saved only when you said it yourself. Open events are first.",
+    "empty": "No events yet.",
+    "title": "Title",
+    "what": "What happened",
+    "from": "Date",
+    "until": "Until (optional)",
+    "span": "{from} – {until}",
+    "feeling": "Feeling",
+    "feelingHint": "In your own words. moloko never guesses it.",
+    "outcome": "How it ended",
+    "status": "Status",
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close: it is over",
+    "reopen": "Reopen",
+    "learned": "moloko learned this from your chat",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "forget": "Forget",
+    "forgetConfirm": "Forget \"{title}\"? The event will be deleted."
   },
   "approvals": {
     "title": "Approvals",
@@ -1329,6 +1489,7 @@
       "team": "Team",
       "mcp": "MCP",
       "history": "Work history",
+      "chess": "Chess",
       "video": "Video"
     },
     "calls": {
@@ -1802,7 +1963,8 @@
       "attachment": "Chat files",
       "task": "Tasks",
       "agent_message": "Agents' messages",
-      "chat_message": "Chats"
+      "chat_message": "Chats",
+      "episode": "Events"
     },
     "searching": "Searching…",
     "nothing": "Nothing found",
@@ -2108,7 +2270,7 @@
   },
   "personas": {
     "title": "Roles",
-    "description": "How moloko talks to you in a chat: a friend, a mentor, a teacher, a coach, a code reviewer, or a role you write yourself. Pick one per chat next to the model; new chats start with the default.",
+    "description": "How moloko talks to you in a chat: a friend, a mentor, a code reviewer, or a role you write yourself. Pick one per chat next to the model; new chats start with the default.",
     "add": "New role",
     "pick": "Role in this chat",
     "none": "No role",
@@ -2202,6 +2364,187 @@
       "import": "imported",
       "task": "from a task"
     }
+  },
+  "chess": {
+    "accounts": {
+      "title": "Accounts",
+      "description": "Your usernames on lichess and chess.com. Games are imported on their own every few minutes, without passwords or tokens; new ones are analysed at once, older ones at night.",
+      "placeholder": "username",
+      "save": "Save",
+      "syncNow": "Import now",
+      "syncQueued": "The import starts within a minute.",
+      "synced": "Imported {when}",
+      "waiting": "Waiting for the first import"
+    },
+    "off": {
+      "title": "The chess service is off",
+      "description": "You can enter usernames now, but games are not imported or analysed until the service is on: add two lines to .env and restart moloko (docs/deployment.md)."
+    },
+    "queue": "{count, plural, one {# game waits for analysis} other {# games wait for analysis}}",
+    "games": "Games",
+    "noGames": "No games yet. Enter a username above — they appear after the import.",
+    "all": "all",
+    "speedLabel": "Speed",
+    "resultLabel": "Result",
+    "vs": "vs {name}",
+    "blundersShort": "{count, plural, =0 {no blunders} one {# blunder} other {# blunders}}",
+    "speed": {
+      "ultraBullet": "ultrabullet",
+      "bullet": "bullet",
+      "blitz": "blitz",
+      "rapid": "rapid",
+      "classical": "classical",
+      "correspondence": "correspondence"
+    },
+    "result": {
+      "win": "win",
+      "loss": "loss",
+      "draw": "draw",
+      "unknown": "—"
+    },
+    "color": {
+      "white": "as White",
+      "black": "as Black"
+    },
+    "status": {
+      "queued": "Waiting for analysis",
+      "running": "The engine is analysing…",
+      "done": "Analysed",
+      "failed": "Not analysed",
+      "skipped": "Not analysed"
+    },
+    "skippedHint": "This game was not analysed (bullet and the like are skipped by default). You can analyse it by hand.",
+    "failed": "The analysis failed.",
+    "unreadable": "This game could not be read.",
+    "back": "All games",
+    "graph": "White's chances move by move; tap to go to a move",
+    "first": "To the start",
+    "previous": "Previous move",
+    "next": "Next move",
+    "last": "To the end",
+    "start": "start",
+    "summary": "Accuracy {accuracy} %. Blunders: {blunders}, mistakes: {mistakes}, inaccuracies: {inaccuracies}.",
+    "moments": "Key moments",
+    "severity": {
+      "blunder": "blunder",
+      "mistake": "mistake",
+      "inaccuracy": "inaccuracy"
+    },
+    "phase": {
+      "opening": "opening",
+      "middlegame": "middlegame",
+      "endgame": "endgame"
+    },
+    "tags": {
+      "hung_piece": "piece left hanging",
+      "missed_mate": "missed mate",
+      "missed_win_material": "missed winning material",
+      "allowed_tactic": "allowed a tactic",
+      "time_trouble": "time trouble"
+    },
+    "chances": "chances {before} → {after} %",
+    "thinkFirst": "Think first",
+    "showAnswer": "Show the answer",
+    "better": "Better:",
+    "alsoGood": "Also good:",
+    "review": "Review",
+    "reviewKind": {
+      "model": "Explained by {model}; every move in the text was checked against the engine's lines.",
+      "model_cut": "Explained by {model}; sentences with moves outside the engine's lines were removed.",
+      "template": "Template review, without a model."
+    },
+    "reanalyse": "Analyse again",
+    "openOn": {
+      "lichess": "Open on lichess",
+      "chesscom": "Open on chess.com"
+    }
+  },
+  "helpPrefs": {
+    "title": "How to help me",
+    "description": "Rules about the form of answers: length, format, tone, language, how pushy. moloko learns them from your words in chat (\"shorter\", \"don't push\") and from 👍/👎 under answers; its guesses are proposed to you first. A rule can never make moloko agree or stay quiet about a mistake or a risk.",
+    "locked": "The \"How I like to be helped\" profile block is locked with your own text, so these rules don't reach answers now. Unlock it in the profile to bring them back.",
+    "proposedTitle": "moloko suggests",
+    "rulesTitle": "Rules",
+    "empty": "No rules yet. Say \"shorter\" in a chat or tap 👎 under an answer — or add a rule yourself.",
+    "newRule": "New rule",
+    "newPlaceholder": "For example: in code, just the diff",
+    "scope": "Where",
+    "add": "Add",
+    "accept": "Yes, do that",
+    "reject": "No",
+    "enabled": "On",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this rule?",
+    "deleteHint": "A rule you switch off is never proposed again; a deleted one may be.",
+    "evidence": "{n, plural, one {# confirmation} other {# confirmations}}",
+    "learned": "{how} · {date}",
+    "fromMessage": "from a message",
+    "chars": "{count} of {max} characters",
+    "sources": {
+      "owner": "added by you",
+      "correction": "learned from your words",
+      "feedback": "learned from 👍/👎",
+      "ignored": "learned from unanswered messages",
+      "sleep": "inferred"
+    },
+    "scopes": {
+      "all": "everywhere",
+      "code": "code",
+      "chess": "chess",
+      "video": "video",
+      "feelings": "feelings"
+    }
+  },
+  "sleep": {
+    "sectionTitle": "Nightly memory tidy-up",
+    "sectionDescription": "Once a day, when you have been quiet for a couple of hours, moloko tidies up: merges repeats, closes what is out of date, shortens the profile and proposes patterns it noticed. Nothing is deleted — every change can be undone. Pinned and locked things are never touched.",
+    "empty": "No tidy-up yet. It runs at night, once you have been quiet for a couple of hours.",
+    "off": "Off right now: moloko does not learn about you from chats (or the tidy-up is off on the server, MEMORY_SLEEP_ENABLED).",
+    "running": "Tonight I am tidying up right now…",
+    "summary": "Tonight I {parts}",
+    "nothing": "Tonight I changed nothing",
+    "parts": {
+      "merged": "merged {n, plural, one {# fact} other {# facts}}",
+      "closed": "closed {n}",
+      "proposed": "propose {n, plural, one {# pattern} other {# patterns}}"
+    },
+    "stopped": {
+      "max_calls": "stopped at the call limit (MEMORY_SLEEP_MAX_CALLS)",
+      "max_usd": "stopped at the nightly money limit (MEMORY_SLEEP_MAX_USD)",
+      "budget": "stopped: the monthly budget is used up",
+      "model_unpriced": "did not run: the model has no price — set one in the model's settings"
+    },
+    "interrupted": "Interrupted: the worker restarted during the tidy-up. The next one runs on schedule.",
+    "failed": "Error ({code}). What was done before it is kept and can be undone item by item.",
+    "item": {
+      "merge": "Merged {facts} → \"{into}\"",
+      "mergeProposed": "I suggest merging the pinned {facts} → \"{into}\"",
+      "close": "Closed as out of date: {facts}",
+      "episode": "Moved to events: {facts} — tell me how it went",
+      "help": "I suggest a rule: {rule}",
+      "profile": "Shortened the profile ({n, plural, one {# block} other {# blocks}})"
+    },
+    "kinds": {
+      "pattern": "pattern",
+      "mood": "mood",
+      "habit": "habit"
+    },
+    "observationHint": "This is my guess, not your words. Until you accept it, it goes into neither facts nor answers.",
+    "status": {
+      "undone": "Undone",
+      "rejected": "Rejected",
+      "observationAccepted": "Accepted — I keep it in mind in chats",
+      "ruleActive": "Rule on"
+    },
+    "gone": "deleted",
+    "undo": "Undo",
+    "accept": "Accept",
+    "reject": "Reject",
+    "forgetObservation": "Stop using this",
+    "acceptAfterAll": "Accept after all"
   },
   "videos": {
     "new": "New video",

@@ -81,6 +81,10 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
     # Assistant answers: which earlier chats / tasks / memories recall gave the model
     # (list of {type, id, title, date, conversation_id, agent_id}); NULL = none.
     recalled_sources: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    # Assistant answers: everything memory gave the prompt — facts with the number they were
+    # shown under, profile blocks, recall (memory.context.OwnerContext.used); NULL = older
+    # answers and messages that are not chat answers.
+    memory_used: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     completed_at: Mapped[datetime | None]
 
 

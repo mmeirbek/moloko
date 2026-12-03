@@ -6,8 +6,8 @@ New here? Install first: [getting-started.md](getting-started.md).
 | | |
 |---|---|
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
-| **Know you** | [Memory](#-memory) · [Profile](#-profile) |
-| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) |
+| **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
+| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
 | **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
@@ -19,11 +19,22 @@ New here? Install first: [getting-started.md](getting-started.md).
 **Where:** the sidebar → *New*, or any chat in the list.
 
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
-  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in).
+  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
+  Claude subscription).
 - Attach files and pictures (drop them on the chat), or hold the microphone to speak.
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
-  bits of your other chats, tasks and memory (it shows what it used).
+  bits of your other chats, tasks and memory.
+- **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
+  see the facts, profile, events, help rules and past chats the answer relied on. Numbers like
+  [1] in the text lead to the source. Fix memory right there: *Неверно* (then type what is right),
+  *Не упоминай* (moloko still knows it but does not bring it up by itself; turn it back on in
+  Settings → Memory), close an event, switch off a rule, or *Отменить всё* that the answer
+  changed in memory.
 - When a request is real work, moloko hands it to its agents and the chat shows the task.
+- **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
+- **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
+  message box with its send button stays above the keyboard, fields never zoom the page, and
+  dialogs open as sheets from the bottom.
 
 ## 🎭 Roles
 
@@ -33,8 +44,6 @@ New here? Install first: [getting-started.md](getting-started.md).
 |---|---|
 | 🐄 Friend (default) | Talking things through, honest and warm |
 | 🧭 Mentor | Decisions, trade-offs, career, what to learn next |
-| 📚 Teacher | Explanations step by step, checking you understood |
-| 🎯 Coach | Goals, focus, the next small step |
 | 🔍 Code reviewer | Direct reviews: bugs first, then design |
 
 Write your own role in Settings (tone, values, what it never does, an example reply). New chats
@@ -68,12 +77,45 @@ flowchart LR
 ```
 
 - ✨ marks what moloko learned; *Undo* brings back what it replaced.
+- 👁 *Не упоминать* keeps a fact known (moloko finds it when it searches its memory) but out of
+  what it brings up by itself; the crossed eye marks such facts, and the same button turns it
+  back on.
 - Facts keep their dates: "Show facts that are no longer true" shows the history.
 - It reads a chat every few of your messages (`MEMORY_REFLECT_EVERY_MESSAGES`), and always
   before old messages are folded into the chat's summary. If you correct it ("I already told
   you…"), it fixes the fact.
 - Switch it off for everything (Settings) or for one chat (the ✨ button next to the model picker).
   What you write while it is off is never read later.
+- **Events.** Besides facts, moloko notes what happens in your life: an interview on Saturday,
+  a trip, a lost game — when it was, what you felt (only if you said it yourself; it never
+  guesses) and how it ended. It keeps open and recent events in mind and asks how things went.
+  See, edit, close or forget them under *Events* next to Memory. `MEMORY_EPISODES=false` turns
+  them off.
+- In the answer itself, the chat can look things up in memory and — when you state or correct
+  something about yourself — remember, correct or forget a fact right away. A small note in the
+  answer says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
+  saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
+
+### 🌙 Nightly tidy-up
+
+**Where:** Settings → Agents → *Nightly memory tidy-up*.
+
+Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
+cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
+turns them into an event, so it can ask how it went), keeps the profile short, and looks for
+patterns in your recent events ("плохо спит перед дедлайнами"). The journal says what it did —
+«Ночью я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
+
+- Patterns are only **proposed**: moloko's guesses never become facts, and none reaches a chat
+  until you accept it. Mood and health guesses too.
+- Pinned facts and locked profile blocks are never changed; merging pinned facts is only
+  suggested. Nothing is deleted.
+- It also suggests help rules: from 👎 reasons that repeat, and from its own first messages you
+  left without an answer three times ("write first less often").
+- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a night,
+  within your monthly limit; a model with no known price is not used (give it a price, or set a
+  priced one as `MEMORY_SLEEP_MODEL`). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
+  turns it off for the server.
 
 ## 🪪 Profile
 
@@ -82,11 +124,26 @@ flowchart LR
 Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
 projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts
 within an hour of a change; agents can update them too. Edit any part, **lock** what must not change, and bring
-back any older version.
+back any older version. *How I like to be helped* is made from your rules (below) unless you
+write or lock it yourself.
+
+## 👍 How to help me
+
+**Where:** under every answer, and Settings → Agents → *How to help me*.
+
+- Tap 👍 or 👎 under an answer; a small row of reasons opens (*Too long*, *Tone*, *Pushy*…) with
+  an optional "how should I answer next time?". A note like "пиши короче" becomes a rule at once.
+- Say it in chat ("короче", "не дави на меня") and moloko keeps it as a rule.
+- The same reason again and again (say, three 👎 *Too long* in code) → moloko **suggests** a rule
+  and waits for your yes or no.
+- Rules are only about form: length, format, tone, language, how pushy. No rule can make moloko
+  agree with you or stay quiet about a mistake or a risk.
+- Edit, switch off or delete any rule; each one shows where it came from. Once a week the
+  morning digest says what moloko understood ("За неделю я понял: …").
 
 ## 📨 moloko writes first
 
-**Where:** Settings → Notifications → *moloko writes first* (off until you turn it on).
+**Where:** Settings → Notifications → *moloko writes first* (on from the start; turn it off there).
 
 Every so often moloko looks at your profile, dated plans, finished work and what it said recently,
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
@@ -109,7 +166,35 @@ Write to the bot like to moloko itself — answers come back in Telegram and app
 ## 🎓 Learning — moved to moloko learn
 
 Topics, review cards (FSRS), the streak, the weekly plan and the project loop moved to a separate
-product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* role stays here.
+product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* and *coach* roles were removed on 2026-12-03.
+
+## ♞ Chess
+
+**Where:** the sidebar → *Chess*. Optional: the chess service must be turned on first
+([deployment.md](deployment.md), section 8d).
+
+moloko reviews the games you play on **lichess** and **chess.com**:
+
+- Enter your usernames on the Chess page (*Accounts*). No passwords or tokens: only your public
+  games are read. New games arrive on their own every 15 minutes; *Import now* asks at once.
+- Every game is analysed by **Stockfish** on your server: accuracy, blunders, mistakes and
+  inaccuracies, the Lichess way. New games are analysed within minutes; the up to 200 older games
+  of the first import only at night (01–07 your time), so the laptop stays quiet in the day.
+  Bullet is imported but not analysed (*Analyse again* does it by hand).
+- A game page shows the board, White's chances move by move (tap the graph to jump), the moves
+  with your mistakes marked, and the **key moments**: *Think first* shows the position, *Show the
+  answer* the engine's better move and line.
+- A short review in Russian explains the 2–3 key moments. Moves and evaluations always come from
+  the engine; a model only explains them, and every move it writes is checked — sentences with
+  any other move are removed (the page says so). Without a model the review is a plain template.
+  One cheap model call per game, counted in Costs.
+- In chat, a ```` ```fen ```` or ```` ```pgn ```` block is drawn as a board (a game can be stepped
+  through).
+- Agents can read your games and reviews, ask the engine about a position or game, see your
+  recurring weaknesses and import new games (tools in the *Chess* group).
+
+Coming next: daily training on positions from your own games, puzzles for your weak motifs,
+chess in moloko's memory and messages, the opening report and playing against the engine.
 
 ## 🤖 Agents and tasks
 
@@ -122,6 +207,14 @@ product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-1
   **debugger**.
 - Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
   Markdown or PDF.
+- **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
+  model and it does its task through that official CLI in its own container, right in the task's
+  folder, with full access there: commands, file edits, web search. Each step shows on the task
+  page; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
+  Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
+  but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
+  once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
+  has «Sign out»).
 
 ## 📐 Coding tasks: spec first
 

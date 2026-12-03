@@ -76,6 +76,53 @@ class RecalledSourceOut(BaseModel):
     date: datetime | None = None
     conversation_id: uuid.UUID | None = None
     agent_id: uuid.UUID | None = None
+    n: int | None = Field(
+        default=None, description="Its number in the prompt, after the facts' (cited as [n])"
+    )
+
+
+class MemoryFactUsedOut(BaseModel):
+    id: uuid.UUID
+    n: int  # the number the fact carried in this answer's prompt
+
+
+class MemoryEpisodeUsedOut(BaseModel):
+    id: uuid.UUID
+    n: int  # the number the episode carried in this answer's prompt
+
+
+class MemoryOpOut(BaseModel):
+    """What the chat did with memory while writing this answer (chat memory tools)."""
+
+    op: str  # search | remember | correct | forget
+    title: str  # the fact's title, or what was searched for
+    id: uuid.UUID | None = None  # the memory_ops row (not for search)
+    undo: uuid.UUID | None = Field(
+        default=None, description="POST /memories/{undo}/undo reverts this change"
+    )
+    undone: bool = False
+
+
+class MemoryUsedOut(BaseModel):
+    """Everything memory gave the model for this answer."""
+
+    facts: list[MemoryFactUsedOut] = Field(default_factory=list)
+    profile: list[str] = Field(default_factory=list)  # profile block keys
+    episodes: list[MemoryEpisodeUsedOut] = Field(default_factory=list)
+    prefs: list[dict[str, Any]] = Field(default_factory=list)
+    observations: list[dict[str, Any]] = Field(default_factory=list)  # accepted patterns
+    recall: list[RecalledSourceOut] = Field(default_factory=list)
+    ops: list[MemoryOpOut] = Field(default_factory=list)
+
+
+class MessageFeedbackOut(BaseModel):
+    """The owner's 👍/👎 on an answer (PUT /messages/{id}/feedback)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    rating: int
+    reasons: list[str] = Field(default_factory=list)
+    note: str | None = None
 
 
 class MessageOut(BaseModel):
@@ -100,6 +147,8 @@ class MessageOut(BaseModel):
     completed_at: datetime | None
     attachments: list[AttachmentOut] = Field(default_factory=list)
     recalled_sources: list[RecalledSourceOut] = Field(default_factory=list)
+    memory_used: MemoryUsedOut | None = None  # None: older answers, not a chat answer
+    feedback: MessageFeedbackOut | None = None  # the owner's 👍/👎 on this answer
 
     @field_validator("recalled_sources", mode="before")
     @classmethod

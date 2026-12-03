@@ -101,3 +101,12 @@ You are the implementing coding agent for the project "shvluup". The full specif
 3. Stop and ask the owner before: adding a dependency whose licence is not clearly OSI-approved,
    copying any asset or code from a REFERENCE repo, using any provider authentication other than an
    official API key, or changing a label here.
+
+### Chess (added 2026-12-03, issue #66)
+> The owner asked for a chess coach that knows his own games; checked on GitHub 2026-12-03.
+- USE (separate program): `official-stockfish/Stockfish` (GPL-3.0; release `sf_19`, 2026-09-05) — the official release binary in the `chess` image, SHA-256 pinned, spoken to over UCI. Never copied into or linked with moloko's code.
+- USE (dependency): `jhlywa/chess.js` (BSD-2-Clause; 1.4.0) — rules, PGN, FEN, SAN in the `chess` service and the web app.
+- USE (dependency): `Clariity/react-chessboard` (MIT; 5.12.4, 2026-11-22) — the board in the web app.
+- AVOID: `niklasf/python-chess`, `lichess-org/chessground`, `niklasf/chessops`, `nmrugg/stockfish.js` (all GPL-3.0): they would put GPL code into the backend or the web bundle. Ideas only.
+- Not used: `oakmac/chessboardjs` (MIT, jQuery, last push 2024-04).
+- External services: the lichess.org API and the chess.com PubAPI, public data without tokens, one request at a time.

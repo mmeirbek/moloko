@@ -17,6 +17,7 @@ import {
   CalendarDays as LucideCalendarDays,
   Check as LucideCheck,
   Clapperboard as LucideClapperboard,
+  ChessKnight as LucideChessKnight,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
@@ -24,6 +25,8 @@ import {
   Code2 as LucideCode2,
   Copy as LucideCopy,
   ExternalLink as LucideExternalLink,
+  Eye as LucideEye,
+  EyeOff as LucideEyeOff,
   File as LucideFile,
   FileDown as LucideFileDown,
   FileText as LucideFileText,
@@ -73,6 +76,8 @@ import {
   SquarePen as LucideSquarePen,
   Sun as LucideSun,
   Terminal as LucideTerminal,
+  ThumbsDown as LucideThumbsDown,
+  ThumbsUp as LucideThumbsUp,
   Trash2 as LucideTrash2,
   UserPlus as LucideUserPlus,
   Volume2 as LucideVolume2,
@@ -106,6 +111,7 @@ export const Building2 = icon(LucideBuilding2, "Building2");
 export const CalendarDays = icon(LucideCalendarDays, "CalendarDays");
 export const Check = icon(LucideCheck, "Check");
 export const Clapperboard = icon(LucideClapperboard, "Clapperboard");
+export const ChessKnight = icon(LucideChessKnight, "ChessKnight");
 export const ChevronDown = icon(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = icon(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = icon(LucideChevronRight, "ChevronRight");
@@ -113,6 +119,8 @@ export const Clock = icon(LucideClock, "Clock");
 export const Code2 = icon(LucideCode2, "Code2");
 export const Copy = icon(LucideCopy, "Copy");
 export const ExternalLink = icon(LucideExternalLink, "ExternalLink");
+export const Eye = icon(LucideEye, "Eye");
+export const EyeOff = icon(LucideEyeOff, "EyeOff");
 export const File = icon(LucideFile, "File");
 export const FileDown = icon(LucideFileDown, "FileDown");
 export const FileText = icon(LucideFileText, "FileText");
@@ -162,6 +170,8 @@ export const Square = icon(LucideSquare, "Square");
 export const SquarePen = icon(LucideSquarePen, "SquarePen");
 export const Sun = icon(LucideSun, "Sun");
 export const Terminal = icon(LucideTerminal, "Terminal");
+export const ThumbsDown = icon(LucideThumbsDown, "ThumbsDown");
+export const ThumbsUp = icon(LucideThumbsUp, "ThumbsUp");
 export const Trash2 = icon(LucideTrash2, "Trash2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
 export const Volume2 = icon(LucideVolume2, "Volume2");

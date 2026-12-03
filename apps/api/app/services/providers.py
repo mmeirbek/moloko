@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
+from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,7 +44,8 @@ def provider_out(p: Provider, settings: Settings) -> ProviderOut:
     elif env_api_key(p.kind, settings) or p.kind in (
         "mock",
         "codex",
-    ):  # codex: signed in on the server
+        "claude_code",
+    ):  # codex, claude_code: signed in on the server
         source, hint = "environment", None
     else:
         source, hint = "none", None
@@ -75,6 +77,20 @@ def model_out(m: ModelConfig) -> ModelOut:
     )
 
 
+class SignInOnServer(AppError):
+    status_code = 422
+    code = "sign_in_on_server"
+    message = (
+        "Claude Code takes no key here: sign in on the server (docker compose exec claude-code "
+        "claude auth login). moloko never stores a Claude sign-in."
+    )
+
+
+def _refuse_claude_key(kind: str, api_key: SecretStr | None) -> None:
+    if kind == "claude_code" and api_key is not None and api_key.get_secret_value():
+        raise SignInOnServer()
+
+
 class ProviderService:
     def __init__(self, db: AsyncSession, settings: Settings, gateway: ModelGateway) -> None:
         self.db = db
@@ -101,6 +117,7 @@ class ProviderService:
             raise ProviderKindUnavailable()
         if paid_blocked(self.settings, data.kind, data.base_url):
             raise PaidKeysDisabled()
+        _refuse_claude_key(data.kind, data.api_key)
         provider = Provider(
             user_id=user_id,
             kind=data.kind,
@@ -139,6 +156,7 @@ class ProviderService:
         self, user_id: uuid.UUID, provider_id: uuid.UUID, data: ProviderUpdate
     ) -> Provider:
         provider = await self._get(user_id, provider_id)
+        _refuse_claude_key(provider.kind, data.api_key)
         base_url = data.base_url if "base_url" in data.model_fields_set else provider.base_url
         turns_on = data.enabled is True or (data.enabled is None and provider.enabled)
         gets_key = data.api_key is not None and bool(data.api_key.get_secret_value())

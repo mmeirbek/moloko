@@ -3,7 +3,7 @@
 moloko is a self-hosted AI companion and AI office. One installation serves one person, on a machine
 they own: a FastAPI backend, an ARQ worker, a Next.js web app, PostgreSQL + pgvector, Valkey,
 isolated sandbox containers, optional speech services, a macOS "island" app, a Telegram bot and an
-MCP bridge for IDEs. It remembers the owner, talks as a friend, mentor or teacher, writes first when
+MCP bridge for IDEs. It remembers the owner, talks as a friend or mentor, writes first when
 something matters, and runs agents that do real work in the background.
 
 ## What we never compromise on
@@ -39,7 +39,7 @@ before breaking it.
 - **you** = the coding agent reading this file. **owner** = the person who runs moloko and maintains
   this repo. **agent** = an AI agent running *inside* moloko (Orchestrator, specialists, Codex).
 - **task** = a unit of work an agent does; **run** = one execution of it; **approval** = the owner's
-  yes/no on a risky tool call; **persona / role** = how moloko talks in a chat (friend, teacher…);
+  yes/no on a risky tool call; **persona / role** = how moloko talks in a chat (friend, mentor…);
   **profile** = the five short notes about the owner every chat sees; **facts** = dated memories.
 
 ## Ways to hurt yourself
@@ -92,6 +92,10 @@ Each rule exists because breaking it broke something, or would break an invarian
   category and scope check, and are registered in `app/tools/registry.py`. *Why:* `authorize()` runs
   before every call, approvals are bound to the arguments' hash, and the `tool_calls` row is the
   source of truth for what an agent did.
+- **Chat memory ops only via `apps/api/app/memory/chat_tools.py`.** The chat's search,
+  remember, correct and forget go through its dispatcher. *Why:* it enforces the consent rules
+  (owner's own words in this chat, learning on, numbered facts only, limits) and leaves the
+  `memory_ops` and audit rows that undo relies on.
 - **Memory reaches a prompt only through `apps/api/app/memory/context.py`**, fenced as data and
   size-limited. Memory, file, web and tool text never go into the instruction part of a prompt.
   *Why:* that text is untrusted (prompt injection) and unbounded (cost).
@@ -104,8 +108,10 @@ Each rule exists because breaking it broke something, or would break an invarian
   `apps/api/app/core/config.py` and `.env.example`, and add it to `x-backend-env` in
   `docker-compose.yml`. *Why:* that compose list is explicit; settings missing from it silently never
   reached the containers in Sprints 9–14.
-- **Provider access uses official API keys, or the owner-approved Codex sign-in.** Any other
-  authentication (subscriptions, scraped tokens) needs the owner first.
+- **Provider access uses official API keys, or the owner-approved CLI sign-ins** (Codex with
+  ChatGPT; Claude Code with the Claude subscription, signed in inside its container — moloko
+  never stores or relays a Claude credential). Any other authentication (subscriptions, scraped
+  tokens) needs the owner first.
 - **Never log secrets, passwords, tokens, cookies, message text or request bodies.** `audit_logs` is
   append-only (a DB trigger enforces it).
 - **New dependencies** follow `docs/external-repositories.md`: check the licence and activity, pin a
@@ -146,7 +152,7 @@ else. Before calling work done, walk this list and say in your final message whi
 - **Entry points.** Chat, Settings, the agents and tasks pages, the office. Fixing one is not fixing
   the feature.
 - **Providers.** Anthropic, OpenAI, the free OpenAI-compatible platforms, Codex with the ChatGPT
-  sign-in, the offline mock. Each needs a decision, even if it is "not supported here". Paid keys may
+  sign-in, Claude Code with the Claude subscription, the offline mock. Each needs a decision, even if it is "not supported here". Paid keys may
   be switched off (`ALLOW_PAID_API_KEYS`).
 - **Agents and chat.** A capability the owner can trigger should be a service method that agents,
   schedules and the chat can also reach, not code inside one handler.

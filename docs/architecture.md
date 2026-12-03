@@ -26,6 +26,8 @@ flowchart TB
     backend --> stt["stt<br/>Whisper"]
     backend -.-> tts["tts (optional)<br/>Kokoro"]
     worker -.-> codex["codex (optional)"]
+    worker -.-> claudecode["claude-code (optional)"]
+    worker -.-> chess["chess (optional)<br/>chess.js + Stockfish"]
 ```
 
 - Only Caddy publishes a port, bound to loopback. TLS is Tailscale's.
@@ -87,7 +89,7 @@ the UI only reflects it — there is no server-side redirect in Next.js (see dec
 ```mermaid
 flowchart LR
     send["ChatService.send"] --> resolve["ModelGateway.resolve<br/>model → provider, decrypt key, price"]
-    resolve --> adapter["provider adapter<br/>openai · anthropic · codex · mock"]
+    resolve --> adapter["provider adapter<br/>openai · anthropic · codex · claude_code · mock"]
     adapter -- "stream(): ChatChunk… result" --> streams["ChatStreamManager<br/>one task per answer"]
     streams --> sse["SSE subscribers"]
     streams --> save["persist the message<br/>+ usage ledger"]
@@ -118,7 +120,7 @@ sequenceDiagram
 
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
 - `app/events/bus.py` — ordered event log + publish-after-commit; `app/events/ws.py` — WS gateway; `app/events/snapshot.py`.
-- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex today; provider names appear only there); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
+- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
 - Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agent Office (cards with live status; Pixel Office in Sprint 5), Settings → kill switch.
 
 ## Orchestrator (Sprint 4)
@@ -175,6 +177,7 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 - **Costs** (`app/services/usage.py`): every model call writes a `usage_records` row; the monthly budget emits `budget.warning` and can stop new model calls.
 - **Voice & search provider** (`app/services/ai_services.py`): speech-to-text and embeddings through the owner's OpenAI-type provider.
 - **Local speech-to-text** (`apps/stt`, compose services `stt` + `stt-models`): Whisper (faster-whisper, int8, CPU) behind an OpenAI-compatible API on the internal network; the backend's `app/services/stt.py` uses it first and falls back to the provider. `stt-models` downloads the pinned model once into a volume over its own network; `stt` has no internet.
+- **Chess** (`apps/chess`, `app/chess/`, compose profile `chess`): a Node service with chess.js and the Stockfish binary (UCI) on the internal network; the backend holds PGN/FEN as text and does the classification and the checked review. The worker's `chess_tick` imports from lichess / chess.com and analyses one game at a time under a Valkey lock.
 - **Chat files** (`app/services/files.py`, `attachments.py`, `images.py`): uploads are parsed as they stream in and written straight to `FILE_STORAGE_ROOT` (`files` volume, backed up with the workspaces); the row keeps metadata and the text for prompts and search. Prompts get text within a character budget (newest message first, cut text marked), pictures within a picture budget (big ones as a downscaled copy made by PyAV in a child process), other files as a one-line description.
 - **Browser** (`app/sandbox/runner.py` `/v1/browse`, `app/sandbox/egress.py`, `app/tools/builtin/browser.py`) and **export** (`app/services/export.py`).
 - **Mascot** (`apps/web/features/mascot/`): one art file (`cow-art.json`) for the UI, the office (`engine/cow.ts`) and the icons.
@@ -207,4 +210,4 @@ flowchart LR
 
 Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, push notifications, search
 index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every
-10 s).
+10 s), chess import and analysis (every minute, only with `CHESS_URL`).

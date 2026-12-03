@@ -18,7 +18,9 @@ Resolved on 2026-11-01: Web Push, Phaser 4, the official GitHub MCP server and t
 own agents hand-over (see "After Sprint 8 — owner requests").
 
 1. **E2B sandbox** later needs KVM on the server: check `ls -l /dev/kvm` before deciding.
-2. **Subscription-based model access** (spec 26.1): still API keys only, as required.
+2. **Subscription-based model access** (spec 26.1): decided per CLI — Codex with the ChatGPT
+   sign-in (2026-11-04) and Claude Code with the Claude subscription (issue #63, 2026-12-03,
+   see below). moloko's own adapters still use API keys only.
 3. **Branches on GitHub**: the work is on `main`. Set `main` as the default branch (Settings → General → Default branch), then delete `claude/vigilant-cray-26u902` and `claude/pensive-bell-7okz27` (github.com/mmeirbek/moloko/branches) — branch deletion is not allowed from the coding session.
 
 ## Sprint 1 — Infrastructure foundation
@@ -516,7 +518,7 @@ tokens (~65k per call), none of them using the prompt cache.
 
 ## Sprint 13 — Roles for chats (2026-11-30)
 
-- **Five built-in roles** (friend — the default, mentor, teacher, coach, code reviewer; texts in
+- **Five built-in roles** (2026-12-03: teacher and coach removed, migration 0031; friend — the default, mentor, teacher, coach, code reviewer; texts in
   `app/personas/builtin.py`, airi "soul card" idea) plus the owner's own. Built-ins are created per
   owner on first read, can be edited, and "reset" restores our text; they cannot be deleted.
 - **A role is the owner's instruction**, so it goes into the instruction part of the chat prompt,
@@ -532,6 +534,8 @@ tokens (~65k per call), none of them using the prompt cache.
 ## Sprint 14 — moloko writes first (2026-11-30)
 
 - **Off by default** (`system_settings.outreach.enabled`): every check is a paid model call.
+  **Changed 2026-12-03 (owner):** on by default, with the morning digest, because moloko should
+  write first without being asked; silence stays the default answer of each check.
   `OUTREACH_ENABLED` is the server switch; `OUTREACH_MODEL` → `CHAT_SUMMARY_MODEL` → default model.
 - **Heartbeat** (worker, every minute decides if due): `interval_minutes`, quiet hours in the
   owner's time zone, `daily_cap`, "don't write today" (`pause_until`). The model gets the profile,
@@ -575,7 +579,7 @@ tokens (~65k per call), none of them using the prompt cache.
 > **Moved out (owner decision, 2026-12-02):** learning became a separate product,
 > [moloko learn](https://github.com/mmeirbek/moloko-learn). moloko dropped the topics, cards, the `/learning` API, the `/learn`
 > page, the `<learning>` blocks in the chat prompt and the digest, `TEACHER_*` settings and `fsrs`
-> (migration 0030 drops the tables). The *teacher* role stays. The notes below are history.
+> (migration 0030 drops the tables). The *teacher* role stayed until 2026-12-03 (removed with the coach, migration 0031). The notes below are history.
 
 - **Topics come from the same learning call** as facts (Sprint 11): its JSON may carry `topics`
   (at most `TEACHER_MAX_TOPICS_PER_MESSAGE`), so noticing what the owner learns or got wrong adds
@@ -625,6 +629,185 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
   the cause → smallest fix → regression test), both with skills.
 
+## Memory v3: the memory eval (issue #70, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without the owner
+(night sprint); each point can be overturned.
+
+- **Measure before building.** `evals/memory` has 48 cases (~2/3 Russian): the five LongMemEval
+  abilities plus "a correction is never repeated", "emotional context" and "help style", in
+  the owner's domains (code, chess, TikTok). "Better than Letta" is the numbers M1–M5 in the
+  design, not a feature list.
+- **One case, two tiers.** A case carries both the memory state the pipeline *should* form
+  (Tier P: prompt only, no database) and the dated sessions that should form it (Tier S: the
+  real reflection, profile rewrite, search index and recall on a throwaway database). A gap
+  between the two tiers is a gap in forming memory, not in using it.
+- **Until episodes and help preferences exist** (PRs 5–6), Tier P renders a case's episodes as
+  facts and its preferences into the `help_style` block, which is where the owner's words about
+  help land today. The cases stay the same when those features arrive; only `prompt.py` changes.
+- **Tier S replays without `ChatService`.** It writes messages with the session's clock and
+  calls `chat_prompt()`, `learn_from_message(force=True)`, `profile.consolidate` and
+  `chat_memory.recall` directly: the stream manager adds a queue and Valkey and no memory
+  behaviour. Each case gets its own throwaway owner, deleted afterwards; the eval model is
+  priced at 0 so the budget guard never skips reflection.
+- **A correction case fails on one bad sample** (`never_include`), not on half: the roadmap's
+  done-criterion is "never repeated". Abstention uses a fixed judge question (`abstains`).
+- **Letta is an interface for now** (`systems/letta.py`): the V1 server was archived in
+  August 2026 and a fair run needs a model key and a pinned image (PR 9). No baseline numbers
+  were produced on 2026-12-03: there was no model key on the build machine.
+
+## Memory v3: what an answer used (issue #73, 2026-12-03)
+
+- **Stored per answer, not recomputed.** `messages.memory_used` keeps the fact ids with the
+  number each was shown under, so the trust panel (PR 8) and chat memory tools (PR 4) see
+  exactly what the model saw, even after facts change. `recalled_sources` stays as it is for the
+  web until PR 8 (now the panel reads `memory_used`, falling back to it on older answers);
+  `memory_used.recall` holds the same list.
+- **Relevance picks, order stays.** Recall's memory hits only decide which facts survive when
+  the budget is tight; the kept facts are shown pinned-then-newest as before. Numbers are
+  1..k in that shown order. The IDE answer ranks the same way but stores nothing (it has no
+  message). Proactive messages (outreach) list facts their own way and record nothing yet.
+
+## Memory v3: streaming tool calls (issue #72, 2026-12-03)
+
+Design: section 2 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
+the owner (night sprint); each point can be overturned.
+
+- **A request with tools streams.** The OpenAI, compatible and Anthropic adapters stream text
+  and yield each tool call (`ChatChunk.tool_call`) once it is complete; the final chunk still
+  carries every call. Before, any tool switched the answer to `complete()`, which is why the
+  chat had no memory tools. Agents still call `complete()`; nothing changed for them.
+- **Compatible platforms are uneven.** Fragments without `index` are keyed by `id`, then by
+  their place in the chunk; one `index` reused for a call with a new `id` starts a new call;
+  calls are taken at any `finish_reason` or at the end of the stream. Malformed arguments
+  stay as `{"_raw": …}` (as in `complete()`), so the tool answers with a validation error.
+- **A platform that refuses streaming with tools** (`bad_request` before any token) is asked
+  once more through `complete()`; a model's `stream_tools: false` param skips the attempt.
+  A half-streamed answer is still never restarted. Codex and Claude Code get no moloko tools
+  in the chat (they have their own); the mock streams a call with `[[mock:tool:<name>:<json>]]`.
+
+## Memory v3: memory tools in the chat (issue #76, 2026-12-03)
+
+Design: section 4 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
+
+- **On by default** (`CHAT_MEMORY_TOOLS=true`, owner decision; the design said off). The
+  flag stays so a server can switch the tools off without a deploy.
+- **A narrow dispatcher, not the tool runner.** `memory/chat_tools.py` holds four tools on the
+  owner's own memory with their own authorization and audit rows; the runner is bound to an
+  agent, a task and a run, and a fake chat agent would show up in the office.
+- **Consent is checked by the server.** Writing is offered only while learning is on (chat and
+  Settings) and re-checked at the call; `quote` must be the owner's words in this chat since
+  the learning cursor. Switching learning (per chat or in Settings) moves the cursor at once,
+  both ways, so words written while it was off can never be quoted, not even by an answer
+  already running. Facts are named by their number in this answer's prompt; profile blocks
+  are not writable. Planted text (pages, files, recall, memory, another chat) is not an owner
+  message here, so it cannot write memory.
+- **Steps and money.** At most `CHAT_MEMORY_TOOL_STEPS` model steps and
+  `CHAT_MEMORY_WRITES_PER_ANSWER` writes per answer. In the web chat each step that called a
+  tool goes to the ledger when it ends (a later cut-off does not lose it); the answer's tokens
+  are the sum. An answer that only called tools and said nothing fails (`memory_tool_steps`).
+- **Telegram gets the same tools and rules** (same dispatcher and loop, one `complete()` per
+  step); the ops show and undo in the moloko chat on the web. The IDE answer gets none (it has
+  no chat to quote), nor do Codex and Claude Code (they run their own agent).
+- **Undo** reuses `POST /memories/{id}/undo` and marks the op and the answer's
+  `memory_used.ops` entry `undone`. The quote is stored only as a hash (`memory_ops`).
+
+## Memory v3: how to help me (issue #75, 2026-12-03)
+
+Design: section 6 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. On by default
+(owner's decision); no flag.
+
+- **Rules, not rewards.** 👍/👎 never tune or rank anything; they are evidence for a readable
+  rule the owner can veto (OpenAI's 2025 sycophancy lesson). A rule is about form only, and
+  `rule_problem` rejects any that would change whether a mistake or risk is mentioned, on every
+  write path (API, feedback note, reflection). Some honest rules are rejected with it ("не надо
+  подробно про ошибки"): the owner rephrases; a sycophantic rule that slipped through would be
+  worse.
+- **Who decides.** The owner's words (in chat or a note that reads like a rule) are consent:
+  active at once. Repeated chips are a guess: proposed. Proposals are made right after each
+  rating, without a model, so they work before the sleep job (#77), which calls the same
+  `propose_from_feedback`.
+- **Scopes are cheap.** The topic comes from keywords in the owner's message and the chat's
+  role; when nothing matches, every rule goes in, each labelled with its scope. A model-based
+  topic would cost a call per answer.
+- **`help_style` is rendered, not written.** Unlocked, the prompt gets the rules directly and
+  the stored block mirrors them for the profile page and its history. The owner writing that
+  block locks it (their text wins); unlocking returns to the rules. The migration turns
+  existing unlocked `help_style` text into one active rule.
+- **Weekly line.** The first digest after a week with learned rules ends with "За неделю я
+  понял: …" — no model call, at most once a week.
+- **Ignored outreach** is a signal since the sleep job (#77): three first messages of one kind
+  with no owner message in that chat within 24 h → a proposed "write less of this" rule.
+
+## Memory v3: the nightly tidy-up (issue #77, 2026-12-03)
+
+Design: section 7 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
+
+- **On by default** (owner's decision); `MEMORY_SLEEP_ENABLED` stays so a server can turn it
+  off. It is skipped whenever learning is off: the same consent.
+- **Hard caps per run, checked before each call.** The worst case of the next call (input at 2
+  characters per token, the whole `max_tokens` as output) must fit under
+  `MEMORY_SLEEP_MAX_USD`, so a run can never overshoot. That needs a price: a model with no
+  known price is not used at all (`stopped="model_unpriced"`), stricter than chat, which only
+  refuses unpriced models when the monthly hard stop is on.
+- **The journal is the undo record.** Items live in `memory_sleep_runs.items` (JSONB), not a
+  table of their own: they are read only with their run. Decisions are remembered there too:
+  a group the model kept, a rejected proposal or an undone item is never asked or done again.
+- **Undo refuses when things moved on.** A merged fact that was merged again, corrected or
+  closed since → `409 sleep_item_changed`; undo the newer change first. Undo deletes moloko's
+  own merged fact (as undo of a learned fact does); the job itself never deletes.
+- **Inferences are not facts.** Patterns go to `observations` (`proposed`) and reach a prompt,
+  fenced as data, only once accepted. Pinned facts are never merged automatically, only
+  proposed; locked blocks and `help_style` are never written.
+- **`last_used_at`** is set from what an answer's prompt showed (`memory_used`). Facts that all
+  fit into the prompt count as used on every answer, so "old and unused" bites only when facts
+  overflow `MEMORY_CONTEXT_MAX_CHARS`; dated facts are caught by their date.
+
+## Memory v3: episodes (issue #74, 2026-12-03)
+
+- **On by default.** The design said `MEMORY_EPISODES=false`; the owner overrode it: episodes
+  are learned and shown from the start. The flag stays so a server can turn them off.
+- **No extra model call.** Episodes ride in the reflection reply next to `changes`; the reply
+  may now be up to 2048 tokens, because a cut-off JSON reply loses the facts too.
+- **Updated in place, not versioned.** An episode is an event, not a truth that changes: the
+  outcome and status are filled in later. Facts keep their time-valid history; episodes don't.
+  `valid_to` is reserved (withdrawn) and filtered everywhere.
+- **The guard against a guessed feeling is in code**, not only in the instructions: a feeling
+  the owner did not put in words is dropped by the parser (see `docs/internals/memory.md`).
+- **Recall finds episodes** (`episode` joined the default `CHAT_RECALL_TYPES`). An install whose
+  `.env` sets that list explicitly has to add `episode` itself.
+
+## Memory v3: «Что я использовал» and one-tap fixes (issues #78, #47, 2026-12-03)
+
+Design: section 8 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. The owner asked
+us to design the UI in the current style; each point can be overturned.
+
+- **One block under the answer replaces the recall chips and the memory-op chips.** Changes the
+  chat made stay in sight with their *Undo* (and *Undo all* from two); the rest — facts, profile
+  blocks, episodes, help rules, accepted observations (*Wrong* rejects one), past chats, and the
+  searches as one line — sits behind one
+  collapsed line ("3 факта · профиль · 1 событие"), so an answer stays short on a phone.
+- **Resolved, not copied.** `memory_used` keeps ids; `GET /messages/{id}/memory-used` reads the
+  current rows when the panel opens, so a fact fixed since shows «уже исправлено» with the new
+  text instead of stale text as if current.
+- **"Wrong" is the owner's action, not a chat tool.** It can close any fact shown, needs no quote
+  and no learning switch: the owner is the consent. The right text is written by the owner
+  (`created_by="user"`) as a supersede; closing first and typing second keeps one tap for the
+  common case. Undo of a closed fact reuses `POST /memories/{id}/undo`.
+- **"Don't mention" is a flag on the fact** (`memories.mention`), not a deletion: memory_search
+  still finds it; the fact list, recall, the profile rewrite, check-ins and the IDE context skip
+  it. The profile is rebuilt from facts, so a muted fact would otherwise leak back through it.
+  A muted fact is never shown, so never "used": the nightly tidy-up does not call it stale for
+  that (a passed date still counts).
+- **Undo all is atomic.** One endpoint undoes the answer's changes newest first in one
+  transaction (a fact remembered and then corrected comes apart in order); one failure undoes
+  nothing. A fact deleted in Settings meanwhile counts as undone.
+- **Memory changes now emit `memory.changed`** with the audit row, so another device refreshes.
+- **Citations (#47): one number space.** Recall sources are numbered after the facts
+  (`<recalled n="k+1">`), so [n] is never ambiguous; episodes keep their own numbers and are not
+  cited. Only the web chat asks for [n] (Telegram would show bare numbers). The web links only
+  an exact `[digits]` that names a source of that answer, never inside code or links.
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
@@ -647,10 +830,151 @@ tokens (~65k per call), none of them using the prompt cache.
   and `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` are ignored. Free platforms of `free_catalog`, local
   addresses (localhost, `host.docker.internal`, private IPs, `.local`) and Codex with the ChatGPT
   sign-in keep working; any other public OpenAI-compatible endpoint counts as paid.
-- **No "sign in with your Claude account"**: Anthropic does not allow third-party apps to use a
-  claude.ai subscription login. The supported way to use a Claude subscription together with
-  moloko is Claude Code on the owner's computer plus moloko's MCP bridge (Sprint 17). ChatGPT
-  sign-in is supported through the Codex service (decided 2026-11-04).
+- **moloko never takes a Claude sign-in**: Anthropic does not allow apps to offer claude.ai login,
+  or to collect, store or relay Claude credentials. A Claude subscription is used only by the
+  unmodified Claude Code CLI the owner signs in to themself (the `claude-code` service, issue #63)
+  or on the owner's computer with moloko's MCP bridge (Sprint 17). ChatGPT sign-in is supported
+  through the Codex service (decided 2026-11-04).
+
+## Claude Code with the Claude subscription (issue #63, 2026-12-03)
+
+Owner's request: agents should do coding work through Claude Code signed in with the owner's
+Claude Pro/Max plan, mirroring Codex. Built while the owner slept; each call below was made on
+the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-driver-design.md`).
+
+- **The sign-in happens in the container, never in moloko.** Anthropic's Claude Code legal page
+  (code.claude.com/docs/en/legal-and-compliance, read 2026-12-03): developers «may not collect,
+  store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must
+  complete through Anthropic's own flow», and it does not prevent «an end user from signing in to
+  the unmodified Claude Code binary with their own Claude subscription, including where a platform
+  hosts Claude Code». So the owner runs `docker compose exec claude-code claude auth login` (or puts
+  a `claude setup-token` token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`, which only that container
+  gets). The sprint brief suggested pasting the token into Settings and storing it encrypted in
+  PostgreSQL; rejected as "storing Claude credentials". The backend only asks the service for the
+  state; a `claude_code` provider refuses an `api_key` (`sign_in_on_server`).
+- **Nothing bills the API:** the service strips `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
+  `ANTHROPIC_BASE_URL` and the Bedrock/Vertex/Foundry switches from the CLI's environment, runs
+  it with `--setting-sources user` (a cloned repository's `.claude/settings*.json` could set an
+  `apiKeyHelper`), and stops a run whose `init` event reports an `apiKeySource` other than `none`.
+  Claude Code models count as free in the ledger (tokens recorded, the plan's own limits).
+- **Permissions:** `--permission-mode bypassPermissions` (owner, 2026-11-04: every agent gets
+  full access). The container is the boundary: read-only root, non-root user, `cap_drop: ALL`,
+  CPU/memory/pids limits, no docker socket, no database, only the workspaces volume and its home.
+  Its actions are records (`agent.codex_step` with `runtime: "claude_code"`), not tool calls — as
+  for Codex.
+- **The CLI** is `@anthropic-ai/claude-code` 2.1.331 (npm `stable` tag on 2026-12-03), installed
+  with `npm ci` from a committed lockfile (sha512 of the wrapper and each platform build); its
+  postinstall only picks the platform binary. Headless flags checked against that version's
+  `--help`: `-p --output-format stream-json --verbose`, prompt on stdin, `--resume <session>` for
+  the owner's notes. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` (no telemetry or error reports)
+  and `DISABLE_AUTOUPDATER=1`.
+- **State the owner sees:** signed in / expired / error / not signed in, from `claude auth status`
+  plus the last real check — «Check» makes one tiny `haiku` request without tools; a run refused
+  with 401/403 is remembered too (`moloko-state.json` in the service's home), so «expired»
+  survives a reload. «Sign out» runs `claude auth logout`.
+- **Models** are the CLI's aliases, `CLAUDE_CODE_MODELS=sonnet,opus,haiku,fable` (from the alias
+  list inside 2.1.331).
+- **One run at a time**, like Codex (a 15 GB laptop, one sign-in); a chat answer waits at most
+  90 s. A stop closes the connection and the service ends the CLI's process group at once, even
+  in a long silent step (it watches the socket; the Codex service still waits for the next line).
+- **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
+  driving the sign-in from the web UI (that would relay the sign-in through moloko).
+
+## Phone usability pass (issue #64, 2026-12-03)
+
+- **Not a redesign.** Only what breaks or is hard to use on a 390 px iPhone changed; the look the
+  owner chose stays. The Pixel Office canvas is left to its own sprint.
+- **Fields are 16 px on touch screens and on phone-wide screens**, by a rule outside `@layer`.
+  Inside `@layer base` it lost to `text-sm`/`text-xs` and iPhone zoomed into every field. Also
+  applied below 640 px because a browser may report a fine pointer. No `maximum-scale=1`: it
+  stops people from zooming on purpose.
+- **Tap targets grow, buttons do not** (`hit-area` utility in `globals.css`): on a coarse pointer
+  an invisible `::before` of at least 44×44 sits around a small control. `Button` has it, plus a
+  few hand-made controls. It needs a positioned element and must not wrap a link inside the
+  button (the pseudo-element would take its taps); those get more padding instead.
+- **Composer toolbar shrinks**: the role and model pickers truncate so attach, voice and send are
+  always on screen (they pushed send 156 px off a phone).
+- **On-screen keyboard** (`components/layout/use-keyboard.ts`): `visualViewport` + a focused
+  typing field → `<html data-keyboard>`; the phone tab bar hides (`keyboard-open:` variant) and
+  the chat's message box is scrolled whole into view, send button included. The chat is **not**
+  resized to the visual viewport: iOS pans the page on its own and a wrong height breaks the main
+  screen; that needs a real iPhone to tune.
+- **Safe areas**: top bar, page padding and tab bar use `env(safe-area-inset-*)`
+  (`viewport-fit=cover` was already on).
+- **Dialogs on phones are bottom sheets** no taller than 90 % of the screen and scroll inside;
+  from 640 px they stay centred windows. The «Работа» sheet has a close button and a header that
+  stays while the list scrolls.
+- **Desktop shortcuts** like ChatGPT/Claude: ⌘/Ctrl+K search, ⌘/Ctrl+Shift+O new chat
+  (`components/layout/shortcuts.ts`); they work from inside a text field.
+- **Guard**: `e2e/tests/pages.mobile.spec.ts` (phone project) opens every page with long content
+  and checks no sideways overflow, no field under 16 px, and that send and the tab bar can be
+  tapped.
+
+## Chess, part 1 — engine, imported games, reviews (issue #66, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-chess-design.md`. Built overnight without the owner;
+every choice below is the agent's and open to change.
+
+- **No GPL code in moloko.** Stockfish (GPL-3.0) is the official release binary in its own image
+  (`infrastructure/docker/chess.Dockerfile`, SHA-256 pinned, its `Copying.txt` kept in
+  `/licenses/stockfish`), spoken to over UCI from a separate program — an aggregate, like git in
+  the sandbox. python-chess, chessground, chessops and stockfish.js (all GPL) are not used. The
+  rules are chess.js (BSD-2) in the `chess` service and in the web; the board is
+  react-chessboard (MIT). The backend knows no chess rules: PGN and FEN are strings to it.
+- **The `chess` service** (`apps/chess`, ~300 lines of TypeScript run by Node 22's type
+  stripping, no build step) is behind `COMPOSE_PROFILES=chess` and `CHESS_URL`; with either
+  unset nothing chess-related runs. Internal network only, a bearer token
+  (`CHESS_SERVICE_TOKEN`; no token = every request refused), read-only, no volumes, no socket,
+  `cpus`/`mem_limit` capped (3 CPUs, 768 MB; measured ~460 MB with the 256 MB hash). Scores are
+  returned from White's side.
+- **Where the logic lives:** the service answers "parse this PGN (FENs, UCI, clocks, material,
+  pieces left en prise)" and "evaluate these FENs". Classification, accuracy, phases, tags and
+  the review are in the backend (`app/chess/`) so they are tested in one place with recorded
+  service answers (`tests/fixtures/chess/`).
+- **Lichess's method:** Win% from centipawns, drop ≥ 30 blunder, ≥ 20 mistake, ≥ 10 inaccuracy,
+  moves made when the game was already decided (> 90 % or < 10 % before and after) not counted,
+  accuracy = mean of volatility-weighted and harmonic means. Engine budgets in nodes (1 M per
+  position, then MultiPV 3 with 4 M at each of the owner's candidate mistakes), so results do not
+  depend on load. A candidate whose move turns out to be among the deep lines within 10 % is
+  dropped. Lichess's own evaluations are used when the game was analysed there (only the start
+  position is evaluated again). Tags: `hung_piece`, `missed_mate`, `missed_win_material`,
+  `allowed_tactic`, `time_trouble` (simple facts, not a tactics engine); `opening_deviation`
+  waits for the opening report (part 5).
+- **One cron tick a minute** (`chess_tick`) instead of a separate ARQ job: imports due accounts,
+  then analyses games one at a time for up to ~50 s, holding a Valkey lock. With the lock held,
+  any game still `running` was left by a stopped worker and goes back to `queued`. A game that
+  fails to analyse becomes `failed` with the reason (never stuck); the service being down puts it
+  back in the queue. Every status change writes `chess.game.updated` in the same transaction.
+- **Import:** usernames only, no tokens; one request at a time; 429 or 404 is written to the
+  account (`last_error`, shown on the page) and retried at the next turn. Lichess asks for games
+  after the newest one imported; chess.com reads the current and previous month with
+  `If-None-Match`, and follows archive links only on `CHESS_CHESSCOM_URL`. The first import takes
+  at most `CHESS_BACKFILL_GAMES` (200) newest games; those older than a day are analysed only in
+  `CHESS_NIGHT_HOURS` (01–07 in the owner's time zone from Settings → Notifications). Bullet is
+  imported but not analysed (`CHESS_ANALYSE_SPEEDS`); "Analyse again" works for any game.
+  Standard chess only. User-Agent `moloko-chess/1 (self-hosted)` without the owner's name.
+- **The review:** one model call per game (`CHESS_REVIEW_MODEL` → `CHAT_SUMMARY_MODEL` → default;
+  ledger source `chess`; refused by the monthly limit and the paid-keys switch like any call).
+  The model gets engine facts only — moves, chances, lines, tags; no player names, no PGN
+  comments — fenced as data, and is told to write every move with its move number. Every move in
+  the answer is checked: a numbered move must be the played move or an engine-line move at that
+  very ply; an unnumbered piece move must appear somewhere in the game or the lines. Sentences
+  that fail are removed (`model_cut`, said under the review); if fewer than two sentences survive
+  or more were removed than kept, the template review is stored instead (`template`). No model,
+  a failing provider or the limit → the template, never an error. Mock provider: works (echo).
+- **Usernames on the Chess page** (card «Аккаунты»), not in a new Settings section; removing a
+  username keeps its games. The **Chess** entry is always in the sidebar; the page says how to
+  turn the service on when it is off.
+- **Agent tools** (group `chess`, available only with `CHESS_URL`): `chess_games`,
+  `chess_game_review`, `chess_analyse` (FEN → MultiPV 3 for `CHESS_EVAL_MOVETIME_MS`; PGN → both
+  sides' mistakes from one pass), `chess_weaknesses` (read) and `chess_import_games` (write: calls
+  the sites). The chat itself still has no tools; the `<chess>` prompt block, «moloko writes
+  first» and the digest line are part 4.
+- **Board in chat:** a ```` ```fen ```` or ```` ```pgn ```` block is drawn as a board when chess.js
+  accepts it, else shown as code; no HTML is rendered.
+- **Surfaces:** web desktop and phone (board `min(100%, 480px)`, 358 px on an iPhone 14, moves and
+  buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
+- **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
 ## Dependency register
 
@@ -749,8 +1073,16 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | python (sandbox command image base) | 3.12.16-slim (Debian trixie) | PSF-2.0 | Base of `moloko-sandbox:local` | 8+ | 2026-11-02 |
 | git, make (Debian packages in the sandbox command image) | trixie (git 2.47.3, make 4.4.1 at build time) | GPL-2.0 / GPL-3.0+ (programs run, not linked) | Version control and build scripts in the sandbox | 8+ | 2026-11-02 |
 | openai/codex (Codex CLI, release binary in the `codex` image) | 0.166.0 (sha256 amd64 `a0bf572d…`, arm64 `94eb7076…`) | Apache-2.0 | Agents' coding tasks with the owner's ChatGPT sign-in | 8+ | 2026-11-04 |
+| @anthropic-ai/claude-code (Claude Code CLI, npm, in the `claude-code` image) | 2.1.331 (npm lockfile, sha512 per platform) | Proprietary («© Anthropic PBC. All rights reserved», Anthropic's terms); installed at build time, not redistributed | Agents' coding tasks with the owner's Claude subscription | #63 | 2026-12-03 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
+| **Chess, part 1 (2026-12-03)** | | | | | |
+| official-stockfish/Stockfish (release binary in the `chess` image, run as a separate program) | sf_19 (sha256 amd64 `9defc0d4…`, arm64 `fe26cfd1…`) | GPL-3.0 (not linked; licence copied into the image) | Chess engine | chess | 2026-12-03 |
+| chess.js | 1.4.0 | BSD-2-Clause | Chess rules, PGN/FEN/SAN (`chess` service and web) | chess | 2026-12-03 |
+| react-chessboard | 5.12.4 | MIT | The board in the web app | chess | 2026-12-03 |
+| @dnd-kit/core, /modifiers, /utilities, /accessibility (via react-chessboard) | 6.3.1 / 9.0.0 / 3.2.2 / 3.1.1 | MIT | Drag-and-drop under the board | chess | 2026-12-03 |
+| typescript / @types/node (dev, `apps/chess`) | 5.9.3 / 22.20.5 | Apache-2.0 / MIT | Type check of the chess service | chess | 2026-12-03 |
+| lichess.org API, chess.com PubAPI | — | external services, public data, no account | The owner's games | chess | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

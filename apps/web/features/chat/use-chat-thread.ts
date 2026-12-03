@@ -1,11 +1,13 @@
 "use client";
 
-import type { MessageOut, MessagePage } from "@moloko/shared-types";
+import type { MemoryOpOut, MessageOut, MessagePage } from "@moloko/shared-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { taskKeys } from "@/lib/api/agents";
 import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage } from "@/lib/api/chat";
+
+import { withOp } from "./memory-ops";
 
 type Patch = (messages: MessageOut[]) => MessageOut[];
 
@@ -40,6 +42,8 @@ export function useChatThread(chatId: string) {
         patch((ms) =>
           ms.map((m) => (m.id === assistantId() ? { ...m, content: m.content + text } : m)),
         ),
+      onMemoryOp: (op: MemoryOpOut) =>
+        patch((ms) => ms.map((m) => (m.id === assistantId() ? withOp(m, op) : m))),
       onFinished: (message: MessageOut) => {
         patch((ms) => ms.map((m) => (m.id === message.id ? message : m)));
         void queryClient.invalidateQueries({ queryKey: chatKeys.list });

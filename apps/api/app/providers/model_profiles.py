@@ -63,9 +63,11 @@ _FAMILIES: tuple[tuple[str, ModelProfile], ...] = (
         _p("OpenAI o-series", 2, 4, "reasoning math code", 200),
     ),
     # Anthropic
-    (r"claude.*opus", _p("Claude Opus", 1, 5, "code agentic writing", 200)),
-    (r"claude.*sonnet", _p("Claude Sonnet", 1, 3, "code agentic russian", 200)),
-    (r"claude.*haiku", _p("Claude Haiku", 3, 1, "fast code writing", 200)),
+    # bare aliases (opus, sonnet, …): the models of Claude Code with the Claude subscription
+    (r"claude.*fable|^fable$", _p("Claude Fable", 1, 5, "code agentic reasoning", 200)),
+    (r"claude.*opus|^opus$", _p("Claude Opus", 1, 5, "code agentic writing", 200)),
+    (r"claude.*sonnet|^sonnet$", _p("Claude Sonnet", 1, 3, "code agentic russian", 200)),
+    (r"claude.*haiku|^haiku$", _p("Claude Haiku", 3, 1, "fast code writing", 200)),
     # Google
     (
         r"gemini-3.*pro",

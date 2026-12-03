@@ -18,6 +18,7 @@ from app.memory.context import HEADER
 from app.models import Memory, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
+from app.services.chat import CITE_INSTRUCTION
 from tests.conftest import (
     TEST_DATABASE_URL,
     TEST_REDIS_URL,
@@ -64,9 +65,18 @@ async def test_the_chat_always_reads_the_shared_facts_about_the_owner(
         )
         await remember(client, "Мелочь", "любит чай", pinned=False)
         chat = await new_chat(client)
-        await send(client, chat["id"], "Привет")
+        answer = (await send(client, chat["id"], "Привет"))[-1][1]["message"]
+        facts = {m["title"]: m["id"] for m in (await client.get("/api/v1/memories")).json()}
+        page = (await client.get(f"/api/v1/chats/{chat['id']}/messages")).json()["items"]
+    # What the answer used is stored on it: each fact with the number it was shown under.
+    expected = [{"id": facts["Про владельца"], "n": 1}, {"id": facts["Мелочь"], "n": 2}]
+    assert answer["memory_used"]["facts"] == expected
+    assert page[-1]["memory_used"] == answer["memory_used"]
+    assert page[-2]["memory_used"] is None  # the owner's own message
     system = without_clock(seen[-1].system) or ""
-    assert system.startswith(HEADER)  # data only: no instructions are set in this app
+    assert 'n="1" type="user" title="Про владельца"' in system
+    # The only instruction in this app: cite the numbered facts as [n]; then the data.
+    assert system.startswith(CITE_INSTRUCTION + "\n\n" + HEADER)
     assert 'title="Про владельца"' in system and "Пишет по-русски" in system
     assert system.count("</memory>") == 2  # two entries; the injected tag cannot close one
     assert "&lt;/memory>" in system

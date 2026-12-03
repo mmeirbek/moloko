@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-ProviderKindLiteral = Literal["openai", "anthropic", "mock", "codex"]
+ProviderKindLiteral = Literal["openai", "anthropic", "mock", "codex", "claude_code"]
 
 
 def _check_base_url(value: str | None) -> str | None:
@@ -89,6 +89,9 @@ class ModelParams(BaseModel):
     # The model's context window in tokens (optional). Limits how much of attached files
     # goes into one request (CHAT_ATTACHMENT_CONTEXT_SHARE of it).
     context_window: int | None = Field(default=None, ge=1000, le=10_000_000)
+    # False for a platform that cannot stream an answer with tools: such requests are then
+    # answered all at once (complete()).
+    stream_tools: bool | None = None
 
 
 class ModelCreate(BaseModel):

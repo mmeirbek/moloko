@@ -35,7 +35,7 @@ class Scope:
 
 
 WORK_TYPES = ("task", "agent_message", "chat_message")
-ALL_TYPES = ("memory", "file", "attachment", *WORK_TYPES)
+ALL_TYPES = ("memory", "episode", "file", "attachment", *WORK_TYPES)
 
 
 @dataclass
@@ -67,6 +67,8 @@ def _where(user_id: uuid.UUID, scope: Scope) -> list[ColumnElement[bool]]:
         parts.append(cond)
     if "attachment" in scope.types:
         parts.append(SearchChunk.source_type == "attachment")
+    if "episode" in scope.types:
+        parts.append(SearchChunk.source_type == "episode")
     for kind in WORK_TYPES:
         if kind not in scope.types:
             continue

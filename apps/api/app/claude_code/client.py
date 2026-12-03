@@ -1,0 +1,151 @@
+"""The backend's side of the `claude-code` service (app/claude_code_service/server.py): Anthropic's
+Claude Code CLI signed in with the owner's Claude subscription (issue #63). The backend never
+holds the sign-in; it only asks whether it works. The token between backend and service is never
+logged; prompts are never logged either."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+import httpx2
+
+from app.core.config import Settings
+from app.providers.base import ErrorKind, ProviderError
+
+PROVIDER = "claude_code"
+State = Literal["off", "unreachable", "not_signed_in", "signed_in", "expired", "error"]
+
+
+@dataclass(frozen=True)
+class ClaudeCodeStatus:
+    state: State
+    method: str | None  # how the CLI is signed in ("claude.ai", "oauth_token", …)
+    version: str
+    expires_at: str | None
+    checked_at: datetime | None  # the last real check (or a run that hit a sign-in error)
+    error: str | None
+
+
+def state_of(data: dict[str, Any]) -> ClaudeCodeStatus:
+    """The service's answer as one of the states the owner sees. A failed last check means the
+    sign-in no longer works: «expired» when Anthropic refused it, else «error»."""
+    last = data.get("last_check") if isinstance(data.get("last_check"), dict) else None
+    checked_at = datetime.fromtimestamp(int(last["at"]), UTC) if last and last.get("at") else None
+    error = (str(last.get("error") or "")[:300] or None) if last else None
+    state: State
+    if not data.get("logged_in"):
+        state = "not_signed_in"
+    elif last and not last.get("ok"):
+        low = (error or "").lower()
+        refused = any(
+            w in low for w in ("401", "403", "authenticat", "expired", "invalid", "login")
+        )
+        state = "expired" if refused else "error"
+    else:
+        state = "signed_in"
+    return ClaudeCodeStatus(
+        state=state,
+        method=str(data["method"]) if data.get("method") else None,
+        version=str(data.get("version") or ""),
+        expires_at=str(data["expires_at"]) if data.get("expires_at") else None,
+        checked_at=checked_at,
+        error=error if state != "signed_in" else None,
+    )
+
+
+def _offline(state: State) -> ClaudeCodeStatus:
+    return ClaudeCodeStatus(state, None, "", None, None, None)
+
+
+class ClaudeCodeClient:
+    def __init__(
+        self, settings: Settings, transport: httpx2.AsyncBaseTransport | None = None
+    ) -> None:
+        self.url = settings.claude_code_url.rstrip("/") if settings.claude_code_url else None
+        token = settings.claude_code_service_token
+        self._headers = {"Authorization": f"Bearer {token.get_secret_value()}"} if token else {}
+        self._timeout = settings.claude_code_run_timeout_seconds
+        self._transport = transport
+
+    @property
+    def configured(self) -> bool:
+        return self.url is not None
+
+    def _client(self, timeout: float) -> httpx2.AsyncClient:
+        if self.url is None:
+            raise ProviderError(
+                "unavailable", "Claude Code is not set up (CLAUDE_CODE_URL)", provider=PROVIDER
+            )
+        return httpx2.AsyncClient(
+            base_url=self.url,
+            headers=self._headers,
+            timeout=httpx2.Timeout(timeout, connect=10),
+            transport=self._transport,
+        )
+
+    async def _ask(self, method: str, path: str, wait: float) -> ClaudeCodeStatus:
+        if self.url is None:
+            return _offline("off")
+        try:
+            async with self._client(wait) as client:
+                resp = await client.request(method, path)
+            data = resp.json() if resp.status_code == 200 else None
+        except (httpx2.HTTPError, ValueError):
+            data = None
+        if not isinstance(data, dict):
+            return _offline("unreachable")
+        return state_of(data)
+
+    async def status(self) -> ClaudeCodeStatus:
+        return await self._ask("GET", "/v1/status", 40)
+
+    async def check(self) -> ClaudeCodeStatus:
+        """One tiny real call through the owner's plan: does the sign-in work right now?"""
+        return await self._ask("POST", "/v1/check", 150)
+
+    async def logout(self) -> ClaudeCodeStatus:
+        return await self._ask("POST", "/v1/logout", 40)
+
+    async def run(
+        self,
+        *,
+        cwd: str,
+        prompt: str,
+        model: str | None,
+        session_id: str | None,
+        wait_seconds: int | None = None,
+    ) -> AsyncGenerator[dict[str, Any], None]:
+        """Claude Code's events (``--output-format stream-json``), then
+        ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run."""
+        body: dict[str, Any] = {
+            "cwd": cwd,
+            "prompt": prompt,
+            "model": model,
+            "session_id": session_id,
+        }
+        if wait_seconds is not None:
+            body["wait_seconds"] = wait_seconds
+        try:
+            async with (
+                self._client(self._timeout + 60) as client,
+                client.stream("POST", "/v1/run", json=body) as resp,
+            ):
+                if resp.status_code != 200:
+                    detail = (await resp.aread()).decode(errors="replace")[:200]
+                    kind: ErrorKind = "auth_failed" if resp.status_code == 401 else "unavailable"
+                    raise ProviderError(kind, detail, provider=PROVIDER)
+                async for line in resp.aiter_lines():
+                    if not line.strip():
+                        continue
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(event, dict):
+                        yield event
+        except httpx2.HTTPError as exc:
+            raise ProviderError("unavailable", str(exc)[:200], provider=PROVIDER) from None

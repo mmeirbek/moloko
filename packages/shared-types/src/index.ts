@@ -41,9 +41,11 @@ export type ConversationPage = Schemas["Page_ConversationOut_"];
 // Chats never forget: the summary of older messages, recall from earlier chats and work
 export type ConversationSummaryOut = Schemas["ConversationSummaryOut"];
 export type RecalledSourceOut = Schemas["RecalledSourceOut"];
+export type MemoryOpOut = Schemas["MemoryOpOut"];
 export type MessagePage = Schemas["Page_MessageOut_"];
 export type FreeProviderOut = Schemas["FreeProviderOut"];
 export type CodexStatusOut = Schemas["CodexStatusOut"];
+export type ClaudeCodeStatusOut = Schemas["ClaudeCodeStatusOut"];
 export type ProviderOut = Schemas["ProviderOut"];
 export type ProviderCreate = Schemas["ProviderCreate"];
 export type ProviderUpdate = Schemas["ProviderUpdate"];
@@ -95,9 +97,24 @@ export type MemorySettings = Schemas["MemorySettings"];
 export type MemoryType = MemoryCreate["memory_type"];
 export type MemoryOut = Schemas["MemoryOut"];
 export type MemoryLearning = Schemas["MemoryLearning"];
+// Memory v3: episodes — what happened, when, what the owner felt, how it ended
+export type EpisodeOut = Schemas["EpisodeOut"];
+export type EpisodeUpdate = Schemas["EpisodeUpdate"];
 export type ProfileOut = Schemas["ProfileOut"];
 export type ProfileBlockOut = Schemas["ProfileBlockOut"];
 export type ProfileRevisionOut = Schemas["ProfileRevisionOut"];
+// Memory v3 — «как мне помогать»
+export type FeedbackIn = Schemas["FeedbackIn"];
+export type FeedbackResult = Schemas["FeedbackResult"];
+export type MessageFeedbackOut = Schemas["MessageFeedbackOut"];
+export type HelpPreferenceOut = Schemas["HelpPreferenceOut"];
+export type HelpPreferencesOut = Schemas["HelpPreferencesOut"];
+export type HelpPreferenceCreate = Schemas["HelpPreferenceCreate"];
+export type HelpPreferenceUpdate = Schemas["HelpPreferenceUpdate"];
+export type SleepJournalOut = Schemas["SleepJournalOut"];
+export type SleepRunOut = Schemas["SleepRunOut"];
+export type SleepItemOut = Schemas["SleepItemOut"];
+export type ObservationOut = Schemas["ObservationOut"];
 export type PersonaOut = Schemas["PersonaOut"];
 export type PersonaCreate = Schemas["PersonaCreate"];
 export type PersonaUpdate = Schemas["PersonaUpdate"];
@@ -112,6 +129,15 @@ export type MemoryCreate = Schemas["MemoryCreate"];
 export type MemoryUpdate = Schemas["MemoryUpdate"];
 export type MemoryRevisionOut = Schemas["MemoryRevisionOut"];
 export type MemoryContextOut = Schemas["MemoryContextOut"];
+// «Что я использовал» under an answer, and its one-tap fixes
+export type MemoryWrong = Schemas["MemoryWrong"];
+export type MemoryUsedOut = Schemas["MemoryUsedOut"];
+export type MemoryUsedItemsOut = Schemas["MemoryUsedItemsOut"];
+export type UsedFactOut = Schemas["UsedFactOut"];
+export type UsedEpisodeOut = Schemas["UsedEpisodeOut"];
+export type UsedPreferenceOut = Schemas["UsedPreferenceOut"];
+export type UsedObservationOut = Schemas["UsedObservationOut"];
+export type AnswerUndoOut = Schemas["AnswerUndoOut"];
 export type SystemLimits = Schemas["SystemLimits"];
 
 // Sprint 7 — tools, approvals, integrations, workspaces, audit
@@ -167,3 +193,14 @@ export type VideoPostCreate = Schemas["PostCreate"];
 export type VideoStockItem = Schemas["StockItem"];
 export type VideoStockPick = Schemas["StockPick"];
 export type VideoStudioStatus = Schemas["StudioStatus"];
+
+// Chess (lichess / chess.com games analysed by Stockfish)
+export type ChessOverviewOut = Schemas["ChessOverviewOut"];
+export type ChessAccountOut = Schemas["ChessAccountOut"];
+export type ChessAccountsIn = Schemas["ChessAccountsIn"];
+export type ChessSyncOut = Schemas["ChessSyncOut"];
+export type ChessGameOut = Schemas["ChessGameOut"];
+export type ChessGameDetail = Schemas["ChessGameDetail"];
+export type ChessMistakeOut = Schemas["ChessMistakeOut"];
+export type ChessPlyEval = Schemas["ChessPlyEval"];
+export type ChessLineOut = Schemas["ChessLineOut"];

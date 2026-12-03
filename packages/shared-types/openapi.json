@@ -1487,6 +1487,20 @@
         "title": "AiServicesOut",
         "type": "object"
       },
+      "AnswerUndoOut": {
+        "properties": {
+          "undone": {
+            "description": "How many of the answer's memory changes were undone.",
+            "title": "Undone",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "undone"
+        ],
+        "title": "AnswerUndoOut",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "additionalProperties": false,
         "properties": {
@@ -2174,6 +2188,797 @@
         "title": "CancelResult",
         "type": "object"
       },
+      "ChessAccountOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "username",
+          "enabled",
+          "last_sync_at",
+          "last_error"
+        ],
+        "title": "ChessAccountOut",
+        "type": "object"
+      },
+      "ChessAccountsIn": {
+        "additionalProperties": false,
+        "description": "A username per site; empty or null removes that account (its games stay).",
+        "properties": {
+          "chesscom": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chesscom"
+          },
+          "lichess": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lichess"
+          }
+        },
+        "title": "ChessAccountsIn",
+        "type": "object"
+      },
+      "ChessGameDetail": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "analysed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysed At"
+          },
+          "analysis_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Error"
+          },
+          "analysis_status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "title": "Analysis Status",
+            "type": "string"
+          },
+          "black": {
+            "title": "Black",
+            "type": "string"
+          },
+          "black_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Black Rating"
+          },
+          "blunders": {
+            "title": "Blunders",
+            "type": "integer"
+          },
+          "eco": {
+            "title": "Eco",
+            "type": "string"
+          },
+          "evals": {
+            "items": {
+              "$ref": "#/components/schemas/ChessPlyEval"
+            },
+            "title": "Evals",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inaccuracies": {
+            "title": "Inaccuracies",
+            "type": "integer"
+          },
+          "mistakes": {
+            "title": "Mistakes",
+            "type": "integer"
+          },
+          "mistakes_list": {
+            "items": {
+              "$ref": "#/components/schemas/ChessMistakeOut"
+            },
+            "title": "Mistakes List",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw",
+              "unknown"
+            ],
+            "title": "My Result",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "pgn": {
+            "title": "Pgn",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "review_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "model",
+                  "model_cut",
+                  "template"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Kind"
+          },
+          "review_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Model"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "string"
+          },
+          "time_control": {
+            "title": "Time Control",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "white": {
+            "title": "White",
+            "type": "string"
+          },
+          "white_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "White Rating"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "url",
+          "played_at",
+          "my_color",
+          "white",
+          "black",
+          "white_rating",
+          "black_rating",
+          "result",
+          "my_result",
+          "speed",
+          "time_control",
+          "eco",
+          "opening",
+          "analysis_status",
+          "accuracy",
+          "blunders",
+          "mistakes",
+          "inaccuracies",
+          "pgn",
+          "evals",
+          "mistakes_list",
+          "review",
+          "review_kind",
+          "review_model",
+          "analysis_error",
+          "analysed_at"
+        ],
+        "title": "ChessGameDetail",
+        "type": "object"
+      },
+      "ChessGameOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "analysis_status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "title": "Analysis Status",
+            "type": "string"
+          },
+          "black": {
+            "title": "Black",
+            "type": "string"
+          },
+          "black_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Black Rating"
+          },
+          "blunders": {
+            "title": "Blunders",
+            "type": "integer"
+          },
+          "eco": {
+            "title": "Eco",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inaccuracies": {
+            "title": "Inaccuracies",
+            "type": "integer"
+          },
+          "mistakes": {
+            "title": "Mistakes",
+            "type": "integer"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_result": {
+            "enum": [
+              "win",
+              "loss",
+              "draw",
+              "unknown"
+            ],
+            "title": "My Result",
+            "type": "string"
+          },
+          "opening": {
+            "title": "Opening",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "site": {
+            "enum": [
+              "lichess",
+              "chesscom"
+            ],
+            "title": "Site",
+            "type": "string"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "string"
+          },
+          "time_control": {
+            "title": "Time Control",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "white": {
+            "title": "White",
+            "type": "string"
+          },
+          "white_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "White Rating"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "url",
+          "played_at",
+          "my_color",
+          "white",
+          "black",
+          "white_rating",
+          "black_rating",
+          "result",
+          "my_result",
+          "speed",
+          "time_control",
+          "eco",
+          "opening",
+          "analysis_status",
+          "accuracy",
+          "blunders",
+          "mistakes",
+          "inaccuracies"
+        ],
+        "title": "ChessGameOut",
+        "type": "object"
+      },
+      "ChessLineOut": {
+        "properties": {
+          "cp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "mate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate"
+          },
+          "pv_san": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pv San",
+            "type": "array"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "san",
+          "pv_san",
+          "win"
+        ],
+        "title": "ChessLineOut",
+        "type": "object"
+      },
+      "ChessMistakeOut": {
+        "properties": {
+          "best_san": {
+            "title": "Best San",
+            "type": "string"
+          },
+          "clock_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock Ms"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChessLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "phase": {
+            "enum": [
+              "opening",
+              "middlegame",
+              "endgame"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "played_san": {
+            "title": "Played San",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "severity": {
+            "enum": [
+              "blunder",
+              "mistake",
+              "inaccuracy"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "win_after": {
+            "title": "Win After",
+            "type": "number"
+          },
+          "win_before": {
+            "title": "Win Before",
+            "type": "number"
+          },
+          "win_drop": {
+            "title": "Win Drop",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ply",
+          "fen",
+          "played_san",
+          "best_san",
+          "lines",
+          "win_before",
+          "win_after",
+          "win_drop",
+          "severity",
+          "phase",
+          "tags",
+          "clock_ms"
+        ],
+        "title": "ChessMistakeOut",
+        "type": "object"
+      },
+      "ChessOverviewOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ChessAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statuses",
+            "type": "object"
+          }
+        },
+        "required": [
+          "available",
+          "accounts",
+          "statuses"
+        ],
+        "title": "ChessOverviewOut",
+        "type": "object"
+      },
+      "ChessPlyEval": {
+        "properties": {
+          "best_san": {
+            "default": "",
+            "title": "Best San",
+            "type": "string"
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cp"
+          },
+          "mate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mate"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "san": {
+            "default": "",
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ply",
+          "win"
+        ],
+        "title": "ChessPlyEval",
+        "type": "object"
+      },
+      "ChessSyncOut": {
+        "properties": {
+          "accounts": {
+            "title": "Accounts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts"
+        ],
+        "title": "ChessSyncOut",
+        "type": "object"
+      },
+      "ClaudeCodeStatusOut": {
+        "description": "Claude Code with the owner's Claude subscription (service `claude-code`). The sign-in\nstays in that container; this only says whether it works.",
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last real check or failed run",
+            "title": "Checked At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "login_command": {
+            "description": "What the owner runs on the server to sign in",
+            "title": "Login Command",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the CLI is signed in (its own word)",
+            "title": "Method"
+          },
+          "state": {
+            "description": "off = CLAUDE_CODE_URL is empty; expired = Anthropic refused the sign-in",
+            "enum": [
+              "off",
+              "unreachable",
+              "not_signed_in",
+              "signed_in",
+              "expired",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "method",
+          "version",
+          "expires_at",
+          "checked_at",
+          "error",
+          "login_command"
+        ],
+        "title": "ClaudeCodeStatusOut",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -2634,6 +3439,275 @@
         "title": "DiskStatus",
         "type": "object"
       },
+      "EpisodeOut": {
+        "description": "Something that happened in the owner's life: what, when, what they felt (their own\nwords) and how it ended.",
+        "properties": {
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "user | learned (moloko learned it from a chat)",
+            "title": "Created By",
+            "type": "string"
+          },
+          "feeling": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The owner's own words; never inferred.",
+            "title": "Feeling"
+          },
+          "happened_at": {
+            "format": "date",
+            "title": "Happened At",
+            "type": "string"
+          },
+          "happened_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened Until"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A learned episode: the owner's chat message it came from.",
+            "title": "Source Message Id"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "-2 (very bad) .. 2 (very good), with a feeling.",
+            "title": "Valence"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "title",
+          "what",
+          "happened_at",
+          "happened_until",
+          "feeling",
+          "valence",
+          "outcome",
+          "status",
+          "tags",
+          "source_message_id",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EpisodeOut",
+        "type": "object"
+      },
+      "EpisodeUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; ``null`` clears an optional one.",
+        "properties": {
+          "feeling": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeling"
+          },
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          },
+          "happened_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened Until"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "valence": {
+            "anyOf": [
+              {
+                "maximum": 2.0,
+                "minimum": -2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valence"
+          },
+          "what": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "What"
+          }
+        },
+        "title": "EpisodeUpdate",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -2758,6 +3832,151 @@
           "payload"
         ],
         "title": "EventOut",
+        "type": "object"
+      },
+      "FeedbackIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to do next time; a note that states a rule becomes an active one",
+            "title": "Note"
+          },
+          "rating": {
+            "enum": [
+              -1,
+              1
+            ],
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reasons": {
+            "description": "good_format goes with 👍, the others with 👎",
+            "items": {
+              "enum": [
+                "too_long",
+                "too_short",
+                "wrong",
+                "tone",
+                "pushy",
+                "off_topic",
+                "good_format"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "FeedbackIn",
+        "type": "object"
+      },
+      "FeedbackOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "rating",
+          "reasons",
+          "note",
+          "scope",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FeedbackOut",
+        "type": "object"
+      },
+      "FeedbackResult": {
+        "properties": {
+          "feedback": {
+            "$ref": "#/components/schemas/FeedbackOut"
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HelpPreferenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposed": {
+            "items": {
+              "$ref": "#/components/schemas/HelpPreferenceOut"
+            },
+            "title": "Proposed",
+            "type": "array"
+          },
+          "rule_rejected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Rejected"
+          }
+        },
+        "required": [
+          "feedback"
+        ],
+        "title": "FeedbackResult",
         "type": "object"
       },
       "FreeProviderOut": {
@@ -3043,6 +4262,201 @@
           "checks"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "HelpPreferenceCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "default": "all",
+            "maxLength": 32,
+            "title": "Scope",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "HelpPreferenceCreate",
+        "type": "object"
+      },
+      "HelpPreferenceOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "scope": {
+            "description": "all | code | chess | video | feelings | a role's key",
+            "title": "Scope",
+            "type": "string"
+          },
+          "signal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal"
+          },
+          "source": {
+            "description": "owner | correction | feedback | ignored | sleep",
+            "title": "Source",
+            "type": "string"
+          },
+          "source_conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Conversation Id"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "status": {
+            "description": "active | proposed | off",
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "scope",
+          "source",
+          "status",
+          "evidence",
+          "signal",
+          "source_message_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "HelpPreferenceOut",
+        "type": "object"
+      },
+      "HelpPreferenceUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "off"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "HelpPreferenceUpdate",
+        "type": "object"
+      },
+      "HelpPreferencesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HelpPreferenceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max_chars": {
+            "title": "Max Chars",
+            "type": "integer"
+          },
+          "profile_locked": {
+            "title": "Profile Locked",
+            "type": "boolean"
+          },
+          "scopes": {
+            "description": "Scopes a rule may have",
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "profile_locked",
+          "scopes",
+          "max_chars"
+        ],
+        "title": "HelpPreferencesOut",
         "type": "object"
       },
       "IdeAnswer": {
@@ -3664,6 +5078,44 @@
         "title": "MemoryCreate",
         "type": "object"
       },
+      "MemoryEpisodeUsedOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "n"
+        ],
+        "title": "MemoryEpisodeUsedOut",
+        "type": "object"
+      },
+      "MemoryFactUsedOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "n"
+        ],
+        "title": "MemoryFactUsedOut",
+        "type": "object"
+      },
       "MemoryLearning": {
         "additionalProperties": false,
         "description": "Settings → Memory: learn facts about the owner from chats automatically.",
@@ -3683,6 +5135,55 @@
           "enabled"
         ],
         "title": "MemoryLearning",
+        "type": "object"
+      },
+      "MemoryOpOut": {
+        "description": "What the chat did with memory while writing this answer (chat memory tools).",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POST /memories/{undo}/undo reverts this change",
+            "title": "Undo"
+          },
+          "undone": {
+            "default": false,
+            "title": "Undone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "op",
+          "title"
+        ],
+        "title": "MemoryOpOut",
         "type": "object"
       },
       "MemoryOut": {
@@ -3709,7 +5210,7 @@
             "type": "string"
           },
           "created_by": {
-            "description": "user | agent | system | learned (moloko learned it)",
+            "description": "user | agent | system | learned (moloko learned it) | chat (said in a chat)",
             "title": "Created By",
             "type": "string"
           },
@@ -3721,6 +5222,11 @@
           "memory_type": {
             "title": "Memory Type",
             "type": "string"
+          },
+          "mention": {
+            "description": "False = don't mention: known, found by memory search, never put into a prompt by itself.",
+            "title": "Mention",
+            "type": "boolean"
           },
           "pinned": {
             "title": "Pinned",
@@ -3803,6 +5309,7 @@
           "title",
           "content",
           "pinned",
+          "mention",
           "revision",
           "created_by",
           "created_at",
@@ -3953,6 +5460,17 @@
             ],
             "title": "Content"
           },
+          "mention": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention"
+          },
           "pinned": {
             "anyOf": [
               {
@@ -3994,6 +5512,120 @@
         "title": "MemoryUpdate",
         "type": "object"
       },
+      "MemoryUsedItemsOut": {
+        "description": "What an answer used (``messages.memory_used``), resolved to the current text: the\npanel «Что я использовал». Profile blocks, recall and ops are on the message itself.",
+        "properties": {
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/UsedEpisodeOut"
+            },
+            "title": "Episodes",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/UsedFactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/UsedObservationOut"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "prefs": {
+            "items": {
+              "$ref": "#/components/schemas/UsedPreferenceOut"
+            },
+            "title": "Prefs",
+            "type": "array"
+          }
+        },
+        "title": "MemoryUsedItemsOut",
+        "type": "object"
+      },
+      "MemoryUsedOut": {
+        "description": "Everything memory gave the model for this answer.",
+        "properties": {
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryEpisodeUsedOut"
+            },
+            "title": "Episodes",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryFactUsedOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "observations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "ops": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryOpOut"
+            },
+            "title": "Ops",
+            "type": "array"
+          },
+          "prefs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Prefs",
+            "type": "array"
+          },
+          "profile": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profile",
+            "type": "array"
+          },
+          "recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecalledSourceOut"
+            },
+            "title": "Recall",
+            "type": "array"
+          }
+        },
+        "title": "MemoryUsedOut",
+        "type": "object"
+      },
+      "MemoryWrong": {
+        "additionalProperties": false,
+        "description": "\"wrong\" on a fact an answer used: it is closed; ``content`` (the owner's own words)\nreplaces it as a new fact. Without ``content`` the fact is only closed, and the right text\ncan follow in a second call.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          }
+        },
+        "title": "MemoryWrong",
+        "type": "object"
+      },
       "MessageCreate": {
         "additionalProperties": false,
         "properties": {
@@ -4028,6 +5660,38 @@
           "content"
         ],
         "title": "MessageCreate",
+        "type": "object"
+      },
+      "MessageFeedbackOut": {
+        "description": "The owner's 👍/👎 on an answer (PUT /messages/{id}/feedback).",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "MessageFeedbackOut",
         "type": "object"
       },
       "MessageOut": {
@@ -4121,6 +5785,16 @@
             ],
             "title": "Error Message"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageFeedbackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4136,6 +5810,16 @@
               }
             ],
             "title": "Input Tokens"
+          },
+          "memory_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemoryUsedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "model": {
             "anyOf": [
@@ -4420,6 +6104,17 @@
             ],
             "title": "Max Tokens"
           },
+          "stream_tools": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Tools"
+          },
           "temperature": {
             "anyOf": [
               {
@@ -4516,6 +6211,78 @@
           }
         },
         "title": "ModelUpdate",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "episode_ids": {
+            "description": "what it rests on",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Episode Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "pattern | mood | habit",
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "description": "proposed | accepted (in chat prompts) | rejected",
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "status",
+          "run_id",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ObservationOut",
         "type": "object"
       },
       "OffsiteAttempt": {
@@ -5013,7 +6780,7 @@
             "type": "integer"
           },
           "digest_enabled": {
-            "default": false,
+            "default": true,
             "title": "Digest Enabled",
             "type": "boolean"
           },
@@ -5023,7 +6790,7 @@
             "type": "string"
           },
           "enabled": {
-            "default": false,
+            "default": true,
             "title": "Enabled",
             "type": "boolean"
           },
@@ -6263,7 +8030,8 @@
               "openai",
               "anthropic",
               "mock",
-              "codex"
+              "codex",
+              "claude_code"
             ],
             "title": "Kind",
             "type": "string"
@@ -6513,6 +8281,18 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its number in the prompt, after the facts' (cited as [n])",
+            "title": "N"
           },
           "title": {
             "title": "Title",
@@ -8011,6 +9791,313 @@
         "title": "SkillUpdate",
         "type": "object"
       },
+      "SleepFactRef": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: the fact was deleted since",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "current"
+        ],
+        "title": "SleepFactRef",
+        "type": "object"
+      },
+      "SleepItemOut": {
+        "properties": {
+          "blocks": {
+            "description": "profile blocks rewritten",
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "description": "the facts it closed",
+            "items": {
+              "$ref": "#/components/schemas/SleepFactRef"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "merge | merge_proposed (pinned facts: the owner decides) | close | episode (a fact turned into an event) | observation | help | profile",
+            "title": "Kind",
+            "type": "string"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the merged fact"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepPreferenceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "description": "done | undone | proposed | accepted | rejected; observation and help items show their row's own status",
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "merge_proposed: the merged fact",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "title": "SleepItemOut",
+        "type": "object"
+      },
+      "SleepJournalOut": {
+        "properties": {
+          "enabled": {
+            "description": "MEMORY_SLEEP_ENABLED and learning on",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SleepRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "runs"
+        ],
+        "title": "SleepJournalOut",
+        "type": "object"
+      },
+      "SleepPreferenceRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "status"
+        ],
+        "title": "SleepPreferenceRef",
+        "type": "object"
+      },
+      "SleepRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: deleted since",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "SleepRef",
+        "type": "object"
+      },
+      "SleepRunOut": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an error code; interrupted = the worker stopped",
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SleepItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "merged": {
+            "title": "Merged",
+            "type": "integer"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "max_calls | max_usd | budget | model_unpriced",
+            "title": "Stopped"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "calls",
+          "cost_usd",
+          "merged",
+          "closed",
+          "proposed",
+          "stopped",
+          "error",
+          "items"
+        ],
+        "title": "SleepRunOut",
+        "type": "object"
+      },
       "SpeakIn": {
         "additionalProperties": false,
         "properties": {
@@ -9422,6 +11509,186 @@
           "text"
         ],
         "title": "Transcript",
+        "type": "object"
+      },
+      "UsedEpisodeOut": {
+        "properties": {
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "what": {
+            "default": "",
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "id",
+          "status"
+        ],
+        "title": "UsedEpisodeOut",
+        "type": "object"
+      },
+      "UsedFactOut": {
+        "description": "A fact an answer was shown, as it is now. ``closed`` = the owner (or moloko) said it is\nno longer true; ``replaced`` = corrected, ``replacement`` is the current text; ``gone`` =\ndeleted (only the number is left).",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mention": {
+            "default": true,
+            "title": "Mention",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement"
+          },
+          "status": {
+            "enum": [
+              "current",
+              "closed",
+              "replaced",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "id",
+          "status"
+        ],
+        "title": "UsedFactOut",
+        "type": "object"
+      },
+      "UsedObservationOut": {
+        "description": "An accepted pattern from the nightly tidy-up that the answer was shown.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "proposed",
+              "rejected",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "UsedObservationOut",
+        "type": "object"
+      },
+      "UsedPreferenceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "proposed",
+              "off",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "UsedPreferenceOut",
         "type": "object"
       },
       "UserOut": {
@@ -12258,6 +14525,349 @@
         ]
       }
     },
+    "/api/v1/chess": {
+      "get": {
+        "operationId": "overview_api_v1_chess_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/accounts": {
+      "put": {
+        "operationId": "put_accounts_api_v1_chess_accounts_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChessAccountsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChessAccountOut"
+                  },
+                  "title": "Response Put Accounts Api V1 Chess Accounts Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Accounts",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games": {
+      "get": {
+        "operationId": "list_games_api_v1_chess_games_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "speed",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 24,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Speed"
+            }
+          },
+          {
+            "in": "query",
+            "name": "result",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "win",
+                    "loss",
+                    "draw"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Result"
+            }
+          },
+          {
+            "description": "Only games played before this",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only games played before this",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChessGameOut"
+                  },
+                  "title": "Response List Games Api V1 Chess Games Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Games",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games/{game_id}": {
+      "get": {
+        "operationId": "get_game_api_v1_chess_games__game_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessGameDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Game",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/games/{game_id}/reanalyse": {
+      "post": {
+        "operationId": "reanalyse_api_v1_chess_games__game_id__reanalyse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reanalyse",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/sync": {
+      "post": {
+        "description": "Import at the worker's next tick (within a minute).",
+        "operationId": "sync_now_api_v1_chess_sync_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChessSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync Now",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/claude-code/check": {
+      "post": {
+        "operationId": "claude_code_check_api_v1_claude_code_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check the sign-in with one tiny real request through the owner's plan",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/claude-code/logout": {
+      "post": {
+        "operationId": "claude_code_logout_api_v1_claude_code_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign Claude Code out on the server (claude auth logout)",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/claude-code/status": {
+      "get": {
+        "operationId": "claude_code_status_api_v1_claude_code_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeCodeStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whether Claude Code is signed in with the owner's Claude plan on the server",
+        "tags": [
+          "models"
+        ]
+      }
+    },
     "/api/v1/codex/status": {
       "get": {
         "operationId": "codex_status_api_v1_codex_status_get",
@@ -12427,6 +15037,162 @@
         "summary": "Monthly limit and warnings",
         "tags": [
           "costs"
+        ]
+      }
+    },
+    "/api/v1/episodes": {
+      "get": {
+        "operationId": "list_episodes_api_v1_episodes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EpisodeOut"
+                  },
+                  "title": "Response List Episodes Api V1 Episodes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Episodes: what happened in your life, when, what you felt, how it ended",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/episodes/{episode_id}": {
+      "delete": {
+        "operationId": "delete_episode_api_v1_episodes__episode_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "episode_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Episode Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forget an episode",
+        "tags": [
+          "memory"
+        ]
+      },
+      "patch": {
+        "operationId": "update_episode_api_v1_episodes__episode_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "episode_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Episode Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EpisodeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit or close an episode",
+        "tags": [
+          "memory"
         ]
       }
     },
@@ -12645,6 +15411,239 @@
         "summary": "Liveness: the process is up",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/help-preferences": {
+      "get": {
+        "operationId": "list_preferences_api_v1_help_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpPreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Preferences",
+        "tags": [
+          "memory"
+        ]
+      },
+      "post": {
+        "operationId": "create_preference_api_v1_help_preferences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpPreferenceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpPreferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add a rule in your own words (active at once)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/help-preferences/{pref_id}": {
+      "delete": {
+        "operationId": "delete_preference_api_v1_help_preferences__pref_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pref_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pref Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Preference",
+        "tags": [
+          "memory"
+        ]
+      },
+      "patch": {
+        "operationId": "update_preference_api_v1_help_preferences__pref_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pref_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pref Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpPreferenceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpPreferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preference",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/help-preferences/{pref_id}/accept": {
+      "post": {
+        "operationId": "accept_preference_api_v1_help_preferences__pref_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pref_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pref Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpPreferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept a proposed rule",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/help-preferences/{pref_id}/reject": {
+      "post": {
+        "operationId": "reject_preference_api_v1_help_preferences__pref_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pref_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pref Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpPreferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject a proposed rule (it is not proposed again)",
+        "tags": [
+          "memory"
         ]
       }
     },
@@ -13863,6 +16862,440 @@
         ]
       }
     },
+    "/api/v1/memories/{memory_id}/wrong": {
+      "post": {
+        "operationId": "mark_wrong_api_v1_memories__memory_id__wrong_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MemoryWrong"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wrong: close the fact; the owner's text, if given, replaces it",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep": {
+      "get": {
+        "operationId": "journal_api_v1_memory_sleep_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepJournalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the nightly tidy-ups changed, newest first",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/accept": {
+      "post": {
+        "operationId": "accept_merge_api_v1_memory_sleep_runs__run_id__items__item_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge pinned facts as the tidy-up proposed",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/reject": {
+      "post": {
+        "operationId": "reject_merge_api_v1_memory_sleep_runs__run_id__items__item_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep pinned facts apart (not proposed again)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/undo": {
+      "post": {
+        "operationId": "undo_item_api_v1_memory_sleep_runs__run_id__items__item_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo one change of a tidy-up",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/messages/{message_id}/feedback": {
+      "delete": {
+        "operationId": "delete_feedback_api_v1_messages__message_id__feedback_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take a 👍/👎 back",
+        "tags": [
+          "memory"
+        ]
+      },
+      "put": {
+        "operationId": "put_feedback_api_v1_messages__message_id__feedback_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "👍/👎 on an answer, with reason chips and a note (replaces an earlier one)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/messages/{message_id}/memory-undo": {
+      "post": {
+        "operationId": "undo_answer_memory_api_v1_messages__message_id__memory_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerUndoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo every memory change the chat made in this answer (all or none)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/messages/{message_id}/memory-used": {
+      "get": {
+        "operationId": "get_memory_used_api_v1_messages__message_id__memory_used_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryUsedItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The facts, episodes and help rules an answer used, as they are now",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
     "/api/v1/models": {
       "get": {
         "operationId": "list_models_api_v1_models_get",
@@ -13999,6 +17432,150 @@
         "summary": "Update Model",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/observations": {
+      "get": {
+        "operationId": "list_observations_api_v1_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "proposed",
+                    "accepted",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Api V1 Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Observations",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/observations/{observation_id}/accept": {
+      "post": {
+        "operationId": "accept_observation_api_v1_observations__observation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept a pattern: chats see it from now on",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/observations/{observation_id}/reject": {
+      "post": {
+        "operationId": "reject_observation_api_v1_observations__observation_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject a pattern: never shown, never proposed again",
+        "tags": [
+          "memory"
         ]
       }
     },

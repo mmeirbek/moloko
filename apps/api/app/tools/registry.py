@@ -15,6 +15,7 @@ from app.models.tooling import McpServer, Tool
 from app.providers.base import ToolSpec
 from app.tools.base import BaseTool
 from app.tools.builtin.browser import BROWSER_TOOLS
+from app.tools.builtin.chess import CHESS_TOOLS
 from app.tools.builtin.files import FILE_TOOLS
 from app.tools.builtin.github import GITHUB_TOOLS
 from app.tools.builtin.memory import MEMORY_TOOLS
@@ -40,6 +41,7 @@ BUILTIN: dict[str, BaseTool] = {
         *WORK_TOOLS,
         *TEAM_TOOLS,
         *VIDEO_TOOLS,
+        *CHESS_TOOLS,
     )
 }
 

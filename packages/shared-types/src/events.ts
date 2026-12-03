@@ -22,6 +22,7 @@ export type EventType =
   | "chat.message_delta"
   | "chat.message_completed"
   | "chat.summary_updated"
+  | "memory.changed"
   | "budget.warning"
   | "schedule.created"
   | "schedule.updated"

@@ -5,9 +5,12 @@ from app.models.agent_message import AgentMessage
 from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
+from app.models.chess import ChessAccount, ChessGame, ChessMistake
+from app.models.episode import Episode
 from app.models.event import AgentEvent
+from app.models.help import HelpPreference, MessageFeedback
 from app.models.ide import AccessToken, Skill
-from app.models.memory import Memory, MemoryRevision
+from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
 from app.models.profile import ProfileBlock, ProfileBlockRevision
@@ -15,6 +18,7 @@ from app.models.provider import ModelConfig, Provider
 from app.models.schedule import Schedule
 from app.models.search import SearchChunk
 from app.models.session import Session
+from app.models.sleep import MemorySleepRun, Observation
 from app.models.system import IdempotencyKey, SystemSetting
 from app.models.task import Task
 from app.models.tooling import (
@@ -41,15 +45,24 @@ __all__ = [
     "Attachment",
     "AuditLog",
     "Base",
+    "ChessAccount",
+    "ChessGame",
+    "ChessMistake",
     "Conversation",
+    "Episode",
+    "HelpPreference",
     "IdempotencyKey",
     "Integration",
     "McpServer",
     "MediaAsset",
     "Memory",
+    "MemoryOp",
     "MemoryRevision",
+    "MemorySleepRun",
     "Message",
+    "MessageFeedback",
     "ModelConfig",
+    "Observation",
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",

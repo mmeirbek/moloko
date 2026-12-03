@@ -12,7 +12,9 @@ from arq import cron, func
 from app.core.config import get_settings
 from app.tasks.queue import RENDER_VIDEO_JOB, RUN_TASK_JOB, redis_settings
 from app.workers.jobs import (
+    chess_tick,
     housekeeping,
+    memory_sleep,
     outreach,
     profile_consolidation,
     push_notifications,
@@ -49,12 +51,15 @@ class WorkerSettings:
         cron(sweep, second={0, 30}, run_at_startup=False, unique=True),
         cron(housekeeping, minute={17}, second={0}, run_at_startup=False, unique=True),
         cron(profile_consolidation, minute={47}, second={0}, run_at_startup=False, unique=True),
+        cron(memory_sleep, minute={5, 35}, second={0}, run_at_startup=False, unique=True),
         cron(outreach, second={20}, run_at_startup=False, unique=True),
         cron(telegram_poll, second=set(range(3, 60, 10)), run_at_startup=False, unique=True),
         cron(push_notifications, second=set(range(0, 60, 5)), run_at_startup=False, unique=True),
         cron(search_index, second={7, 37}, run_at_startup=True, unique=True),
         # At startup too: runs missed while the server was down start once (catch-up).
         cron(schedules, second={0}, run_at_startup=True, unique=True),
+        # Chess (only with CHESS_URL): import due accounts, analyse queued games.
+        cron(chess_tick, second={45}, run_at_startup=False, unique=True),
     ]
     on_startup = _startup
     on_shutdown = shutdown

@@ -26,8 +26,11 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # "don't mention": still known (memory_search finds it), but never put into a prompt by
+    # itself — not in the fact list, recall, the profile or check-ins (memory/context.py).
+    mention: Mapped[bool] = mapped_column(Boolean, server_default="true")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
-    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned
+    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned | chat
     # Time validity (Sprint 11, Graphiti idea): a fact that stopped being true is closed
     # (valid_to set) instead of deleted, so "what was true then" stays answerable. Prompts
     # and search see only current facts (valid_to IS NULL).
@@ -42,6 +45,9 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     source_message_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("messages.id", ondelete="SET NULL")
     )
+    # When a chat answer last had it in its prompt (``messages.memory_used``): the tidy-up
+    # closes old facts nobody uses. Setting it never changes ``updated_at``.
+    last_used_at: Mapped[datetime | None]
 
 
 class MemoryRevision(UUIDPrimaryKey, Base):
@@ -64,3 +70,37 @@ class MemoryRevision(UUIDPrimaryKey, Base):
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean)
     changed_by: Mapped[str] = mapped_column(String(16))
+
+
+class MemoryOp(UUIDPrimaryKey, Base):
+    """A change the chat made to memory mid-answer (app/memory/chat_tools.py): what it touched
+    and in which answer, so the owner can see and undo it. The owner's words it quoted are
+    kept only as a hash."""
+
+    __tablename__ = "memory_ops"
+    __table_args__ = (
+        Index("ix_memory_ops_message_id", "message_id"),
+        Index("ix_memory_ops_memory_id", "memory_id"),
+        Index("ix_memory_ops_new_memory_id", "new_memory_id"),
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    # The answer that made the change (set after the fact for a Telegram answer).
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL")
+    )
+    op: Mapped[str] = mapped_column(String(16))  # remember | correct | forget
+    memory_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memories.id", ondelete="SET NULL")
+    )  # the fact corrected or forgotten
+    new_memory_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memories.id", ondelete="SET NULL")
+    )  # the fact remembered, or the correction
+    quote_hash: Mapped[str] = mapped_column(String(64))
+    undone_at: Mapped[datetime | None]

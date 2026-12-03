@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
-import { History, Pencil, Pin, PinOff, Plus, RotateCcw, Sparkles, Trash2 } from "@/components/icons";
+import { Eye, EyeOff, History, Pencil, Pin, PinOff, Plus, RotateCcw, Sparkles, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -182,11 +182,17 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
     mutationFn: () => updateMemory(memory.id, { pinned: !memory.pinned }),
     onSuccess: invalidate,
   });
+  // "Don't mention" (set from an answer's «Что я использовал»): known, never brought up by itself.
+  const mention = useMutation({
+    mutationFn: () => updateMemory(memory.id, { mention: !memory.mention }),
+    onSuccess: invalidate,
+  });
   const remove = useMutation({ mutationFn: () => deleteMemory(memory.id), onSuccess: invalidate });
   const undo = useMutation({ mutationFn: () => undoLearned(memory.id), onSuccess: invalidate });
-  const error = pin.error ?? remove.error ?? undo.error;
+  const error = pin.error ?? mention.error ?? remove.error ?? undo.error;
   const past = memory.valid_to != null;
-  const learned = memory.created_by === "learned";
+  // Learned in the background, merged at night, or saved by the chat mid-answer: all undoable.
+  const learned = ["learned", "chat", "sleep"].includes(memory.created_by);
   // Undo: a current learned fact (and what it replaced comes back), or a fact moloko closed.
   const canUndo = (learned && !past) || (past && !memory.superseded_by);
 
@@ -208,8 +214,13 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
             {memory.project ? ` · ${memory.project}` : ""} · {t("version", { n: memory.revision })} ·{" "}
             {format.dateTime(new Date(memory.updated_at), { dateStyle: "short", timeStyle: "short" })}
           </p>
-          {(learned || past) && (
+          {(learned || past || !memory.mention) && (
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              {!memory.mention && (
+                <span className="inline-flex items-center gap-1" data-testid="memory-muted">
+                  <EyeOff className="size-3.5" aria-hidden /> {t("muted")}
+                </span>
+              )}
               {learned && (
                 <span className="inline-flex items-center gap-1" data-testid="memory-learned">
                   <Sparkles className="size-3.5" aria-hidden /> {t("learned")}
@@ -239,6 +250,20 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
           <Button size="icon" variant="ghost" aria-label={t("edit")} onClick={() => setEditing(true)}>
             <Pencil />
           </Button>
+          {!past && (
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={memory.mention ? t("mentionOff") : t("mentionOn")}
+              title={memory.mention ? t("mentionOff") : t("mentionOn")}
+              aria-pressed={!memory.mention}
+              disabled={mention.isPending}
+              onClick={() => mention.mutate()}
+              data-testid="memory-mention"
+            >
+              {memory.mention ? <EyeOff /> : <Eye />}
+            </Button>
+          )}
           <Button
             size="icon"
             variant="ghost"
