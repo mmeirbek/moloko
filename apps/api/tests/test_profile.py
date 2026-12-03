@@ -98,8 +98,9 @@ async def test_owner_edits_locks_restores_and_chat_sees_it(app: FastAPI, owner: 
         ).status_code == 404
 
     async with app.state.db.sessionmaker() as db:
-        text = await build_owner_context(db, owner.id, app.state.settings)
-    assert "<profile" in text and "Backend developer in Almaty." in text
+        ctx = await build_owner_context(db, owner.id, app.state.settings)
+    assert "<profile" in ctx.text and "Backend developer in Almaty." in ctx.text
+    assert "about" in ctx.profile and "goals" not in ctx.profile
 
 
 async def test_moloko_rewrites_unlocked_blocks_from_facts(

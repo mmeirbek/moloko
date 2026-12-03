@@ -8,6 +8,7 @@ import mimetypes
 import os
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
 from app.memory import prompt
-from app.memory.context import build_owner_context
+from app.memory.context import OwnerContext, build_owner_context
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
 from app.providers.base import ChatMessage, ChatRequest, ImagePart
@@ -80,6 +81,12 @@ async def chat_system_prompt(
     return "\n\n".join(p for p in parts if p) or None
 
 
+@dataclass(frozen=True)
+class BuiltPrompt:
+    system: str
+    owner: OwnerContext  # what the prompt shows about the owner (for messages.memory_used)
+
+
 async def chat_prompt(
     db: AsyncSession,
     settings: Settings,
@@ -89,22 +96,26 @@ async def chat_prompt(
     hand_off: bool = False,
     summary: str = "",
     recall: str = "",
+    relevant: Sequence[uuid.UUID] = (),
     now: datetime | None = None,
-) -> str:
+) -> BuiltPrompt:
     """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
-    IDE: instructions, the clock, then what moloko knows (fenced data)."""
+    IDE: instructions, the clock, then what moloko knows (fenced data). ``relevant``: the
+    facts recall found for this message, kept first when not all facts fit."""
     now_local = await prompt.owner_now(db, user_id, now)
-    return prompt.compose(
+    owner = await build_owner_context(db, user_id, settings, relevant)
+    system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(
                 db, user_id, hand_off=hand_off, persona_id=persona_id
             ),
             now=now_local,
-            owner=await build_owner_context(db, user_id, settings),
+            owner=owner.text,
             summary=chat_memory.summary_block(summary) if summary else "",
             recall=recall,
         )
     )
+    return BuiltPrompt(system, owner)
 
 
 def make_title(content: str, max_chars: int) -> str:
@@ -755,8 +766,21 @@ class ChatService:
         recall_text, recall_used = chat_memory.recall_block(
             recalled, self.settings.chat_recall_max_chars
         )
-
+        recall_sources = [r.public() for r in recall_used]
+        # Work goes to the agents by itself (not with files: the agents do not see them).
+        hand_off = self.settings.chat_auto_handoff and queue is not None and not files
         now = datetime.now(UTC)
+        built = await chat_prompt(
+            self.db,
+            self.settings,
+            user_id,
+            persona_id=conv.persona_id,
+            hand_off=hand_off,
+            summary=(conv.summary or "") if cursor else "",
+            recall=recall_text,
+            relevant=[r.id for r in recalled if r.type == "memory"],
+            now=now,
+        )
         assistant_msg = Message(
             conversation_id=conversation_id,
             user_id=user_id,
@@ -769,7 +793,8 @@ class ChatService:
             # right after its own question: an answer from the line stays next to it in the
             # chat, before the messages sent after it
             created_at=user_msg.created_at + timedelta(microseconds=1),
-            recalled_sources=[r.public() for r in recall_used] or None,
+            recalled_sources=recall_sources or None,
+            memory_used=built.owner.used(recall_sources),
         )
         if user_msg.id is None:
             self.db.add(user_msg)
@@ -784,8 +809,6 @@ class ChatService:
         conv.last_message_at = now
         await self.db.commit()
 
-        # Work goes to the agents by itself (not with files: the agents do not see them).
-        hand_off = self.settings.chat_auto_handoff and queue is not None and not files
         request = ChatRequest(
             model=target.model,
             messages=(
@@ -796,16 +819,7 @@ class ChatService:
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            system=await chat_prompt(
-                self.db,
-                self.settings,
-                user_id,
-                persona_id=conv.persona_id,
-                hand_off=hand_off,
-                summary=(conv.summary or "") if cursor else "",
-                recall=recall_text,
-                now=now,
-            ),
+            system=built.system,
         )
         state = streams.start(
             user_id=user_id,

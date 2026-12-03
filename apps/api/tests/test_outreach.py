@@ -225,10 +225,17 @@ async def test_telegram_link_and_reply(
         tg = (await client.get("/api/v1/outreach")).json()["telegram"]
         assert tg["linked"] and tg["link_code"] is None
 
-        # The owner writes; the answer comes back to Telegram and lives in the moloko chat.
+        # The owner writes; the answer comes back to Telegram and lives in the moloko chat,
+        # with what memory it used, like a web chat answer.
+        fact = (await remember(client, title="Tea", content="Likes green tea")).json()
         inbox += [telegram.Update(3, 555, "what's up"), telegram.Update(4, 999, "intruder")]
         await engine.poll_telegram(sessionmaker, gateway, settings)
         assert sent[-1] == (555, "Echo: what's up") and len(sent) == 2
+        async with sessionmaker() as db:
+            used = (
+                await db.execute(select(Message.memory_used).where(Message.content == sent[-1][1]))
+            ).scalar_one()
+        assert used is not None and used["facts"] == [{"id": fact["id"], "n": 1}]
 
         # moloko's own messages go to Telegram too when the owner wants that.
         await enable(client, telegram=True)

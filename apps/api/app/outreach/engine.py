@@ -272,6 +272,7 @@ async def add_message(
     *,
     result: ChatResult | None = None,
     target: ModelTarget | None = None,
+    memory_used: dict[str, Any] | None = None,
 ) -> Message:
     from app.providers.gateway import estimate_cost
 
@@ -290,6 +291,7 @@ async def add_message(
         input_tokens=result.usage.input_tokens if result else None,
         output_tokens=result.usage.output_tokens if result else None,
         cost_usd=estimate_cost(target, result.usage) if result and target else None,
+        memory_used=memory_used,
     )
     db.add(msg)
     conv.last_message_at = now
@@ -559,15 +561,20 @@ async def answer_from_telegram(
             conv.id,
             chat_memory.recall_queries([c for r, c in reversed(rows) if r == "user"]),
         )
-        recall_text, _ = chat_memory.recall_block(recalled, settings.chat_recall_max_chars)
-        system = await chat_prompt(
+        recall_text, recall_used = chat_memory.recall_block(
+            recalled, settings.chat_recall_max_chars
+        )
+        built = await chat_prompt(
             db,
             settings,
             user_id,
             persona_id=conv.persona_id,
             summary=(conv.summary or "") if cursor else "",
             recall=recall_text,
+            relevant=[r.id for r in recalled if r.type == "memory"],
         )
+        system = built.system
+        memory_used = built.owner.used([r.public() for r in recall_used])
         conv_id = conv.id
     history = tuple(ChatMessage(role=r, content=c) for r, c in reversed(rows))  # type: ignore[arg-type]
     result = await gateway.complete(
@@ -584,7 +591,9 @@ async def answer_from_telegram(
         saved = await db.get(Conversation, conv_id)
         if saved is None:  # the owner deleted the chat meanwhile
             return answer
-        await add_message(db, saved, "assistant", answer, result=result, target=target)
+        await add_message(
+            db, saved, "assistant", answer, result=result, target=target, memory_used=memory_used
+        )
         await ledger.record(
             db,
             user_id=user_id,

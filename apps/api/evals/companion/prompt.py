@@ -41,7 +41,7 @@ def build(case: Case) -> tuple[str | None, list[dict[str, Any]]]:
         prompt.ChatPrompt(
             instructions=persona_instruction(persona, personas),
             now=datetime.fromisoformat(case.now),
-            owner=render_owner_context(profile, facts, MAX_CONTEXT_CHARS),
+            owner=render_owner_context(profile, facts, MAX_CONTEXT_CHARS).text,
             summary=chat_memory.summary_block(case.summary) if case.summary else "",
         )
     )
