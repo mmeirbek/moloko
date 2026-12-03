@@ -9323,6 +9323,19 @@
       "SpeakIn": {
         "additionalProperties": false,
         "properties": {
+          "chat_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `text`: speak it in this chat's role voice (voice mode)",
+            "title": "Chat Id"
+          },
           "message_id": {
             "anyOf": [
               {
