@@ -34,9 +34,9 @@
       "schedules": "Tasks the agents do on their own, on a schedule",
       "approvals": "Agent actions waiting for your yes",
       "search": "Find things in agent memory and files",
-      "agentOffice": "Your permanent agents at their desks",
+      "agentOffice": "Your permanent agents at their desks and their schedule",
       "integrations": "GitHub, MCP servers and agent tools",
-      "settings": "AI providers, notifications, costs, backups",
+      "settings": "AI providers, integrations, theme and language, backups",
       "chess": "Your lichess and chess.com games, analysed by the engine",
       "videos": "Short vertical videos for TikTok and YouTube Shorts"
     },
@@ -48,7 +48,9 @@
     "collapse": "Fold the sidebar",
     "expand": "Unfold the sidebar",
     "chess": "Chess",
-    "videos": "Videos"
+    "videos": "Videos",
+    "officeShort": "Office",
+    "officeTabs": "Office sections"
   },
   "auth": {
     "title": "Sign in",
@@ -262,6 +264,10 @@
           "title": "Agents",
           "hint": "Full access without approvals, the emergency stop and the shared memory every agent sees."
         },
+        "integrations": {
+          "title": "Integrations",
+          "hint": "GitHub, MCP servers, skills and agent tools."
+        },
         "appearance": {
           "title": "Appearance",
           "hint": "Theme, language and the cow mascot."
@@ -298,7 +304,8 @@
     "startEngine": "Allow agents to run again",
     "confirmStopAll": "Cancel every running task and block new ones?",
     "stoppedCount": "{count} tasks stopped.",
-    "engineTitle": "Emergency stop"
+    "engineTitle": "Emergency stop",
+    "logout": "Sign out"
   },
   "chat": {
     "newChat": "New chat",
@@ -2295,7 +2302,19 @@
     "openHint": "Tasks and chats: what waits for you, what runs, recent",
     "new": "New",
     "search": "Search",
-    "more": "Sections"
+    "more": "Sections",
+    "badge": {
+      "waiting": "needs you",
+      "active": "in progress",
+      "failed": "broke"
+    },
+    "newLabel": "New chat",
+    "searchLabel": "Search chats, tasks and memory",
+    "listLabel": "Tasks and chats",
+    "moved": {
+      "schedules": "Schedule — in the Office",
+      "settings": "Integrations, theme, language — in Settings"
+    }
   },
   "animals": {
     "random": "Random",
