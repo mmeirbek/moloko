@@ -97,6 +97,9 @@ export type MemorySettings = Schemas["MemorySettings"];
 export type MemoryType = MemoryCreate["memory_type"];
 export type MemoryOut = Schemas["MemoryOut"];
 export type MemoryLearning = Schemas["MemoryLearning"];
+// Memory v3: episodes — what happened, when, what the owner felt, how it ended
+export type EpisodeOut = Schemas["EpisodeOut"];
+export type EpisodeUpdate = Schemas["EpisodeUpdate"];
 export type ProfileOut = Schemas["ProfileOut"];
 export type ProfileBlockOut = Schemas["ProfileBlockOut"];
 export type ProfileRevisionOut = Schemas["ProfileRevisionOut"];

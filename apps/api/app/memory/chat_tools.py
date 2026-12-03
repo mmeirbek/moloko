@@ -74,8 +74,8 @@ _FACT = {"type": "integer", "description": 'The fact\'s number n="…" in the pr
 SPECS: dict[str, ToolSpec] = {
     SEARCH: ToolSpec(
         SEARCH,
-        "Search what moloko knows about the owner (facts, also past ones) and the owner's "
-        "other chats.",
+        "Search what moloko knows about the owner (facts, also past ones), events in their "
+        "life and the owner's other chats.",
         {
             "type": "object",
             "properties": {
@@ -444,7 +444,7 @@ async def _search(
     limit = settings.chat_recall_top_k * 2
     async with sessionmaker() as db:
         facts = await find_facts(db, mem.user_id, query, include_past, since, until, limit)
-    chats = await _find_chats(sessionmaker, gateway, settings, mem, query, since, until)
+    found = await _find_indexed(sessionmaker, gateway, settings, mem, query, since, until)
     numbers = {i: n for n, i in mem.facts.items()}
     records: list[str] = []
     for m in facts:
@@ -456,10 +456,10 @@ async def _search(
             "to": m.valid_to.date().isoformat() if m.valid_to else None,
         }
         records.append(fence_record("fact", attrs, m.content))
-    for title, at, snippet in chats:
+    for kind, title, at, snippet in found:
         records.append(
             fence_record(
-                "chat", {"title": title, "date": at.date().isoformat() if at else None}, snippet
+                kind, {"title": title, "date": at.date().isoformat() if at else None}, snippet
             )
         )
     budget = settings.chat_recall_max_chars
@@ -534,7 +534,7 @@ async def find_facts(
     return sorted(rows, key=score, reverse=True)[:limit]
 
 
-async def _find_chats(
+async def _find_indexed(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
     settings: Settings,
@@ -542,11 +542,14 @@ async def _find_chats(
     query: str,
     since: datetime | None,
     until: datetime | None,
-) -> list[tuple[str, datetime | None, str]]:
-    """The owner's other chats (search index), time-boxed like recall; [] on any trouble."""
+) -> list[tuple[str, str, datetime | None, str]]:
+    """Episodes and the owner's other chats (search index, so also by meaning): (kind, title,
+    date, snippet). Time-boxed like recall; [] on any trouble — facts still answer."""
     from app.search.query import Scope, search
 
-    async def find() -> list[tuple[str, datetime | None, str]]:
+    types = ("episode", "chat_message") if settings.memory_episodes else ("chat_message",)
+
+    async def find() -> list[tuple[str, str, datetime | None, str]]:
         async with sessionmaker() as db:
             hits = await search(
                 db,
@@ -554,20 +557,22 @@ async def _find_chats(
                 settings,
                 mem.user_id,
                 query,
-                scope=Scope(types=("chat_message",), since=since),
-                limit=settings.chat_recall_top_k + 5,
+                scope=Scope(types=types),
+                limit=settings.chat_recall_top_k * 2 + 5,
             )
         return [
-            (h.title, h.source_at, h.snippet)
+            ("episode" if h.source_type == "episode" else "chat", h.title, h.source_at, h.snippet)
             for h in hits
-            if h.conversation_id != mem.conversation_id
+            if h.conversation_id != mem.conversation_id or h.source_type == "episode"
+            # an episode's date is when it happened; a message's, when it was written
+            if (since is None or h.source_at is None or h.source_at >= since)
             and (until is None or h.source_at is None or h.source_at <= until)
-        ][: settings.chat_recall_top_k]
+        ][: settings.chat_recall_top_k * 2]
 
     try:
         return await asyncio.wait_for(find(), timeout=settings.chat_recall_timeout_seconds)
     except TimeoutError:
         return []
-    except Exception as exc:  # noqa: BLE001 — facts still answer; chats are a bonus
+    except Exception as exc:  # noqa: BLE001 — facts still answer; the index is a bonus
         logger.warning("chat_memory_search_failed", extra={"error": type(exc).__name__})
         return []

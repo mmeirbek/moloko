@@ -118,7 +118,9 @@ async def chat_prompt(
     now_local = await prompt.owner_now(db, user_id, now)
     persona = await db.get(Persona, persona_id) if persona_id is not None else None
     scopes = chat_scopes(persona.key if persona is not None else None, message)
-    owner = await build_owner_context(db, user_id, settings, relevant, scopes)
+    owner = await build_owner_context(
+        db, user_id, settings, relevant, scopes, today=now_local.date()
+    )
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(

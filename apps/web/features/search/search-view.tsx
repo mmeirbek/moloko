@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import {
   Brain,
+  CalendarDays,
   FileText,
   ListChecks,
   MessageSquare,
@@ -26,10 +27,11 @@ import { searchAll, searchKeys } from "@/lib/api/search";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/features/system/query-state";
 
-const TYPES = ["memory", "file", "attachment", "task", "agent_message", "chat_message"] as const;
+const TYPES = ["memory", "episode", "file", "attachment", "task", "agent_message", "chat_message"] as const;
 type HitType = (typeof TYPES)[number];
 const ICON = {
   memory: Brain,
+  episode: CalendarDays,
   file: FileText,
   attachment: Paperclip,
   task: ListChecks,
@@ -45,6 +47,8 @@ export function hitHref(hit: SearchHitOut): string {
       return hit.conversation_id ? `/chat/${hit.conversation_id}` : "/chat";
     case "memory":
       return hit.agent_id ? `/office/agents/${hit.agent_id}` : "/settings";
+    case "episode":
+      return "/settings/agents#episodes";
     case "task":
       return `/tasks/${hit.source_id}`;
     case "agent_message":

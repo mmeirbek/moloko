@@ -163,6 +163,7 @@ class Settings(BaseSettings):
     chat_recall_types: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "memory",
+            "episode",
             "attachment",
             "task",
             "chat_message",
@@ -232,6 +233,12 @@ class Settings(BaseSettings):
     # Reflect once this many new owner messages are waiting in a chat (and always when older
     # messages are folded into the summary). 1 = after every message.
     memory_reflect_every_messages: int = Field(4, ge=1, le=100)
+    # Memory v3: episodes — what happened in the owner's life, when, what they felt (only in
+    # their own words) and how it ended. Learned in the same reflection call as facts (no extra
+    # model call); open ones and those of the last 7 days go into chat prompts within
+    # EPISODES_CONTEXT_MAX_CHARS.
+    memory_episodes: bool = True
+    episodes_context_max_chars: int = Field(1200, ge=200, le=20_000)
     # Memory v3: the chat can search memory and, when learning is on, remember, correct and
     # forget facts mid-answer (app/memory/chat_tools.py) — only in the owner's own words.
     chat_memory_tools: bool = True

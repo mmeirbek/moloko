@@ -83,6 +83,11 @@ class MemoryFactUsedOut(BaseModel):
     n: int  # the number the fact carried in this answer's prompt
 
 
+class MemoryEpisodeUsedOut(BaseModel):
+    id: uuid.UUID
+    n: int  # the number the episode carried in this answer's prompt
+
+
 class MemoryOpOut(BaseModel):
     """What the chat did with memory while writing this answer (chat memory tools)."""
 
@@ -100,7 +105,7 @@ class MemoryUsedOut(BaseModel):
 
     facts: list[MemoryFactUsedOut] = Field(default_factory=list)
     profile: list[str] = Field(default_factory=list)  # profile block keys
-    episodes: list[dict[str, Any]] = Field(default_factory=list)
+    episodes: list[MemoryEpisodeUsedOut] = Field(default_factory=list)
     prefs: list[dict[str, Any]] = Field(default_factory=list)
     recall: list[RecalledSourceOut] = Field(default_factory=list)
     ops: list[MemoryOpOut] = Field(default_factory=list)

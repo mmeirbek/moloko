@@ -1,7 +1,7 @@
 """Memory v3: what the chat changed in memory mid-answer (chat memory tools).
 
 Revision ID: 0036_memory_ops
-Revises: 0038_help_feedback
+Revises: 0037_episodes
 Create Date: 2026-12-03 18:00:00+00:00
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0036_memory_ops"
-down_revision: str | Sequence[str] | None = "0038_help_feedback"
+down_revision: str | Sequence[str] | None = "0037_episodes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

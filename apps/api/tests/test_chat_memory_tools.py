@@ -477,3 +477,33 @@ async def test_the_monthly_limit_stops_the_next_step(app_factory: AppFactory, mo
         assert len(model.chat) == 1  # no second step
         async with app.state.db.sessionmaker() as db:
             assert len((await db.execute(select(UsageRecord))).scalars().all()) == 1
+
+
+async def test_search_finds_events_in_their_time(app_factory: AppFactory, model: Model) -> None:
+    from datetime import date
+
+    from app.search.index import index_user
+    from tests.test_episodes import _add
+
+    app = await app_factory(**TOOLS)
+    owner = await make_owner(app)
+    await _add(
+        app,
+        owner,
+        title="Собеседование",
+        what="Собеседование в Kaspi.",
+        happened_at=date(2026, 11, 5),
+    )
+    async with app.state.db.sessionmaker() as db:
+        await index_user(db, app.state.gateway, app.state.settings, owner.id)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        ask = "как прошло? "
+        await say(app, client, chat, ask + directive("memory_search", query="Kaspi"))
+        (found,) = tool_results(model.chat[-1])
+        assert '<record type="episode"' in found and "2026-11-05" in found
+        await say(
+            app, client, chat, ask + directive("memory_search", query="Kaspi", since="2026-12-01")
+        )
+        assert tool_results(model.chat[-1]) == ["Nothing found in memory."]
