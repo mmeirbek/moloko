@@ -9,6 +9,7 @@
 * ``publish_ephemeral()`` sends stream-only events (``chat.message_delta``) that are not stored.
 
 If Redis is down, events are still in PostgreSQL; clients catch up on reconnect.
+Notifications that leave the server (Web Push, Telegram) go through ``app/events/outbox.py``.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session as SyncSession
 
+from app.events import outbox
 from app.models.event import AgentEvent
 
 logger = logging.getLogger("moloko.events")
@@ -118,6 +120,7 @@ async def emit(
     )
     db.add(ev)
     await db.flush()
+    await outbox.add_for(db, ev)  # its Web Push notice, in this same transaction
     db.info.setdefault(_PENDING, []).append(ev)
     return ev
 
