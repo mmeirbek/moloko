@@ -34,6 +34,10 @@ from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.chat")
 
+# shutdown: how long to wait for cancelled tasks, and how many times new ones may appear
+_SHUTDOWN_WAIT_SECONDS = 10.0
+_SHUTDOWN_ROUNDS = 5
+
 StreamEvent = tuple[str, dict[str, Any]]
 # Called for every event (e.g. to publish it to other devices). Must not raise.
 EventHook = Callable[[uuid.UUID, StreamEvent], Awaitable[None]]
@@ -168,17 +172,30 @@ class ChatStreamManager:
         return True
 
     async def shutdown(self) -> None:
-        tasks = []
-        for state in list(self._streams.values()):
-            if state.task and not state.task.done():
-                state.cancel_reason = "shutdown"
-                state.task.cancel()
-                tasks.append(state.task)
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
-        for task in list(self._background):  # a summary is redone after the next answer
-            task.cancel()
-        await self.idle()
+        # Until nothing is left: a task cancelled here can have started another one (an answer
+        # that finished starts its summary, the next message in line starts an answer), and
+        # waiting for that one without cancelling it held the shutdown (seen in CI).
+        for _ in range(_SHUTDOWN_ROUNDS):
+            tasks = []
+            for state in list(self._streams.values()):
+                if state.task and not state.task.done():
+                    state.cancel_reason = "shutdown"
+                    state.task.cancel()
+                    tasks.append(state.task)
+            for task in list(self._background):  # a summary is redone after the next answer
+                task.cancel()
+                tasks.append(task)
+            if not tasks:
+                return
+            # bounded: a task that ignores its cancellation must not hold the process for ever
+            _, pending = await asyncio.wait(tasks, timeout=_SHUTDOWN_WAIT_SECONDS)
+            if pending:
+                logger.warning(
+                    "chat_shutdown_tasks_left",
+                    extra={"tasks": sorted(t.get_name() for t in pending)},
+                )
+                return
+        logger.warning("chat_shutdown_rounds_exhausted")
 
     async def idle(self) -> None:
         """Wait until background work (summaries) is done — for tests and shutdown."""

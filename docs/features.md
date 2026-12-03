@@ -196,6 +196,37 @@ moloko reviews the games you play on **lichess** and **chess.com**:
 Coming next: daily training on positions from your own games, puzzles for your weak motifs,
 chess in moloko's memory and messages, the opening report and playing against the engine.
 
+## 🎬 Videos (TikTok / YouTube Shorts)
+
+**Where:** the sidebar → *Videos*. Rendering is optional: the `render` service must be turned on
+first ([deployment.md](deployment.md), section 8f). Without it you can still plan and write.
+
+moloko helps make short vertical videos in your style — from an idea to a 1080×1920 MP4 you
+post yourself:
+
+- **Idea → script.** Write the idea, tap *Write the script* (or ask the «Видеопродюсер» agent):
+  one model call writes a hook and 3–12 short scenes in Russian, using what moloko knows about
+  you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
+  text and a b-roll search query.
+- **Voice.** Your own recording is the default: the *Voice* tab shows the script as a
+  teleprompter while you record on the phone (or upload a file). A TTS voice (your speech
+  provider) is for drafts only; *No voice* makes a silent draft.
+- **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow. Word
+  times come from the local speech recognition when it is on; otherwise words are spread over
+  the voice. The spelling of your script is kept.
+- **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
+  (the author is credited on the project). Without keys or clips scenes get calm gradients.
+- **Render** runs on your server, one video at a time, with progress on the page. The result
+  plays in the page with the TikTok safe zone shown; *Share* opens the iPhone share sheet
+  (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a sound in the
+  TikTok app.
+- **Posting is by hand.** Mark where you posted (platform and link); the plan
+  shows the next 7 days.
+- Kazakhstan is not in TikTok's Creator Rewards, so the same files fit **YouTube Shorts**
+  (monetised in Kazakhstan) and Instagram Reels.
+
+Coming next: view stats and a learning loop, automatic posting, music.
+
 ## 🤖 Agents and tasks
 
 **Where:** the sidebar (your work list), *Agent Office*, task pages.
@@ -207,6 +238,14 @@ chess in moloko's memory and messages, the opening report and playing against th
   **debugger**.
 - Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
   Markdown or PDF.
+- **Turns and changes** (task page → *Детали* on the phone): every turn the agent took, with its
+  tokens, cost and time; and under *Изменения* a snapshot of the task's folder after each turn
+  that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
+  the folder back to that snapshot (only while no agent works in it); the state before is kept as
+  a snapshot too, so going back can be undone. Ignored files (`.gitignore`, `node_modules`,
+  virtual environments) are not in snapshots and are never touched.
+- A worker restart in the middle of a task does not lose it: the cut-off turn is marked
+  *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
   folder, with full access there: commands, file edits, web search. Each step shows on the task

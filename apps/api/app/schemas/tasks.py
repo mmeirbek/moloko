@@ -29,6 +29,62 @@ class RunOut(BaseModel):
     created_at: datetime
 
 
+class TurnOut(BaseModel):
+    """One turn of a run (sprint 22): a model call, or one turn of an agent CLI."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    run_id: uuid.UUID
+    task_id: uuid.UUID
+    ordinal: int
+    kind: str
+    status: str
+    step: int | None
+    input: list[dict[str, Any]]
+    output: str
+    tool_calls: list[dict[str, Any]]
+    items: list[dict[str, Any]]
+    model: str | None
+    usage: dict[str, Any]
+    cost_usd: float | None
+    error_code: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class CheckpointOut(BaseModel):
+    """A git snapshot of the task's workspace (sprint 22)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    task_id: uuid.UUID | None
+    run_id: uuid.UUID | None
+    turn_id: uuid.UUID | None
+    kind: str
+    commit_sha: str
+    parent_sha: str | None
+    files_changed: int
+    additions: int
+    deletions: int
+    created_at: datetime
+
+
+class CheckpointFileOut(BaseModel):
+    path: str
+    status: Literal["A", "M", "D", "T"] | str
+    additions: int | None = Field(description="None: a binary file")
+    deletions: int | None
+
+
+class CheckpointPatchOut(BaseModel):
+    path: str
+    patch: str
+    truncated: bool
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -37,7 +37,8 @@
       "agentOffice": "Your permanent agents at their desks",
       "integrations": "GitHub, MCP servers and agent tools",
       "settings": "AI providers, notifications, costs, backups",
-      "chess": "Your lichess and chess.com games, analysed by the engine"
+      "chess": "Your lichess and chess.com games, analysed by the engine",
+      "videos": "Short vertical videos for TikTok and YouTube Shorts"
     },
     "sidebar": "Sidebar",
     "resize": "Sidebar width",
@@ -46,7 +47,8 @@
     "widthPx": "{px} pixels",
     "collapse": "Fold the sidebar",
     "expand": "Unfold the sidebar",
-    "chess": "Chess"
+    "chess": "Chess",
+    "videos": "Videos"
   },
   "auth": {
     "title": "Sign in",
@@ -170,7 +172,16 @@
     "password_required": "Enter your moloko password to confirm.",
     "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in.",
     "help_rule_rejected": "I can't take that rule: a rule changes how I answer (length, format, tone, language, how pushy), but it can't make me agree or stay quiet about a mistake or a risk.",
-    "invalid_feedback": "This rating doesn't fit the answer. Check the reasons and the length of the note."
+    "invalid_feedback": "This rating doesn't fit the answer. Check the reasons and the length of the note.",
+    "video_render_off": "Video rendering is not switched on on this server (COMPOSE_PROFILES=video and RENDER_URL — see the install guide).",
+    "video_render_busy": "This video is already being rendered.",
+    "video_render_finished": "The render has already finished.",
+    "video_bad_media": "This file cannot be used here.",
+    "video_no_script": "Write the script first.",
+    "video_script_failed": "The model did not return a usable script. Try again or write it yourself.",
+    "video_stock_failed": "Stock videos are not available right now.",
+    "video_too_many_scenes": "Too many scenes.",
+    "video_scene_too_long": "A scene's text is too long."
   },
   "preferences": {
     "theme": "Theme",
@@ -265,6 +276,10 @@
       "title": "Chess",
       "description": "Games from lichess and chess.com: Stockfish finds the mistakes, moloko briefly explains the key ones.",
       "game": "Game"
+    },
+    "videos": {
+      "title": "Videos",
+      "description": "Idea → a script in your style → your voice → captions → a finished 1080×1920 video."
     }
   },
   "system": {
@@ -545,9 +560,6 @@
         "openrouter": {
           "allowance": "«:free» models: DeepSeek, Kimi K2, Qwen3 Coder, GLM and more — 50–200 requests a day"
         },
-        "github": {
-          "allowance": "GPT-5, GPT-4.1, DeepSeek R1, Llama — a token with «Models: read», 50–150 requests a day"
-        },
         "nvidia": {
           "allowance": "Hundreds of open models, 40 requests a minute",
           "caution": "trial terms: «evaluation only»"
@@ -560,9 +572,6 @@
         },
         "zhipu": {
           "allowance": "GLM Flash models — free"
-        },
-        "ollama": {
-          "allowance": "Free plan: cloud models, one at a time"
         },
         "cloudflare": {
           "allowance": "Workers AI: 10,000 «neurons» a day",
@@ -901,7 +910,9 @@
       "logShow": "Show all events ({count})",
       "answer": "answer",
       "earlier": "earlier in this chat",
-      "openAttempt": "open"
+      "openAttempt": "open",
+      "turns": "Turns",
+      "changes": "Changes"
     },
     "composer": {
       "send": "Send",
@@ -957,6 +968,40 @@
       "settingsTitle": "Coding tasks: spec first",
       "settingsDescription": "For tasks that change code the Orchestrator writes a spec (goal, acceptance criteria) and checks the result against it.",
       "settingsSwitch": "Wait for my approval of the plan before any code (skipped with full access for all agents)"
+    },
+    "turns": {
+      "none": "No turns yet.",
+      "number": "Turn {n}",
+      "tokens": "{count} tok.",
+      "seconds": "{s} s",
+      "input": "Got",
+      "actions": "Did",
+      "output": "Answered",
+      "status": {
+        "running": "running",
+        "completed": "done",
+        "failed": "failed",
+        "interrupted": "interrupted"
+      }
+    },
+    "checkpoints": {
+      "none": "The agent has not changed any files yet.",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "kind": {
+        "start": "Before work",
+        "turn": "Snapshot {n}",
+        "before_revert": "Before going back",
+        "revert": "After going back"
+      },
+      "revert": "Go back",
+      "revertConfirm": "Put the work folder back to this snapshot? The current state is kept as a snapshot too, so you can come back to it.",
+      "busy": "You can go back once the agent stops working in this folder.",
+      "reverted": "The folder is back at that snapshot.",
+      "gone": "This snapshot is gone: the work folder was cleaned up.",
+      "loading": "Loading…",
+      "binary": "A binary file: no text diff.",
+      "binaryShort": "binary",
+      "truncated": "The diff was cut: the file is too big."
     }
   },
   "agents": {
@@ -1479,7 +1524,8 @@
       "team": "Team",
       "mcp": "MCP",
       "history": "Work history",
-      "chess": "Chess"
+      "chess": "Chess",
+      "video": "Video"
     },
     "calls": {
       "title": "Agent actions ({count})",
@@ -1525,7 +1571,11 @@
       "work_search": "Search the work history",
       "work_read": "Open a history record",
       "github_checkout": "Download a repository",
-      "github_commit_files": "Commit several files"
+      "github_commit_files": "Commit several files",
+      "video_list": "List videos",
+      "video_project_save": "Save a video project",
+      "stock_search": "Search stock clips",
+      "video_render": "Render a video"
     },
     "hints": {
       "fs_list": "Sees which files are in the task's work folder.",
@@ -1554,7 +1604,11 @@
       "work_search": "Searches finished tasks of all agents, their messages and your chats — to check what has been done.",
       "work_read": "Reads one task in full (request, result, subtasks, actions, files), a message or a chat.",
       "github_checkout": "Downloads a whole repository into the work folder in one step.",
-      "github_commit_files": "Commits many files to a branch as one commit — always with your approval."
+      "github_commit_files": "Commits many files to a branch as one commit — always with your approval.",
+      "video_list": "The owner's video projects: status, date, last render.",
+      "video_project_save": "Create or change a video: idea, hook, scenes, publishing date.",
+      "stock_search": "Free Pexels and Pixabay clips (when keys are set).",
+      "video_render": "Queue a video render (a few minutes)."
     }
   },
   "integrations": {
@@ -2526,5 +2580,149 @@
     "reject": "Reject",
     "forgetObservation": "Stop using this",
     "acceptAfterAll": "Accept after all"
+  },
+  "videos": {
+    "new": "New video",
+    "create": "Create",
+    "cancel": "Cancel",
+    "back": "Back to videos",
+    "titleLabel": "Title",
+    "titlePlaceholder": "E.g. 3 beginner chess mistakes",
+    "ideaLabel": "Idea",
+    "ideaPlaceholder": "What the video is about, for whom, what the viewer takes away",
+    "plannedLabel": "Publish on",
+    "details": "Title, idea, date",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the project with its recordings and finished videos?",
+    "viewLabel": "Show",
+    "views": {
+      "all": "All",
+      "week": "Week",
+      "archived": "Archive"
+    },
+    "weekEmpty": "nothing planned",
+    "empty": "No videos yet",
+    "emptyHint": "Start with an idea: moloko writes the script in your style, you record the voice.",
+    "emptyArchived": "The archive is empty",
+    "renderOff": "Video rendering is not switched on on this server: scripts and voice recording work; «Render» appears once the render service is on (see the install guide).",
+    "tabsLabel": "Project sections",
+    "tabs": {
+      "script": "Script",
+      "voice": "Voice",
+      "video": "Video"
+    },
+    "status": {
+      "idea": "idea",
+      "scripted": "script ready",
+      "ready": "video ready",
+      "posted": "posted",
+      "archived": "archived"
+    },
+    "render": {
+      "status": {
+        "queued": "queued",
+        "running": "rendering",
+        "completed": "rendered",
+        "failed": "render failed",
+        "cancelled": "render cancelled"
+      },
+      "step": "Step {n} of {total}: {name}",
+      "steps": {
+        "voice": "voice",
+        "words": "word timing for captions",
+        "stock": "shots",
+        "render": "rendering"
+      }
+    },
+    "script": {
+      "title": "Script",
+      "length": "≈ {seconds} s · {count, plural, one {# scene} other {# scenes}}",
+      "write": "Write with moloko",
+      "rewrite": "Rewrite with moloko",
+      "writing": "moloko is writing the script — up to a minute…",
+      "saveFirst": "Save or undo your edits first",
+      "hook": "Hook — the first words",
+      "hookHint": "Up to 8 words: a question, a surprising fact or a promise. Shown big in the first scene.",
+      "scene": "Scene {n}",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Delete scene",
+      "say": "What to say",
+      "onScreen": "Big text on screen",
+      "visual": "What to show",
+      "visualPlaceholder": "Stock search in English, e.g. chess board close up",
+      "myFile": "My file",
+      "stock": "Stock",
+      "otherStock": "Other stock",
+      "noVisual": "No shot",
+      "ownFile": "your file",
+      "stockPlaceholder": "What to find (English)",
+      "stockSearch": "Search",
+      "stockNone": "Nothing found.",
+      "clipMeta": "{author} · {seconds} s",
+      "close": "Close",
+      "loading": "Loading",
+      "addScene": "Scene",
+      "save": "Save",
+      "undo": "Undo edits",
+      "uploading": "Uploading the file…"
+    },
+    "voice": {
+      "title": "Voice",
+      "modeLabel": "Whose voice",
+      "modes": {
+        "own": "My voice",
+        "tts": "Synthesis",
+        "none": "No voice"
+      },
+      "hints": {
+        "own": "Best for publishing: your own voice makes the video original. Read the script calmly; pauses between scenes are fine.",
+        "tts": "A draft in the provider's voice (paid, counted in costs). Record your own for publishing.",
+        "none": "A silent draft: just shots and captions, to check the pace."
+      },
+      "current": "Recording · {seconds} s",
+      "synthesized": "synthesized",
+      "record": "Record",
+      "again": "Record again",
+      "done": "Done",
+      "cancel": "Cancel",
+      "uploadFile": "Upload a file",
+      "uploading": "Sending the recording…",
+      "noScript": "No script yet — you can record without one; captions come from the speech.",
+      "errors": {
+        "denied": "No microphone access: allow it in the browser settings.",
+        "unsupported": "This browser cannot record sound."
+      }
+    },
+    "video": {
+      "title": "Video",
+      "render": "Render video",
+      "again": "Render again",
+      "cancel": "Cancel",
+      "takesMinutes": "Usually 3–5 minutes; you can close the page.",
+      "failed": "It did not work: {reason}",
+      "renderOff": "Rendering is not switched on on this server.",
+      "safeZone": "Show what TikTok's buttons cover",
+      "share": "Share",
+      "shareNow": "Send to TikTok…",
+      "noShare": "This device cannot share a file — download the video.",
+      "download": "Download",
+      "monetization": "Add music in the app. Creator Rewards are not available in Kazakhstan — upload the same file to YouTube Shorts too.",
+      "aiLabel": "The voice is synthesized: switch on the «AI-generated» label when posting.",
+      "posted": "Where it was posted",
+      "platform": "Platform",
+      "platforms": {
+        "tiktok": "TikTok",
+        "youtube": "YouTube Shorts",
+        "instagram": "Instagram Reels"
+      },
+      "url": "Link to the post",
+      "urlPlaceholder": "https://…",
+      "markPosted": "Mark",
+      "link": "link",
+      "removePost": "Remove the mark"
+    }
   }
 }

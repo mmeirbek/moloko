@@ -110,3 +110,75 @@ async def test_migration_drops_teacher_and_coach_roles(scratch_database_url: str
             assert chat_persona is None
     finally:
         await engine.dispose()
+
+
+async def test_migration_builds_turns_from_the_stored_history(scratch_database_url: str) -> None:
+    # 0042: runs keep their steps — one model turn per agent.message, one CLI turn per
+    # Codex / Claude Code run with its steps as items.
+    await run_alembic(scratch_database_url, command.upgrade, "0040_memory_mention")
+    engine = create_async_engine(scratch_database_url)
+    try:
+        async with engine.begin() as conn:
+
+            async def one(sql: str, **params: object) -> object:
+                return (await conn.execute(text(sql).bindparams(**params))).scalar_one()
+
+            user = await one(
+                "INSERT INTO users (id, username, password_hash, display_name) "
+                "VALUES (gen_random_uuid(), 'o', 'x', 'O') RETURNING id"
+            )
+            agent = await one(
+                "INSERT INTO agents (id, user_id, name, agent_type) "
+                "VALUES (gen_random_uuid(), :u, 'A', 'autonomous') RETURNING id",
+                u=user,
+            )
+            runs = []
+            for steps in (2, 3):
+                runs.append(
+                    await one(
+                        "INSERT INTO agent_runs (id, user_id, agent_id, task_id, status, steps) "
+                        "VALUES (gen_random_uuid(), :u, :a, gen_random_uuid(), 'completed', :s) "
+                        "RETURNING id",
+                        u=user,
+                        a=agent,
+                        s=steps,
+                    )
+                )
+            native, codex = runs
+            events = [
+                (
+                    native,
+                    "agent.message",
+                    '{"step": 1, "text": "look", "tool_calls": '
+                    '[{"name": "fs_read", "arguments": {}}], "usage": {"input_tokens": 5}}',
+                ),
+                (native, "agent.message", '{"step": 2, "text": "done"}'),
+                (codex, "agent.codex_step", '{"step": 1, "kind": "command", "title": "ls"}'),
+                (codex, "agent.codex_step", '{"step": 2, "kind": "files", "title": "a.py"}'),
+                (codex, "agent.message", '{"step": 3, "text": "fixed"}'),
+            ]
+            for run, kind, payload in events:
+                await conn.execute(
+                    text(
+                        "INSERT INTO agent_events (id, type, user_id, run_id, payload) "
+                        "VALUES (gen_random_uuid(), :t, :u, :r, CAST(:p AS jsonb))"
+                    ).bindparams(t=kind, u=user, r=run, p=payload)
+                )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            rows = (
+                await conn.execute(
+                    text(
+                        "SELECT run_id, ordinal, kind, status, step, output, "
+                        "jsonb_array_length(tool_calls), jsonb_array_length(items), usage "
+                        "FROM agent_turns ORDER BY run_id = :n DESC, ordinal"
+                    ).bindparams(n=native)
+                )
+            ).all()
+    finally:
+        await engine.dispose()
+    assert [tuple(r)[1:] for r in rows] == [
+        (1, "model", "completed", 1, "look", 1, 0, {"input_tokens": 5}),
+        (2, "model", "completed", 2, "done", 0, 0, {}),
+        (1, "cli", "completed", 3, "fixed", 0, 2, {}),
+    ]

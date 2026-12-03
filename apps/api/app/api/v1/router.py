@@ -46,6 +46,7 @@ from app.api.v1 import (
     tasks,
     tokens,
     tooling,
+    videos,
 )
 
 public = APIRouter()
@@ -83,6 +84,7 @@ protected.include_router(costs.router)
 protected.include_router(chess.router)
 protected.include_router(ai_services.router)
 protected.include_router(search.router)
+protected.include_router(videos.router)
 protected.include_router(tooling.tools_router)
 protected.include_router(tooling.approvals_router)
 protected.include_router(tooling.integrations_router)
