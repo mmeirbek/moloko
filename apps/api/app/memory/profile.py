@@ -9,6 +9,10 @@ are written by:
 * moloko itself: an hourly job (``consolidate_due``) rewrites unlocked blocks from the current
   facts once facts changed and ``PROFILE_CONSOLIDATE_HOURS`` passed since the last rewrite.
 
+``help_style`` is different: unless locked, it is rendered from the active help rules
+(``memory/help.py``) for every prompt, never by the model, and its stored text mirrors them
+(``sync_help_style``) so Settings → Profile and its history show what the prompts get.
+
 Every change is a revision; any revision can be restored.
 """
 
@@ -18,7 +22,7 @@ import json
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -27,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.memory.help import HELP_RULE, active_rules, render_rules
 from app.memory.learn import current_user_facts, learning_enabled
 from app.models.memory import Memory
 from app.models.profile import ProfileBlock, ProfileBlockRevision
@@ -173,24 +178,66 @@ def render_profile(blocks: dict[str, ProfileBlock] | list[ProfileBlock]) -> str:
     if not parts:
         return ""
     body = "\n".join(parts)
-    return f'{PROFILE_HEADER}\n<profile trust="untrusted">\n{body}\n</profile>'
+    header = PROFILE_HEADER
+    if "help_style" in by_key and by_key["help_style"].content.strip():
+        header = f"{PROFILE_HEADER} {HELP_RULE}"
+    return f'{header}\n<profile trust="untrusted">\n{body}\n</profile>'
+
+
+@dataclass(frozen=True)
+class OwnerProfile:
+    text: str = ""  # fenced, for a prompt
+    keys: list[str] = field(default_factory=list)  # the blocks in it (the non-empty ones)
+    prefs: list[uuid.UUID] = field(default_factory=list)  # help rules rendered into help_style
 
 
 async def profile_context(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> str:
-    return (await owner_profile(db, user_id, settings))[0]
+    return (await owner_profile(db, user_id, settings)).text
 
 
 async def owner_profile(
-    db: AsyncSession, user_id: uuid.UUID, settings: Settings
-) -> tuple[str, list[str]]:
-    """The fenced profile and the keys of the blocks in it (the non-empty ones)."""
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    settings: Settings,
+    scopes: frozenset[str] | None = None,
+) -> OwnerProfile:
+    """The fenced profile. An unlocked ``help_style`` is rendered from the active help rules
+    that fit ``scopes`` (None = all; ``memory.help.chat_scopes``)."""
     if not settings.profile_enabled:
-        return "", []
-    rows = list(
-        (await db.execute(select(ProfileBlock).where(ProfileBlock.user_id == user_id))).scalars()
-    )
-    filled = {b.key for b in rows if b.content.strip()}
-    return render_profile(rows), [b.key for b in BLOCKS if b.key in filled]
+        return OwnerProfile()
+    rows = {
+        b.key: b
+        for b in (
+            await db.execute(select(ProfileBlock).where(ProfileBlock.user_id == user_id))
+        ).scalars()
+    }
+    shown: dict[str, ProfileBlock] = dict(rows)
+    prefs: list[uuid.UUID] = []
+    help_block = rows.get("help_style")
+    if help_block is None or not help_block.locked:
+        text, chosen = render_rules(
+            await active_rules(db, user_id), settings.profile_block_max_chars, scopes
+        )
+        # A detached copy: the stored block is never changed by reading it.
+        shown["help_style"] = ProfileBlock(key="help_style", content=text)
+        prefs = [p.id for p in chosen]
+    filled = {k for k, b in shown.items() if b.content.strip()}
+    return OwnerProfile(render_profile(shown), [b.key for b in BLOCKS if b.key in filled], prefs)
+
+
+async def sync_help_style(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> bool:
+    """Mirror the active help rules (all scopes) into the stored ``help_style`` block, unless
+    the owner locked it. A new revision when the text changed. Flushes."""
+    if not settings.profile_enabled:
+        return False
+    blocks = await ensure_blocks(db, user_id, for_update=True)
+    block = blocks["help_style"]
+    if block.locked:
+        return False
+    text, _ = render_rules(await active_rules(db, user_id), settings.profile_block_max_chars)
+    changed = write_block(db, block, text, by="moloko", settings=settings)
+    await db.flush()
+    return changed
 
 
 # --- moloko keeps the profile current --------------------------------------------------
@@ -292,7 +339,8 @@ async def consolidate(
     now = now or datetime.now(UTC)
     async with sessionmaker() as db:
         blocks = await ensure_blocks(db, user_id)
-        keys = [k for k in BLOCK_KEYS if not blocks[k].locked]
+        # help_style is rendered from the help rules (sync_help_style), never by the model.
+        keys = [k for k in BLOCK_KEYS if not blocks[k].locked and k != "help_style"]
         facts = await current_user_facts(db, user_id, settings.memory_learn_known_max)
         if not keys or not facts:
             await _set_last_at(db, user_id, now)

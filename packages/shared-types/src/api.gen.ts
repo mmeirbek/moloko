@@ -1114,6 +1114,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/help-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Preferences */
+        get: operations["list_preferences_api_v1_help_preferences_get"];
+        put?: never;
+        /** Add a rule in your own words (active at once) */
+        post: operations["create_preference_api_v1_help_preferences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help-preferences/{pref_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Preference */
+        delete: operations["delete_preference_api_v1_help_preferences__pref_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Preference */
+        patch: operations["update_preference_api_v1_help_preferences__pref_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/help-preferences/{pref_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a proposed rule */
+        post: operations["accept_preference_api_v1_help_preferences__pref_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help-preferences/{pref_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a proposed rule (it is not proposed again) */
+        post: operations["reject_preference_api_v1_help_preferences__pref_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ide/ask": {
         parameters: {
             query?: never;
@@ -1423,6 +1493,24 @@ export interface paths {
         /** Undo what moloko learned (the replaced fact becomes current again) */
         post: operations["undo_learned_api_v1_memories__memory_id__undo_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 👍/👎 on an answer, with reason chips and a note (replaces an earlier one) */
+        put: operations["put_feedback_api_v1_messages__message_id__feedback_put"];
+        post?: never;
+        /** Take a 👍/👎 back */
+        delete: operations["delete_feedback_api_v1_messages__message_id__feedback_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3761,6 +3849,59 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Note
+             * @description What to do next time; a note that states a rule becomes an active one
+             */
+            note?: string | null;
+            /**
+             * Rating
+             * @enum {integer}
+             */
+            rating: -1 | 1;
+            /**
+             * Reasons
+             * @description good_format goes with 👍, the others with 👎
+             */
+            reasons?: ("too_long" | "too_short" | "wrong" | "tone" | "pushy" | "off_topic" | "good_format")[];
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Note */
+            note: string | null;
+            /** Rating */
+            rating: number;
+            /** Reasons */
+            reasons: string[];
+            /** Scope */
+            scope: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** FeedbackResult */
+        FeedbackResult: {
+            feedback: components["schemas"]["FeedbackOut"];
+            preference?: components["schemas"]["HelpPreferenceOut"] | null;
+            /** Proposed */
+            proposed?: components["schemas"]["HelpPreferenceOut"][];
+            /** Rule Rejected */
+            rule_rejected?: string | null;
+        };
         /**
          * FreeProviderOut
          * @description A platform with a free tier of its official API (app/providers/free_catalog.py): the
@@ -3869,6 +4010,82 @@ export interface components {
             status: "ok" | "degraded";
             /** Version */
             version: string;
+        };
+        /** HelpPreferenceCreate */
+        HelpPreferenceCreate: {
+            /**
+             * Scope
+             * @default all
+             */
+            scope?: string;
+            /** Text */
+            text: string;
+        };
+        /** HelpPreferenceOut */
+        HelpPreferenceOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence */
+            evidence: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Scope
+             * @description all | code | chess | video | feelings | a role's key
+             */
+            scope: string;
+            /** Signal */
+            signal: string | null;
+            /**
+             * Source
+             * @description owner | correction | feedback | ignored | sleep
+             */
+            source: string;
+            /** Source Conversation Id */
+            source_conversation_id?: string | null;
+            /** Source Message Id */
+            source_message_id: string | null;
+            /**
+             * Status
+             * @description active | proposed | off
+             */
+            status: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** HelpPreferenceUpdate */
+        HelpPreferenceUpdate: {
+            /** Scope */
+            scope?: string | null;
+            /** Status */
+            status?: ("active" | "off") | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** HelpPreferencesOut */
+        HelpPreferencesOut: {
+            /** Items */
+            items: components["schemas"]["HelpPreferenceOut"][];
+            /** Max Chars */
+            max_chars: number;
+            /** Profile Locked */
+            profile_locked: boolean;
+            /**
+             * Scopes
+             * @description Scopes a rule may have
+             */
+            scopes: string[];
         };
         /** IdeAnswer */
         IdeAnswer: {
@@ -4263,6 +4480,18 @@ export interface components {
             /** Model Config Id */
             model_config_id?: string | null;
         };
+        /**
+         * MessageFeedbackOut
+         * @description The owner's 👍/👎 on an answer (PUT /messages/{id}/feedback).
+         */
+        MessageFeedbackOut: {
+            /** Note */
+            note?: string | null;
+            /** Rating */
+            rating: number;
+            /** Reasons */
+            reasons?: string[];
+        };
         /** MessageOut */
         MessageOut: {
             /** Agent Run Id */
@@ -4291,6 +4520,7 @@ export interface components {
             error_id: string | null;
             /** Error Message */
             error_message: string | null;
+            feedback?: components["schemas"]["MessageFeedbackOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -8193,6 +8423,185 @@ export interface operations {
             };
         };
     };
+    list_preferences_api_v1_help_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpPreferencesOut"];
+                };
+            };
+        };
+    };
+    create_preference_api_v1_help_preferences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpPreferenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpPreferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_preference_api_v1_help_preferences__pref_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_preference_api_v1_help_preferences__pref_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpPreferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpPreferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_preference_api_v1_help_preferences__pref_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpPreferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_preference_api_v1_help_preferences__pref_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpPreferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     ask_api_v1_ide_ask_post: {
         parameters: {
             query?: never;
@@ -8978,6 +9387,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MemoryOut"] | null;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_feedback_api_v1_messages__message_id__feedback_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_feedback_api_v1_messages__message_id__feedback_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

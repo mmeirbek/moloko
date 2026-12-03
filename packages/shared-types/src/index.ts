@@ -99,6 +99,14 @@ export type MemoryLearning = Schemas["MemoryLearning"];
 export type ProfileOut = Schemas["ProfileOut"];
 export type ProfileBlockOut = Schemas["ProfileBlockOut"];
 export type ProfileRevisionOut = Schemas["ProfileRevisionOut"];
+// Memory v3 — «как мне помогать»
+export type FeedbackIn = Schemas["FeedbackIn"];
+export type FeedbackResult = Schemas["FeedbackResult"];
+export type MessageFeedbackOut = Schemas["MessageFeedbackOut"];
+export type HelpPreferenceOut = Schemas["HelpPreferenceOut"];
+export type HelpPreferencesOut = Schemas["HelpPreferencesOut"];
+export type HelpPreferenceCreate = Schemas["HelpPreferenceCreate"];
+export type HelpPreferenceUpdate = Schemas["HelpPreferenceUpdate"];
 export type PersonaOut = Schemas["PersonaOut"];
 export type PersonaCreate = Schemas["PersonaCreate"];
 export type PersonaUpdate = Schemas["PersonaUpdate"];
