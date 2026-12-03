@@ -169,6 +169,14 @@ apps.
 Done when: notifications arrive reliably with the app closed; hands-free voice keeps working with
 the screen locked; sharing a link or photo to moloko works.
 
+Status (2026-12-03): the wrapper is built in issue #105 (`apps/mobile`, Capacitor 8): address
+screen, only moloko pages inside, share text and links (Android share menu, iPhone Shortcut),
+microphone, status bar in the theme, Android back. Android debug APK builds in Docker; iOS
+builds unsigned in GitHub Actions and is installed with SideStore (free Apple ID, 7-day
+refresh). **Not done:** notifications in the app (iPhone needs APNs = the $99 Apple account;
+until then the PWA keeps Web Push), microphone with the screen locked (needs a native audio
+module), photos in shares, widgets. Waits for the owner's try on the iPhone.
+
 ---
 
 ## History: the companion direction (2026-11-30)

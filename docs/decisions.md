@@ -1218,6 +1218,59 @@ every choice below is the agent's and open to change.
 - **`WEBKIT_DISABLE_DMABUF_RENDERER=1`** is set unless the owner sets it: the DMA-BUF renderer
   gives a blank window on NVIDIA/Wayland, and the cost for a small window is nothing.
 
+## Sprint 26 — Mobile wrapper (issue #105, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-mobile-wrapper-design.md`. Built without the owner;
+every choice below is the agent's and open to change.
+
+- **Capacitor 8.6.3, not Tauri 2 mobile, not "PWA only".** Ready iOS/Android projects, navigation
+  hooks for plugins (`shouldOverrideLoad`), SPM on iOS (no CocoaPods). Capacitor 9 (2026-12-02)
+  needs Node 24; the repository is on Node 22. Tauri mobile would share nothing useful with the
+  desktop window and makes the iOS build harder.
+- **Honest iPhone path without a Mac and without $99:** GitHub Actions (`macos-latest`, free for
+  public repositories) builds an **unsigned .ipa**; the owner signs it on the phone with
+  **SideStore** (set up once from Linux with iloader) and a free Apple ID: 7-day signatures that
+  SideStore refreshes, 3 apps at most, no push, no App Groups. TestFlight, push (APNs) and a real
+  share extension need the paid Apple Developer Program.
+- **Notifications stay with the PWA.** Web Push does not exist in WKWebView inside an app, and
+  native iOS push needs APNs (paid). Android FCM is free but needs a Firebase project and
+  server-side sending; Chrome's PWA already gets Web Push. Not in this sprint.
+- **The whole app is inside, not only `/quick`** (unlike the desktop window): the phone is a main
+  screen. `ShellRules` (Java and Swift, same tests): the saved origin and the bundled pages stay;
+  other `http(s)`, `mailto:`, `tel:`, `sms:` go to the system; other schemes are dropped in the
+  main frame; frames inside a page are left to the server's CSP. `target=_blank` on a moloko page
+  opens in the same window.
+- **The address is chosen at run time** (first-run page bundled in the app, default
+  `https://manjaro-server.tailcccf0b.ts.net`; http allowed for a LAN server, so cleartext is on
+  for web content). Only the origin is stored. Capacitor's `server.url` is not used: it is fixed
+  at build time.
+- **One channel for the server's page, `molokoShell`**, two messages: `theme` and `setup`. Android
+  adds it with `WebViewCompat.addWebMessageListener` for the saved origin only; iOS checks the
+  frame's origin and main-frame flag. Capacitor's own JS bridge is not given to the server on
+  Android (it is limited to the app origin); on iOS Capacitor injects it into every main-frame
+  page, so the server could call `MolokoShell.getServer/saveServer` and `SystemBars` — accepted:
+  it is the owner's own server and there are no other plugins.
+- **Status bar:** edge-to-edge with the web's `env(safe-area-inset-*)` (already there); the icons
+  follow moloko's resolved theme (`ShellTheme` posts it), not only the system's.
+- **Share:** Android `ACTION_SEND text/plain` and `moloko://share?text=…&title=…` (both
+  platforms) open `/chat/new?title=…&text=…`; the web fills the composer
+  (`features/chat/shared-draft.ts`). iOS share extension: not without App Groups (not available
+  to a free team) — an iOS Shortcut calls the `moloko://` link instead. The PWA manifest got the
+  same `share_target`. Photos/files are not shared yet.
+- **Microphone:** `NSMicrophoneUsageDescription` / `RECORD_AUDIO`; Capacitor grants WKWebView
+  media capture after the OS prompt. Camera usage text too (photo attachments). No background
+  audio mode: WKWebView stops capture in the background anyway.
+- **Builds:** Android in Docker (`apps/mobile/Dockerfile.android`: node 22.23.4-trixie-slim,
+  OpenJDK 21 from Debian, command-line tools 24.0 by SHA-256, platform 36, build-tools 35/36); the
+  debug key is kept in `apps/mobile/build/android-home` so updates install over. CI workflow
+  `mobile.yml` runs only by hand and for `apps/mobile/**` (push to main and PRs): macOS — Swift
+  rules tests, simulator build, unsigned .ipa; Ubuntu — JVM tests and the APK. Swift tests run
+  with plain `swiftc` (no XCTest target to maintain in the hand-edited Xcode project).
+- **Checked:** the iOS build only in CI (Xcode 26.6 on `macos-latest`: simulator and unsigned
+  device build); the APK in a headless Android 15 emulator (KVM, in Docker): the address page, then
+  the real server's sign-in page over Tailscale. **Not checked:** a real iPhone or Android phone,
+  signing in inside the app, voice, share into a signed-in chat.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1339,6 +1392,13 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | notify-rust | 4.19.0 | MIT OR Apache-2.0 | Desktop notifications | 25 | 2026-12-03 |
 | serde / serde_json / url | 1 / 1 / 2 (exact in `Cargo.lock`) | MIT OR Apache-2.0 | Config file, URL checks | 25 | 2026-12-03 |
 | rust (build image) | 1.100.1-bookworm | MIT OR Apache-2.0 | Builds the desktop app | 25 | 2026-12-03 |
+| **Mobile app (`apps/mobile`, own `package-lock.json`)** | | | | | |
+| @capacitor/core / @capacitor/android / @capacitor/ios / @capacitor/cli | 8.6.3 | MIT | Phone app shell, native projects, `cap sync` | 26 | 2026-12-03 |
+| AndroidX (appcompat, core, webkit, activity, coordinatorlayout, core-splashscreen; via Capacitor's template) | as in `android/variables.gradle` | Apache-2.0 | Android app libraries | 26 | 2026-12-03 |
+| Gradle wrapper / Android Gradle Plugin | 8.14.3 / 8.13.0 | Apache-2.0 | Android build | 26 | 2026-12-03 |
+| Android SDK command-line tools, platform 36, build-tools 35.0.0/36.0.0 (build image only) | 24.0 (SHA-256 `c71a5ad0…`) | Android SDK License | Building the APK; not redistributed | 26 | 2026-12-03 |
+| openjdk-21-jdk-headless (Debian trixie, build image only) | 21.0.13 | GPL-2.0 with Classpath Exception | Gradle and javac | 26 | 2026-12-03 |
+| swift (image, local test run only) | 6.4.3-noble | Apache-2.0 | Running the Swift rules tests on Linux | 26 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |
