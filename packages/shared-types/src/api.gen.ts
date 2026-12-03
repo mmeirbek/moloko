@@ -4513,6 +4513,8 @@ export interface components {
             context_window?: number | null;
             /** Max Tokens */
             max_tokens?: number | null;
+            /** Stream Tools */
+            stream_tools?: boolean | null;
             /** Temperature */
             temperature?: number | null;
         };

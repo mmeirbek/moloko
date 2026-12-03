@@ -6,6 +6,8 @@ message, so tests can steer it:
 * ``[[mock:error:<kind>]]``  raise ProviderError(<kind>) (e.g. rate_limited, auth_failed)
 * ``[[mock:slow]]``          stream slowly / answer after 3 s (cancellation, live-status tests)
 * ``[[mock:sleep:N]]``       answer after N seconds (max 60)
+* ``[[mock:tool:<name>:<json>]]``  the echo, then a call of tool <name> with the JSON object
+  as arguments (once: after the tool's result it answers with the echo alone)
 * anything else              "Echo: <message>"
 
 Agent-related behaviours (planning, tool calls) are added by ``scripted_reply``
@@ -35,6 +37,7 @@ from app.providers.base import (
 MOCK_MODELS = (ModelInfo("mock-fast", "Mock Fast"), ModelInfo("mock-smart", "Mock Smart"))
 _ERROR_RE = re.compile(r"\[\[mock:error:([a-z_]+)\]\]")
 _SLEEP_RE = re.compile(r"\[\[mock:sleep:(\d+(?:\.\d+)?)\]\]")
+_TOOL_RE = re.compile(r"\[\[mock:tool:([A-Za-z0-9_\-]+):(\{.*?\})\]\]", re.DOTALL)
 # [[mock:tools]][["fs_write", {"path": "a", "content": "b"}], ["fs_read", {"path": "a"}]]
 #   [[/mock:tools]]
 # → one tool call per turn, then a final answer that quotes the last tool result.
@@ -78,6 +81,18 @@ def _scripted_tools(req: ChatRequest) -> ChatResult | None:
     return ChatResult(
         text="Mock done. Last tool result:\n" + (results[-1] if results else "(none)")
     )
+
+
+def _directed_tool_call(req: ChatRequest, text: str) -> ToolCall | None:
+    """``[[mock:tool:<name>:<json>]]`` in the newest user message, not yet answered by a tool."""
+    match = _TOOL_RE.search(text)
+    if match is None or (req.messages and req.messages[-1].role == "tool"):
+        return None
+    try:
+        args = json.loads(match.group(2))
+    except ValueError:
+        args = {"_raw": match.group(2)}
+    return ToolCall("mock_tool_0", match.group(1), args if isinstance(args, dict) else {})
 
 
 # Synonyms so the offline "semantic" search finds related words in tests and demos.
@@ -136,12 +151,19 @@ class MockProvider:
         tools = _scripted_tools(req)
         if tools is not None:
             return tools
-        reply = f"Echo: {text.replace('[[mock:slow]]', '').strip()}"
+        call = _directed_tool_call(req, text)
+        reply = f"Echo: {_TOOL_RE.sub('', text).replace('[[mock:slow]]', '').strip()}"
         usage = Usage(
             input_tokens=sum(_count_words(m.content) for m in req.messages),
             output_tokens=_count_words(reply),
         )
-        return ChatResult(text=reply, usage=usage, stop_reason="end_turn", model=req.model)
+        return ChatResult(
+            text=reply,
+            tool_calls=(call,) if call else (),
+            usage=usage,
+            stop_reason="tool_use" if call else "end_turn",
+            model=req.model,
+        )
 
     async def transcribe(
         self, audio: bytes, filename: str, model: str, language: str | None = None
@@ -182,4 +204,6 @@ class MockProvider:
         for i, word in enumerate(words):
             await asyncio.sleep(delay)
             yield ChatChunk(text=word if i == 0 else " " + word)
+        for call in result.tool_calls:
+            yield ChatChunk(tool_call=call)
         yield ChatChunk(result=result)

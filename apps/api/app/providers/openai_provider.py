@@ -19,6 +19,7 @@ from app.providers.base import (
     ToolCall,
     Usage,
     error_kind_for_status,
+    parse_tool_arguments,
 )
 
 
@@ -121,14 +122,55 @@ def _kwargs(req: ChatRequest) -> dict[str, Any]:
     return kwargs
 
 
-def _parse_arguments(raw: str | None) -> dict[str, Any]:
-    if not raw:
-        return {}
-    try:
-        value = json.loads(raw)
-    except json.JSONDecodeError:
-        return {"_raw": raw}
-    return value if isinstance(value, dict) else {"_value": value}
+class _StreamedCalls:
+    """Tool calls assembled from ``delta.tool_calls`` fragments. OpenAI sends the id and name in
+    the first fragment of each ``index`` and appends arguments after it; some compatible
+    platforms send a whole call in one fragment, omit ``index`` (then the id is the key, else
+    the position in the chunk) or reuse one ``index`` for calls with different ids."""
+
+    def __init__(self) -> None:
+        self._calls: list[dict[str, Any]] = []
+        self._slots: dict[tuple[str, Any], int] = {}
+        self._emitted = 0
+
+    def add(self, position: int, fragment: Any) -> None:
+        index = getattr(fragment, "index", None)
+        call_id = getattr(fragment, "id", None) or None
+        if index is not None:
+            slot: tuple[str, Any] = ("index", index)
+        elif call_id:
+            slot = ("id", call_id)
+        else:
+            slot = ("position", position)
+        n = self._slots.get(slot)
+        if n is None or (call_id and self._calls[n]["id"] not in (None, call_id)):
+            n = len(self._calls)
+            self._slots[slot] = n
+            self._calls.append({"id": call_id, "name": "", "arguments": []})
+        call = self._calls[n]
+        call["id"] = call["id"] or call_id
+        function = getattr(fragment, "function", None)
+        if function is not None:
+            call["name"] = call["name"] or getattr(function, "name", None) or ""
+            if arguments := getattr(function, "arguments", None):
+                call["arguments"].append(arguments)
+
+    def all(self) -> tuple[ToolCall, ...]:
+        return tuple(
+            ToolCall(
+                id=call["id"] or f"call_{n}",
+                name=call["name"],
+                arguments=parse_tool_arguments("".join(call["arguments"])),
+            )
+            for n, call in enumerate(self._calls)
+            if call["name"]
+        )
+
+    def take_new(self) -> tuple[ToolCall, ...]:
+        """The finished calls not yet yielded (called when the answer ends)."""
+        calls = self.all()
+        new, self._emitted = calls[self._emitted :], len(calls)
+        return new
 
 
 # Always passed explicitly: when base_url is None the SDK falls back to the OPENAI_BASE_URL
@@ -242,7 +284,9 @@ class OpenAIProvider:
         choice = resp.choices[0]
         calls = tuple(
             ToolCall(
-                id=tc.id, name=tc.function.name, arguments=_parse_arguments(tc.function.arguments)
+                id=tc.id,
+                name=tc.function.name,
+                arguments=parse_tool_arguments(tc.function.arguments),
             )
             for tc in (choice.message.tool_calls or [])
             if getattr(tc, "function", None) is not None
@@ -259,13 +303,8 @@ class OpenAIProvider:
         )
 
     async def stream(self, req: ChatRequest) -> AsyncIterator[ChatChunk]:
-        if req.tools:  # tool calling goes through complete(); keep streaming text-only
-            result = await self.complete(req)
-            if result.text:
-                yield ChatChunk(text=result.text)
-            yield ChatChunk(result=result)
-            return
         parts: list[str] = []
+        calls = _StreamedCalls()
         usage = Usage()
         finish: str | None = None
         model: str | None = None
@@ -286,14 +325,28 @@ class OpenAIProvider:
                 if chunk.usage is not None:
                     usage = Usage(**_usage_fields(chunk.usage))
                 for choice in chunk.choices:
+                    delta = choice.delta
+                    if delta is not None and delta.content:
+                        parts.append(delta.content)
+                        yield ChatChunk(text=delta.content)
+                    for position, fragment in enumerate(
+                        (getattr(delta, "tool_calls", None) or []) if delta else []
+                    ):
+                        calls.add(position, fragment)
                     if choice.finish_reason:
                         finish = choice.finish_reason
-                    delta = choice.delta.content if choice.delta else None
-                    if delta:
-                        parts.append(delta)
-                        yield ChatChunk(text=delta)
+                        for call in calls.take_new():
+                            yield ChatChunk(tool_call=call)
         except openai.OpenAIError as exc:
             raise _map_error(exc) from exc
+        for call in calls.take_new():
+            yield ChatChunk(tool_call=call)
         yield ChatChunk(
-            result=ChatResult(text="".join(parts), usage=usage, stop_reason=finish, model=model)
+            result=ChatResult(
+                text="".join(parts),
+                tool_calls=calls.all(),
+                usage=usage,
+                stop_reason=finish,
+                model=model,
+            )
         )
