@@ -4088,6 +4088,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** MemoryFactUsedOut */
+        MemoryFactUsedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** N */
+            n: number;
+        };
         /**
          * MemoryLearning
          * @description Settings → Memory: learn facts about the owner from chats automatically.
@@ -4220,6 +4230,30 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /**
+         * MemoryUsedOut
+         * @description Everything memory gave the model for this answer.
+         */
+        MemoryUsedOut: {
+            /** Episodes */
+            episodes?: {
+                [key: string]: unknown;
+            }[];
+            /** Facts */
+            facts?: components["schemas"]["MemoryFactUsedOut"][];
+            /** Ops */
+            ops?: {
+                [key: string]: unknown;
+            }[];
+            /** Prefs */
+            prefs?: {
+                [key: string]: unknown;
+            }[];
+            /** Profile */
+            profile?: string[];
+            /** Recall */
+            recall?: components["schemas"]["RecalledSourceOut"][];
+        };
         /** MessageCreate */
         MessageCreate: {
             /** Attachment Ids */
@@ -4264,6 +4298,7 @@ export interface components {
             id: string;
             /** Input Tokens */
             input_tokens: number | null;
+            memory_used?: components["schemas"]["MemoryUsedOut"] | null;
             /** Model */
             model: string | null;
             /** Model Config Id */

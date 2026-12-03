@@ -211,4 +211,4 @@ async def test_past_facts_never_reach_prompts(app_factory: AppFactory) -> None:
         row = (await db.execute(select(Memory))).scalar_one()
         row.valid_to = datetime.now(UTC)
         await db.commit()
-        assert "Astana" not in await build_owner_context(db, user.id, app.state.settings)
+        assert "Astana" not in (await build_owner_context(db, user.id, app.state.settings)).text

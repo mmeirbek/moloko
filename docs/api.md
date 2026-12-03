@@ -101,6 +101,7 @@ curl -b jar $B/api/v1/auth/me
 | POST | `/chats/{id}/messages/{mid}/cancel` | Stop a running answer → `{cancelled}`; the partial text is kept with status `cancelled` |
 
 Assistant message `status`: `streaming` → `completed` \| `failed` (with `error_code`, `error_message`, `error_id`) \| `cancelled`.
+Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [], prefs: [], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact carried in the prompt. `null` on older answers and on messages that are not chat answers. `episodes`, `prefs` and `ops` stay empty until those features exist.
 Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`.
 
 ## Endpoints — agents, tasks, events, system (Sprint 3)

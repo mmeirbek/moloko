@@ -53,7 +53,7 @@ def build(case: Case) -> Built:
         Memory(memory_type="user", title=f[:60], content=f, project=None, pinned=False)
         for f in (*case.facts, *case.episodes)
     ]
-    owner = render_owner_context(profile, facts, MAX_CONTEXT_CHARS)
+    owner = render_owner_context(profile, facts, MAX_CONTEXT_CHARS).text
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=persona_instruction(persona, personas),

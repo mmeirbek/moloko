@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import (
 
 from app.core.config import Settings
 from app.memory import profile
-from app.memory.context import build_owner_context
 from app.memory.learn import learn_from_message
 from app.models.chat import Conversation, Message
 from app.models.provider import ModelConfig, Provider
@@ -127,7 +126,9 @@ class MolokoSessions:
     async def _reply(
         self, db: AsyncSession, p: Prepared, history: list[ChatMessage], at: datetime
     ) -> str:
-        system = await chat_prompt(db, self.settings, p.user_id, persona_id=p.persona_id, now=at)
+        system = (
+            await chat_prompt(db, self.settings, p.user_id, persona_id=p.persona_id, now=at)
+        ).system
         result = await self.gateway.complete(
             p.target,
             ChatRequest(
@@ -213,15 +214,16 @@ class MolokoSessions:
             recall_text, _used = chat_memory.recall_block(
                 recalled, self.settings.chat_recall_max_chars
             )
-            owner = await build_owner_context(db, p.user_id, self.settings)
-            system = await chat_prompt(
+            built = await chat_prompt(
                 db,
                 self.settings,
                 p.user_id,
                 persona_id=p.persona_id,
                 recall=recall_text,
+                relevant=[r.id for r in recalled if r.type == "memory"],
                 now=now,
             )
+            owner, system = built.owner.text, built.system
         result = await self.gateway.complete(
             p.target,
             ChatRequest(

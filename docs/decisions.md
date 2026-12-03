@@ -656,6 +656,17 @@ Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
   August 2026 and a fair run needs a model key and a pinned image (PR 9). No baseline numbers
   were produced on 2026-12-03: there was no model key on the build machine.
 
+## Memory v3: what an answer used (issue #73, 2026-12-03)
+
+- **Stored per answer, not recomputed.** `messages.memory_used` keeps the fact ids with the
+  number each was shown under, so the trust panel (PR 8) and chat memory tools (PR 4) see
+  exactly what the model saw, even after facts change. `recalled_sources` stays as it is for the
+  web until PR 8; `memory_used.recall` holds the same list.
+- **Relevance picks, order stays.** Recall's memory hits only decide which facts survive when
+  the budget is tight; the kept facts are shown pinned-then-newest as before. Numbers are
+  1..k in that shown order. The IDE answer ranks the same way but stores nothing (it has no
+  message). Proactive messages (outreach) list facts their own way and record nothing yet.
+
 ## Memory v3: streaming tool calls (issue #72, 2026-12-03)
 
 Design: section 2 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without

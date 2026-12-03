@@ -4313,6 +4313,25 @@
         "title": "MemoryCreate",
         "type": "object"
       },
+      "MemoryFactUsedOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "n"
+        ],
+        "title": "MemoryFactUsedOut",
+        "type": "object"
+      },
       "MemoryLearning": {
         "additionalProperties": false,
         "description": "Settings → Memory: learn facts about the owner from chats automatically.",
@@ -4643,6 +4662,58 @@
         "title": "MemoryUpdate",
         "type": "object"
       },
+      "MemoryUsedOut": {
+        "description": "Everything memory gave the model for this answer.",
+        "properties": {
+          "episodes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Episodes",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryFactUsedOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "ops": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Ops",
+            "type": "array"
+          },
+          "prefs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Prefs",
+            "type": "array"
+          },
+          "profile": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profile",
+            "type": "array"
+          },
+          "recall": {
+            "items": {
+              "$ref": "#/components/schemas/RecalledSourceOut"
+            },
+            "title": "Recall",
+            "type": "array"
+          }
+        },
+        "title": "MemoryUsedOut",
+        "type": "object"
+      },
       "MessageCreate": {
         "additionalProperties": false,
         "properties": {
@@ -4785,6 +4856,16 @@
               }
             ],
             "title": "Input Tokens"
+          },
+          "memory_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemoryUsedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "model": {
             "anyOf": [

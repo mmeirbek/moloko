@@ -332,6 +332,7 @@ async def test_recall_brings_other_chats_and_memory_but_not_this_chat(
         assert {("memory", note["id"]), ("attachment", file_a["id"])} <= recalled
         chats = [s for s in answer["recalled_sources"] if s["type"] == "chat_message"]
         assert len(chats) == 1 and chats[0]["conversation_id"] == chat_a
+        assert answer["memory_used"]["recall"] == answer["recalled_sources"]
         by_type = {s["type"]: s for s in answer["recalled_sources"]}
         assert by_type["attachment"]["conversation_id"] == chat_a
         assert by_type["memory"]["date"] is not None
