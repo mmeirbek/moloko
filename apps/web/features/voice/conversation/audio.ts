@@ -51,6 +51,10 @@ export class VoiceAudio {
   private utteranceMs = 0;
   private wakeLock: { release: () => Promise<void> } | null = null;
   private closed = false;
+  /** moloko's voice passes through here: the orb reads its level (issue #104). */
+  private readonly output: AnalyserNode;
+  private readonly samples: Float32Array<ArrayBuffer>;
+  private deviceSpeaking = false;
   /** Moloko is talking: ask for a louder, longer voice before calling it an interruption. */
   guarded = false;
 
@@ -72,6 +76,10 @@ export class VoiceAudio {
       warm.volume = 0;
       window.speechSynthesis.speak(warm);
     }
+    this.output = this.ctx.createAnalyser();
+    this.output.fftSize = 512;
+    this.output.connect(this.ctx.destination);
+    this.samples = new Float32Array(this.output.fftSize);
     this.vad = new EnergyVad({ silenceMs });
     this.ctx.onstatechange = () => {
       // Safari: "interrupted" during a call or Siri; any browser: suspended by the system.
@@ -178,7 +186,7 @@ export class VoiceAudio {
           finish = resolve;
           source = this.ctx.createBufferSource();
           source.buffer = buffer;
-          source.connect(this.ctx.destination);
+          source.connect(this.output);
           source.onended = () => resolve();
           source.start();
         }),
@@ -205,15 +213,34 @@ export class VoiceAudio {
           utterance.lang = languageOf(text);
           const voice = voiceName ? window.speechSynthesis.getVoices().find((v) => v.name === voiceName) : undefined;
           if (voice && voice.lang.slice(0, 2) === utterance.lang.slice(0, 2)) utterance.voice = voice;
-          utterance.onend = () => resolve();
-          utterance.onerror = () => resolve();
+          utterance.onstart = () => (this.deviceSpeaking = true);
+          const done = () => {
+            this.deviceSpeaking = false;
+            resolve();
+          };
+          utterance.onend = done;
+          utterance.onerror = done;
           window.speechSynthesis.speak(utterance);
         }),
       stop: () => {
+        this.deviceSpeaking = false;
         window.speechSynthesis.cancel();
         finish();
       },
     };
+  }
+
+  /**
+   * How loud moloko's voice is now, 0…1, for the orb. The device voice (Web Speech) cannot be
+   * measured: while it talks, a soft made-up level that moves like speech.
+   */
+  outputLevel(): number {
+    if (this.deviceSpeaking) {
+      const t = performance.now() / 1000;
+      return 0.3 + 0.2 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.1 + 1));
+    }
+    this.output.getFloatTimeDomainData(this.samples);
+    return Math.min(1, rms(this.samples) * 5);
   }
 
   /** Keep the screen on while talking (Safari 16.4+, Chrome); re-taken when the page is shown again. */

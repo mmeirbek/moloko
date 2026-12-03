@@ -11,6 +11,12 @@ import { withOp } from "./memory-ops";
 
 type Patch = (messages: MessageOut[]) => MessageOut[];
 
+/** What voice mode wants to know about a message it sends. */
+export type VoiceHooks = {
+  onAccepted?: (user: MessageOut, assistant: MessageOut | null) => void;
+  onEmotion?: (mark: { at: number; emotion: string }) => void;
+};
+
 /**
  * Messages of one conversation plus live streaming. The server owns the state:
  * this hook only mirrors it (initial page, SSE deltas, final saved message), and
@@ -91,14 +97,15 @@ export function useChatThread(chatId: string) {
 
   /**
    * Resolves to false when the server never accepted the message (the caller restores the draft).
-   * `onAccepted` tells which messages the server created (voice mode follows its answer).
+   * `voice` (voice mode): `onAccepted` tells which messages the server created (it follows its
+   * answer); with `onEmotion` the answer marks its feeling (issue #104).
    */
   const send = useCallback(
     async (
       content: string,
       modelConfigId: string | null,
       attachmentIds: string[] = [],
-      onAccepted?: (user: MessageOut, assistant: MessageOut | null) => void,
+      voice?: VoiceHooks,
     ): Promise<boolean> => {
       setSendError(null);
       let assistantId: string | null = null;
@@ -108,11 +115,11 @@ export function useChatThread(chatId: string) {
       try {
         await sendMessage(
           chatId,
-          { content, model_config_id: modelConfigId, attachment_ids: attachmentIds },
+          { content, model_config_id: modelConfigId, attachment_ids: attachmentIds, ...(voice?.onEmotion && { emotion_tags: true }) },
           {
             onCreated: (user, assistant) => {
               accepted = true;
-              onAccepted?.(user, assistant);
+              voice?.onAccepted?.(user, assistant);
               if (!assistant) {
                 // In line behind the answer being written: answered right after, and that
                 // answer is re-attached to like one started on another device.
@@ -124,6 +131,7 @@ export function useChatThread(chatId: string) {
               patch((ms) => [...ms, user, assistant]);
             },
             ...handlers(() => assistantId),
+            onEmotion: voice?.onEmotion,
           },
           controller.signal,
         );

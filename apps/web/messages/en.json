@@ -1961,7 +1961,10 @@
       "voiceDevice": "This device's voice",
       "deviceVoice": "Device voice",
       "deviceDefault": "Default for the language",
-      "timings": "Show the delay from end of speech to first word"
+      "timings": "Show the delay from end of speech to first word",
+      "orb": "Animated orb (off: a simple circle)",
+      "emotionColors": "Show emotion colours",
+      "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care."
     }
   },
   "search": {

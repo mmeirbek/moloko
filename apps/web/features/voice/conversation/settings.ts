@@ -14,6 +14,10 @@ export type VoiceModeSettings = {
   deviceVoice: string;
   /** Show how long the answer took to start (end of speech → first word). */
   showTimings: boolean;
+  /** The living orb (issue #104); off = the simple circle. */
+  orb: boolean;
+  /** The orb takes the colour of the answer's feeling (the model marks it; costs nothing extra). */
+  emotionColors: boolean;
 };
 
 const KEY = "moloko.voiceMode";
@@ -26,6 +30,8 @@ export const defaultVoiceMode: VoiceModeSettings = {
   voice: "role",
   deviceVoice: "",
   showTimings: true,
+  orb: true,
+  emotionColors: true,
 };
 
 export function loadVoiceMode(): VoiceModeSettings {
@@ -38,6 +44,8 @@ export function loadVoiceMode(): VoiceModeSettings {
       voice: s.voice === "device" ? "device" : "role",
       deviceVoice: typeof s.deviceVoice === "string" ? s.deviceVoice : "",
       showTimings: s.showTimings !== false,
+      orb: s.orb !== false,
+      emotionColors: s.emotionColors !== false,
     };
   } catch {
     return defaultVoiceMode;

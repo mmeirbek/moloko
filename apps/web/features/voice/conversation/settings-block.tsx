@@ -88,6 +88,21 @@ export function VoiceModeSettingsBlock() {
         <input type="checkbox" checked={s.showTimings} onChange={(e) => change({ showTimings: e.target.checked })} />
         {t("timings")}
       </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={s.orb} onChange={(e) => change({ orb: e.target.checked })} data-testid="voice-mode-orb" />
+        {t("orb")}
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={s.orb && s.emotionColors}
+          disabled={!s.orb}
+          onChange={(e) => change({ emotionColors: e.target.checked })}
+          data-testid="voice-mode-emotions"
+        />
+        {t("emotionColors")}
+      </label>
+      {s.orb && s.emotionColors && <p className="-mt-2 text-xs text-muted-foreground">{t("emotionColorsHint")}</p>}
     </fieldset>
   );
 }
