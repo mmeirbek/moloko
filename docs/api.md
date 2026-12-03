@@ -101,7 +101,7 @@ curl -b jar $B/api/v1/auth/me
 | POST | `/chats/{id}/messages/{mid}/cancel` | Stop a running answer → `{cancelled}`; the partial text is kept with status `cancelled` |
 
 Assistant message `status`: `streaming` → `completed` \| `failed` (with `error_code`, `error_message`, `error_id`) \| `cancelled`.
-Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [], prefs: [], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact carried in the prompt. `null` on older answers and on messages that are not chat answers. `episodes`, `prefs` and `ops` stay empty until those features exist.
+Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [], prefs: [], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact carried in the prompt. `null` on older answers and on messages that are not chat answers. `prefs` lists the help rules (`{id}`) rendered into the `help_style` block of that answer; `episodes` and `ops` stay empty until those features exist. Answers in `GET /chats/{id}/messages` also carry `feedback` `{rating, reasons, note}` or `null`.
 Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`.
 
 ## Endpoints — agents, tasks, events, system (Sprint 3)
@@ -178,7 +178,11 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | PATCH | `/profile/{key}` | `{content?, locked?}` (the owner may write a locked block) |
 | GET | `/profile/{key}/revisions` | Block history, newest first |
 | POST | `/profile/{key}/restore` | `{revision}`: bring a version back |
-| POST | `/profile/rewrite` | moloko rewrites the unlocked blocks from the current facts now |
+| POST | `/profile/rewrite` | moloko rewrites the unlocked blocks from the current facts now (never `help_style`: it is rendered from the help rules; writing its content locks it) |
+| PUT / DELETE | `/messages/{id}/feedback` | 👍/👎 on a finished answer `{rating: 1\|-1, reasons?: [too_long, too_short, wrong, tone, pushy, off_topic \| good_format with 👍], note?}` → `{feedback, preference?, rule_rejected?, proposed[]}`; replaces an earlier rating / takes it back. `422 invalid_feedback` for a chip on the wrong side or a question |
+| GET / POST | `/help-preferences` | «Как мне помогать»: `{items, profile_locked, scopes, max_chars}`; add a rule in your words `{text, scope?}` (active at once). `422 help_rule_rejected` for a rule that would change whether mistakes or risks are mentioned |
+| PATCH / DELETE | `/help-preferences/{id}` | `{text?, scope?, status?: active\|off}`; delete |
+| POST | `/help-preferences/{id}/accept` / `/reject` | A proposed rule → active / off (not proposed again) |
 | GET | `/tasks?agent_id={id}&status=all` | Per-agent task history (already available since Sprint 3) |
 
 ## Endpoints — tools & integrations (Sprint 7)

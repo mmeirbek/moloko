@@ -215,13 +215,13 @@ def parse_changes(text: str, *, known: int, max_changes: int) -> list[Change]:
     return out
 
 
-def parse_help(text: str, *, max_rules: int) -> list[tuple[str, str]]:
+def parse_help(text: str) -> list[tuple[str, str]]:
     """The model's ``help`` list → (rule, scope) pairs; anything else is dropped. Whether a
     rule is about form only is checked when it is written (``help.add_rule``)."""
     from app.memory.help import clean_scope
 
     start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start or max_rules <= 0:
+    if start < 0 or end <= start:
         return []
     try:
         data: Any = json.loads(text[start : end + 1])
@@ -237,8 +237,6 @@ def parse_help(text: str, *, max_rules: int) -> list[tuple[str, str]]:
             out.append(
                 (item["text"].strip(), clean_scope(scope if isinstance(scope, str) else None))
             )
-        if len(out) >= max_rules:
-            break
     return out
 
 
@@ -320,12 +318,15 @@ async def _learn_rules(
     message_id: uuid.UUID,
     settings: Settings,
 ) -> list[uuid.UUID]:
-    """The owner said how to help: active at once (their own words are consent)."""
+    """The owner said how to help: active at once (their own words are consent). At most
+    HELP_LEARN_MAX rules; a rule that is not about form is dropped (``help.rule_problem``)."""
     from app.memory.help import add_rule
     from app.memory.profile import sync_help_style
 
     out: list[uuid.UUID] = []
     for text, scope in rules:
+        if len(out) >= settings.help_learn_max:
+            break
         pref = await add_rule(
             db,
             user_id,
@@ -466,7 +467,7 @@ async def learn_from_message(
     )
     response = await gateway.complete(target, request)
     changes = parse_changes(response.text or "", known=len(known_ids), max_changes=max_changes)
-    help_rules = parse_help(response.text or "", max_rules=settings.help_learn_max)
+    help_rules = parse_help(response.text or "")
 
     async with sessionmaker() as db:
         await ledger.record(

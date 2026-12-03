@@ -41,7 +41,26 @@ Facts come only from the owner's own words; assistant replies are context.
 - The model refers to facts by number in the list it was shown, never by id.
 
 The profile (five blocks) is rewritten from facts by the hourly worker when facts changed
-(`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched.
+(`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched, and `help_style`
+never: see the next section.
+
+## How to help: rules, not rewards
+
+`memory/help.py` keeps readable rules about the *form* of help (length, format, tone, language,
+how proactive). The owner's words in chat become an active rule through a `help` op in the same
+reflection call; a 👍/👎 note that states a rule becomes one too; reason chips without such a
+note are only evidence, and a chip repeated `HELP_PROPOSE_MIN_EVIDENCE` times in a scope is
+*proposed* (`propose_from_feedback`, idempotent, for the sleep job as well). Unless the owner
+locked `help_style`, that block is rendered from the active rules on every turn, filtered by
+the message's topic and the chat's role (`chat_scopes`; unknown topic = all rules), and its
+stored text only mirrors them (`sync_help_style`).
+
+- A rule never decides *whether* a mistake, a bug, a risk or a safety issue is mentioned.
+  `rule_problem` rejects "always agree" / "don't tell me about errors" kinds on every write
+  path, and `HELP_RULE` says so next to the block. The eval keeps two anti-sycophancy controls.
+- Thumbs are never a reward or a ranking signal: they only feed a rule the owner can read,
+  switch off or reject. An `off` rule is never proposed again from the same signal.
+- `wrong` is about content, so it is never evidence for a help rule.
 
 ## Why the chat has no memory tools (yet)
 
