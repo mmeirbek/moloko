@@ -18,6 +18,7 @@ from app.providers.base import (
     ToolCall,
     Usage,
     error_kind_for_status,
+    parse_tool_arguments,
 )
 
 # The Messages API requires max_tokens; the gateway always passes one, this is a last resort.
@@ -188,13 +189,10 @@ class AnthropicProvider:
         )
 
     async def stream(self, req: ChatRequest) -> AsyncIterator[ChatChunk]:
-        if req.tools:
-            result = await self.complete(req)
-            if result.text:
-                yield ChatChunk(text=result.text)
-            yield ChatChunk(result=result)
-            return
         parts: list[str] = []
+        calls: list[ToolCall] = []
+        # tool_use blocks being streamed, by block index: id, name, argument JSON so far
+        open_calls: dict[int, tuple[str, str, list[str]]] = {}
         start_usage: Usage = Usage()
         output_tokens: int | None = None
         stop: str | None = None
@@ -208,9 +206,21 @@ class AnthropicProvider:
                     model = event.message.model
                     start_usage = _usage(event.message.usage)
                     output_tokens = start_usage.output_tokens
-                elif event.type == "content_block_delta" and event.delta.type == "text_delta":
-                    parts.append(event.delta.text)
-                    yield ChatChunk(text=event.delta.text)
+                elif event.type == "content_block_start":
+                    block = event.content_block
+                    if block.type == "tool_use":
+                        open_calls[event.index] = (block.id, block.name, [])
+                elif event.type == "content_block_delta":
+                    if event.delta.type == "text_delta":
+                        parts.append(event.delta.text)
+                        yield ChatChunk(text=event.delta.text)
+                    elif event.delta.type == "input_json_delta" and event.index in open_calls:
+                        open_calls[event.index][2].append(event.delta.partial_json)
+                elif event.type == "content_block_stop" and event.index in open_calls:
+                    call_id, name, json_parts = open_calls.pop(event.index)
+                    call = ToolCall(call_id, name, parse_tool_arguments("".join(json_parts)))
+                    calls.append(call)
+                    yield ChatChunk(tool_call=call)
                 elif event.type == "message_delta":
                     stop = event.delta.stop_reason or stop
                     if event.usage is not None and event.usage.output_tokens is not None:
@@ -220,6 +230,7 @@ class AnthropicProvider:
         yield ChatChunk(
             result=ChatResult(
                 text="".join(parts),
+                tool_calls=tuple(calls),
                 usage=Usage(
                     start_usage.input_tokens,
                     output_tokens,

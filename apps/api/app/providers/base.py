@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
@@ -86,10 +87,30 @@ class ChatResult:
 
 @dataclass(frozen=True)
 class ChatChunk:
-    """A streaming event: text deltas, then exactly one final chunk with ``result``."""
+    """A streaming event: text deltas and finished tool calls, then exactly one final chunk
+    with ``result`` (whose ``tool_calls`` repeats every call)."""
 
     text: str = ""
+    tool_call: ToolCall | None = None
     result: ChatResult | None = None
+
+
+def result_chunks(result: ChatResult) -> list[ChatChunk]:
+    """A whole answer as the chunks ``stream()`` would have yielded."""
+    chunks = [ChatChunk(text=result.text)] if result.text else []
+    chunks += [ChatChunk(tool_call=call) for call in result.tool_calls]
+    return [*chunks, ChatChunk(result=result)]
+
+
+def parse_tool_arguments(raw: str | None) -> dict[str, Any]:
+    """A model's tool arguments; malformed JSON is kept for the tool's validation error."""
+    if not raw:
+        return {}
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"_raw": raw}
+    return value if isinstance(value, dict) else {"_value": value}
 
 
 ERROR_MESSAGES: dict[str, str] = {
