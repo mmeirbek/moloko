@@ -77,13 +77,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
       - name: Install and copy the bundled pages into the Android project
         run: |
           npm ci --no-audit --no-fund
           npx cap sync android
       - name: ShellRules tests (JVM) and the debug APK
         working-directory: apps/mobile/android
-        run: ./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug
+        # Maven Central sometimes answers 429 to shared runners: one more try after a pause.
+        run: |
+          ./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug \
+            || { sleep 60; ./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug; }
       - name: Checksums
         run: |
           mkdir -p build/out
