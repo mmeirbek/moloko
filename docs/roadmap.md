@@ -147,6 +147,9 @@ avatar. Mac Island (`apps/mac-island`) already does part of this on macOS.
 Done when: on the owner's desktop, a hotkey opens moloko, a question gets an answer, and
 "moloko writes first" pops up as a desktop notification.
 
+Status (2026-12-03): built for Linux in issue #97 (`apps/desktop`, Tauri 2, page `/quick`);
+waits for the owner's try on the Manjaro laptop. Avatar in the window waits for sprint 24.
+
 ## Sprint 26 — Mobile wrapper
 
 What it is: today moloko on the phone is a PWA (a site installed as an app). A wrapper turns it

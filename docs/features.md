@@ -9,7 +9,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
-| **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
+| **Connect** | [Desktop window](#-desktop-window) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
 ---
@@ -162,6 +162,20 @@ go?", "The report you asked for is ready".
 3. Send the bot the `/start <code>` moloko shows you. Only that chat is served.
 
 Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
+
+## 🖥️ Desktop window
+
+**Where:** a small app for Linux (built and tried on Manjaro KDE), with macOS and Windows builds
+possible: [apps/desktop/README.md](../apps/desktop/README.md).
+
+- **Ctrl+Alt+Space** (macOS: Cmd+Shift+Space) opens a ~420×640 window from anywhere: type a
+  question, read the answer, approve what waits. *Open full* opens the chat in the browser.
+- A **desktop notification** when moloko writes first or an action waits for approval; a click
+  shows the window. Quiet hours are the server's.
+- Tray: show/hide, always on top, start at login, hotkey, server address, quit.
+- Sign in with your **password** (passkeys don't work in this window). On KDE Wayland, bind
+  `moloko-desktop --toggle` as a system shortcut instead of the built-in hotkey.
+- The same page works in any browser: `/quick`.
 
 ## 🎓 Learning — moved to moloko learn
 

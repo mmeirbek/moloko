@@ -211,3 +211,11 @@ licence, whose full text ships with the package (`node_modules/chess.js/LICENSE`
 
 Used as an npm package (5.12.4, with @dnd-kit, MIT) for the board in the web app; not copied.
 Copyright (c) 2022 Ryan Gregory — https://github.com/Clariity/react-chessboard
+
+## Tauri app template
+
+The skeleton of `apps/desktop/src-tauri` (`main.rs` calling `lib.rs::run`, `build.rs`, the
+`tauri.conf.json` layout) follows the `create-tauri-app` template —
+https://github.com/tauri-apps/create-tauri-app — licensed MIT OR Apache-2.0
+(Copyright (c) 2017 - Present Tauri Apps Contributors). No other Tauri code is copied; Tauri
+itself is a dependency (see the register in `docs/decisions.md`).
