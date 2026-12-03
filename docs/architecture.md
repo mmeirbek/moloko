@@ -120,7 +120,7 @@ sequenceDiagram
 
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
 - `app/events/bus.py` — ordered event log + publish-after-commit; `app/events/ws.py` — WS gateway; `app/events/snapshot.py`.
-- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
+- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime (`runtimes/turns.py`: a run is a thread of turns, see below), which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
 - Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agent Office (cards with live status; Pixel Office in Sprint 5), Settings → kill switch.
 
 ## Orchestrator (Sprint 4)
@@ -211,3 +211,15 @@ flowchart LR
 Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, push notifications, search
 index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every
 10 s), chess import and analysis (every minute, only with `CHESS_URL`).
+
+## Agents on the T3 Code architecture (Sprint 22)
+
+Design: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
+
+- **Threads and turns.** A run (`agent_runs`) is the thread; each model call of moloko's loop and
+  each turn of Codex / Claude Code is an `agent_turns` row (`app/runtimes/turns.py`). A turn is
+  opened before the call and closed in the same transaction as the run's checkpoint
+  (transcript, usage ledger, `agent.message`), so the two cannot disagree. A turn still open when
+  its run starts again — or when restart recovery finds its task `running` — was cut off: it is
+  closed as `interrupted` and the run continues from the checkpoint; tool calls already recorded
+  are not run again. The task page lists the turns (`features/tasks/task-turns.tsx`).
