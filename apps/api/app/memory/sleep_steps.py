@@ -417,7 +417,8 @@ async def merge_duplicates(
             else:
                 new = await merge_facts(db, user_id, group, d.title, d.content, settings, now)
                 if new is not None:
-                    items.append(item("merge", "done", facts=group, memory_id=new.id))
+                    done = item("merge", "done", facts=group, memory_id=new.id, title=d.title)
+                    items.append(done)
                     merged += 1
         await journal(db, run_id, items, merged=merged, proposed=proposed)
         await db.commit()

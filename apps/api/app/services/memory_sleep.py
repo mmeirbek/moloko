@@ -153,7 +153,8 @@ class SleepService:
             if it.get("memory_id"):
                 mid = uuid.UUID(it["memory_id"])
                 m = facts.get(mid)
-                out.memory = SleepRef(id=mid, title=m.title if m else None)
+                # An undone merge deleted moloko's fact: its title stays in the item.
+                out.memory = SleepRef(id=mid, title=m.title if m else it.get("title"))
             if it.get("episode_id"):
                 eid = uuid.UUID(it["episode_id"])
                 e = episodes.get(eid)
@@ -174,6 +175,8 @@ class SleepService:
                 out.blocks = list((it.get("blocks") or {}).keys())
             if kind == "merge_proposed":
                 out.title, out.content = it.get("title"), it.get("content")
+                if status == "accepted" and out.memory and out.memory.title is None:
+                    out.memory.title = it.get("title")
             done = status == "done" or (kind == "merge_proposed" and status == "accepted")
             out.can_undo = done and kind in UNDOABLE
             return out

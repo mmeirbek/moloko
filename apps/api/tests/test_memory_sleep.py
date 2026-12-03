@@ -346,6 +346,8 @@ async def test_a_night_merges_closes_proposes_and_every_change_can_be_undone(
         assert resp.status_code == 200, resp.text
         assert await current(app, coffee)
         assert await get(app, Memory, merged.id) is None
+        after = {i["kind"]: i for i in resp.json()["items"]}["merge"]
+        assert after["status"] == "undone" and after["memory"]["title"] == "Merged 1"
         assert (await act(client, f"{base}/{items['merge']['id']}/undo")).status_code == 409
         # Undo the episode and the close.
         await act(client, f"{base}/{items['episode']['id']}/undo")
