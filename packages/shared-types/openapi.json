@@ -5069,6 +5069,17 @@
             ],
             "title": "Max Tokens"
           },
+          "stream_tools": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Tools"
+          },
           "temperature": {
             "anyOf": [
               {
