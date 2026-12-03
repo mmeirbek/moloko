@@ -896,7 +896,8 @@
       "logShow": "Show all events ({count})",
       "answer": "answer",
       "earlier": "earlier in this chat",
-      "openAttempt": "open"
+      "openAttempt": "open",
+      "turns": "Turns"
     },
     "composer": {
       "send": "Send",
@@ -952,6 +953,21 @@
       "settingsTitle": "Coding tasks: spec first",
       "settingsDescription": "For tasks that change code the Orchestrator writes a spec (goal, acceptance criteria) and checks the result against it.",
       "settingsSwitch": "Wait for my approval of the plan before any code (skipped with full access for all agents)"
+    },
+    "turns": {
+      "none": "No turns yet.",
+      "number": "Turn {n}",
+      "tokens": "{count} tok.",
+      "seconds": "{s} s",
+      "input": "Got",
+      "actions": "Did",
+      "output": "Answered",
+      "status": {
+        "running": "running",
+        "completed": "done",
+        "failed": "failed",
+        "interrupted": "interrupted"
+      }
     }
   },
   "agents": {
