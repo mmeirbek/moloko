@@ -138,7 +138,7 @@ async def write_script(
     project = await service.get(user_id, project_id)
     target = await script_target(db, gateway, settings, user_id)
     await ledger.ensure_within_budget(db, user_id, target)
-    owner = await build_owner_context(db, user_id, settings)
+    owner = (await build_owner_context(db, user_id, settings)).text
     request = ChatRequest(
         model=target.model,
         system=INSTRUCTIONS,
