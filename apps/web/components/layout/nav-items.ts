@@ -1,10 +1,11 @@
-import { Building2, CalendarDays, ChessKnight, Plug, Settings, type IconComponent } from "@/components/icons";
+import { Building2, CalendarDays, ChessKnight, Clapperboard, Plug, Settings, type IconComponent } from "@/components/icons";
 
 type LabelKey =
   | "chat"
   | "agentOffice"
   | "tasks"
   | "schedules"
+  | "videos"
   | "chess"
   | "approvals"
   | "search"
@@ -21,6 +22,7 @@ export interface NavItem {
 }
 
 const SCHEDULES: NavItem = { href: "/schedules", labelKey: "schedules", icon: CalendarDays };
+const VIDEOS: NavItem = { href: "/videos", labelKey: "videos", icon: Clapperboard };
 const CHESS: NavItem = { href: "/chess", labelKey: "chess", icon: ChessKnight };
 const AGENT_OFFICE: NavItem = { href: "/office/agents", labelKey: "agentOffice", shortLabelKey: "agentOfficeShort", icon: Building2 };
 const INTEGRATIONS: NavItem = { href: "/integrations", labelKey: "integrations", icon: Plug };
@@ -33,4 +35,4 @@ export const OFFICE = AGENT_OFFICE;
 // the sidebar's list (features/work); these are the other places, at its bottom (owner's
 // decision 2026-11-03, like Claude's sidebar). Approvals are where they belong: in their task
 // and in «Ждут вас»; search is next to «Новое».
-export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, INTEGRATIONS, SETTINGS];
+export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, VIDEOS, INTEGRATIONS, SETTINGS];

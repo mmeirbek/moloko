@@ -15,7 +15,14 @@ from typing import TYPE_CHECKING, Any
 
 from app.codex.client import CodexClient
 from app.providers.base import ProviderError, Usage
-from app.runtimes.cli_run import EXCERPT, emit_step, record_usage, save_state, take_notes
+from app.runtimes.cli_run import (
+    EXCERPT,
+    emit_step,
+    open_cli_turn,
+    record_usage,
+    save_state,
+    take_notes,
+)
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -90,6 +97,7 @@ async def run_with_codex(
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)
+        await open_cli_turn(ctx, setup, text)
         completed = False
         exit_code: int | None = None
         stderr = ""
@@ -115,6 +123,7 @@ async def run_with_codex(
             elif kind == "turn.completed":
                 completed = True
                 await _usage(ctx, setup, event.get("usage") or {})
+                await runtime._snapshot(ctx, "turn")
             elif kind in ("turn.failed", "error"):
                 error = event.get("error") if kind == "turn.failed" else event
                 raise failure(str((error or {}).get("message", "Codex failed")))

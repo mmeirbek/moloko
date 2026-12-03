@@ -9,6 +9,7 @@ from app.agents.engine import lock_run, lock_task, raise_task_progress, step_pro
 from app.events import bus
 from app.models.agent import Agent
 from app.providers.base import Usage
+from app.runtimes import turns
 
 if TYPE_CHECKING:
     from app.runtimes.base import RunContext
@@ -24,10 +25,28 @@ async def save_state(ctx: RunContext, values: dict[str, Any]) -> None:
         await bus.commit(db)
 
 
+async def open_cli_turn(ctx: RunContext, setup: RunSetup, prompt: str) -> None:
+    """One prompt to the CLI (the task, or the owner's notes) is one turn of the run."""
+    async with ctx.sessionmaker() as db:
+        await turns.open_turn(
+            db,
+            user_id=ctx.user_id,
+            run_id=ctx.run_id,
+            task_id=ctx.task_id,
+            agent_id=ctx.agent_id,
+            kind="cli",
+            model=setup.target.model,
+            input=[{"role": "user", "text": prompt[:EXCERPT]}],
+        )
+        await bus.commit(db)
+
+
 async def emit_step(ctx: RunContext, steps: int, kind: str, payload: dict[str, Any]) -> None:
     async with ctx.sessionmaker() as db:
         run = await lock_run(db, ctx.run_id)
         run.steps = steps
+        message = str(payload.get("text") or "") if kind == "agent.message" else None
+        await turns.add_item(db, ctx.run_id, payload, output=message)
         task = await lock_task(db, ctx.task_id)
         await raise_task_progress(
             db, task, step_progress(steps, ctx.settings.task_progress_half_steps)
@@ -44,8 +63,11 @@ async def emit_step(ctx: RunContext, steps: int, kind: str, payload: dict[str, A
         await bus.commit(db)
 
 
-async def record_usage(ctx: RunContext, setup: RunSetup, usage: Usage) -> None:
-    """Tokens of one CLI turn: counted like any model call (the plan's own limits, no price)."""
+async def record_usage(
+    ctx: RunContext, setup: RunSetup, usage: Usage, *, finish: bool = True
+) -> None:
+    """Tokens of one CLI turn: counted like any model call (the plan's own limits, no price).
+    ``finish``: the CLI turn ended well, so the run's open turn is completed here."""
     from sqlalchemy import select
 
     from app.services import usage as ledger
@@ -56,6 +78,15 @@ async def record_usage(ctx: RunContext, setup: RunSetup, usage: Usage) -> None:
         total["input_tokens"] = total.get("input_tokens", 0) + (usage.input_tokens or 0)
         total["output_tokens"] = total.get("output_tokens", 0) + (usage.output_tokens or 0)
         run.usage = total
+        if finish:
+            await turns.finish_turn(
+                db,
+                run_id=ctx.run_id,
+                agent_id=ctx.agent_id,
+                step=run.steps,
+                output=None,
+                usage={"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
+            )
         name = (await db.execute(select(Agent.name).where(Agent.id == ctx.agent_id))).scalar()
         await ledger.record(
             db,

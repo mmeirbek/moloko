@@ -25,6 +25,7 @@ from app.models.agent import Agent
 from app.models.task import Task
 from app.models.tooling import Workspace, WorkspaceFile
 from app.services.audit import AuditService
+from app.workspaces import checkpoints
 
 
 def workspace_dir(settings: Settings, workspace_id: uuid.UUID) -> Path:
@@ -244,6 +245,7 @@ async def clean_task_workspaces(db: AsyncSession, settings: Settings) -> int:
     cleaned = 0
     for ws, task in rows:
         shutil.rmtree(workspace_dir(settings, ws.id), ignore_errors=True)
+        checkpoints.forget(settings.workspace_root, ws.id)
         ws.cleaned_at = datetime.now(UTC)
         await AuditService(db).record(
             "workspace.cleaned",

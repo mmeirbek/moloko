@@ -1,7 +1,8 @@
 """Restart recovery (spec 9.1). Runs when the worker starts, before it takes jobs.
 
-1. ``running`` tasks were interrupted. If the checkpoint shows no side-effecting
-   operation in flight → back to ``queued`` (resume). Otherwise → ``waiting`` with
+1. ``running`` tasks were interrupted: their open turn is closed as ``interrupted``. If
+   the checkpoint shows no side-effecting operation in flight → back to ``queued``
+   (resume from the checkpoint). Otherwise → ``waiting`` with
    reason ``unknown_outcome``: the user decides — we never auto-repeat an operation
    whose outcome is unknown.
 2. ``queued`` tasks are (re-)enqueued.
@@ -36,6 +37,7 @@ from app.agents.state import (
 from app.events import bus
 from app.models.agent import Agent
 from app.models.task import Task
+from app.runtimes import turns
 from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.recovery")
@@ -57,6 +59,10 @@ async def recover(
             if TaskStatus(task.status) != TaskStatus.RUNNING or task.run_id is None:
                 continue
             run = await lock_run(db, task.run_id)
+            # The turn the worker was in when it died never finished (sprint 22).
+            await turns.close_open(
+                db, run.id, "interrupted", agent_id=task.agent_id, error_code="restarted"
+            )
             in_flight = (run.state or {}).get("in_flight")
             if in_flight and in_flight.get("side_effects"):
                 await set_task_status(

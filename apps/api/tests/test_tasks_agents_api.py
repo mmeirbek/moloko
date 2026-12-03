@@ -221,10 +221,11 @@ async def test_agent_templates_add_idle_agents_that_wait_for_a_task(
             "architect",
             "debugger",
             "translator",
+            "video_producer",
         ]
         assert templates[0]["name"] == "Исследователь"
         english = (await client.get("/api/v1/agents/templates?locale=en")).json()
-        assert english[-1]["name"] == "Translator"
+        assert english[-1]["name"] == "Video producer"
 
         headers = await csrf_headers(client)
         first = await client.post(

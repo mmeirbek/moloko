@@ -25,8 +25,11 @@ def ids(models: list[ModelInfo]) -> list[str]:
 
 
 def test_presets_are_official_https_apis_with_a_key_page() -> None:
-    assert {"google", "groq", "cerebras", "mistral", "openrouter", "github"} <= set(BY_KEY)
+    assert {"google", "groq", "cerebras", "mistral", "openrouter"} <= set(BY_KEY)
     assert "cohere" not in BY_KEY  # its terms forbid personal use
+    assert "github" not in BY_KEY  # GitHub Models retired 2026-07-30
+    assert "ollama" not in BY_KEY  # Ollama Cloud bills per token now
+    assert preset_for("https://ollama.com/v1") is None  # so it counts as paid
     for p in FREE_PROVIDERS:
         assert p.base_url.startswith("https://") and p.key_url.startswith("https://")
         assert preset_for(p.base_url.replace("{account_id}", "abc")) is p
@@ -46,7 +49,7 @@ def test_only_free_chat_models_are_imported() -> None:
     groq = [ModelInfo(i) for i in ("llama-3.3-70b-versatile", "whisper-large-v3")]
     assert ids(free_models("https://api.groq.com/openai/v1", groq)) == ["llama-3.3-70b-versatile"]
     # a platform that lists nothing: its known models
-    assert "openai/gpt-5" in ids(free_models("https://models.github.ai/inference", []))
+    assert "glm-4.5-flash" in ids(free_models("https://open.bigmodel.cn/api/paas/v4", []))
     # not a free platform: untouched
     assert ids(free_models("https://api.openai.com/v1", listed)) == ids(listed)
 

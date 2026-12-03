@@ -7,7 +7,8 @@
 * **Morning digest** — once a day at ``digest_time``: what finished, what is stuck, what waits for
   the owner, today's dated plans.
 * **Delivery** — a message in the owner's "moloko" chat (created when needed), a push
-  notification (event ``moloko.reached_out``) and, when linked, Telegram.
+  notification (event ``moloko.reached_out``) and, when linked, Telegram — both through the
+  outbox (app/events/outbox.py), delivered by the worker's relay.
 * **Telegram replies** — a message from the linked chat goes into that chat and gets an answer
   there and in Telegram.
 
@@ -31,10 +32,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.crypto import SecretBox
 from app.core.errors import AppError
-from app.events import bus
+from app.events import bus, outbox
 from app.memory.learn import current_user_facts
 from app.memory.profile import profile_context
 from app.models.chat import Conversation, Message
+from app.models.event import AgentEvent, OutboxItem
 from app.models.provider import ModelConfig, Provider
 from app.models.task import Task
 from app.models.tooling import Approval, Integration
@@ -328,13 +330,14 @@ async def deliver(
     target: ModelTarget | None = None,
     count: bool = True,
 ) -> uuid.UUID:
-    """Put moloko's message into its chat, announce it (push), send it to Telegram."""
+    """Put moloko's message into its chat and queue its notices (push, Telegram) in the same
+    transaction: the outbox relay delivers them (app/events/outbox.py)."""
     async with sessionmaker() as db:
         s = await get_settings(db, user_id)
         state = await get_state(db, user_id, lock=True)
         conv = await moloko_chat(db, user_id, state)
         msg = await add_message(db, conv, "assistant", text, result=result, target=target)
-        await bus.emit(
+        event = await bus.emit(
             db,
             user_id=user_id,
             type="moloko.reached_out",
@@ -345,20 +348,33 @@ async def deliver(
                 "text": _excerpt(text, 300),
             },
         )
+        if s.telegram:
+            await outbox.add(db, event, "telegram", f"moloko:{msg.id}")
         if count:
             today = local_now(s, datetime.now(UTC)).date()
             state.sent_count = (state.sent_count if state.sent_date == today else 0) + 1
             state.sent_date = today
         await save_state(db, user_id, state)
-        link = await telegram_link(db, user_id, settings) if s.telegram else None
         await bus.commit(db)
-        message_id = msg.id
-    if link is not None and link[0].config.get("chat_id"):
-        try:
-            await telegram.send_message(link[1], int(link[0].config["chat_id"]), text)
-        except telegram.TelegramError as exc:
-            logger.warning("telegram_send_failed", extra={"error": str(exc)[:100]})
-    return message_id
+        return msg.id
+
+
+async def telegram_sender(
+    db: AsyncSession, settings: Settings, item: OutboxItem, event: AgentEvent
+) -> outbox.Outcome:
+    """The outbox's Telegram channel: moloko's message, whole, to the linked chat."""
+    try:
+        message = await db.get(Message, uuid.UUID(str(event.payload.get("message_id"))))
+    except ValueError:
+        return "skipped"
+    link = await telegram_link(db, event.user_id, settings)
+    if message is None or link is None or not link[0].config.get("chat_id"):
+        return "skipped"  # unlinked or the bot was removed since
+    try:
+        await telegram.send_message(link[1], int(link[0].config["chat_id"]), message.content)
+    except telegram.TelegramError as exc:
+        raise outbox.DeliveryFailed(str(exc)[:200]) from None
+    return "sent"
 
 
 async def heartbeat(

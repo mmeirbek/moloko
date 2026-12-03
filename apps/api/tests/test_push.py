@@ -19,9 +19,10 @@ from fastapi import FastAPI
 from sqlalchemy import select
 
 from app.events import bus
+from app.events.outbox import relay
 from app.models import PushSubscription
 from app.push import webpush
-from app.push.dispatcher import dispatch
+from app.push.dispatcher import push_sender
 from app.push.webpush import VapidKeys, b64u, b64u_decode, public_bytes
 from tests.conftest import AppFactory, csrf_headers, logged_in_client
 
@@ -152,13 +153,8 @@ async def test_subscribe_and_receive_pushes_for_new_events(
     sessionmaker = push_app.state.db.sessionmaker
     settings = push_app.state.settings
 
-    await emit(
-        push_app,
-        user_id,
-        "task.completed",
-        {"task": {"id": "old", "title": "Before", "parent_task_id": None}},
-    )
-    assert await dispatch(sessionmaker, settings) == 0  # first run: start from now, no backlog
+    async def dispatch(sessionmaker: Any, settings: Any) -> int:
+        return await relay(sessionmaker, settings, {"push": push_sender})
 
     await emit(
         push_app,

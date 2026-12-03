@@ -100,6 +100,7 @@ def create_app(
         prompt: Annotated[str | None, Form(max_length=2000)] = None,
         response_format: Annotated[str, Form()] = "json",
         temperature: Annotated[float | None, Form()] = None,
+        granularities: Annotated[list[str] | None, Form(alias="timestamp_granularities[]")] = None,
     ) -> Response | dict[str, Any]:
         del model, temperature  # one model per service; decoding is deterministic
         if state.engine is None:
@@ -111,11 +112,13 @@ def create_app(
             return _error(400, "language must be an ISO-639-1 code such as ru or en.", "invalid")
         if response_format not in ("json", "text", "verbose_json"):
             return _error(400, "response_format must be json, text or verbose_json.", "invalid")
+        # Word times (OpenAI's verbose_json + timestamp_granularities[]=word): video captions.
+        words = response_format == "verbose_json" and "word" in (granularities or [])
         engine = state.engine
         async with state.gate:
             started = time.monotonic()
             try:
-                result = await asyncio.to_thread(engine.transcribe, file.file, lang, prompt)
+                result = await asyncio.to_thread(engine.transcribe, file.file, lang, prompt, words)
             except ValueError as exc:
                 return _error(400, f"The audio cannot be read: {exc}"[:300], "invalid_audio")
             except Exception as exc:
@@ -129,6 +132,13 @@ def create_app(
         )
         if response_format == "text":
             return PlainTextResponse(result.text)
-        return {"text": result.text, "language": result.language, "duration": result.duration}
+        body: dict[str, Any] = {
+            "text": result.text,
+            "language": result.language,
+            "duration": result.duration,
+        }
+        if words:
+            body["words"] = [{"word": w, "start": s, "end": e} for w, s, e in result.words]
+        return body
 
     return app

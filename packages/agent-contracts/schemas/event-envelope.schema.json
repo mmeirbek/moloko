@@ -16,7 +16,8 @@
         "task.created", "task.updated", "task.completed", "task.failed", "task.cancelled",
         "approval.required", "approval.resolved", "budget.warning",
         "chat.message_delta", "chat.message_completed", "chat.summary_updated", "memory.changed",
-        "schedule.created", "schedule.updated", "schedule.deleted", "schedule.fired", "schedule.skipped"
+        "schedule.created", "schedule.updated", "schedule.deleted", "schedule.fired", "schedule.skipped",
+        "turn.updated", "workspace.checkpoint", "workspace.reverted"
       ]
     },
     "version": { "const": 1 },
