@@ -26,7 +26,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     () =>
       new RealtimeClient({
         onUnauthenticated: () => {
-          window.location.assign("/login"); // eslint-disable-line @next/next/no-location-assign-relative-destination
+          // Back to this page after signing in (the desktop window must return to /quick).
+          const next = encodeURIComponent(window.location.pathname);
+          window.location.assign(`/login?next=${next}`); // eslint-disable-line @next/next/no-location-assign-relative-destination
         },
       }),
   );

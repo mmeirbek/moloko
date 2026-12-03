@@ -19,7 +19,8 @@ type Patch = (messages: MessageOut[]) => MessageOut[];
 export function useChatThread(chatId: string) {
   const queryClient = useQueryClient();
   const key = chatKeys.messages(chatId);
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => listMessages(chatId, signal) });
+  // An empty id = no chat yet (the desktop /quick page before its first question).
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => listMessages(chatId, signal), enabled: chatId !== "" });
   const [sendError, setSendError] = useState<unknown>(null);
   const attached = useRef<string | null>(null);
   const controllers = useRef(new Set<AbortController>());

@@ -15,7 +15,7 @@ type Translate = ReturnType<typeof useTranslations<"notifications">>;
 
 /** Who, and what in plain words (never a raw command or path) — the same as the server's
  *  pushes (apps/api/app/push/dispatcher.py render). */
-function noticeText(notice: Notice, name: string | undefined, t: Translate): { heading: string; text: string } {
+export function noticeText(notice: Notice, name: string | undefined, t: Translate): { heading: string; text: string } {
   if (notice.kind === "approval" && notice.title === "planApproval") {
     return { heading: t("planApproval.title"), text: notice.subject };
   }
