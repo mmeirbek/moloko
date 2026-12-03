@@ -32,7 +32,9 @@ export type EventType =
   | "moloko.reached_out"
   | "plan.approval_required"
   | "plan.decided"
-  | "turn.updated";
+  | "turn.updated"
+  | "workspace.checkpoint"
+  | "workspace.reverted";
 
 export interface EventEnvelope<P = Record<string, unknown>> {
   id: string;
