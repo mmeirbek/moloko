@@ -897,7 +897,8 @@
       "answer": "answer",
       "earlier": "earlier in this chat",
       "openAttempt": "open",
-      "turns": "Turns"
+      "turns": "Turns",
+      "changes": "Changes"
     },
     "composer": {
       "send": "Send",
@@ -968,6 +969,25 @@
         "failed": "failed",
         "interrupted": "interrupted"
       }
+    },
+    "checkpoints": {
+      "none": "The agent has not changed any files yet.",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "kind": {
+        "start": "Before work",
+        "turn": "Snapshot {n}",
+        "before_revert": "Before going back",
+        "revert": "After going back"
+      },
+      "revert": "Go back",
+      "revertConfirm": "Put the work folder back to this snapshot? The current state is kept as a snapshot too, so you can come back to it.",
+      "busy": "You can go back once the agent stops working in this folder.",
+      "reverted": "The folder is back at that snapshot.",
+      "gone": "This snapshot is gone: the work folder was cleaned up.",
+      "loading": "Loading…",
+      "binary": "A binary file: no text diff.",
+      "binaryShort": "binary",
+      "truncated": "The diff was cut: the file is too big."
     }
   },
   "agents": {
