@@ -247,7 +247,7 @@
     },
     "settings": {
       "title": "Settings",
-      "description": "AI models, notifications, agents, appearance, backups and server health.",
+      "description": "AI models, notifications, agents, integrations, appearance (theme and language), backups and server health.",
       "auditLink": "Audit log",
       "costsLink": "Costs",
       "sectionsLabel": "Settings sections",
