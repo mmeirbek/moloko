@@ -39,8 +39,10 @@ export async function newAgent(
   return api(request, "POST", "/agents", { system_prompt: "Be brief.", ...body });
 }
 
-/** The Pixel Office test hook: characters with status, pose and screen position. */
-export async function officeState(page: Page): Promise<{ id: string; status: string; pose: string; x: number; y: number }[]> {
+/** The Pixel Office test hook: characters with status, office state, pose and screen position. */
+export async function officeState(
+  page: Page,
+): Promise<{ id: string; status: string; state: string; pose: string; x: number; y: number }[]> {
   return page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>("[data-testid=pixel-office] canvas");
     return c?.dataset.agents ? JSON.parse(c.dataset.agents) : [];
