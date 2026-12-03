@@ -85,8 +85,17 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await page.goto(`/chat/${chat.id}`);
   await expect(page.getByText("Wide content check.").last()).toBeVisible();
   await expectFits(page, "the chat");
-  await page.getByPlaceholder(/Спросите или поручите работу/).fill("Набрано"); // send is disabled while empty
-  for (const name of ["Отправить", "Модель"]) await expectTappable(page.getByRole("button", { name }).or(page.getByRole("combobox", { name })).first());
+  // Phones: one line at the bottom; with text the round voice button becomes «send».
+  await page.getByPlaceholder("Спросить moloko").fill("Набрано");
+  await expectTappable(page.getByRole("button", { name: "Отправить" }).first());
+  // Files, agents and the model live in the «+» menu.
+  await expectTappable(page.getByTestId("composer-plus"));
+  await page.getByTestId("composer-plus").click();
+  const menu = page.getByTestId("composer-menu");
+  await expectTappable(menu.getByRole("combobox", { name: "Модель" }));
+  await expectTappable(menu.getByRole("switch", { name: "Отдать агентам" }));
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toBeVisible();
   const nav = page.getByRole("navigation", { name: "Основная навигация" }).last();
   await expectTappable(page.getByTestId("work-tab"));
   await expectTappable(nav.getByRole("link", { name: "Офис агентов" }));
