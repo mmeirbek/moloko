@@ -656,6 +656,24 @@ Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
   August 2026 and a fair run needs a model key and a pinned image (PR 9). No baseline numbers
   were produced on 2026-12-03: there was no model key on the build machine.
 
+## Memory v3: streaming tool calls (issue #72, 2026-12-03)
+
+Design: section 2 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
+the owner (night sprint); each point can be overturned.
+
+- **A request with tools streams.** The OpenAI, compatible and Anthropic adapters stream text
+  and yield each tool call (`ChatChunk.tool_call`) once it is complete; the final chunk still
+  carries every call. Before, any tool switched the answer to `complete()`, which is why the
+  chat had no memory tools. Agents still call `complete()`; nothing changed for them.
+- **Compatible platforms are uneven.** Fragments without `index` are keyed by `id`, then by
+  their place in the chunk; one `index` reused for a call with a new `id` starts a new call;
+  calls are taken at any `finish_reason` or at the end of the stream. Malformed arguments
+  stay as `{"_raw": …}` (as in `complete()`), so the tool answers with a validation error.
+- **A platform that refuses streaming with tools** (`bad_request` before any token) is asked
+  once more through `complete()`; a model's `stream_tools: false` param skips the attempt.
+  A half-streamed answer is still never restarted. Codex and Claude Code get no moloko tools
+  in the chat (they have their own); the mock streams a call with `[[mock:tool:<name>:<json>]]`.
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
