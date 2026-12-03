@@ -24,7 +24,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -37,10 +37,18 @@ from app.models.memory import Memory
 from app.models.profile import ProfileBlock, ProfileBlockRevision
 from app.models.system import SystemSetting
 from app.models.user import User
-from app.providers.base import ChatMessage, ChatRequest
+from app.providers.base import ChatMessage, ChatRequest, Usage
 from app.providers.gateway import ModelGateway, ModelTarget
 
 logger = logging.getLogger("moloko.memory.profile")
+
+
+class CallGuard(Protocol):
+    """Per-run caps around a model call (the sleep job's ``memory.sleep.Allowance``)."""
+
+    async def before(self, target: ModelTarget, request: ChatRequest) -> None: ...
+
+    def after(self, target: ModelTarget, usage: Usage) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -331,12 +339,18 @@ async def consolidate(
     user_id: uuid.UUID,
     *,
     now: datetime | None = None,
+    max_chars: int | None = None,
+    target: ModelTarget | None = None,
+    guard: CallGuard | None = None,
 ) -> list[str]:
-    """Rewrite the unlocked blocks from the current facts. Returns the keys changed."""
+    """Rewrite the unlocked blocks from the current facts. Returns the keys changed.
+    ``max_chars`` (default PROFILE_BLOCK_MAX_CHARS): the length asked for, so the sleep job
+    can keep the profile short; ``target`` and ``guard``: its model and its per-run caps."""
     from app.services import usage as ledger
     from app.services.usage import ensure_within_budget
 
     now = now or datetime.now(UTC)
+    limit = min(max_chars or settings.profile_block_max_chars, settings.profile_block_max_chars)
     async with sessionmaker() as db:
         blocks = await ensure_blocks(db, user_id)
         # help_style is rendered from the help rules (sync_help_style), never by the model.
@@ -346,7 +360,7 @@ async def consolidate(
             await _set_last_at(db, user_id, now)
             await db.commit()
             return []
-        target = await consolidation_target(db, gateway, settings, user_id)
+        target = target or await consolidation_target(db, gateway, settings, user_id)
         await ensure_within_budget(db, user_id, target)
         text = consolidate_input(facts, blocks, keys)
         await db.commit()
@@ -354,14 +368,16 @@ async def consolidate(
     hints = "\n".join(f"- {b.key} ({b.label}): {b.hint}" for b in BLOCKS)
     request = ChatRequest(
         model=target.model,
-        system=CONSOLIDATE_INSTRUCTIONS.format(
-            max_chars=settings.profile_block_max_chars, block_hints=hints
-        ),
+        system=CONSOLIDATE_INSTRUCTIONS.format(max_chars=limit, block_hints=hints),
         messages=(ChatMessage(role="user", content=text),),
         max_tokens=2048,
     )
+    if guard is not None:
+        await guard.before(target, request)
     response = await gateway.complete(target, request)
-    written = parse_blocks(response.text or "", keys, settings.profile_block_max_chars)
+    if guard is not None:
+        guard.after(target, response.usage)
+    written = parse_blocks(response.text or "", keys, limit)
 
     changed: list[str] = []
     async with sessionmaker() as db:

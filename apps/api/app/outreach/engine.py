@@ -597,6 +597,7 @@ async def answer_from_telegram(
         )
         system = built.system
         memory_used = built.owner.used([r.public() for r in recall_used])
+        shown = built.owner
         conv_id = conv.id
     history = tuple(ChatMessage(role=r, content=c) for r, c in reversed(rows))  # type: ignore[arg-type]
     result = await gateway.complete(
@@ -616,6 +617,7 @@ async def answer_from_telegram(
         await add_message(
             db, saved, "assistant", answer, result=result, target=target, memory_used=memory_used
         )
+        await shown.touch(db)
         await ledger.record(
             db,
             user_id=user_id,

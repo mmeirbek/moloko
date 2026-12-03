@@ -95,6 +95,7 @@ class MemoryUsedOut(BaseModel):
     profile: list[str] = Field(default_factory=list)  # profile block keys
     episodes: list[MemoryEpisodeUsedOut] = Field(default_factory=list)
     prefs: list[dict[str, Any]] = Field(default_factory=list)
+    observations: list[dict[str, Any]] = Field(default_factory=list)  # accepted patterns
     recall: list[RecalledSourceOut] = Field(default_factory=list)
     ops: list[dict[str, Any]] = Field(default_factory=list)
 

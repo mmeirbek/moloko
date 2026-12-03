@@ -42,6 +42,9 @@ docker stop eval-pg
 ```
 
 The summary gives the pass rate per category, the memory size in the prompt and wall time.
+`--sleep` adds one nightly tidy-up (`memory/sleep.py`) after each case's sessions; compare
+`--category update,correction` with and without it: the tidy-up must not lose an update or a
+correction.
 `--system letta` is the comparison interface; it is filled in later (design PR 9).
 
 `evals/runs/` is gitignored. Start with `--case <id> --samples 1` to check the setup.

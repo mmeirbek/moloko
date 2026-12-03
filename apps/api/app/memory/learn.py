@@ -533,6 +533,13 @@ async def learn_target(
     name = (settings.memory_learn_model or settings.chat_summary_model).strip()
     if not name or name == chat_target.model:
         return chat_target
+    return await model_by_name(db, gateway, user_id, name) or chat_target
+
+
+async def model_by_name(
+    db: AsyncSession, gateway: ModelGateway, user_id: uuid.UUID, name: str
+) -> ModelTarget | None:
+    """One of the owner's enabled models by name; None (and a warning) when there is none."""
     config = (
         await db.execute(
             select(ModelConfig)
@@ -549,7 +556,7 @@ async def learn_target(
     ).scalar_one_or_none()
     if config is None:
         logger.warning("memory_learn_model_missing", extra={"model": name})
-        return chat_target
+        return None
     return gateway.target_for(config)
 
 
