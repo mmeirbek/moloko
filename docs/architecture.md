@@ -128,17 +128,26 @@ sequenceDiagram
 `app/orchestrator/`: `plan.py` (schema + validation), `prompts.py`, `subagents.py` (creation with limits), `scheduler.py` (start ready subtasks within the active limit, pass results along dependencies, wake orchestrators), `messaging.py` (agent↔agent), `runtime.py` (`OrchestratorRuntime`, `SubagentRuntime`), `service.py` (start runs, chat hand-off, run trees), `mock_script.py` (scripted offline replies for tests). The executor's `after_task` hook runs a scheduling pass after every job.
 Frontend: `features/runs/subagent-office.tsx` (runs, live subagents, messages, result); chat "Agents" mode and hand-off suggestion.
 
-## Pixel Office (Sprint 5)
+## Pixel Office (Sprint 5, redone 2026-12-03)
 
 ```mermaid
 flowchart LR
     ws["WebSocket events"] --> store["realtime store<br/>Zustand"]
-    store --> view["OfficeView<br/>React"]
-    view --> bus["OfficeBus"] --> scene["OfficeScene<br/>Phaser 4"]
-    view --> inspector["Agent Inspector"] -- "pause · resume · stop" --> rest["REST API"]
+    store --> view["OfficeView<br/>React"] --> state["model/state.ts<br/>status → office state → behaviour"]
+    state --> sim["model/sim.ts<br/>places, A* walks"] --> canvas["OfficeCanvas<br/>Canvas 2D + DOM tags"]
+    view --> sheet["Agent panel / bottom sheet"] -- "approve · pause · stop · give task" --> rest["REST API"]
 ```
 
-`apps/web/features/office/engine/`: `map.ts` (640×360 floor plan, 16 px tiles, desks and zones), `pathfinding.ts` (A*), `behavior.ts` (status → place/pose/indicator, spec 18.4), `assign.ts` (stable desk/spot assignment), `sprites.ts` (original pixel art drawn in code), `bus.ts` (typed React ⇄ Phaser bus), `OfficeScene.ts` (rendering, movement, camera), `createGame.ts`. `office-view.tsx` loads Phaser only in the browser (dynamic import), filters agents by mode and feeds the bus; `agent-inspector.tsx` shows details and actions. The scene only renders: it never changes agent state.
+`apps/web/features/office/`: `model/` is pure and unit-tested — `state.ts` (server status, approvals
+and the latest task → needs-owner / working / paused / done / idle → place, pose, bubble), `layout.ts`
+(wide and tall floor plans from Pixel Agents' furniture, walkability, draw order), `path.ts` (A*),
+`sim.ts` (desks kept per agent, lounge seats, the owner's line, walking), `look.ts` (character =
+`fnv1a(id) % 12`), `labels.ts` (name tags without overlaps), `sheet.ts` (bottom-sheet drag).
+`render/` draws a frame (`draw.ts`), loads and recolours the art (`assets.ts`, `colorize.ts`).
+`office-canvas.tsx` runs the frame loop and moves the DOM buttons and name tags over the
+characters; `office-view.tsx` derives states from the store; `agent-sheet.tsx` +
+`agent-inspector.tsx` are the panel. The office only renders: it never changes agent state.
+Art: `apps/web/public/office/` (see its CREDITS.md).
 
 ## Autonomous agents & memory (Sprint 6)
 

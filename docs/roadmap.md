@@ -120,6 +120,9 @@ point to review, not the answer.
 
 Done when: the owner looks at it and says "wow".
 
+Status (2026-12-03): the owner chose Pixel Agents from the comparison of open offices; the office
+is rebuilt on its art and a Canvas 2D renderer (issue #106, draft PR). Waiting for the owner's look.
+
 ## Sprint 24 — Avatar
 
 What it is: an animated face for moloko, either a 2D character (Live2D) or a 3D model (VRM).
