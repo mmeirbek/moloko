@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LocaleSwitcher } from "@/features/preferences/locale-switcher";
 import { StyleSwitcher } from "@/features/preferences/style-switcher";
 import { ThemeSwitcher } from "@/features/preferences/theme-toggle";
+import { MobileAppServer } from "@/features/shell/mobile-app-server";
 
 /** Theme and language in words (the sidebar has compact versions of the same switches). */
 export function AppearanceSection() {
@@ -29,6 +30,7 @@ export function AppearanceSection() {
           <p className="text-sm font-medium">{t("styles.label")}</p>
           <StyleSwitcher />
         </div>
+        <MobileAppServer />
       </CardContent>
     </Card>
   );

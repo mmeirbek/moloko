@@ -21,6 +21,7 @@ import { handOff } from "@/lib/api/runs";
 import { useComposerAttachments } from "./attachments";
 import { Composer } from "./composer";
 import { ModelPicker } from "./model-picker";
+import { sharedDraft } from "./shared-draft";
 import { useAgentTask } from "./use-agent-task";
 import { ChatWelcome } from "./welcome";
 
@@ -32,6 +33,19 @@ function DraftRestorer({ draft }: { draft: string | null }) {
   useEffect(() => {
     if (draft !== null && !aui.composer().getState().text) aui.composer().setText(draft);
   }, [aui, draft]);
+  return null;
+}
+
+/**
+ * Text shared from another app (phone app share, PWA share target: `?title=&text=&url=`) starts
+ * in the empty composer. The query stays in the address; the first message moves on to the chat.
+ */
+function SharedTextFiller() {
+  const aui = useAui();
+  useEffect(() => {
+    const shared = sharedDraft(window.location.search);
+    if (shared && !aui.composer().getState().text) aui.composer().setText(shared);
+  }, [aui]);
   return null;
 }
 
@@ -174,6 +188,7 @@ export function NewChat() {
             }
           />
           <DraftRestorer draft={draft} />
+          <SharedTextFiller />
           <GettingStarted className="mt-2" />
         </div>
       </ThreadPrimitive.Root>

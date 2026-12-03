@@ -204,6 +204,11 @@
         "name": "Ocean",
         "hint": "Blue and sea green"
       }
+    },
+    "mobileApp": {
+      "title": "Server address in the app",
+      "hint": "The moloko phone app opens this server.",
+      "change": "Change address"
     }
   },
   "pages": {
