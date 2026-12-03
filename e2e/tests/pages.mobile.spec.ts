@@ -62,13 +62,13 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
     "/office/agents",
     `/office/agents/${agent.id}`,
     "/office/agents/new",
-    "/schedules",
+    "/office/schedules",
     "/search",
-    "/integrations",
     "/settings",
     "/settings/ai",
     "/settings/notifications",
     "/settings/agents",
+    "/settings/integrations",
     "/settings/appearance",
     "/settings/system",
     "/settings/costs",
@@ -96,6 +96,8 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   const sheet = page.getByTestId("work-sheet");
   await expect(sheet).toBeVisible();
   await expectTappable(sheet.getByTestId("work-sheet-close"));
+  await expectTappable(sheet.getByTestId("work-sheet-new"));
+  await expectTappable(sheet.getByTestId("work-sheet-search"));
   await sheet.getByTestId("work-sheet-close").click();
   await expect(sheet).not.toBeVisible();
 
