@@ -34,6 +34,7 @@ from app.models.tooling import (
 )
 from app.models.usage import UsageRecord
 from app.models.user import User
+from app.models.video import MediaAsset, VideoPost, VideoProject, VideoRender
 
 __all__ = [
     "AccessToken",
@@ -55,6 +56,7 @@ __all__ = [
     "IdempotencyKey",
     "Integration",
     "McpServer",
+    "MediaAsset",
     "Memory",
     "MemoryOp",
     "MemoryRevision",
@@ -80,6 +82,9 @@ __all__ = [
     "ToolCall",
     "UsageRecord",
     "User",
+    "VideoPost",
+    "VideoProject",
+    "VideoRender",
     "WebAuthnCredential",
     "Workspace",
     "WorkspaceCheckpoint",

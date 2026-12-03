@@ -87,6 +87,9 @@ async def startup(ctx: dict[str, Any]) -> None:
         executor=build_executor(db, gateway, settings, queue),
     )
     await recover(db.sessionmaker, queue)
+    from app.videos.pipeline import recover_renders
+
+    await recover_renders(db.sessionmaker, queue)
     logger.info("worker_started")
 
 
@@ -102,8 +105,19 @@ async def run_task(ctx: dict[str, Any], task_id: str) -> None:
     await ctx["executor"].execute(uuid.UUID(task_id))
 
 
+async def render_video(ctx: dict[str, Any], render_id: str) -> None:
+    """A video render (#68): one at a time; see app/videos/pipeline.py."""
+    from app.videos.pipeline import Pipeline
+
+    pipeline = Pipeline(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"], redis=ctx["redis"])
+    await pipeline.run(uuid.UUID(render_id), ctx["queue"])
+
+
 async def sweep(ctx: dict[str, Any]) -> None:
     settings: Settings = ctx["settings"]
+    from app.videos.pipeline import requeue_stale
+
+    await requeue_stale(ctx["db"].sessionmaker, ctx["queue"], settings.worker_requeue_after_seconds)
     count = await sweep_queued(
         ctx["db"].sessionmaker, ctx["queue"], settings.worker_requeue_after_seconds
     )
@@ -185,13 +199,20 @@ async def telegram_poll(ctx: dict[str, Any]) -> None:
 
 
 async def housekeeping(ctx: dict[str, Any]) -> None:
-    """Hourly: delete files of old finished task workspaces (spec 16)."""
+    """Hourly: delete files of old finished task workspaces (spec 16) and stock clips of
+    long-posted videos (#68)."""
+    from app.services.videos import clean_old_media
+
     async with ctx["db"].sessionmaker() as db:
         cleaned = await clean_task_workspaces(db, ctx["settings"])
         await outbox.prune(db)
         await db.commit()
+        media = await clean_old_media(db, ctx["settings"])
+        await db.commit()
     if cleaned:
         logger.info("workspaces_cleaned", extra={"count": cleaned})
+    if media:
+        logger.info("video_stock_cleaned", extra={"count": media})
 
 
 CHESS_LOCK = "moloko:chess:analysis"

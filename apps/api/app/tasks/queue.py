@@ -14,6 +14,7 @@ from arq.connections import ArqRedis, RedisSettings
 logger = logging.getLogger("moloko.queue")
 
 RUN_TASK_JOB = "run_task"
+RENDER_VIDEO_JOB = "render_video"
 
 
 class TaskEnqueuer(Protocol):
@@ -51,6 +52,26 @@ class TaskQueue:
         except Exception as exc:  # noqa: BLE001
             logger.warning(
                 "enqueue_failed", extra={"task_id": str(task_id), "error": type(exc).__name__}
+            )
+            self._pool = None
+            return False
+
+    async def enqueue_render(self, render_id: uuid.UUID) -> bool:
+        """A video render (#68); like tasks, the row in PostgreSQL is the truth and the
+        worker's sweep re-enqueues a queued render that was missed."""
+        pool = await self._pool_or_none()
+        if pool is None:
+            return False
+        try:
+            await pool.enqueue_job(
+                RENDER_VIDEO_JOB,
+                str(render_id),
+                _job_id=f"video:{render_id}:{uuid.uuid4().hex[:12]}",
+            )
+            return True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "enqueue_failed", extra={"render_id": str(render_id), "error": type(exc).__name__}
             )
             self._pool = None
             return False

@@ -102,3 +102,45 @@ class LocalStt:
             return str(resp.json().get("text") or "")
         except ValueError as exc:
             raise LocalSttFailed("bad response") from exc
+
+    async def words(
+        self,
+        audio: bytes,
+        filename: str,
+        content_type: str | None,
+        language: str | None,
+        prompt: str | None = None,
+    ) -> tuple[list[tuple[str, float, float]], float]:
+        """When each word was said (video captions, #68): ``([(word, start, end)], duration)``.
+        ``prompt`` (the script) steers the spelling."""
+        data: dict[str, str] = {
+            "model": self.model,
+            "response_format": "verbose_json",
+            "timestamp_granularities[]": "word",
+        }
+        if language:
+            data["language"] = language
+        if prompt:
+            data["prompt"] = prompt[:2000]
+        files = {"file": (filename, audio, content_type or "application/octet-stream")}
+        try:
+            async with self._client(self._settings.stt_timeout_seconds) as client:
+                resp = await client.post("/v1/audio/transcriptions", data=data, files=files)
+        except httpx2.HTTPError as exc:
+            self.forget()
+            raise LocalSttFailed(type(exc).__name__) from exc
+        if resp.status_code in (400, 422):
+            raise AudioUnreadable()
+        if resp.status_code != 200:
+            self.forget()
+            raise LocalSttFailed(f"HTTP {resp.status_code}")
+        try:
+            body = resp.json()
+            words = [
+                (str(w["word"]).strip(), float(w["start"]), float(w["end"]))
+                for w in body.get("words") or []
+                if str(w.get("word", "")).strip()
+            ]
+            return words, float(body.get("duration") or 0.0)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise LocalSttFailed("bad response") from exc

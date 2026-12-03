@@ -1033,6 +1033,73 @@ alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   be checked here without a Claude sign-in, and T3 gets this from the TypeScript Agent SDK. Left
   for a follow-up once it can be verified on the owner's server.
 
+## Video studio — TikTok / YouTube Shorts (issue #68, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-video-studio-design.md` (from the night research
+`tiktok-design.md`, its PRs 1–4 in one pull request). Built overnight without the owner; every
+choice below is the agent's and open to change.
+
+- **Monetisation finding.** Kazakhstan is not in TikTok's Creator Rewards Program, so the output
+  is a plain 1080×1920 H.264/AAC MP4 that also suits YouTube Shorts
+  (monetised in Kazakhstan) and Instagram Reels. No platform-specific encoding.
+- **Four tables only** (`video_projects`, `media_assets`, `video_renders`, `video_posts`).
+  `video_stats` and `video_insights` of the design wait for the learning-loop PR: no data to put
+  in them until posting and stats exist. Migration `0045_video` follows `0044_workspace_checkpoints`.
+- **Storage:** a named Docker volume `media` (`MEDIA_VOLUME`, default `moloko_media`) at
+  `/data/media` in backend, worker and render — no host bind (`MEDIA_DIR`). After the owner's
+  move of Docker's `data-root` to `/data/docker` the volume is on `/data` by itself. Paths in the
+  database are relative; every resolved path is checked to stay under `MEDIA_ROOT`. The volume
+  is **not** in the backup yet (only PostgreSQL is); adding it is the owner's call (size).
+- **All media decoding in the isolated `render` container** (`apps/render`, FastAPI + ffmpeg in a
+  subprocess, profile `video`, `RENDER_URL`): internal network only, read-only root, tmpfs
+  `/tmp`, `cap_drop: ALL`, no Docker socket, `RENDER_CPUS` 6 / `RENDER_MEMORY` 2g, one render at a
+  time (semaphore), outputs written as `.part` then renamed. Uploads are probed there too
+  (`/v1/probe`): the backend never parses an untrusted media file. No auth token: only the
+  backend and worker share its network, and it can only read and write the media volume.
+- **The EDL is plain JSON** built in the backend (`app/videos/edl.py`) and stored on the render
+  row, so a render can be reproduced and the service stays dumb. Scenes shorter than 0.4 s are
+  merged into the previous one.
+- **Captions:** ASS subtitles through libass, Montserrat bold, 2–3 words a line, the word
+  being said in #FFD400, inside TikTok's safe zone (captions at 30 % from the bottom, a right
+  margin for the buttons); the scene's on-screen text sits at the top on a box. Loudness
+  normalised to −14 LUFS. **No music** is baked in (the owner adds a sound in TikTok — licensed
+  there; music in the file risks muting).
+- **Voice:** the owner's own recording is the default; TTS (the owner's speech provider) only
+  for drafts; `none` makes a silent draft (scene lengths from the word count, 2.5 words/s).
+  Silence is trimmed only at both ends (`silenceremove` + `areverse`), never inside — cutting
+  pauses would break the owner's rhythm and the word timings.
+- **Word timings** from the local Whisper only (`apps/stt` gained `timestamp_granularities[]=word`
+  in the OpenAI shape); cloud STT is not called for this. Whisper's words are aligned to the
+  script's spelling (difflib opcodes; a same-length replace keeps Whisper's times); under 50 %
+  match the captions show what was actually said; with no STT the words are spread over the voice
+  by their length.
+- **The script** is written synchronously by one priced call (`VIDEO_SCRIPT_MODEL`, else the
+  default model; ledger source `video`; budget and paid-keys checks as for chat). The owner's
+  profile and facts come from `build_owner_context` and are fenced as data in the user turn, not
+  the system prompt. A bad answer is `502 video_script_failed` (still counted).
+- **Render runs:** one at a time across workers, claimed under a PostgreSQL advisory lock;
+  `running` runs go back to `queued` at worker start and in the sweep; the next queued run starts
+  when one finishes. Steps `voice → words → stock → render` with progress events. **Cancel**
+  stops between steps; an ffmpeg run already started finishes and its file is discarded.
+  Render errors are short English texts shown as-is.
+- **Stock b-roll** only with the owner's keys (Pexels, Pixabay; search cached 24 h as Pixabay
+  asks). Picking a clip re-runs the search on the server and takes the URL from the provider's
+  answer — never a URL from the browser; downloads only from pexels.com / vimeo.com /
+  pixabay.com over https, size-capped. Author and licence are stored with the clip. Without keys
+  or the owner's clips, scenes get gradients. Stock clips of projects posted more than
+  `VIDEO_CLEANUP_DAYS` (30) ago are deleted; the owner's files and renders are kept.
+- **Posting is manual** (TikTok's API needs an approved app); the post records platform and link.
+  Removing the last post puts the project back to `ready`.
+- **Web:** `/videos` (plan for 7 days, list) and `/videos/[id]` (details, then *Script · Voice ·
+  Video* tabs on a phone, columns on a wide screen), checked at 390 px. Recording with
+  `MediaRecorder` and a teleprompter; *Share* fetches the MP4 first and then calls
+  `navigator.share` (two taps, so iOS keeps the user gesture); *Download* as a fallback.
+- **Agent:** template «Видеопродюсер» (last in the list) with tools `video_list`,
+  `video_project_save`, `stock_search` (only with keys), `video_render` (only with `RENDER_URL`),
+  plus web search, knowledge and memory. It writes in the same rules as the page's script call.
+- **Commits** are split by layer only roughly: compose and the render service came in one commit,
+  the script writer later with the pipeline.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1140,6 +1207,11 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | @dnd-kit/core, /modifiers, /utilities, /accessibility (via react-chessboard) | 6.3.1 / 9.0.0 / 3.2.2 / 3.1.1 | MIT | Drag-and-drop under the board | chess | 2026-12-03 |
 | typescript / @types/node (dev, `apps/chess`) | 5.9.3 / 22.20.5 | Apache-2.0 / MIT | Type check of the chess service | chess | 2026-12-03 |
 | lichess.org API, chess.com PubAPI | — | external services, public data, no account | The owner's games | chess | 2026-12-03 |
+| **Video studio (#68, 2026-12-03)** | | | | | |
+| fastapi / uvicorn (render service, `apps/render`) | 0.162.0 / 0.54.0 | MIT / BSD-3-Clause | Render HTTP API | #68 | 2026-12-03 |
+| ffmpeg (Debian trixie package in the `render` image) | trixie (7.1.x at build time) | GPL-2.0+ build (run as a separate program, not linked) | Probing, voice trimming, rendering | #68 | 2026-12-03 |
+| fonts-montserrat (Debian package in the `render` image) | trixie | SIL OFL 1.1 | Caption font | #68 | 2026-12-03 |
+| Pexels API, Pixabay API (optional, the owner's own keys) | — | external services; Pexels License / Pixabay Content License | Stock b-roll | #68 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |
