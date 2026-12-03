@@ -116,6 +116,7 @@ TABLES = (
     "system_settings",
     "agent_templates",
     "tasks",
+    "outbox",
     "agent_turns",
     "agent_runs",
     "agents",

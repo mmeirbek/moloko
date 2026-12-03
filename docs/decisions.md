@@ -996,6 +996,16 @@ alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
 - **History is kept** (#98): migration 0042 builds turns from the stored `agent.message` events
   (one model turn each) and one CLI turn per Codex / Claude Code run from `agent.codex_step`.
   The events stay; the task chat still renders its steps from them, and the sidebar lists turns.
+- **An outbox only for what leaves the server** (#99). `agent_events` already is written in the
+  state change's transaction and replayed by `seq`, so the UI needed no new machinery. Web Push
+  used to move its cursor before sending (a crash lost notices) and Telegram was sent after the
+  commit (a crash or an error lost the message). Now both are `outbox` rows written with the
+  event and delivered by the worker's relay: **at least once**, with a dedupe key per channel
+  (the notice's key, like T3's deterministic effect id). A crash between sending and marking
+  repeats a notice; Web Push's topic and tag collapse it on the phone, Telegram may show it
+  twice — exactly-once is impossible without the receiver's help. Retries back off from 5 s to
+  15 min and stop after 8 attempts (`failed`, with the error kept); a push older than 15 min is
+  `skipped`, as before. No backlog after the upgrade: only new events notify.
 
 ## Dependency register
 

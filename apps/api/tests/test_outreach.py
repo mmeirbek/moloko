@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select
 
+from app.events import outbox
 from app.models import AgentEvent, User
 from app.models.chat import Message
 from app.models.usage import UsageRecord
@@ -241,7 +242,11 @@ async def test_telegram_link_and_reply(
         await enable(client, telegram=True)
         brain.decision = {"send": True, "message": "Ping!"}
         await client.post("/api/v1/outreach/check-now", headers=await csrf_headers(client))
+        assert sent[-1] != (555, "Ping!")  # queued in the outbox, sent by the worker's relay
+        senders: dict[str, Any] = {"telegram": engine.telegram_sender}
+        assert await outbox.relay(sessionmaker, settings, senders) == 1
         assert sent[-1] == (555, "Ping!")
+        assert await outbox.relay(sessionmaker, settings, senders) == 0  # once
 
     async with sessionmaker() as db:
         state = await get_state(db, owner.id)

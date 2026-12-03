@@ -108,7 +108,7 @@ Why: agent work should survive restarts, be resumable and easy to follow. #50 st
 Done when: a restart in the middle of a task resumes it; the owner can roll a coding task back
 to any checkpoint.
 
-Status (2026-12-03): threads and turns (#98) in review.
+Status (2026-12-03): threads and turns (#98), outbox (#99) in review.
 
 ## Sprint 23 — Pixel office, redone
 

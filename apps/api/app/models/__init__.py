@@ -7,7 +7,7 @@ from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
 from app.models.episode import Episode
-from app.models.event import AgentEvent
+from app.models.event import AgentEvent, OutboxItem
 from app.models.help import HelpPreference, MessageFeedback
 from app.models.ide import AccessToken, Skill
 from app.models.memory import Memory, MemoryOp, MemoryRevision
@@ -62,6 +62,7 @@ __all__ = [
     "MessageFeedback",
     "ModelConfig",
     "Observation",
+    "OutboxItem",
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
