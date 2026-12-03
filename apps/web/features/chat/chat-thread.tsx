@@ -34,11 +34,12 @@ import { cn } from "@/lib/utils";
 import { useAnswerFeedback } from "./answer-feedback";
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
-import { RecalledSources, SummaryNotice } from "./chat-memory";
-import { MemoryOpChips } from "./memory-op-chips";
+import { SummaryNotice } from "./chat-memory";
+import { citable } from "./memory-used";
+import { MemoryUsedPanel } from "./memory-used-panel";
 import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
-import { MarkdownText } from "./markdown";
+import { CitationContext, MarkdownText, type Citations } from "./markdown";
 import { ModelPicker } from "./model-picker";
 import { PersonaPicker } from "./persona-picker";
 import { useAgentTask } from "./use-agent-task";
@@ -169,18 +170,35 @@ function AssistantMessage() {
     const key = `errors.${m.error_code}` as Parameters<typeof t>[0];
     return t.has(key) ? t(key) : m.error_message;
   };
+  // «Что я использовал»: collapsed until opened, or until a [n] in the text is tapped.
+  const [usedOpen, setUsedOpen] = useState(false);
+  const [focus, setFocus] = useState<{ n: number; at: number } | null>(null);
+  const memoryUsed = message?.memory_used;
+  const citations = useMemo<Citations | null>(() => {
+    const known = citable(memoryUsed);
+    if (known.size === 0) return null;
+    return {
+      known,
+      onCite: (n) => {
+        setUsedOpen(true);
+        setFocus({ n, at: Date.now() });
+      },
+      label: (n) => t("used.cite", { n }),
+    };
+  }, [memoryUsed, t]);
 
   return (
     <MessagePrimitive.Root className="flex gap-3">
       {/* moloko's own face on its answers: the logo tile. */}
       <LogoMark size="sm" className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {message && <MemoryOpChips message={message} />}
         <div className="max-w-full text-sm leading-relaxed">
           {streaming && !message?.content ? (
             <Thinking phases={[t("thinking"), t("pondering"), t("composing"), t("stillThinking")]} since={message?.created_at} className="py-1.5 text-muted-foreground" />
           ) : (
-            <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+            <CitationContext.Provider value={citations}>
+              <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
+            </CitationContext.Provider>
           )}
         </div>
         {streaming && !!message?.content && <Thinking label={t("writing")} className="text-xs text-muted-foreground" />}
@@ -199,7 +217,7 @@ function AssistantMessage() {
         )}
         {cancelled && <p className="text-xs text-muted-foreground">{t("stopped")}</p>}
         {message?.status === "completed" && <AnswerActions message={message} />}
-        {message && !failed && message.recalled_sources && <RecalledSources sources={message.recalled_sources} />}
+        {message && !failed && <MemoryUsedPanel message={message} open={usedOpen} onOpenChange={setUsedOpen} focus={focus} />}
       </div>
     </MessagePrimitive.Root>
   );

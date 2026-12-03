@@ -23,7 +23,13 @@ New here? Install first: [getting-started.md](getting-started.md).
   Claude subscription).
 - Attach files and pictures (drop them on the chat), or hold the microphone to speak.
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
-  bits of your other chats, tasks and memory (it shows what it used).
+  bits of your other chats, tasks and memory.
+- **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
+  see the facts, profile, events, help rules and past chats the answer relied on. Numbers like
+  [1] in the text lead to the source. Fix memory right there: *Неверно* (then type what is right),
+  *Не упоминай* (moloko still knows it but does not bring it up by itself; turn it back on in
+  Settings → Memory), close an event, switch off a rule, or *Отменить всё* that the answer
+  changed in memory.
 - When a request is real work, moloko hands it to its agents and the chat shows the task.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
@@ -71,6 +77,9 @@ flowchart LR
 ```
 
 - ✨ marks what moloko learned; *Undo* brings back what it replaced.
+- 👁 *Не упоминать* keeps a fact known (moloko finds it when it searches its memory) but out of
+  what it brings up by itself; the crossed eye marks such facts, and the same button turns it
+  back on.
 - Facts keep their dates: "Show facts that are no longer true" shows the history.
 - It reads a chat every few of your messages (`MEMORY_REFLECT_EVERY_MESSAGES`), and always
   before old messages are folded into the chat's summary. If you correct it ("I already told
@@ -84,7 +93,7 @@ flowchart LR
   them off.
 - In the answer itself, the chat can look things up in memory and — when you state or correct
   something about yourself — remember, correct or forget a fact right away. A small note in the
-  thread says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
+  answer says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
   saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
 ## 🪪 Profile

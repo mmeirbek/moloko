@@ -1,18 +1,14 @@
 "use client";
 
-import type { RecalledSourceOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 
-import { Brain, History, X } from "@/components/icons";
+import { History, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { chatKeys, getChatSummary } from "@/lib/api/chat";
-
-import { recallHref, recallKind } from "./recall";
 
 /** «Older messages are condensed into a summary» + a dialog that shows the summary itself. */
 export function SummaryNotice({ chatId, count }: { chatId: string; count: number }) {
@@ -84,43 +80,5 @@ function SummaryDialog({ chatId, open, onClose }: { chatId: string; open: boolea
           ))}
       </div>
     </Dialog>
-  );
-}
-
-/** «Taken into account from the past: …» under an answer that recall contributed to. */
-export function RecalledSources({ sources }: { sources: RecalledSourceOut[] }) {
-  const t = useTranslations("chat.memory");
-  const format = useFormatter();
-  if (sources.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-testid="recalled-sources">
-      <Brain className="size-3.5 shrink-0" aria-hidden="true" />
-      <span>{t("recalled")}</span>
-      <ul className="contents">
-        {sources.map((s) => {
-          const href = recallHref(s);
-          const label = (
-            <>
-              <span className="max-w-48 truncate">{s.title || t(`kinds.${recallKind(s)}`)}</span>
-              <span className="opacity-70">
-                {t(`kinds.${recallKind(s)}`)}
-                {s.date && ` · ${format.dateTime(new Date(s.date), { dateStyle: "short" })}`}
-              </span>
-            </>
-          );
-          return (
-            <li key={`${s.type}-${s.id}`}>
-              {href ? (
-                <Link href={href} className="inline-flex items-center gap-1 bg-card px-1.5 py-0.5 hover:underline pixel-frame">
-                  {label}
-                </Link>
-              ) : (
-                <span className="inline-flex items-center gap-1 bg-card px-1.5 py-0.5 pixel-frame">{label}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
   );
 }

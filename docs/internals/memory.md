@@ -30,6 +30,17 @@ pinned facts are kept first, then those recall found for this message, then the 
 kept ones are shown in the usual order (pinned, newest), so a prompt where everything fits does
 not change.
 
+The web chat asks the model to cite a numbered source as `[n]` (our instruction text; the
+numbers sit on the fenced data). Recall sources are numbered after the facts, so one `[n]`
+names one source; episodes are not cited. The web turns only an exact `[digits]` naming a
+source of that answer into a link to «Что я использовал», never inside code or links.
+
+A fact with `mention=false` («Не упоминай») is known but never brought up by itself: the fact
+list, recall, the profile rewrite, check-ins and the IDE context skip it
+(`current_user_facts(mentionable=True)`), and only `memory_search` returns it. Reflection
+still sees it, so it is not learned twice. Any new path that puts facts into a prompt must
+skip it too.
+
 ## Learning is reflection, not per-message extraction
 
 `memory/learn.py` runs in the background once `MEMORY_REFLECT_EVERY_MESSAGES` owner messages are

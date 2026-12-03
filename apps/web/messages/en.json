@@ -351,7 +351,6 @@
       "noSummary": "No summary yet.",
       "loading": "Loading…",
       "close": "Close",
-      "recalled": "Taken into account from the past:",
       "kinds": {
         "chat": "chat",
         "task": "task",
@@ -402,6 +401,50 @@
       "proposed": "Looks like a rule: “{text}”. Confirm it in settings.",
       "rejected": "I can't take that rule: I'll still mention mistakes and risks — briefly, if you like.",
       "settingsLink": "How to help me"
+    },
+    "used": {
+      "title": "What I used",
+      "parts": {
+        "facts": "{count, plural, one {# fact} other {# facts}}",
+        "profile": "profile",
+        "episodes": "{count, plural, one {# event} other {# events}}",
+        "prefs": "{count, plural, one {# rule} other {# rules}}",
+        "recall": "{count, plural, one {# from past chats} other {# from past chats}}"
+      },
+      "sections": {
+        "facts": "Facts",
+        "profile": "Profile",
+        "episodes": "Events",
+        "prefs": "How to help me",
+        "recall": "From past chats and tasks"
+      },
+      "loading": "Loading…",
+      "searched": "Searched memory: {queries}",
+      "settings": "All memory is in Settings",
+      "cite": "Source {n}: show",
+      "wrong": "Wrong",
+      "wrongHint": "What is right? I'll remember it in your words.",
+      "wrongPlaceholder": "For example: I live in Almaty",
+      "save": "Save",
+      "skip": "Not now",
+      "fix": "Write what is right",
+      "restore": "Restore",
+      "dontMention": "Don't mention",
+      "mentionAgain": "Mention again",
+      "muted": "Known, but I don't bring it up",
+      "replaced": "Already corrected: {text}",
+      "closed": "Already corrected: no longer taken as true",
+      "gone": "This fact is no longer in memory",
+      "episodeClose": "Close",
+      "episodeOpen": "Reopen",
+      "episodeEdit": "Edit",
+      "episodeClosed": "closed",
+      "episodeGone": "This event is no longer in memory",
+      "prefOff": "Turn off",
+      "prefOn": "Turn on",
+      "prefIsOff": "off",
+      "prefGone": "This rule is gone",
+      "undoAll": "Undo all"
     }
   },
   "settings": {
@@ -1250,7 +1293,10 @@
     "learningOff": "Switched off on this server (MEMORY_LEARN_ENABLED).",
     "showPast": "Show facts that are no longer true",
     "chatLearn": "Learn about me in this chat",
-    "chatLearnOff": "moloko does not learn facts from this chat"
+    "chatLearnOff": "moloko does not learn facts from this chat",
+    "mentionOff": "Don't mention",
+    "mentionOn": "Mention again",
+    "muted": "not brought up"
   },
   "episodes": {
     "sectionTitle": "Events",
