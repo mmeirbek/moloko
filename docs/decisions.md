@@ -516,7 +516,7 @@ tokens (~65k per call), none of them using the prompt cache.
 
 ## Sprint 13 — Roles for chats (2026-11-30)
 
-- **Five built-in roles** (friend — the default, mentor, teacher, coach, code reviewer; texts in
+- **Five built-in roles** (2026-12-03: teacher and coach removed, migration 0031; friend — the default, mentor, teacher, coach, code reviewer; texts in
   `app/personas/builtin.py`, airi "soul card" idea) plus the owner's own. Built-ins are created per
   owner on first read, can be edited, and "reset" restores our text; they cannot be deleted.
 - **A role is the owner's instruction**, so it goes into the instruction part of the chat prompt,
@@ -532,6 +532,8 @@ tokens (~65k per call), none of them using the prompt cache.
 ## Sprint 14 — moloko writes first (2026-11-30)
 
 - **Off by default** (`system_settings.outreach.enabled`): every check is a paid model call.
+  **Changed 2026-12-03 (owner):** on by default, with the morning digest, because moloko should
+  write first without being asked; silence stays the default answer of each check.
   `OUTREACH_ENABLED` is the server switch; `OUTREACH_MODEL` → `CHAT_SUMMARY_MODEL` → default model.
 - **Heartbeat** (worker, every minute decides if due): `interval_minutes`, quiet hours in the
   owner's time zone, `daily_cap`, "don't write today" (`pause_until`). The model gets the profile,
@@ -575,7 +577,7 @@ tokens (~65k per call), none of them using the prompt cache.
 > **Moved out (owner decision, 2026-12-02):** learning became a separate product,
 > [moloko learn](https://github.com/mmeirbek/moloko-learn). moloko dropped the topics, cards, the `/learning` API, the `/learn`
 > page, the `<learning>` blocks in the chat prompt and the digest, `TEACHER_*` settings and `fsrs`
-> (migration 0030 drops the tables). The *teacher* role stays. The notes below are history.
+> (migration 0030 drops the tables). The *teacher* role stayed until 2026-12-03 (removed with the coach, migration 0031). The notes below are history.
 
 - **Topics come from the same learning call** as facts (Sprint 11): its JSON may carry `topics`
   (at most `TEACHER_MAX_TOPICS_PER_MESSAGE`), so noticing what the owner learns or got wrong adds
@@ -716,8 +718,7 @@ every choice below is the agent's and open to change.
   accepts it, else shown as code; no HTML is rendered.
 - **Surfaces:** web desktop and phone (board `min(100%, 480px)`, 358 px on an iPhone 14, moves and
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
-- **Migration** `0033_chess` follows `0030_drop_learning`; other open branches add 0031/0032 and
-  the chain is re-linked at merge time.
+- **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
 ## Dependency register
 

@@ -2092,7 +2092,7 @@
   },
   "personas": {
     "title": "Roles",
-    "description": "How moloko talks to you in a chat: a friend, a mentor, a teacher, a coach, a code reviewer, or a role you write yourself. Pick one per chat next to the model; new chats start with the default.",
+    "description": "How moloko talks to you in a chat: a friend, a mentor, a code reviewer, or a role you write yourself. Pick one per chat next to the model; new chats start with the default.",
     "add": "New role",
     "pick": "Role in this chat",
     "none": "No role",

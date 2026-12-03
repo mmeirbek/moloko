@@ -2,7 +2,7 @@
 analysis, and the owner's mistakes.
 
 Revision ID: 0033_chess
-Revises: 0030_drop_learning
+Revises: 0031_drop_teacher_coach
 Create Date: 2026-12-03 03:00:00+00:00
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0033_chess"
-down_revision: str | Sequence[str] | None = "0030_drop_learning"
+down_revision: str | Sequence[str] | None = "0031_drop_teacher_coach"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

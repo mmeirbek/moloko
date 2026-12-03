@@ -4412,7 +4412,7 @@ export interface components {
             daily_cap?: number;
             /**
              * Digest Enabled
-             * @default false
+             * @default true
              */
             digest_enabled?: boolean;
             /**
@@ -4422,7 +4422,7 @@ export interface components {
             digest_time?: string;
             /**
              * Enabled
-             * @default false
+             * @default true
              */
             enabled?: boolean;
             /**

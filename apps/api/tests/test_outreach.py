@@ -160,8 +160,11 @@ async def test_worker_respects_the_switches_and_writes_one_digest(
     )
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        assert await engine.run_due(sessionmaker, gateway, settings) == 0  # off by default
-        assert brain.heartbeats == []
+        defaults = OutreachSettings()
+        assert defaults.enabled and defaults.digest_enabled  # on from the start (2026-12-03)
+        await enable(client, enabled=False)
+        assert await engine.run_due(sessionmaker, gateway, settings) == 0  # the owner's off switch
+        assert brain.heartbeats == [] and brain.digests == []
         await enable(client, digest_enabled=True, digest_time="00:00", daily_cap=0)
     # A cap of 0 means no heartbeats; the digest still comes, once a day.
     now = datetime(2026, 12, 1, 0, 30, tzinfo=UTC)  # 30 minutes after digest_time (UTC)

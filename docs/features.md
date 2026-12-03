@@ -33,8 +33,6 @@ New here? Install first: [getting-started.md](getting-started.md).
 |---|---|
 | 🐄 Friend (default) | Talking things through, honest and warm |
 | 🧭 Mentor | Decisions, trade-offs, career, what to learn next |
-| 📚 Teacher | Explanations step by step, checking you understood |
-| 🎯 Coach | Goals, focus, the next small step |
 | 🔍 Code reviewer | Direct reviews: bugs first, then design |
 
 Write your own role in Settings (tone, values, what it never does, an example reply). New chats
@@ -86,7 +84,7 @@ back any older version.
 
 ## 📨 moloko writes first
 
-**Where:** Settings → Notifications → *moloko writes first* (off until you turn it on).
+**Where:** Settings → Notifications → *moloko writes first* (on from the start; turn it off there).
 
 Every so often moloko looks at your profile, dated plans, finished work and what it said recently,
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
@@ -109,7 +107,7 @@ Write to the bot like to moloko itself — answers come back in Telegram and app
 ## 🎓 Learning — moved to moloko learn
 
 Topics, review cards (FSRS), the streak, the weekly plan and the project loop moved to a separate
-product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* role stays here.
+product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* and *coach* roles were removed on 2026-12-03.
 
 ## ♞ Chess
 

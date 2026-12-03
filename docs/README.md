@@ -27,7 +27,7 @@ Start with the part that matches what you want to do.
 
 | Document | What you will find |
 |---|---|
-| [Roadmap](roadmap.md) | Sprints 9–18 (done) and what comes later |
+| [Roadmap](roadmap.md) | moloko as the owner's personal assistant: sprints 19–26, and the history of 9–18 |
 | [Acceptance checklist](acceptance.md) | The MVP's acceptance criteria and how each is verified |
 | [Performance](performance.md) | Measured page and event times |
 

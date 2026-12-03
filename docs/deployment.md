@@ -210,6 +210,24 @@ tail -f ~/autodeploy.log                         # что происходило
 
 Без токена GitHub отвечает на 60 вопросов в час с одного IP (общего для всех устройств дома) — серверу хватает, но если лимит кончился, автодеплой просто подождёт. Чтобы не зависеть от этого: создайте на GitHub fine-grained токен только на чтение этого репозитория (Actions: read) и положите его в `~/.config/moloko-autodeploy/github-token` (`chmod 600`). Токен нигде не печатается.
 
+### 4b. Сторож: moloko поднимается сам
+
+Docker перезапускает упавший сервис, но не зависший: такой контейнер может стоять в состоянии `unhealthy` сколько угодно. Сторож проверяет это каждые 2 минуты:
+
+- сервис `unhealthy` две проверки подряд (около 4 минут) → `docker compose restart <сервис>`;
+- сайт не отвечает три проверки подряд → `docker compose up -d` (без сборки и скачивания).
+
+Сторож ничего не собирает, не останавливает и не удаляет. Он не вмешивается, пока идёт автодеплой.
+
+```bash
+infrastructure/scripts/watchdog.sh --install    # включить (cron, каждые 2 минуты; sudo не нужен)
+infrastructure/scripts/watchdog.sh --uninstall  # выключить
+tail -f ~/watchdog.log                          # что он делал
+touch ~/.local/state/moloko-watchdog/pause      # пауза на время ручных работ; rm — снять
+```
+
+**Лимиты памяти.** У каждого постоянного сервиса есть лимит (`POSTGRES_MEMORY`, `BACKEND_MEMORY`, `WORKER_MEMORY`, `FRONTEND_MEMORY` и другие в `.env.example`). Если сервис упрётся в лимит, Docker его перезапустит, а остальные продолжат работать. Если это повторяется, поднимите лимит в `.env` и выполните `docker compose up -d`.
+
 ## 5. Инструменты агентов (песочница, GitHub, MCP)
 
 - **Песочница.** Сервис `sandbox` — единственный, кому доступен Docker (`/var/run/docker.sock`). Команды агентов выполняются в отдельных контейнерах без сети и без root. Нужен Docker Engine 26 или новее: проверьте `docker version`. Образ для команд — `moloko-sandbox:local` (Python 3.12, Node.js 22 с npm/npx, git, make). Его собирает `deploy.sh`; вручную: `docker compose --profile sandbox-image build sandbox-image`. Без него агенты не смогут выполнять команды. Лимиты на одну команду по умолчанию: 2 ГБ памяти, 512 процессов, до 10 минут (`SANDBOX_MEMORY_MB`, `SANDBOX_PIDS_LIMIT`, `SANDBOX_TIMEOUT_SECONDS`). Этого хватает на `npm ci`, проверку типов и сборку Next.js. `init-env.sh --add-missing` (его запускает `deploy.sh`) заменяет в `.env` старые значения по умолчанию (`python:3.12.16-slim`, 512, 128, 60) на новые. Значения, которые вы меняли сами, он не трогает.
