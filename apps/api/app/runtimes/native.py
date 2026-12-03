@@ -49,6 +49,7 @@ from app.providers.base import (
     ToolSpec,
 )
 from app.providers.gateway import ModelTarget, estimate_cost
+from app.runtimes import turns
 from app.runtimes.base import RunContext
 from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
@@ -317,6 +318,8 @@ class NativeRuntime:
             await self._fail(
                 ctx, "internal_error", "The agent crashed. The error was logged.", error_id=error_id
             )
+        # Paused, stopped or cancelled mid-call: the open turn did not finish (no-op otherwise).
+        await self._close_turns(ctx, "interrupted", "stopped")
 
     async def _target(
         self, ctx: RunContext, db: AsyncSession, agent: Agent, task: Task
@@ -493,6 +496,7 @@ class NativeRuntime:
                 max_tokens=max_tokens,
                 tools=tools,
             )
+            await self._open_turn(ctx, target, transcript)
             try:
                 result: ChatResult = await ctx.control.guard(ctx.gateway.complete(target, request))
             except ProviderError as exc:
@@ -539,6 +543,29 @@ class NativeRuntime:
             )
             if not result.tool_calls:
                 return result.text
+
+    async def _open_turn(
+        self, ctx: RunContext, target: ModelTarget, transcript: list[ChatMessage]
+    ) -> None:
+        async with ctx.sessionmaker() as db:
+            await turns.open_turn(
+                db,
+                user_id=ctx.user_id,
+                run_id=ctx.run_id,
+                task_id=ctx.task_id,
+                agent_id=ctx.agent_id,
+                kind="model",
+                model=target.model,
+                input=turns.new_input(transcript),
+            )
+            await bus.commit(db)
+
+    async def _close_turns(self, ctx: RunContext, status: str, code: str | None = None) -> None:
+        async with ctx.sessionmaker() as db:
+            if await turns.close_open(
+                db, ctx.run_id, status, agent_id=ctx.agent_id, error_code=code
+            ):
+                await bus.commit(db)
 
     async def _save_transcript(
         self, ctx: RunContext, transcript: list[ChatMessage], elapsed: float
@@ -656,6 +683,22 @@ class NativeRuntime:
                 "messages": dump_messages(transcript),
                 "elapsed_seconds": elapsed,
             }
+            await turns.finish_turn(
+                db,
+                run_id=ctx.run_id,
+                agent_id=ctx.agent_id,
+                step=steps,
+                output=result.text,
+                tool_calls=[
+                    {"id": c.id, "name": c.name, "arguments": c.arguments}
+                    for c in result.tool_calls
+                ],
+                usage={
+                    "input_tokens": result.usage.input_tokens,
+                    "output_tokens": result.usage.output_tokens,
+                },
+                cost=cost,
+            )
             if who is not None and who[1] != "orchestrator":  # a plan's progress = its parts
                 task = await lock_task(db, ctx.task_id)
                 await raise_task_progress(
@@ -732,6 +775,7 @@ class NativeRuntime:
                 await set_task_status(db, task, TaskStatus.FAILED, error=error, run=run)
             except InvalidTransition:
                 return
+            await turns.close_open(db, run.id, "failed", agent_id=agent.id, error_code=code)
             await bus.emit(
                 db,
                 user_id=ctx.user_id,
@@ -754,6 +798,9 @@ class NativeRuntime:
                 if TaskStatus(task.status) == TaskStatus.RUNNING:
                     await set_task_status(
                         db, task, TaskStatus.QUEUED, reason="worker_shutdown", run=run
+                    )
+                    await turns.close_open(
+                        db, run.id, "interrupted", agent_id=ctx.agent_id, error_code="shutdown"
                     )
                     await bus.commit(db)
         except Exception:  # noqa: BLE001 — recovery at next start handles it
