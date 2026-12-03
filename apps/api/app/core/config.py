@@ -492,6 +492,21 @@ class Settings(BaseSettings):
     tts_provider_voice: str = "coral"
     tts_max_chars: int = Field(4000, ge=100, le=20_000)
     tts_timeout_seconds: float = Field(60.0, gt=0, le=600)
+    # --- Video studio (#68): media volume, the `render` service (compose profile "video"),
+    # stock clips. Empty RENDER_URL = rendering off (projects and scripts still work).
+    media_root: str = "/data/media"
+    render_url: str | None = None
+    render_timeout_seconds: float = Field(1200.0, gt=0, le=7200)
+    render_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
+    video_upload_max_bytes: int = Field(1_000_000_000, ge=1_000_000, le=20_000_000_000)
+    video_max_scenes: int = Field(12, ge=1, le=40)
+    video_scene_max_chars: int = Field(600, ge=50, le=4000)
+    video_script_model: str = ""  # empty = the owner's default model
+    video_stock_max_bytes: int = Field(60_000_000, ge=1_000_000, le=1_000_000_000)
+    video_stock_cache_seconds: int = Field(86_400, ge=0, le=604_800)  # Pixabay asks for 24 h
+    video_cleanup_days: int = Field(30, ge=0, le=3650)  # 0 = keep stock clips forever
+    pexels_api_key: SecretStr | None = None
+    pixabay_api_key: SecretStr | None = None
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = Field(1536, ge=64, le=4096)
     search_chunk_chars: int = Field(1200, ge=200, le=8000)
@@ -548,6 +563,9 @@ class Settings(BaseSettings):
         "stt_url",
         "codex_url",
         "codex_service_token",
+        "render_url",
+        "pexels_api_key",
+        "pixabay_api_key",
         "claude_code_url",
         "claude_code_service_token",
         "chess_url",

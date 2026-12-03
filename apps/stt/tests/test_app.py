@@ -21,13 +21,14 @@ class FakeEngine:
         self.calls: list[tuple[bytes, str | None]] = []
 
     def transcribe(
-        self, audio: BinaryIO, language: str | None, prompt: str | None
+        self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
     ) -> Transcription:
         data = audio.read()
         if data == b"garbage":
             raise ValueError("invalid data")
         self.calls.append((data, language))
-        return Transcription(" Привет, moloko ".strip(), language or "ru", 1.5)
+        timed = (("Привет,", 0.1, 0.5), ("moloko", 0.6, 1.2)) if words else ()
+        return Transcription(" Привет, moloko ".strip(), language or "ru", 1.5, timed)
 
 
 def config(tmp_path: Path, **overrides: object) -> Config:
@@ -95,6 +96,27 @@ def test_transcribes_once_the_model_is_there(tmp_path: Path) -> None:
         assert big.status_code == 413
         engine = client.app.state.stt.engine  # type: ignore[attr-defined]
         assert engine.calls == [(b"audio", "ru"), (b"audio", None)]
+
+
+def test_word_timestamps_in_the_openai_shape_only_when_asked(tmp_path: Path) -> None:
+    mark_downloaded(tmp_path, "small")
+    with TestClient(create_app(config(tmp_path), FakeEngine)) as client:
+        wait_for(client, "ready")
+        timed = client.post(
+            "/v1/audio/transcriptions",
+            files={"file": ("a.m4a", b"audio")},
+            data={"response_format": "verbose_json", "timestamp_granularities[]": "word"},
+        ).json()
+        assert timed["words"] == [
+            {"word": "Привет,", "start": 0.1, "end": 0.5},
+            {"word": "moloko", "start": 0.6, "end": 1.2},
+        ]
+        plain = client.post(
+            "/v1/audio/transcriptions",
+            files={"file": ("a.m4a", b"audio")},
+            data={"response_format": "verbose_json"},
+        ).json()
+        assert "words" not in plain
 
 
 def test_an_unknown_model_is_reported(tmp_path: Path) -> None:
