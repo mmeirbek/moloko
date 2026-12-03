@@ -70,7 +70,7 @@ export function MarkdownBody({ text, citations }: { text: string; citations?: Ci
               <sup>
                 <button
                   type="button"
-                  className="relative hit-area mx-px font-mono text-[0.7rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  className="relative hit-area mx-px inline-block px-0.5 font-mono text-[0.7rem] leading-normal text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   aria-label={citations.label(n)}
                   onClick={() => citations.onCite(n)}
                   data-cite={n}
