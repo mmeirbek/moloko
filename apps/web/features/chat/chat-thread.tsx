@@ -23,6 +23,10 @@ import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { voiceModeSupported } from "@/features/voice/conversation/audio";
+import { loadVoiceMode } from "@/features/voice/conversation/settings";
+import { useConversation } from "@/features/voice/conversation/use-conversation";
+import { VoiceModeScreen } from "@/features/voice/conversation/voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { autoReadEnabled, readAloud, speakingNow, stopSpeaking, subscribeSpeaking } from "@/features/voice/read-aloud";
 import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
@@ -40,7 +44,7 @@ import { MemoryUsedPanel } from "./memory-used-panel";
 import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
-import { ModelPicker } from "./model-picker";
+import { ModelPicker, modelLabel } from "./model-picker";
 import { PersonaPicker } from "./persona-picker";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
@@ -68,6 +72,9 @@ function toThreadMessage(m: MessageOut): ThreadMessageLike {
           : { type: "incomplete", reason: "error", error: m.error_message ?? "error" };
   return { ...base, status };
 }
+
+const noSubscribe = () => () => {};
+const voiceModeAvailable = () => voiceModeSupported() && loadVoiceMode().enabled;
 
 function useCurrentMessage(): MessageOut | undefined {
   const id = useAuiState((s) => s.message.id);
@@ -265,6 +272,26 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const clearDraft = useCallback(() => setDraft(null), []);
   const files = useComposerAttachments({ ensureChat: async () => chatId });
   const selectedModel = modelOverride !== undefined ? modelOverride : (chat.data?.model_config_id ?? null);
+
+  // Sprint 21: the hands-free voice conversation over this chat (its role and model).
+  const tv = useTranslations("voiceMode");
+  const voiceModeOn = useSyncExternalStore(noSubscribe, voiceModeAvailable, () => false);
+  const conversation = useConversation({ chatId, thread, model: selectedModel, codeNote: tv("codeNote") });
+  const [voiceMode, setVoiceMode] = useState<{ showTimings: boolean } | null>(null);
+  function openVoiceMode() {
+    const settings = loadVoiceMode();
+    conversation.open(settings.silenceMs); // first: still inside the tap
+    setVoiceMode({ showTimings: settings.showTimings });
+  }
+  function closeVoiceMode() {
+    conversation.close();
+    setVoiceMode(null);
+  }
+  const persona = personas.data?.find((p) => p.id === chat.data?.persona_id);
+  const answeringModel = models.data?.find((m) => (selectedModel ? m.id === selectedModel : m.is_default));
+  const voiceTitle = [persona && (persona.emoji ? `${persona.emoji} ${persona.name}` : persona.name), answeringModel && modelLabel(answeringModel)]
+    .filter(Boolean)
+    .join(" · ");
 
   const byId = useMemo(() => new Map(thread.messages.map((m) => [m.id, m])), [thread.messages]);
   const answeredRuns = useMemo(
@@ -541,6 +568,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   chips={agentsMode ? undefined : files.chips}
                   onPaste={agentsMode ? undefined : files.onPaste}
                   onVoice={agentsMode ? undefined : sendVoice}
+                  onVoiceMode={agentsMode || !voiceModeOn ? undefined : openVoiceMode}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
                       // Phones: role, model and memory get their own row above the buttons, so the model's name
@@ -574,6 +602,15 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   }
                 />
                 <DraftRestorer draft={draft} onRestored={clearDraft} />
+                {voiceMode && (
+                  <VoiceModeScreen
+                    conversation={conversation}
+                    messages={thread.messages}
+                    title={voiceTitle}
+                    showTimings={voiceMode.showTimings}
+                    onClose={closeVoiceMode}
+                  />
+                )}
               </div>
             </ThreadPrimitive.Root>
           </AssistantRuntimeProvider>

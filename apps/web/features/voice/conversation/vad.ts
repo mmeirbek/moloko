@@ -67,6 +67,10 @@ export class EnergyVad {
     return this.speaking;
   }
 
+  get silenceMs(): number {
+    return this.o.silenceMs;
+  }
+
   setSilence(ms: number) {
     this.o.silenceMs = ms;
   }

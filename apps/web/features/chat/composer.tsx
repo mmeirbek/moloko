@@ -4,7 +4,7 @@ import { ComposerPrimitive, ThreadPrimitive, useAui, useAuiState } from "@assist
 import { useTranslations } from "next-intl";
 import type { ClipboardEvent, ReactNode } from "react";
 
-import { ArrowUp, Network, Square } from "@/components/icons";
+import { ArrowUp, AudioLines, Network, Square } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar, AvatarArt } from "@/features/agents/agent-avatar";
 import { BOSS_LOOK } from "@/features/agents/agent-looks";
@@ -121,6 +121,7 @@ export function Composer({
   model,
   onPaste,
   onVoice,
+  onVoiceMode,
   className,
 }: {
   disabled?: boolean;
@@ -136,9 +137,12 @@ export function Composer({
   onPaste?: (e: ClipboardEvent) => void;
   /** Send a recording at once as a voice message (its text plus the audio file). */
   onVoice?: (voice: VoiceMessage) => Promise<void>;
+  /** Open the hands-free voice conversation (called inside the tap: iOS unlocks sound there). */
+  onVoiceMode?: () => void;
   className?: string;
 }) {
   const t = useTranslations("chat");
+  const tv = useTranslations("voiceMode");
   return (
     <div className={cn("flex flex-col gap-1.5", className)} data-composer>
       <ComposerPrimitive.Root
@@ -162,6 +166,20 @@ export function Composer({
           <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} />
           <div className="min-w-0 flex-1" />
           {model}
+          {onVoiceMode && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={disabled}
+              aria-label={tv("open")}
+              title={tv("openHint")}
+              onClick={onVoiceMode}
+              data-testid="voice-mode-open"
+            >
+              <AudioLines />
+            </Button>
+          )}
           <ComposerMic disabled={disabled} onVoice={onVoice} />
           <ThreadPrimitive.If running>
             <ComposerPrimitive.Cancel asChild>

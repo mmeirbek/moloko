@@ -9,6 +9,7 @@ import {
   ArrowLeft as LucideArrowLeft,
   ArrowRight as LucideArrowRight,
   ArrowUp as LucideArrowUp,
+  AudioLines as LucideAudioLines,
   Ban as LucideBan,
   Bell as LucideBell,
   Bot as LucideBot,
@@ -101,6 +102,7 @@ export const ArrowDown = icon(LucideArrowDown, "ArrowDown");
 export const ArrowLeft = icon(LucideArrowLeft, "ArrowLeft");
 export const ArrowRight = icon(LucideArrowRight, "ArrowRight");
 export const ArrowUp = icon(LucideArrowUp, "ArrowUp");
+export const AudioLines = icon(LucideAudioLines, "AudioLines");
 export const Ban = icon(LucideBan, "Ban");
 export const Bell = icon(LucideBell, "Bell");
 export const Bot = icon(LucideBot, "Bot");

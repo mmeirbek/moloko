@@ -89,9 +89,17 @@ export function useChatThread(chatId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running?.id, chatId]);
 
-  /** Resolves to false when the server never accepted the message (the caller restores the draft). */
+  /**
+   * Resolves to false when the server never accepted the message (the caller restores the draft).
+   * `onAccepted` tells which messages the server created (voice mode follows its answer).
+   */
   const send = useCallback(
-    async (content: string, modelConfigId: string | null, attachmentIds: string[] = []): Promise<boolean> => {
+    async (
+      content: string,
+      modelConfigId: string | null,
+      attachmentIds: string[] = [],
+      onAccepted?: (user: MessageOut, assistant: MessageOut | null) => void,
+    ): Promise<boolean> => {
       setSendError(null);
       let assistantId: string | null = null;
       let accepted = false;
@@ -104,6 +112,7 @@ export function useChatThread(chatId: string) {
           {
             onCreated: (user, assistant) => {
               accepted = true;
+              onAccepted?.(user, assistant);
               if (!assistant) {
                 // In line behind the answer being written: answered right after, and that
                 // answer is re-attached to like one started on another device.

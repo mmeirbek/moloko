@@ -1926,6 +1926,44 @@
     },
     "autoRead": "Read answers to spoken questions aloud on this device"
   },
+  "voiceMode": {
+    "open": "Voice mode",
+    "openHint": "Talk by voice: speak, and moloko answers aloud. You can interrupt.",
+    "end": "End conversation",
+    "resume": "Continue",
+    "codeNote": "The code is on the screen.",
+    "phase": {
+      "off": "Off",
+      "listening": "Listening…",
+      "hearing": "I hear you",
+      "transcribing": "Recognising…",
+      "thinking": "Thinking…",
+      "speaking": "Speaking — you can interrupt",
+      "paused": "Paused"
+    },
+    "notices": {
+      "interrupted": "The conversation was interrupted: a call, Siri or the screen went off. Tap Continue.",
+      "tapToStart": "The browser did not allow sound. Tap Continue.",
+      "micDenied": "No access to the microphone: allow it in the browser settings.",
+      "sttFailed": "Could not recognise the speech. Say it again.",
+      "sendFailed": "The message was not sent. Say it again.",
+      "answerFailed": "The answer failed — details in the chat.",
+      "handedOff": "This is work for the agents: they are on it, the answer will be in the chat."
+    },
+    "timings": "to first word {total} s · speech {stt} · model {model} · voice {voice}",
+    "settings": {
+      "title": "Voice mode",
+      "hint": "A hands-free voice conversation, like a call. These settings are for this device only.",
+      "enabled": "Show the voice mode button in the chat",
+      "silence": "Pause that ends your turn: {seconds} s",
+      "voice": "Voice",
+      "voiceRole": "The role's voice (server: Kokoro or your provider)",
+      "voiceDevice": "This device's voice",
+      "deviceVoice": "Device voice",
+      "deviceDefault": "Default for the language",
+      "timings": "Show the delay from end of speech to first word"
+    }
+  },
   "search": {
     "title": "Search",
     "description": "Agents' memory, files, the agents' work and chats — by meaning, not only by words.",
