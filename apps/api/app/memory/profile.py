@@ -355,7 +355,9 @@ async def consolidate(
         blocks = await ensure_blocks(db, user_id)
         # help_style is rendered from the help rules (sync_help_style), never by the model.
         keys = [k for k in BLOCK_KEYS if not blocks[k].locked and k != "help_style"]
-        facts = await current_user_facts(db, user_id, settings.memory_learn_known_max)
+        facts = await current_user_facts(
+            db, user_id, settings.memory_learn_known_max, mentionable=True
+        )
         if not keys or not facts:
             await _set_last_at(db, user_id, now)
             await db.commit()

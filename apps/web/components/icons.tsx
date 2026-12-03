@@ -24,6 +24,8 @@ import {
   Code2 as LucideCode2,
   Copy as LucideCopy,
   ExternalLink as LucideExternalLink,
+  Eye as LucideEye,
+  EyeOff as LucideEyeOff,
   File as LucideFile,
   FileDown as LucideFileDown,
   FileText as LucideFileText,
@@ -114,6 +116,8 @@ export const Clock = icon(LucideClock, "Clock");
 export const Code2 = icon(LucideCode2, "Code2");
 export const Copy = icon(LucideCopy, "Copy");
 export const ExternalLink = icon(LucideExternalLink, "ExternalLink");
+export const Eye = icon(LucideEye, "Eye");
+export const EyeOff = icon(LucideEyeOff, "EyeOff");
 export const File = icon(LucideFile, "File");
 export const FileDown = icon(LucideFileDown, "FileDown");
 export const FileText = icon(LucideFileText, "FileText");

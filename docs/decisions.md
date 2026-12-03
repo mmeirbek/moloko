@@ -661,7 +661,8 @@ Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
 - **Stored per answer, not recomputed.** `messages.memory_used` keeps the fact ids with the
   number each was shown under, so the trust panel (PR 8) and chat memory tools (PR 4) see
   exactly what the model saw, even after facts change. `recalled_sources` stays as it is for the
-  web until PR 8; `memory_used.recall` holds the same list.
+  web until PR 8 (now the panel reads `memory_used`, falling back to it on older answers);
+  `memory_used.recall` holds the same list.
 - **Relevance picks, order stays.** Recall's memory hits only decide which facts survive when
   the budget is tight; the kept facts are shown pinned-then-newest as before. Numbers are
   1..k in that shown order. The IDE answer ranks the same way but stores nothing (it has no
@@ -775,6 +776,37 @@ Design: section 7 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
   the owner did not put in words is dropped by the parser (see `docs/internals/memory.md`).
 - **Recall finds episodes** (`episode` joined the default `CHAT_RECALL_TYPES`). An install whose
   `.env` sets that list explicitly has to add `episode` itself.
+
+## Memory v3: «Что я использовал» and one-tap fixes (issues #78, #47, 2026-12-03)
+
+Design: section 8 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. The owner asked
+us to design the UI in the current style; each point can be overturned.
+
+- **One block under the answer replaces the recall chips and the memory-op chips.** Changes the
+  chat made stay in sight with their *Undo* (and *Undo all* from two); the rest — facts, profile
+  blocks, episodes, help rules, accepted observations (*Wrong* rejects one), past chats, and the
+  searches as one line — sits behind one
+  collapsed line ("3 факта · профиль · 1 событие"), so an answer stays short on a phone.
+- **Resolved, not copied.** `memory_used` keeps ids; `GET /messages/{id}/memory-used` reads the
+  current rows when the panel opens, so a fact fixed since shows «уже исправлено» with the new
+  text instead of stale text as if current.
+- **"Wrong" is the owner's action, not a chat tool.** It can close any fact shown, needs no quote
+  and no learning switch: the owner is the consent. The right text is written by the owner
+  (`created_by="user"`) as a supersede; closing first and typing second keeps one tap for the
+  common case. Undo of a closed fact reuses `POST /memories/{id}/undo`.
+- **"Don't mention" is a flag on the fact** (`memories.mention`), not a deletion: memory_search
+  still finds it; the fact list, recall, the profile rewrite, check-ins and the IDE context skip
+  it. The profile is rebuilt from facts, so a muted fact would otherwise leak back through it.
+  A muted fact is never shown, so never "used": the nightly tidy-up does not call it stale for
+  that (a passed date still counts).
+- **Undo all is atomic.** One endpoint undoes the answer's changes newest first in one
+  transaction (a fact remembered and then corrected comes apart in order); one failure undoes
+  nothing. A fact deleted in Settings meanwhile counts as undone.
+- **Memory changes now emit `memory.changed`** with the audit row, so another device refreshes.
+- **Citations (#47): one number space.** Recall sources are numbered after the facts
+  (`<recalled n="k+1">`), so [n] is never ambiguous; episodes keep their own numbers and are not
+  cited. Only the web chat asks for [n] (Telegram would show bare numbers). The web links only
+  an exact `[digits]` that names a source of that answer, never inside code or links.
 
 ## Costs counted carefully (issue #40, 2026-12-01)
 

@@ -8,10 +8,10 @@ import mimetypes
 import os
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,6 +60,14 @@ class InvalidAttachment(AppError):
 # Which memory tools an answer gets: none, search only, or search and writing.
 MemoryTools = Literal["search", "write"] | None
 
+# Our text (instructions): the numbers themselves are on the fenced data blocks.
+CITE_INSTRUCTION = (
+    'Sources: saved facts (<memory n="…">) and recalled records (<recalled n="…">) carry a '
+    "number. When a sentence of your answer relies on one of them, put that number in square "
+    "brackets right after the sentence, like this: [2]. Use only those numbers, never invent "
+    "one, and don't cite anything else."
+)
+
 
 async def chat_system_prompt(
     db: AsyncSession,
@@ -68,10 +76,11 @@ async def chat_system_prompt(
     hand_off: bool = False,
     persona_id: uuid.UUID | None = None,
     memory_tools: MemoryTools = None,
+    cite: bool = False,
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
-    the agents, and when to use the memory tools (none = no system prompt). History and
-    attachments stay in the messages, fenced as data."""
+    the agents, when to use the memory tools, and (``cite``) to cite numbered sources as [n]
+    (none = no system prompt). History and attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
     from app.personas.service import ensure_personas, persona_instruction
 
@@ -85,6 +94,7 @@ async def chat_system_prompt(
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
         chat_tools.instruction(memory_tools == "write") if memory_tools else "",
+        CITE_INSTRUCTION if cite else "",
     ]
     return "\n\n".join(p for p in parts if p) or None
 
@@ -93,6 +103,11 @@ async def chat_system_prompt(
 class BuiltPrompt:
     system: str
     owner: OwnerContext  # what the prompt shows about the owner (for messages.memory_used)
+    recall: list[dict[str, Any]] = field(default_factory=list)  # recall sources, with n
+
+    def used(self) -> dict[str, Any]:
+        """``messages.memory_used`` of the answer."""
+        return self.owner.used(self.recall)
 
 
 async def chat_prompt(
@@ -104,15 +119,20 @@ async def chat_prompt(
     hand_off: bool = False,
     summary: str = "",
     recall: str = "",
+    recalled: Sequence[chat_memory.Recalled] = (),
     relevant: Sequence[uuid.UUID] = (),
     now: datetime | None = None,
     memory_tools: MemoryTools = None,
     message: str = "",
+    cite: bool = False,
 ) -> BuiltPrompt:
     """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
-    IDE: instructions, the clock, then what moloko knows (fenced data). ``relevant``: the
-    facts recall found for this message, kept first when not all facts fit. ``message``: the
-    owner's message being answered (which scoped help rules fit it)."""
+    IDE: instructions, the clock, then what moloko knows (fenced data). ``recalled``: recall's
+    finds, numbered after the facts (``recall``: an already fenced block instead, unnumbered).
+    ``relevant``: the facts recall found for this message, kept first when not all facts fit.
+    ``message``: the owner's message being answered (which scoped help rules fit it).
+    ``cite``: ask for [n] after a claim that relies on a numbered source (the web renders
+    them as links; Telegram would show bare numbers)."""
     from app.models.persona import Persona
 
     now_local = await prompt.owner_now(db, user_id, now)
@@ -121,10 +141,22 @@ async def chat_prompt(
     owner = await build_owner_context(
         db, user_id, settings, relevant, scopes, today=now_local.date()
     )
+    sources: list[dict[str, Any]] = []
+    if recalled:
+        first = len(owner.facts) + 1
+        recall, shown = chat_memory.recall_block(
+            list(recalled), settings.chat_recall_max_chars, first
+        )
+        sources = [{**r.public(), "n": n} for n, r in enumerate(shown, start=first)]
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(
-                db, user_id, hand_off=hand_off, persona_id=persona_id, memory_tools=memory_tools
+                db,
+                user_id,
+                hand_off=hand_off,
+                persona_id=persona_id,
+                memory_tools=memory_tools,
+                cite=cite and bool(owner.facts or sources),
             ),
             now=now_local,
             owner=owner.text,
@@ -132,7 +164,7 @@ async def chat_prompt(
             recall=recall,
         )
     )
-    return BuiltPrompt(system, owner)
+    return BuiltPrompt(system, owner, sources)
 
 
 async def memory_tools_for(
@@ -797,10 +829,6 @@ class ChatService:
                 [m.content for m in history_messages if m.role == "user"] + [content]
             ),
         )
-        recall_text, recall_used = chat_memory.recall_block(
-            recalled, self.settings.chat_recall_max_chars
-        )
-        recall_sources = [r.public() for r in recall_used]
         # Work goes to the agents by itself (not with files: the agents do not see them).
         hand_off = self.settings.chat_auto_handoff and queue is not None and not files
         tools = await memory_tools_for(self.db, self.settings, conv, target)
@@ -812,11 +840,12 @@ class ChatService:
             persona_id=conv.persona_id,
             hand_off=hand_off,
             summary=(conv.summary or "") if cursor else "",
-            recall=recall_text,
+            recalled=recalled,
             relevant=[r.id for r in recalled if r.type == "memory"],
             now=now,
             memory_tools=tools,
             message=content,
+            cite=True,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,
@@ -830,8 +859,8 @@ class ChatService:
             # right after its own question: an answer from the line stays next to it in the
             # chat, before the messages sent after it
             created_at=user_msg.created_at + timedelta(microseconds=1),
-            recalled_sources=recall_sources or None,
-            memory_used=built.owner.used(recall_sources),
+            recalled_sources=built.recall or None,
+            memory_used=built.used(),
         )
         await built.owner.touch(self.db, now)
         if user_msg.id is None:

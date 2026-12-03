@@ -208,6 +208,9 @@ def test_dates_in_facts_and_what_makes_a_fact_stale() -> None:
     assert stale_reason(m, today, now) is None
     m.content, m.valid_from = "Likes tea", now - timedelta(days=200)
     assert stale_reason(m, today, now) == ("unused", None)
+    m.mention = False  # "don't mention": never shown, so never used — not stale for that
+    assert stale_reason(m, today, now) is None
+    m.mention = True
     m.last_used_at = now - timedelta(days=3)
     assert stale_reason(m, today, now) is None
 

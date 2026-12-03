@@ -472,7 +472,9 @@ def stale_reason(m: Memory, today: date, now: datetime) -> tuple[str, date | Non
         return "date", max(dates)
     used = m.last_used_at or m.valid_from
     old = now - timedelta(days=STALE_DAYS)
-    if m.valid_from < old and used < old:
+    # A "don't mention" fact is never shown, so never used: that is the owner's choice, not
+    # a sign it went stale.
+    if m.mention is not False and m.valid_from < old and used < old:
         return "unused", None
     return None
 

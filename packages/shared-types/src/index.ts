@@ -129,6 +129,15 @@ export type MemoryCreate = Schemas["MemoryCreate"];
 export type MemoryUpdate = Schemas["MemoryUpdate"];
 export type MemoryRevisionOut = Schemas["MemoryRevisionOut"];
 export type MemoryContextOut = Schemas["MemoryContextOut"];
+// «Что я использовал» under an answer, and its one-tap fixes
+export type MemoryWrong = Schemas["MemoryWrong"];
+export type MemoryUsedOut = Schemas["MemoryUsedOut"];
+export type MemoryUsedItemsOut = Schemas["MemoryUsedItemsOut"];
+export type UsedFactOut = Schemas["UsedFactOut"];
+export type UsedEpisodeOut = Schemas["UsedEpisodeOut"];
+export type UsedPreferenceOut = Schemas["UsedPreferenceOut"];
+export type UsedObservationOut = Schemas["UsedObservationOut"];
+export type AnswerUndoOut = Schemas["AnswerUndoOut"];
 export type SystemLimits = Schemas["SystemLimits"];
 
 // Sprint 7 — tools, approvals, integrations, workspaces, audit

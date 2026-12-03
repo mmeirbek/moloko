@@ -30,6 +30,7 @@ from app.api.v1 import (
     ide,
     memories,
     memory_sleep,
+    memory_used,
     outreach,
     passkeys,
     personas,
@@ -66,6 +67,7 @@ protected.include_router(system.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(memories.router)
+protected.include_router(memory_used.router)
 protected.include_router(episodes.router)
 protected.include_router(profile.router)
 protected.include_router(help.router)

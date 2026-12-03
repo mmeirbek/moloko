@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
 import { chatKeys } from "@/lib/api/chat";
 import { chessKeys } from "@/lib/api/chess";
+import { memoryKeys } from "@/lib/api/memories";
 import { scheduleKeys } from "@/lib/api/schedules";
 
 import { RealtimeClient } from "./socket";
@@ -73,6 +74,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (e.type === "chat.summary_updated") {
         // Older messages were condensed: the chat's notice and its summary dialog.
         refresh(chatKeys.detail(String(e.payload.conversation_id ?? "")));
+      }
+      if (e.type === "memory.changed") {
+        // Changed on another device or tab: Settings → Memory and the panels under answers.
+        refresh(memoryKeys.all);
       }
       if (e.type === "chat.message_delta") {
         // Another device started an answer we don't know yet: load it (we then re-attach).

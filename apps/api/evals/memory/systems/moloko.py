@@ -223,20 +223,23 @@ class MolokoSessions:
                 conv.id,
                 chat_memory.recall_queries([case.question]),
             )
-            recall_text, _used = chat_memory.recall_block(
-                recalled, self.settings.chat_recall_max_chars
-            )
             built = await chat_prompt(
                 db,
                 self.settings,
                 p.user_id,
                 persona_id=p.persona_id,
-                recall=recall_text,
+                recalled=recalled,
+                cite=True,
                 relevant=[r.id for r in recalled if r.type == "memory"],
                 now=now,
                 message=case.question,
             )
             owner, system = built.owner.text, built.system
+            recall_chars = len(
+                chat_memory.recall_block(
+                    recalled, self.settings.chat_recall_max_chars, len(built.owner.facts) + 1
+                )[0]
+            )
         result = await self.gateway.complete(
             p.target,
             ChatRequest(
@@ -247,7 +250,7 @@ class MolokoSessions:
         )
         return Answer(
             text=result.text or "",
-            memory_chars=len(owner) + len(recall_text),
+            memory_chars=len(owner) + recall_chars,
             tokens=(result.usage.input_tokens or 0) + (result.usage.output_tokens or 0),
         )
 

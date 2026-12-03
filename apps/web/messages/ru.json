@@ -351,7 +351,6 @@
       "noSummary": "Сводки пока нет.",
       "loading": "Загрузка…",
       "close": "Закрыть",
-      "recalled": "Учтено из прошлого:",
       "kinds": {
         "chat": "чат",
         "task": "задача",
@@ -402,6 +401,56 @@
       "proposed": "Похоже на правило: «{text}». Подтвердите его в настройках.",
       "rejected": "Такое правило я не приму: об ошибках и рисках я всё равно скажу — коротко, если хотите.",
       "settingsLink": "Как мне помогать"
+    },
+    "used": {
+      "title": "Что я использовал",
+      "parts": {
+        "facts": "{count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}",
+        "profile": "профиль",
+        "episodes": "{count, plural, one {# событие} few {# события} many {# событий} other {# события}}",
+        "prefs": "{count, plural, one {# правило} few {# правила} many {# правил} other {# правила}}",
+        "recall": "{count, plural, one {# из прошлых чатов} other {# из прошлых чатов}}",
+        "observations": "{count, plural, one {# наблюдение} few {# наблюдения} many {# наблюдений} other {# наблюдения}}"
+      },
+      "sections": {
+        "facts": "Факты",
+        "profile": "Профиль",
+        "episodes": "События",
+        "prefs": "Как мне помогать",
+        "recall": "Из прошлых чатов и задач",
+        "observations": "Что я заметил"
+      },
+      "loading": "Загрузка…",
+      "searched": "Искал в памяти: {queries}",
+      "settings": "Вся память — в настройках",
+      "cite": "Источник {n}: показать",
+      "wrong": "Неверно",
+      "wrongHint": "Как правильно? Запомню вашими словами.",
+      "wrongPlaceholder": "Например: живу в Алматы",
+      "save": "Сохранить",
+      "skip": "Не нужно",
+      "fix": "Написать, как правильно",
+      "restore": "Вернуть",
+      "dontMention": "Не упоминай",
+      "mentionAgain": "Снова упоминай",
+      "muted": "Помню, но сам не упоминаю",
+      "replaced": "Уже исправлено: {text}",
+      "closed": "Уже исправлено: больше не считаю верным",
+      "gone": "Этого факта больше нет в памяти",
+      "episodeClose": "Закрыть",
+      "episodeOpen": "Открыть снова",
+      "episodeEdit": "Изменить",
+      "episodeClosed": "закрыто",
+      "episodeGone": "Этого события больше нет в памяти",
+      "prefOff": "Выключить",
+      "prefOn": "Включить",
+      "prefIsOff": "выключено",
+      "prefGone": "Этого правила больше нет",
+      "undoAll": "Отменить всё",
+      "observationWrong": "Неверно",
+      "observationBack": "Вернуть",
+      "observationOff": "больше не учитываю",
+      "observationGone": "Этого наблюдения больше нет"
     }
   },
   "settings": {
@@ -1250,7 +1299,10 @@
     "learningOff": "Выключено на этом сервере (MEMORY_LEARN_ENABLED).",
     "showPast": "Показать факты, которые уже неверны",
     "chatLearn": "Узнавать обо мне в этом чате",
-    "chatLearnOff": "moloko не берёт факты из этого чата"
+    "chatLearnOff": "moloko не берёт факты из этого чата",
+    "mentionOff": "Не упоминать",
+    "mentionOn": "Снова упоминать",
+    "muted": "не упоминаю сам"
   },
   "episodes": {
     "sectionTitle": "События",

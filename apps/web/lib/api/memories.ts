@@ -1,10 +1,12 @@
 import type {
+  AnswerUndoOut,
   MemoryContextOut,
   MemoryCreate,
   MemoryLearning,
   MemoryOut,
   MemoryRevisionOut,
   MemoryUpdate,
+  MemoryUsedItemsOut,
 } from "@moloko/shared-types";
 
 import { api } from "./client";
@@ -18,6 +20,8 @@ export const memoryKeys = {
   learning: ["memories", "learning"] as const,
   revisions: (id: string) => ["memories", "revisions", id] as const,
   context: (agentId: string) => ["memories", "context", agentId] as const,
+  /** Under memoryKeys.all: any memory change refreshes the panels under answers too. */
+  used: (messageId: string) => ["memories", "used", messageId] as const,
 };
 
 export function listMemories(scope: MemoryScope, signal?: AbortSignal, includePast = false) {
@@ -38,3 +42,13 @@ export const undoLearned = (id: string) => api.request<MemoryOut | null>(`/memor
 export const getLearning = (signal?: AbortSignal) => api.request<MemoryLearning>("/memories/learning", { signal });
 export const setLearning = (enabled: boolean) =>
   api.request<MemoryLearning>("/memories/learning", { method: "PUT", body: { enabled } });
+
+/** «Что я использовал»: the facts, episodes and help rules an answer used, as they are now. */
+export const memoryUsed = (messageId: string, signal?: AbortSignal) =>
+  api.request<MemoryUsedItemsOut>(`/messages/${messageId}/memory-used`, { signal });
+/** «Неверно»: closes the fact; with `content` (the owner's words) a new fact replaces it. */
+export const markWrong = (id: string, content?: string) =>
+  api.request<MemoryOut>(`/memories/${id}/wrong`, { method: "POST", body: content ? { content } : {} });
+/** Undo every memory change the chat made in this answer, all or none. */
+export const undoAnswerMemory = (messageId: string) =>
+  api.request<AnswerUndoOut>(`/messages/${messageId}/memory-undo`, { method: "POST" });

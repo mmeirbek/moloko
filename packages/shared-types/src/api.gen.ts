@@ -1533,6 +1533,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memories/{memory_id}/wrong": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wrong: close the fact; the owner's text, if given, replaces it */
+        post: operations["mark_wrong_api_v1_memories__memory_id__wrong_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memory-sleep": {
         parameters: {
             query?: never;
@@ -1614,6 +1631,40 @@ export interface paths {
         post?: never;
         /** Take a 👍/👎 back */
         delete: operations["delete_feedback_api_v1_messages__message_id__feedback_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/memory-undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo every memory change the chat made in this answer (all or none) */
+        post: operations["undo_answer_memory_api_v1_messages__message_id__memory_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{message_id}/memory-used": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The facts, episodes and help rules an answer used, as they are now */
+        get: operations["get_memory_used_api_v1_messages__message_id__memory_used_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3266,6 +3317,14 @@ export interface components {
             /** Voice Model */
             voice_model: string | null;
         };
+        /** AnswerUndoOut */
+        AnswerUndoOut: {
+            /**
+             * Undone
+             * @description How many of the answer's memory changes were undone.
+             */
+            undone: number;
+        };
         /** ApprovalDecision */
         ApprovalDecision: {
             /**
@@ -4626,6 +4685,11 @@ export interface components {
             id: string;
             /** Memory Type */
             memory_type: string;
+            /**
+             * Mention
+             * @description False = don't mention: known, found by memory search, never put into a prompt by itself.
+             */
+            mention: boolean;
             /** Pinned */
             pinned: boolean;
             /** Project */
@@ -4714,12 +4778,29 @@ export interface components {
         MemoryUpdate: {
             /** Content */
             content?: string | null;
+            /** Mention */
+            mention?: boolean | null;
             /** Pinned */
             pinned?: boolean | null;
             /** Project */
             project?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /**
+         * MemoryUsedItemsOut
+         * @description What an answer used (``messages.memory_used``), resolved to the current text: the
+         *     panel «Что я использовал». Profile blocks, recall and ops are on the message itself.
+         */
+        MemoryUsedItemsOut: {
+            /** Episodes */
+            episodes?: components["schemas"]["UsedEpisodeOut"][];
+            /** Facts */
+            facts?: components["schemas"]["UsedFactOut"][];
+            /** Observations */
+            observations?: components["schemas"]["UsedObservationOut"][];
+            /** Prefs */
+            prefs?: components["schemas"]["UsedPreferenceOut"][];
         };
         /**
          * MemoryUsedOut
@@ -4744,6 +4825,16 @@ export interface components {
             profile?: string[];
             /** Recall */
             recall?: components["schemas"]["RecalledSourceOut"][];
+        };
+        /**
+         * MemoryWrong
+         * @description "wrong" on a fact an answer used: it is closed; ``content`` (the owner's own words)
+         *     replaces it as a new fact. Without ``content`` the fact is only closed, and the right text
+         *     can follow in a second call.
+         */
+        MemoryWrong: {
+            /** Content */
+            content?: string | null;
         };
         /** MessageCreate */
         MessageCreate: {
@@ -5492,6 +5583,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * N
+             * @description Its number in the prompt, after the facts' (cited as [n])
+             */
+            n?: number | null;
             /** Title */
             title: string;
             /** Type */
@@ -6507,6 +6603,111 @@ export interface components {
         Transcript: {
             /** Text */
             text: string;
+        };
+        /** UsedEpisodeOut */
+        UsedEpisodeOut: {
+            /** Happened At */
+            happened_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** N */
+            n: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed" | "gone";
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * What
+             * @default
+             */
+            what?: string;
+        };
+        /**
+         * UsedFactOut
+         * @description A fact an answer was shown, as it is now. ``closed`` = the owner (or moloko) said it is
+         *     no longer true; ``replaced`` = corrected, ``replacement`` is the current text; ``gone`` =
+         *     deleted (only the number is left).
+         */
+        UsedFactOut: {
+            /**
+             * Content
+             * @default
+             */
+            content?: string;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mention
+             * @default true
+             */
+            mention?: boolean;
+            /** N */
+            n: number;
+            /** Replacement */
+            replacement?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "current" | "closed" | "replaced" | "gone";
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /**
+         * UsedObservationOut
+         * @description An accepted pattern from the nightly tidy-up that the answer was shown.
+         */
+        UsedObservationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "proposed" | "rejected" | "gone";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** UsedPreferenceOut */
+        UsedPreferenceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "proposed" | "off" | "gone";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
         };
         /** UserOut */
         UserOut: {
@@ -9932,6 +10133,41 @@ export interface operations {
             };
         };
     };
+    mark_wrong_api_v1_memories__memory_id__wrong_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MemoryWrong"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     journal_api_v1_memory_sleep_get: {
         parameters: {
             query?: {
@@ -10111,6 +10347,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_answer_memory_api_v1_messages__message_id__memory_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerUndoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_memory_used_api_v1_messages__message_id__memory_used_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryUsedItemsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

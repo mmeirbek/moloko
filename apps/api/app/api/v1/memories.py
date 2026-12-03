@@ -13,6 +13,7 @@ from app.schemas.memories import (
     MemoryOut,
     MemoryRevisionOut,
     MemoryUpdate,
+    MemoryWrong,
 )
 from app.services.memories import MemoryService
 
@@ -121,3 +122,20 @@ async def undo_learned(
 ) -> MemoryOut | None:
     restored = await MemoryService(db, settings).undo_learned(ctx.user.id, memory_id)
     return MemoryOut.model_validate(restored) if restored is not None else None
+
+
+@router.post(
+    "/{memory_id}/wrong",
+    response_model=MemoryOut,
+    summary="Wrong: close the fact; the owner's text, if given, replaces it",
+)
+async def mark_wrong(
+    memory_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+    body: MemoryWrong | None = None,
+) -> MemoryOut:
+    content = body.content if body is not None else None
+    memory = await MemoryService(db, settings).mark_wrong(ctx.user.id, memory_id, content)
+    return MemoryOut.model_validate(memory)

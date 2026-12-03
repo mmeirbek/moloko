@@ -55,6 +55,7 @@ ignore = ["S101"]  # assert is fine in tests
 "tests/test_chess.py" = ["RUF001"]
 "app/memory/help.py" = ["RUF001"]  # Russian rules and topic words
 "tests/test_help_preferences.py" = ["RUF001"]
+"tests/test_memory_trust.py" = ["RUF001"]
 "app/memory/sleep_steps.py" = ["RUF001"]  # Russian month names and examples
 "tests/test_memory_sleep.py" = ["RUF001"]
 
