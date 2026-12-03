@@ -207,6 +207,14 @@ chess in moloko's memory and messages, the opening report and playing against th
   **debugger**.
 - Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
   Markdown or PDF.
+- **Turns and changes** (task page → *Детали* on the phone): every turn the agent took, with its
+  tokens, cost and time; and under *Изменения* a snapshot of the task's folder after each turn
+  that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
+  the folder back to that snapshot (only while no agent works in it); the state before is kept as
+  a snapshot too, so going back can be undone. Ignored files (`.gitignore`, `node_modules`,
+  virtual environments) are not in snapshots and are never touched.
+- A worker restart in the middle of a task does not lose it: the cut-off turn is marked
+  *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
   folder, with full access there: commands, file edits, web search. Each step shows on the task
