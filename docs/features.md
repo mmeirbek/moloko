@@ -77,6 +77,11 @@ flowchart LR
   you…"), it fixes the fact.
 - Switch it off for everything (Settings) or for one chat (the ✨ button next to the model picker).
   What you write while it is off is never read later.
+- **Events.** Besides facts, moloko notes what happens in your life: an interview on Saturday,
+  a trip, a lost game — when it was, what you felt (only if you said it yourself; it never
+  guesses) and how it ended. It keeps open and recent events in mind and asks how things went.
+  See, edit, close or forget them under *Events* next to Memory. `MEMORY_EPISODES=false` turns
+  them off.
 
 ## 🪪 Profile
 

@@ -23,10 +23,12 @@ the companion ignored what it knew. Now it brings a fact up when it matters and 
 Each fact in the prompt carries a number (`<memory n="3" …>`), and every web and Telegram
 answer stores what it was shown in `messages.memory_used` (`OwnerContext.used()`): the facts
 with their numbers, the profile blocks, the recall sources. That number → id map is how chat
-memory tools will refer to facts, by number like reflection does, never by id. When not all
-facts fit into `MEMORY_CONTEXT_MAX_CHARS`, pinned facts are kept first, then those recall found
-for this message, then the newest; the kept ones are shown in the usual order (pinned, newest),
-so a prompt where everything fits does not change.
+memory tools will refer to facts, by number like reflection does, never by id. Episodes in
+the prompt are numbered the same way, on their own (`<episode n="1" …>`), and stored in
+`memory_used.episodes` as `{id, n}`. When not all facts fit into `MEMORY_CONTEXT_MAX_CHARS`,
+pinned facts are kept first, then those recall found for this message, then the newest; the
+kept ones are shown in the usual order (pinned, newest), so a prompt where everything fits does
+not change.
 
 ## Learning is reflection, not per-message extraction
 
@@ -39,6 +41,24 @@ Facts come only from the owner's own words; assistant replies are context.
 - While learning is off (chat or owner switch) the cursor still moves, so those messages are
   never read when it is turned back on. Keep it that way: it is a consent rule.
 - The model refers to facts by number in the list it was shown, never by id.
+
+## Episodes
+
+An episode is something that happened to the owner: what, when, what they felt and how it ended
+(`memory/episodes.py`, `MEMORY_EPISODES`). Reflection proposes them in the same call as facts,
+so they cost nothing extra; the open ones and those of the last 7 days are shown to it numbered
+(`<known_episodes>`), and also form the chat prompt's episode block
+(`EPISODES_CONTEXT_MAX_CHARS`, after the facts).
+
+- `feeling` is the owner's words. The parser drops a feeling whose words the owner did not
+  write (compared by their first letters, so "волнуюсь" / "волнуется" match) and the valence
+  with it. Don't loosen this into "the model knows best": a guessed feeling stored as the
+  owner's is exactly what the owner forbade.
+- Dates are resolved by the model against the local time each message carries (`at="…"`);
+  the parser accepts only `YYYY-MM-DD` and today / yesterday / tomorrow, and falls back to the
+  day of the newest message.
+- Episodes are indexed for search (type `episode`, date in the text), so recall finds older
+  ones. `private` rows are reserved for a private mode: never shown, listed or indexed.
 
 The profile (five blocks) is rewritten from facts by the hourly worker when facts changed
 (`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched, and `help_style`

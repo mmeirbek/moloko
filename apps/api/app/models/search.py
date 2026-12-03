@@ -31,15 +31,15 @@ def vector_literal(values: list[float]) -> str:
 
 
 class SearchChunk(UUIDPrimaryKey, Base):
-    """A piece of a memory, a workspace file, a chat file, a finished task, an agent↔agent
-    message or a chat message, for search. Derived data: it is rebuilt from its source
+    """A piece of a memory, an episode, a workspace file, a chat file, a finished task, an
+    agent↔agent message or a chat message, for search. Derived data: it is rebuilt from its source
     whenever the source changes (the source stays the truth)."""
 
     __tablename__ = "search_chunks"
     __table_args__ = (Index("ix_search_chunks_source", "user_id", "source_type", "source_id"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # memory | file | attachment | task | agent_message | chat_message
+    # memory | episode | file | attachment | task | agent_message | chat_message
     source_type: Mapped[str] = mapped_column(String(16))
     source_id: Mapped[uuid.UUID]
     # memory: its agent (NULL = shared); task: the agent that did it; agent_message: sender

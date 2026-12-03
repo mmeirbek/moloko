@@ -83,12 +83,17 @@ class MemoryFactUsedOut(BaseModel):
     n: int  # the number the fact carried in this answer's prompt
 
 
+class MemoryEpisodeUsedOut(BaseModel):
+    id: uuid.UUID
+    n: int  # the number the episode carried in this answer's prompt
+
+
 class MemoryUsedOut(BaseModel):
     """Everything memory gave the model for this answer."""
 
     facts: list[MemoryFactUsedOut] = Field(default_factory=list)
     profile: list[str] = Field(default_factory=list)  # profile block keys
-    episodes: list[dict[str, Any]] = Field(default_factory=list)
+    episodes: list[MemoryEpisodeUsedOut] = Field(default_factory=list)
     prefs: list[dict[str, Any]] = Field(default_factory=list)
     recall: list[RecalledSourceOut] = Field(default_factory=list)
     ops: list[dict[str, Any]] = Field(default_factory=list)

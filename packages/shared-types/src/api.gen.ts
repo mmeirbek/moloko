@@ -1046,6 +1046,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Episodes: what happened in your life, when, what you felt, how it ended */
+        get: operations["list_episodes_api_v1_episodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/{episode_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget an episode */
+        delete: operations["delete_episode_api_v1_episodes__episode_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit or close an episode */
+        patch: operations["update_episode_api_v1_episodes__episode_id__patch"];
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -3799,6 +3834,94 @@ export interface components {
             /** Total Bytes */
             total_bytes: number;
         };
+        /**
+         * EpisodeOut
+         * @description Something that happened in the owner's life: what, when, what they felt (their own
+         *     words) and how it ended.
+         */
+        EpisodeOut: {
+            /** Conversation Id */
+            conversation_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description user | learned (moloko learned it from a chat)
+             */
+            created_by: string;
+            /**
+             * Feeling
+             * @description The owner's own words; never inferred.
+             */
+            feeling: string | null;
+            /**
+             * Happened At
+             * Format: date
+             */
+            happened_at: string;
+            /** Happened Until */
+            happened_until: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Outcome */
+            outcome: string | null;
+            /**
+             * Source Message Id
+             * @description A learned episode: the owner's chat message it came from.
+             */
+            source_message_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed";
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Valence
+             * @description -2 (very bad) .. 2 (very good), with a feeling.
+             */
+            valence: number | null;
+            /** What */
+            what: string;
+        };
+        /**
+         * EpisodeUpdate
+         * @description Only the fields sent change; ``null`` clears an optional one.
+         */
+        EpisodeUpdate: {
+            /** Feeling */
+            feeling?: string | null;
+            /** Happened At */
+            happened_at?: string | null;
+            /** Happened Until */
+            happened_until?: string | null;
+            /** Outcome */
+            outcome?: string | null;
+            /** Status */
+            status?: ("open" | "closed") | null;
+            /** Tags */
+            tags?: string[] | null;
+            /** Title */
+            title?: string | null;
+            /** Valence */
+            valence?: number | null;
+            /** What */
+            what?: string | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -4305,6 +4428,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** MemoryEpisodeUsedOut */
+        MemoryEpisodeUsedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** N */
+            n: number;
+        };
         /** MemoryFactUsedOut */
         MemoryFactUsedOut: {
             /**
@@ -4453,9 +4586,7 @@ export interface components {
          */
         MemoryUsedOut: {
             /** Episodes */
-            episodes?: {
-                [key: string]: unknown;
-            }[];
+            episodes?: components["schemas"]["MemoryEpisodeUsedOut"][];
             /** Facts */
             facts?: components["schemas"]["MemoryFactUsedOut"][];
             /** Ops */
@@ -8293,6 +8424,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_episodes_api_v1_episodes_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "closed") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_episode_api_v1_episodes__episode_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_episode_api_v1_episodes__episode_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeOut"];
                 };
             };
             /** @description Validation Error */

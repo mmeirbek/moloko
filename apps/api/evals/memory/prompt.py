@@ -2,9 +2,11 @@
 calls as ``chat_prompt()``), so the eval always tests the current text. Never copy prompt
 text here.
 
-Until episodes (PR 5) exist, a case's episodes are rendered as facts. A case's preferences
-are active help rules, rendered into the ``help_style`` block by ``memory.help.render_rules``
-for the question's scopes, as a chat answer does."""
+A case's episodes are free text with the date inside ("28.11.2026 выложил ролик…"), so they
+are still rendered as facts: episode rows would need a structured date the cases don't have
+(Tier S forms real episodes through reflection). A case's preferences are active help rules,
+rendered into the ``help_style`` block by ``memory.help.render_rules`` for the question's
+scopes, as a chat answer does."""
 
 from __future__ import annotations
 

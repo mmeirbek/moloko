@@ -10,6 +10,7 @@ export function recallHref(source: RecalledSourceOut): string | null {
   if (source.conversation_id) return `/chat/${source.conversation_id}`;
   if (source.type === "task") return `/tasks/${source.id}`;
   if (source.type === "memory") return source.agent_id ? `/office/agents/${source.agent_id}` : "/settings/agents";
+  if (source.type === "episode") return "/settings/agents#episodes";
   if (source.agent_id) return `/office/agents/${source.agent_id}`;
   return null;
 }
@@ -18,6 +19,6 @@ export function recallHref(source: RecalledSourceOut): string | null {
 export function recallKind(source: RecalledSourceOut): "chat" | "task" | "memory" | "other" {
   if (source.type === "conversation" || source.conversation_id) return "chat";
   if (source.type === "task") return "task";
-  if (source.type === "memory") return "memory";
+  if (source.type === "memory" || source.type === "episode") return "memory";
   return "other";
 }
