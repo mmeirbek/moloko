@@ -56,6 +56,12 @@ better-fitting role in one short line.
   is sent anywhere unless the local model is off and you use your OpenAI provider instead.
 - **Listen:** the 🔊 button under any answer. An answer to a spoken question is read aloud
   automatically (switch: Settings → AI, per device).
+- **Voice mode (talk hands-free):** the sound-wave button next to the microphone in an open chat. Just
+  talk; after a short pause moloko answers aloud, starting with the first sentence while the rest
+  is still being written. Speak over it to interrupt: it stops and listens. One big button ends
+  the conversation. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
+  Settings → AI (this device): the button, how long a pause ends your turn, which voice, and the
+  delay readout. With the screen locked it does not listen (needs the mobile app, sprint 26).
 - **Which voice:** the local Kokoro service if installed (`install.sh --tts`; English and several
   other languages), otherwise your OpenAI provider in the role's voice, otherwise your device's own
   voice.

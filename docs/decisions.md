@@ -976,6 +976,64 @@ every choice below is the agent's and open to change.
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
 - **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
+## Sprint 21 — Hands-free voice (issue #94, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-hands-free-voice-design.md`. Autonomous sprint; every
+choice below is the agent's and waits for the owner's review on the phone.
+
+- **Voice mode is a screen over the open chat, not a new path.** An utterance becomes an ordinary
+  chat message (`thread.send`, the chat's role and model), so it is in the history, survives a
+  reload and is counted like any answer. The overlay follows the answer in the chat store; the
+  backend stays the source of truth. Not in a brand-new chat (the overlay needs a chat id), not in
+  agents mode, not in Telegram / the island.
+- **Energy VAD of our own instead of `@ricky0123/vad-web`** (ISC, Silero via `onnxruntime-web`
+  MIT). vad-web would need the onnxruntime wasm (10–25 MB) and a worklet served from our origin
+  and `'wasm-unsafe-eval'` in a CSP that is `strict-dynamic` today, on an 0.0.x library. The
+  energy detector (`features/voice/conversation/vad.ts`) has no assets: noise floor = quietest
+  frame of the last 3 s (steady noise becomes the floor), start after 160 ms above
+  max(0.012, floor × 3), end after the silence setting (default 700 ms) below 60 % of that,
+  utterances under 250 ms are dropped, over 60 s cut. A noise that slips through costs one Whisper
+  call: `apps/stt` already runs Silero VAD and returns empty text, and the overlay keeps listening.
+  If it proves too jumpy on the phone, vad-web is the next step.
+- **ScriptProcessor, not AudioWorklet**, for the microphone frames: a worklet module is a script
+  under our nonce + `strict-dynamic` CSP, which could not be verified on iOS here. Utterances are
+  sent as 16 kHz mono WAV (averaged down in the browser) with 500 ms pre-roll.
+- **Sentence by sentence while streaming** (`sentences.ts`): `.!?…` + space + a word that does
+  not start in lower case, or a line break; abbreviations (ru/en list), initials, `3.14`, list
+  markers are not ends. The first sentence is cut at a comma after 80 chars (later 220) so speech
+  starts fast. Code blocks are not read: one phrase «Код — на экране.» per block. Emoji and
+  markdown are stripped.
+- **Speech queue** synthesises at most two sentences ahead, plays in order through the one
+  AudioContext, and `cancel()` stops the clip, aborts the requests and ignores late results
+  (generation counter).
+- **`POST /voice/speak` takes `chat_id` with `text`** so each sentence is spoken in the chat
+  role's voice and manner (before, only `message_id` had the role's voice). Someone else's chat is
+  404. A 409 `tts_unavailable` switches the conversation to the device voice for the rest of it;
+  any other failure speaks that sentence with the device voice.
+- **Barge-in**: the owner's voice while moloko is thinking or speaking stops the sound, drops the
+  queue and cancels the answer (`POST …/cancel`); the partial answer stays in the chat as
+  «stopped». While moloko speaks the detector is "guarded": threshold × 2.5 and 220 ms onset, on
+  top of `echoCancellation`/`noiseSuppression`/`autoGainControl`. Expected stop ≈ 260 ms after the
+  owner starts. An utterance said while the previous one is still being transcribed is joined to
+  it (a pause mid-thought), in order.
+- **iOS PWA**: the AudioContext is created and resumed inside the tap that opens voice mode, a
+  silent `speechSynthesis` utterance wakes up the device voice, `navigator.audioSession.type =
+  "play-and-record"` where it exists, the Screen Wake Lock keeps the screen on. A call, Siri or a
+  locked screen (context `interrupted`/`suspended`, microphone track muted/ended) pauses the
+  conversation with a message and a «Продолжить» button (a tap restarts sound and microphone). With
+  the screen locked the PWA neither listens nor speaks: iOS suspends the page. Background audio
+  needs the native wrapper (sprint 26).
+- **Latency** is measured from the real end of speech (detection time minus the silence setting)
+  to the first sound, split into speech-to-text, model (to the first sentence) and voice, shown
+  under the end button (switchable) and logged with `console.info`. The 1.5 s target depends on
+  `STT_MODEL`: `large-v3-turbo` on the CPU takes ~1–4 s per phrase (2026-11-02 measurements);
+  `STT_MODEL=small` is the lever if the owner wants speed over Russian accuracy.
+- **Settings per device** (localStorage `moloko.voiceMode`, Settings → AI): the button on/off,
+  end-of-turn pause 0.5–1.5 s, voice (role's server voice / device voice, with a choice among the
+  device's ru/en voices), show delays. Recognition language reuses the microphone's choice
+  (`moloko.voice.lang`).
+- No new dependencies (lucide's `AudioLines` icon is from the existing package).
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
