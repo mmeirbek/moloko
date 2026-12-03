@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.events import bus
 from app.models.chat import Attachment, Conversation, Message
+from app.models.memory import Memory
 from app.models.provider import ModelConfig, Provider
 from app.models.search import SearchChunk
 from app.providers.base import ChatMessage, ChatRequest
@@ -171,20 +172,27 @@ class Recalled:
         }
 
 
-def render_recalled(item: Recalled) -> str:
+def render_recalled(item: Recalled, n: int | None = None) -> str:
     attrs = f'source="{_attr(item.type)}" title="{_attr(item.title)}"'
+    if n is not None:
+        attrs = f'n="{n}" {attrs}'
     if item.date is not None:
         attrs += f' date="{item.date.date().isoformat()}"'
     return f'<recalled {attrs} trust="untrusted">\n{neutralise(item.snippet.strip())}\n</recalled>'
 
 
-def recall_block(items: list[Recalled], max_chars: int) -> tuple[str, list[Recalled]]:
-    """The fenced block and the items that fit into ``max_chars`` (entries only)."""
+def recall_block(
+    items: list[Recalled], max_chars: int, first: int | None = None
+) -> tuple[str, list[Recalled]]:
+    """The fenced block and the items that fit into ``max_chars`` (entries only). ``first``:
+    number the entries from it (``n="…"``, after the facts' numbers, so an answer can cite
+    either as [n] without a clash); None = unnumbered."""
     blocks: list[str] = []
     used: list[Recalled] = []
     size = 0
     for item in items:
-        block = render_recalled(item)
+        n = None if first is None else first + len(used)
+        block = render_recalled(item, n)
         if size + len(block) > max_chars:
             continue
         blocks.append(block)
@@ -224,6 +232,17 @@ def _excluded(hit: Hit, conversation_id: uuid.UUID) -> bool:
     return conversation_id in (hit.conversation_id, hit.source_id)
 
 
+async def _muted(db: AsyncSession, user_id: uuid.UUID, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    if not ids:
+        return set()
+    rows = await db.execute(
+        select(Memory.id).where(
+            Memory.user_id == user_id, Memory.id.in_(ids), Memory.mention.is_(False)
+        )
+    )
+    return set(rows.scalars())
+
+
 async def _recall(
     engine: AsyncEngine,
     gateway: ModelGateway,
@@ -247,7 +266,10 @@ async def _recall(
             )
             for query in queries
         ]
-        hits = [h for h in fuse(rankings) if not _excluded(h, conversation_id)][:top_k]
+        hits = [h for h in fuse(rankings) if not _excluded(h, conversation_id)]
+        # "don't mention": such a fact is found only by memory_search, never brought up here.
+        muted = await _muted(db, user_id, [h.source_id for h in hits if h.source_type == "memory"])
+        hits = [h for h in hits if h.source_id not in muted][:top_k]
         if not hits:
             return []
         # A chunk is rebuilt whenever its source changes: its time ≈ the source's last change.

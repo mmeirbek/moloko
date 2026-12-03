@@ -15,6 +15,7 @@ from app.events import bus
 from app.memory.chat_tools import mark_undone
 from app.memory.context import MemoryContext, build_memory_context
 from app.models.agent import Agent
+from app.models.chat import Message
 from app.models.memory import Memory, MemoryRevision
 from app.schemas.memories import MemoryCreate, MemoryUpdate
 from app.services.audit import AuditService
@@ -129,7 +130,14 @@ class MemoryService:
     async def _audit(
         self, action: str, user_id: uuid.UUID, memory: Memory, **details: object
     ) -> None:
-        # Never the content: memory can hold personal details.
+        """The audit row and the event (other devices refresh memory), in the caller's
+        transaction. Never the content: memory can hold personal details."""
+        await bus.emit(
+            self.db,
+            user_id=user_id,
+            type="memory.changed",
+            payload={"memory_id": str(memory.id), "action": action},
+        )
         await self.audit.record(
             action,
             "success",
@@ -192,6 +200,9 @@ class MemoryService:
         if data.pinned is not None and data.pinned != memory.pinned:
             memory.pinned = data.pinned
             changed.append("pinned")
+        if data.mention is not None and data.mention != memory.mention:
+            memory.mention = data.mention
+            changed.append("mention")
         if changed:
             memory.revision += 1
             memory.updated_at = datetime.now(UTC)
@@ -211,12 +222,21 @@ class MemoryService:
         """Undo what moloko learned or the chat wrote: that fact is deleted, and the fact it
         replaced (if any) is current again. Returns the restored fact. Closing a fact is undone
         on the closed fact itself."""
+        restored = await self._undo(user_id, await self._locked(user_id, memory_id))
+        await bus.commit(self.db)
+        return restored
+
+    async def _locked(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> Memory:
         memory = (
             await self.db.execute(select(Memory).where(Memory.id == memory_id).with_for_update())
         ).scalar_one_or_none()
         if memory is None or memory.user_id != user_id:
             raise NotFound("Memory not found.")
+        return memory
+
+    async def _undo(self, user_id: uuid.UUID, memory: Memory) -> Memory | None:
         restored: Memory | None = None
+        memory_id = memory.id
         await mark_undone(self.db, user_id, memory_id)  # the chat's op, if it made this
         if memory.created_by in ("learned", "chat") and memory.valid_to is None:
             restored = (
@@ -239,8 +259,91 @@ class MemoryService:
             await self._audit("memory.learn_undone", user_id, memory)
         else:
             raise InvalidMemory("Only what moloko learned or closed can be undone.")
-        await bus.commit(self.db)
         return restored
+
+    async def undo_answer(self, user_id: uuid.UUID, message_id: uuid.UUID) -> int:
+        """«Отменить» under an answer: every memory change the chat made in it that is not
+        undone yet, newest first (a fact remembered and then corrected comes apart in order),
+        in one transaction — all or none. Returns how many were undone."""
+        message = await self.db.get(Message, message_id)
+        if message is None or message.user_id != user_id or message.role != "assistant":
+            raise NotFound("Message not found.")
+        ops = (message.memory_used or {}).get("ops") or []
+        pending = [o for o in ops if o.get("undo") and not o.get("undone")]
+        gone: set[str] = set()
+        for op in reversed(pending):
+            memory = (
+                await self.db.execute(
+                    select(Memory).where(Memory.id == uuid.UUID(op["undo"])).with_for_update()
+                )
+            ).scalar_one_or_none()
+            if memory is None or memory.user_id != user_id:
+                gone.add(op["id"])  # deleted in Settings meanwhile: nothing left to undo
+                continue
+            await self._undo(user_id, memory)
+        # ``message`` is the row mark_undone already rewrote (one session, one object).
+        if gone and message.memory_used:
+            message.memory_used = {
+                **message.memory_used,
+                "ops": [
+                    {**o, "undone": True} if o.get("id") in gone else o
+                    for o in message.memory_used.get("ops", [])
+                ],
+            }
+        if pending:
+            await self.audit.record(
+                "memory.answer_undone",
+                "success",
+                actor_type="user",
+                actor_id=user_id,
+                user_id=user_id,
+                resource_type="message",
+                resource_id=str(message_id),
+                details={"ops": len(pending)},
+            )
+        await bus.commit(self.db)
+        return len(pending)
+
+    async def mark_wrong(
+        self, user_id: uuid.UUID, memory_id: uuid.UUID, content: str | None
+    ) -> Memory:
+        """ "wrong": the owner says a fact is wrong. It is closed (kept as history), and the
+        owner's own text, when given, replaces it as a new fact (``created_by="user"``). The
+        text may come in a second call on the closed fact. Returns the replacement, or the
+        closed fact. An owner action, so any of the owner's facts may be marked."""
+        memory = await self._locked(user_id, memory_id)
+        if memory.superseded_by is not None:
+            raise InvalidMemory(
+                "This fact was already replaced; edit the new one in Settings → Memory.",
+                code="memory_already_replaced",
+            )
+        text = self._check_content(content) if content is not None else None
+        now = datetime.now(UTC)
+        if memory.valid_to is None:
+            memory.valid_to = now
+            memory.updated_at = now
+        new: Memory | None = None
+        if text is not None:
+            new = Memory(
+                user_id=user_id,
+                agent_id=memory.agent_id,
+                memory_type=memory.memory_type,
+                project=memory.project,
+                title=memory.title,
+                content=text,
+                pinned=memory.pinned,
+                mention=memory.mention,
+                revision=1,
+                created_by="user",
+                valid_from=now,
+            )
+            self.db.add(new)
+            await self.db.flush()
+            self.db.add(self._revision(new, "user"))
+            memory.superseded_by = new.id
+        await self._audit("memory.marked_wrong", user_id, memory, replaced=new is not None)
+        await bus.commit(self.db)
+        return new if new is not None else memory
 
     async def revisions(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> list[MemoryRevision]:
         await self.get(user_id, memory_id)

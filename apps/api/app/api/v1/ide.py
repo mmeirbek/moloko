@@ -89,7 +89,7 @@ async def _save(db: DbSession, memory: Memory) -> None:
 
 @router.get("/context", response_model=IdeContext, summary="Who the owner is (profile, facts)")
 async def context(user: TokenUser, db: DbSession, settings: SettingsDep) -> IdeContext:
-    facts = await current_user_facts(db, user.id, 40)
+    facts = await current_user_facts(db, user.id, 40, mentionable=True)
     skills = (
         await db.execute(
             select(Skill.name, Skill.description).where(

@@ -76,6 +76,9 @@ class RecalledSourceOut(BaseModel):
     date: datetime | None = None
     conversation_id: uuid.UUID | None = None
     agent_id: uuid.UUID | None = None
+    n: int | None = Field(
+        default=None, description="Its number in the prompt, after the facts' (cited as [n])"
+    )
 
 
 class MemoryFactUsedOut(BaseModel):

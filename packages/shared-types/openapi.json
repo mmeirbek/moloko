@@ -1487,6 +1487,20 @@
         "title": "AiServicesOut",
         "type": "object"
       },
+      "AnswerUndoOut": {
+        "properties": {
+          "undone": {
+            "description": "How many of the answer's memory changes were undone.",
+            "title": "Undone",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "undone"
+        ],
+        "title": "AnswerUndoOut",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "additionalProperties": false,
         "properties": {
@@ -5067,6 +5081,11 @@
             "title": "Memory Type",
             "type": "string"
           },
+          "mention": {
+            "description": "False = don't mention: known, found by memory search, never put into a prompt by itself.",
+            "title": "Mention",
+            "type": "boolean"
+          },
           "pinned": {
             "title": "Pinned",
             "type": "boolean"
@@ -5148,6 +5167,7 @@
           "title",
           "content",
           "pinned",
+          "mention",
           "revision",
           "created_by",
           "created_at",
@@ -5298,6 +5318,17 @@
             ],
             "title": "Content"
           },
+          "mention": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention"
+          },
           "pinned": {
             "anyOf": [
               {
@@ -5337,6 +5368,34 @@
           }
         },
         "title": "MemoryUpdate",
+        "type": "object"
+      },
+      "MemoryUsedItemsOut": {
+        "description": "What an answer used (``messages.memory_used``), resolved to the current text: the\npanel «Что я использовал». Profile blocks, recall and ops are on the message itself.",
+        "properties": {
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/UsedEpisodeOut"
+            },
+            "title": "Episodes",
+            "type": "array"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/UsedFactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "prefs": {
+            "items": {
+              "$ref": "#/components/schemas/UsedPreferenceOut"
+            },
+            "title": "Prefs",
+            "type": "array"
+          }
+        },
+        "title": "MemoryUsedItemsOut",
         "type": "object"
       },
       "MemoryUsedOut": {
@@ -5387,6 +5446,27 @@
           }
         },
         "title": "MemoryUsedOut",
+        "type": "object"
+      },
+      "MemoryWrong": {
+        "additionalProperties": false,
+        "description": "\"wrong\" on a fact an answer used: it is closed; ``content`` (the owner's own words)\nreplaces it as a new fact. Without ``content`` the fact is only closed, and the right text\ncan follow in a second call.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          }
+        },
+        "title": "MemoryWrong",
         "type": "object"
       },
       "MessageCreate": {
@@ -7494,6 +7574,18 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its number in the prompt, after the facts' (cited as [n])",
+            "title": "N"
           },
           "title": {
             "title": "Title",
@@ -10116,6 +10208,155 @@
           "text"
         ],
         "title": "Transcript",
+        "type": "object"
+      },
+      "UsedEpisodeOut": {
+        "properties": {
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "what": {
+            "default": "",
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "id",
+          "status"
+        ],
+        "title": "UsedEpisodeOut",
+        "type": "object"
+      },
+      "UsedFactOut": {
+        "description": "A fact an answer was shown, as it is now. ``closed`` = the owner (or moloko) said it is\nno longer true; ``replaced`` = corrected, ``replacement`` is the current text; ``gone`` =\ndeleted (only the number is left).",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mention": {
+            "default": true,
+            "title": "Mention",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement"
+          },
+          "status": {
+            "enum": [
+              "current",
+              "closed",
+              "replaced",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "id",
+          "status"
+        ],
+        "title": "UsedFactOut",
+        "type": "object"
+      },
+      "UsedPreferenceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "proposed",
+              "off",
+              "gone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "UsedPreferenceOut",
         "type": "object"
       },
       "UserOut": {
@@ -15289,6 +15530,66 @@
         ]
       }
     },
+    "/api/v1/memories/{memory_id}/wrong": {
+      "post": {
+        "operationId": "mark_wrong_api_v1_memories__memory_id__wrong_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Memory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MemoryWrong"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wrong: close the fact; the owner's text, if given, replaces it",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
     "/api/v1/messages/{message_id}/feedback": {
       "delete": {
         "operationId": "delete_feedback_api_v1_messages__message_id__feedback_delete",
@@ -15371,6 +15672,92 @@
           }
         },
         "summary": "👍/👎 on an answer, with reason chips and a note (replaces an earlier one)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/messages/{message_id}/memory-undo": {
+      "post": {
+        "operationId": "undo_answer_memory_api_v1_messages__message_id__memory_undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerUndoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo every memory change the chat made in this answer (all or none)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/messages/{message_id}/memory-used": {
+      "get": {
+        "operationId": "get_memory_used_api_v1_messages__message_id__memory_used_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryUsedItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The facts, episodes and help rules an answer used, as they are now",
         "tags": [
           "memory"
         ]

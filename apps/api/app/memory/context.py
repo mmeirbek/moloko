@@ -106,7 +106,12 @@ async def build_memory_context(db: AsyncSession, agent: Agent, settings: Setting
     rows = (
         await db.execute(
             select(Memory)
-            .where(Memory.user_id == agent.user_id, Memory.valid_to.is_(None), or_(*scopes))
+            .where(
+                Memory.user_id == agent.user_id,
+                Memory.valid_to.is_(None),
+                Memory.mention.is_(True),
+                or_(*scopes),
+            )
             .order_by(Memory.pinned.desc(), Memory.updated_at.desc(), Memory.id)
             .limit(MAX_ROWS)
         )
@@ -200,6 +205,8 @@ async def build_owner_context(
                         Memory.agent_id.is_(None),
                         Memory.memory_type == MemoryType.USER.value,
                         Memory.valid_to.is_(None),
+                        # "don't mention": only memory_search may bring it back.
+                        Memory.mention.is_(True),
                     )
                     .order_by(Memory.pinned.desc(), Memory.updated_at.desc(), Memory.id)
                     .limit(MAX_ROWS)

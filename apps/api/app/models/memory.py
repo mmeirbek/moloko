@@ -26,6 +26,9 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # "don't mention": still known (memory_search finds it), but never put into a prompt by
+    # itself — not in the fact list, recall, the profile or check-ins (memory/context.py).
+    mention: Mapped[bool] = mapped_column(Boolean, server_default="true")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
     created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned | chat
     # Time validity (Sprint 11, Graphiti idea): a fact that stopped being true is closed
