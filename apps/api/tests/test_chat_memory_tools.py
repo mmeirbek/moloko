@@ -452,5 +452,28 @@ async def test_telegram_answers_get_the_same_tools(app_factory: AppFactory, mode
         assert answer is not None and answer.role == "assistant"
         assert answer.memory_used is not None
         assert [o["op"] for o in answer.memory_used["ops"]] == ["remember"]
-        assert len((await db.execute(select(UsageRecord))).scalars().all()) == 1  # summed
+        assert len((await db.execute(select(UsageRecord))).scalars().all()) == 2  # per step
         assert answer.input_tokens == 100 + first_usage(model.chat[-1])  # both steps
+
+
+async def test_the_monthly_limit_stops_the_next_step(app_factory: AppFactory, model: Model) -> None:
+    app = await app_factory(**TOOLS)
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        mock = await add_mock_model(client)
+        headers = await csrf_headers(client)
+        prices = {"input_price_per_mtok": "1000", "output_price_per_mtok": "2000"}
+        resp = await client.patch(f"/api/v1/models/{mock['id']}", json=prices, headers=headers)
+        assert resp.status_code == 200, resp.text
+        budget = {"monthly_limit_usd": "0.05", "hard_stop": True}
+        resp = await client.put("/api/v1/costs/budget", json=budget, headers=headers)
+        assert resp.status_code == 200, resp.text
+        chat = (await new_chat(client))["id"]
+        model.script = lambda req: calls(("memory_search", {"query": "cats"}), text="Let me look.")
+
+        events = await say(app, client, chat, "what cats do I have?")  # step 1 costs $0.12
+        assert events[-1][0] == "message.failed"
+        assert events[-1][1]["message"]["error_code"] == "budget_exceeded"
+        assert len(model.chat) == 1  # no second step
+        async with app.state.db.sessionmaker() as db:
+            assert len((await db.execute(select(UsageRecord))).scalars().all()) == 1

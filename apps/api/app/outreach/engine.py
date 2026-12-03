@@ -616,6 +616,17 @@ async def answer_from_telegram(
     async def on_step(step: ChatResult, _: ChatRequest) -> None:
         nonlocal earlier
         earlier = add_usage(earlier, step.usage)
+        async with sessionmaker() as db:  # counted now; the monthly limit stops the next step
+            await ledger.record(
+                db,
+                user_id=user_id,
+                target=target,
+                usage=step.usage,
+                source="chat",
+                conversation_id=conv_id,
+            )
+            await db.commit()
+            await ensure_within_budget(db, user_id, target)
 
     result = await answer_with_tools(
         one_call,
@@ -632,7 +643,8 @@ async def answer_from_telegram(
         Hooks(on_step=on_step),
     )
     assert result is not None
-    result = replace(result, usage=add_usage(earlier, result.usage))  # every step
+    last_step = result.usage  # earlier steps are in the ledger already
+    result = replace(result, usage=add_usage(earlier, result.usage))  # the answer: every step
     answer = (result.text or "").strip() or "…"
     async with sessionmaker() as db:
         saved = await db.get(Conversation, conv_id)
@@ -649,7 +661,7 @@ async def answer_from_telegram(
             db,
             user_id=user_id,
             target=target,
-            usage=result.usage,
+            usage=last_step,
             source="chat",
             conversation_id=conv_id,
         )

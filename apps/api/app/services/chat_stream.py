@@ -326,9 +326,11 @@ class ChatStreamManager:
                 conversation_id=state.conversation_id,
             )
             await db.commit()
-        state.earlier = add_usage(state.earlier, result.usage)
-        state.prompt_chars = len(nxt.system or "") + sum(len(m.content) for m in nxt.messages)
-        state.step_start = len(state.text)
+            state.earlier = add_usage(state.earlier, result.usage)
+            state.prompt_chars = len(nxt.system or "") + sum(len(m.content) for m in nxt.messages)
+            state.step_start = len(state.text)
+            # The monthly limit stops the next step too (the answer fails with the reason).
+            await ledger.ensure_within_budget(db, state.user_id, target)
 
     async def _answer(
         self, state: StreamState, target: ModelTarget, request: ChatRequest
@@ -382,6 +384,10 @@ class ChatStreamManager:
         except ProviderError as exc:
             await self._finish(
                 state, target, "failed", error=(f"provider_{exc.kind}", exc.message, new_error_id())
+            )
+        except AppError as exc:  # the budget ran out between tool steps
+            await self._finish(
+                state, target, "failed", error=(exc.code, exc.message, new_error_id())
             )
         except asyncio.CancelledError:
             task = asyncio.current_task()
