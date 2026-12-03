@@ -24,9 +24,12 @@ export type QueueHooks = {
 
 const LOOKAHEAD = 2;
 
+/** A sentence and what to do when it starts to sound (the orb takes its colour). */
+type Item = { text: string; onStart?: () => void };
+
 export class SpeechQueue {
-  private waiting: string[] = [];
-  private ready: Promise<Clip | null>[] = [];
+  private waiting: Item[] = [];
+  private ready: { clip: Promise<Clip | null>; onStart?: () => void }[] = [];
   private current: Clip | null = null;
   private playing = false;
   private awaiting = false; // the next clip is still being synthesised
@@ -45,8 +48,8 @@ export class SpeechQueue {
     return this.playing || this.waiting.length > 0 || this.ready.length > 0;
   }
 
-  push(sentence: string) {
-    this.waiting.push(sentence);
+  push(sentence: string, onStart?: () => void) {
+    this.waiting.push({ text: sentence, onStart });
     this.pump();
   }
 
@@ -73,8 +76,8 @@ export class SpeechQueue {
 
   private pump() {
     while (this.ready.length + (this.awaiting ? 1 : 0) < LOOKAHEAD && this.waiting.length > 0) {
-      const text = this.waiting.shift()!;
-      this.ready.push(this.synthesize(text, this.abort.signal).catch(() => null));
+      const { text, onStart } = this.waiting.shift()!;
+      this.ready.push({ clip: this.synthesize(text, this.abort.signal).catch(() => null), onStart });
     }
     if (!this.playing) void this.playNext();
   }
@@ -93,7 +96,7 @@ export class SpeechQueue {
     this.playing = true;
     this.awaiting = true;
     this.pump(); // keep synthesising ahead
-    const clip = await next;
+    const clip = await next.clip;
     if (generation !== this.generation) {
       clip?.stop();
       return;
@@ -106,6 +109,7 @@ export class SpeechQueue {
         this.started = true;
         this.hooks.onFirstAudio?.();
       }
+      next.onStart?.();
       await clip.play();
       if (generation !== this.generation) return;
       this.current = null;
