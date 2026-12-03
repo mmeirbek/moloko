@@ -411,6 +411,7 @@ class NativeRuntime:
         transcript = load_messages(setup.run.state.get("messages")) or [
             ChatMessage(role="user", content=await self._first_prompt(ctx, setup))
         ]
+        await self._snapshot(ctx, "start")  # the files as they were before this run's turns
         driver = driver_for(setup.target)
         if driver is not None:  # an agent CLI does the task (runtimes/drivers.py)
             async with asyncio.timeout(setup.remaining):
@@ -479,6 +480,7 @@ class NativeRuntime:
                 await self._save_transcript(
                     ctx, transcript, elapsed + time.monotonic() - segment_started
                 )
+                await self._snapshot(ctx, "turn")  # what this turn's tools changed
                 continue
             if steps >= max_steps:
                 raise LimitExceeded(
@@ -559,6 +561,20 @@ class NativeRuntime:
                 input=turns.new_input(transcript),
             )
             await bus.commit(db)
+
+    async def _snapshot(self, ctx: RunContext, kind: str) -> None:
+        """A git checkpoint of the task's workspace when its files changed (sprint 22)."""
+        from app.services.checkpoints import take
+
+        await take(
+            ctx.sessionmaker,
+            ctx.settings,
+            user_id=ctx.user_id,
+            task_id=ctx.task_id,
+            run_id=ctx.run_id,
+            agent_id=ctx.agent_id,
+            kind=kind,
+        )
 
     async def _close_turns(self, ctx: RunContext, status: str, code: str | None = None) -> None:
         async with ctx.sessionmaker() as db:
