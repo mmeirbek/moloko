@@ -540,9 +540,6 @@
         "openrouter": {
           "allowance": "Модели «:free»: DeepSeek, Kimi K2, Qwen3 Coder, GLM и другие — 50–200 запросов в день"
         },
-        "github": {
-          "allowance": "GPT-5, GPT-4.1, DeepSeek R1, Llama — токен с правом «Models: read», 50–150 запросов в день"
-        },
         "nvidia": {
           "allowance": "Сотни открытых моделей, 40 запросов в минуту",
           "caution": "условия пробного доступа: «только для оценки»"
@@ -555,9 +552,6 @@
         },
         "zhipu": {
           "allowance": "Модели GLM Flash — бесплатно"
-        },
-        "ollama": {
-          "allowance": "Бесплатный план: облачные модели, по одной за раз"
         },
         "cloudflare": {
           "allowance": "Workers AI: 10 000 «нейронов» в день",
