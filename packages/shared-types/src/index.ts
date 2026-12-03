@@ -184,6 +184,20 @@ export type SchedulePreviewIn = Schemas["SchedulePreviewIn"];
 export type RecurrenceIn = Schemas["RecurrenceIn"];
 export type RecurrenceOut = Schemas["RecurrenceOut"];
 
+// Video studio (#68)
+export type VideoScene = Schemas["Scene"];
+export type VideoProjectCreate = Schemas["ProjectCreate"];
+export type VideoProjectUpdate = Schemas["ProjectUpdate"];
+export type VideoProjectOut = Schemas["ProjectOut"];
+export type VideoProjectSummary = Schemas["ProjectSummary"];
+export type VideoAssetOut = Schemas["AssetOut"];
+export type VideoRenderOut = Schemas["RenderOut"];
+export type VideoPostOut = Schemas["PostOut"];
+export type VideoPostCreate = Schemas["PostCreate"];
+export type VideoStockItem = Schemas["StockItem"];
+export type VideoStockPick = Schemas["StockPick"];
+export type VideoStudioStatus = Schemas["StudioStatus"];
+
 // Chess (lichess / chess.com games analysed by Stockfish)
 export type ChessOverviewOut = Schemas["ChessOverviewOut"];
 export type ChessAccountOut = Schemas["ChessAccountOut"];

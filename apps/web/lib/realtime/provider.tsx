@@ -9,6 +9,7 @@ import { chatKeys } from "@/lib/api/chat";
 import { chessKeys } from "@/lib/api/chess";
 import { memoryKeys } from "@/lib/api/memories";
 import { scheduleKeys } from "@/lib/api/schedules";
+import { videoKeys } from "@/lib/api/videos";
 
 import { RealtimeClient } from "./socket";
 import { useRealtimeStore } from "./store";
@@ -62,6 +63,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }
       if (e.type.startsWith("schedule.")) {
         refresh(scheduleKeys.all);
+      }
+      if (e.type.startsWith("video.")) {
+        // Render progress and project changes (also from the video agent and other devices).
+        refresh(videoKeys.projects);
+        refresh(videoKeys.lists);
       }
       if (e.type.startsWith("chess.")) {
         refresh(chessKeys.all);

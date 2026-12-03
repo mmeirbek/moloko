@@ -1,0 +1,198 @@
+"""The render service: EDL validation, captions, the ffmpeg command, and (when ffmpeg is
+installed — CI installs it) one real tiny render checked with ffprobe."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from render_server import captions, ffmpeg
+from render_server.app import create_app, summarize_probe
+from render_server.config import Config
+from render_server.edl import Edl, Word
+
+FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
+FFPROBE = shutil.which("ffprobe") or "ffprobe"
+HAVE_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+
+
+def edl(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "size": [240, 428],
+        "fps": 15,
+        "duration": 1.0,
+        "scenes": [
+            {
+                "start": 0,
+                "end": 0.5,
+                "visual": {"kind": "color", "colors": ["#1f2a44", "#3b5b92"]},
+                "overlay": "Хук {\\b1}",
+            },
+            {
+                "start": 0.5,
+                "end": 1.0,
+                "visual": {"kind": "image", "path": "p/a.png", "motion": "zoom_in"},
+            },
+        ],
+        "voice": None,
+        "captions": [
+            {"w": "Три", "s": 0.05, "e": 0.2},
+            {"w": "ошибки,", "s": 0.25, "e": 0.4},
+            {"w": "раз", "s": 0.45, "e": 0.6},
+            {"w": "два", "s": 1.5, "e": 1.6},
+        ],
+    }
+    base.update(overrides)
+    return base
+
+
+def config(root: Path) -> Config:
+    return Config(
+        media_root=root,
+        threads=2,
+        timeout_seconds=60,
+        fonts_dir=Path("/usr/share/fonts"),
+        font="Montserrat",
+    )
+
+
+def test_edl_refuses_gaps_bad_colours_and_paths_outside() -> None:
+    Edl.model_validate(edl())
+    gap = edl()
+    gap["scenes"][1]["start"] = 0.6
+    with pytest.raises(ValidationError):
+        Edl.model_validate(gap)
+    colour = edl()
+    colour["scenes"][0]["visual"]["colors"] = ["red; drop", "#000000"]
+    with pytest.raises(ValidationError):
+        Edl.model_validate(colour)
+    escape = edl()
+    escape["scenes"][1]["visual"]["path"] = "p/a.png:fontsdir=/etc"
+    with pytest.raises(ValidationError):
+        Edl.model_validate(escape)
+
+
+def test_captions_highlight_one_word_at_a_time_and_break_on_pauses_and_commas() -> None:
+    words = [Word.model_validate(w) for w in edl()["captions"]]
+    assert [[w.w for w in line] for line in captions.lines(words)] == [
+        ["Три", "ошибки,"],
+        ["раз"],
+        ["два"],
+    ]
+    events = captions.caption_events(words, 1.0)
+    assert [e.start for e in events] == [0.05, 0.25, 0.45]  # "два" starts after the end
+    assert events[0].text.count(captions.ACCENT) == 1 and events[0].text.index("Три") > events[
+        0
+    ].text.index(captions.ACCENT)
+    assert events[1].end <= events[2].start
+
+
+def test_ass_text_cannot_carry_override_tags() -> None:
+    ass = captions.build(Edl.model_validate(edl()), "Montserrat")
+    overlay = next(line for line in ass.splitlines() if ",Overlay," in line)
+    assert overlay.endswith("Хук (/b1)")
+    assert "PlayResY: 428" in ass
+
+
+def test_ffmpeg_command_resolves_media_and_adds_silence_without_a_voice(tmp_path: Path) -> None:
+    parsed = Edl.model_validate(edl())
+    argv = ffmpeg.render_argv(
+        parsed, lambda p: tmp_path / p, tmp_path / "c.ass", Path("/f"), tmp_path / "o.mp4", 2
+    )
+    assert str(tmp_path / "p/a.png") in argv
+    assert "anullsrc=r=48000:cl=stereo" in argv
+    graph = argv[argv.index("-filter_complex") + 1]
+    assert "concat=n=2" in graph and "zoompan" in graph and "gradients=" not in graph
+    assert argv[-1] == str(tmp_path / "o.mp4") and "+faststart" in argv
+    voiced = Edl.model_validate(edl(voice={"path": "p/v.m4a"}))
+    argv = ffmpeg.render_argv(
+        voiced, lambda p: tmp_path / p, tmp_path / "c.ass", Path("/f"), tmp_path / "o.mp4", 2
+    )
+    assert "loudnorm=I=-14" in argv[argv.index("-filter_complex") + 1]
+
+
+def test_probe_summary_swaps_sides_of_a_rotated_phone_clip() -> None:
+    data = {
+        "format": {"duration": "3.5"},
+        "streams": [
+            {
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "side_data_list": [{"rotation": -90}],
+            },
+            {"codec_type": "audio"},
+        ],
+    }
+    assert summarize_probe(data) == {
+        "duration_s": 3.5,
+        "width": 1080,
+        "height": 1920,
+        "has_video": True,
+        "has_audio": True,
+    }
+
+
+def test_paths_outside_the_media_volume_are_refused(tmp_path: Path) -> None:
+    client = TestClient(create_app(config(tmp_path)))
+    resp = client.post("/v1/probe", json={"path": "../etc/passwd"})
+    assert resp.status_code == 400
+    resp = client.post("/v1/render", json={"edl": edl(), "out": "p/o.mp4", "poster": "p/o.jpg"})
+    assert resp.status_code == 422 and "missing" in resp.json()["error"]["message"]
+    bad = client.post(
+        "/v1/render", json={"edl": {"scenes": []}, "out": "p/o.mp4", "poster": "p/o.jpg"}
+    )
+    assert bad.status_code == 422 and "Bad edit list" in bad.json()["error"]["message"]
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")
+def test_a_real_tiny_render(tmp_path: Path) -> None:
+    (tmp_path / "p").mkdir()
+    subprocess.run(
+        [FFMPEG, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x48:d=0.1",
+         "-frames:v", "1", str(tmp_path / "p/a.png")],
+        check=True,
+    )  # fmt: skip
+    subprocess.run(
+        [FFMPEG, "-loglevel", "error", "-f", "lavfi", "-i", "aevalsrc=0:d=0.6", "-f", "lavfi",
+         "-i", "sine=f=300:d=0.6", "-filter_complex", "[0][1]concat=n=2:v=0:a=1",
+         "-c:a", "aac", str(tmp_path / "p/v.m4a")],
+        check=True,
+    )  # fmt: skip
+    client = TestClient(create_app(config(tmp_path)))
+    voice = client.post("/v1/voice", json={"src": "p/v.m4a", "dst": "p/v2.m4a"})
+    assert voice.status_code == 200, voice.text
+    assert voice.json()["has_audio"] and voice.json()["duration_s"] < 1.2  # leading silence cut
+    resp = client.post(
+        "/v1/render",
+        json={"edl": edl(voice={"path": "p/v2.m4a"}), "out": "p/o.mp4", "poster": "p/o.jpg"},
+    )
+    assert resp.status_code == 200, resp.text
+    probe = json.loads(
+        subprocess.run(
+            [
+                FFPROBE,
+                "-v",
+                "error",
+                "-print_format",
+                "json",
+                "-show_streams",
+                str(tmp_path / "p/o.mp4"),
+            ],
+            check=True,
+            capture_output=True,
+        ).stdout
+    )
+    video = next(s for s in probe["streams"] if s["codec_type"] == "video")
+    audio = next(s for s in probe["streams"] if s["codec_type"] == "audio")
+    assert (video["width"], video["height"], video["codec_name"]) == (240, 428, "h264")
+    assert audio["codec_name"] == "aac" and audio["sample_rate"] == "48000"
+    assert (tmp_path / "p/o.jpg").stat().st_size > 0
+    assert not list((tmp_path / "p").glob(".*part*"))

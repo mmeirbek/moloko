@@ -26,7 +26,8 @@ RUN apt-get update \
     && git --version
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
-    && mkdir -p /data/workspaces /data/files && chown app:app /data/workspaces /data/files
+    && mkdir -p /data/workspaces /data/files /data/media \
+    && chown app:app /data/workspaces /data/files /data/media
 WORKDIR /app
 COPY --from=builder --chown=root:root /app /app
 USER app

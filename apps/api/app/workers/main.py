@@ -10,7 +10,7 @@ from typing import Any, ClassVar
 from arq import cron, func
 
 from app.core.config import get_settings
-from app.tasks.queue import RUN_TASK_JOB, redis_settings
+from app.tasks.queue import RENDER_VIDEO_JOB, RUN_TASK_JOB, redis_settings
 from app.workers.jobs import (
     chess_tick,
     housekeeping,
@@ -18,6 +18,7 @@ from app.workers.jobs import (
     outreach,
     profile_consolidation,
     push_notifications,
+    render_video,
     run_task,
     schedules,
     search_index,
@@ -37,7 +38,14 @@ async def _startup(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions: ClassVar[list[Any]] = [
-        func(run_task, name=RUN_TASK_JOB, timeout=settings.run_timeout_seconds + 120, max_tries=1)
+        func(run_task, name=RUN_TASK_JOB, timeout=settings.run_timeout_seconds + 120, max_tries=1),
+        func(
+            render_video,
+            name=RENDER_VIDEO_JOB,
+            # TTS + Whisper + downloads + ffmpeg; the render call has its own limit
+            timeout=settings.render_timeout_seconds + settings.stt_timeout_seconds + 600,
+            max_tries=1,
+        ),
     ]
     cron_jobs: ClassVar[list[Any]] = [
         cron(sweep, second={0, 30}, run_at_startup=False, unique=True),

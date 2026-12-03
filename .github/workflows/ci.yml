@@ -69,6 +69,20 @@ jobs:
       - name: STT checks
         run: infrastructure/scripts/test-stt.sh
 
+  render:
+    name: Render service (lint, types, tests with a tiny ffmpeg render)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install uv and ffmpeg
+        run: |
+          curl -LsSf https://astral.sh/uv/0.11.32/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-montserrat
+      - name: Render checks
+        run: infrastructure/scripts/test-render.sh
+
   chess:
     name: Chess service (types, tests)
     runs-on: ubuntu-24.04

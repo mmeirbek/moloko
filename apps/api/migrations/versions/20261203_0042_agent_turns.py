@@ -4,7 +4,7 @@ Revision ID: 0042_agent_turns
 Revises: 0040_memory_mention
 Create Date: 2026-12-03 23:00:00+00:00
 
-0041 is taken by the video studio (PR #95); whichever merges second re-chains onto the other.
+The video studio (PR #95) re-chained onto 0044 as 0045_video.
 """
 
 from collections.abc import Sequence
