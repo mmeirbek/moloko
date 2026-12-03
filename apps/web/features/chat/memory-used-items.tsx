@@ -51,7 +51,7 @@ export function ItemShell({
       className="flex scroll-mt-20 gap-2 px-1 py-1 outline-none focus:bg-muted"
       data-testid={testId}
     >
-      {number != null && <span className="w-6 shrink-0 font-mono text-muted-foreground">[{number}]</span>}
+      {number != null && <span className="min-w-6 shrink-0 font-mono whitespace-nowrap text-muted-foreground">[{number}]</span>}
       <div className={cn("flex min-w-0 flex-1 flex-col gap-1", dim && "text-muted-foreground")}>{children}</div>
     </li>
   );
@@ -111,7 +111,7 @@ export function FactItem({ fact, anchor }: { fact: UsedFactOut; anchor: string }
       <p className="break-words whitespace-pre-wrap">
         <span className="font-medium">{fact.title}</span>
         {fact.title && ": "}
-        <span className={cn(!current && "line-through")}>{fact.content}</span>
+        <span className={cn(current ? "text-foreground" : "line-through")}>{fact.content}</span>
       </p>
       {fact.status === "replaced" && <p className="text-foreground">{fact.replacement ? t("replaced", { text: fact.replacement }) : t("closed")}</p>}
       {fact.status === "closed" && !fixing && <p>{t("closed")}</p>}
