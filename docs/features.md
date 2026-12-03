@@ -8,9 +8,8 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
-| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
-| **Connect** | [Desktop window](#-desktop-window) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
-| **Connect** | [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
+| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) · [Videos](#-videos-tiktok--youtube-shorts) |
+| **Connect** | [Desktop window](#-desktop-window) · [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
 ---
