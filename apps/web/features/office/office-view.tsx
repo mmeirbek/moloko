@@ -349,17 +349,17 @@ export function OfficeView({
       {/* The same information as text: for screen readers and for a quick overview. */}
       <ul className={cn("flex flex-wrap gap-2", compact && "sr-only")} aria-label={t("list")}>
         {shown.map((a) => (
-          <li key={a.id}>
+          <li key={a.id} className="max-w-full">
             <button
               type="button"
               onClick={() => setSelected(a.id)}
               className={cn(
-                "flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm",
+                "flex max-w-full items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm pointer-coarse:py-2",
                 selected === a.id ? "border-primary" : "hover:bg-accent/60",
               )}
             >
               <AgentAvatar agentId={a.id} size={22} />
-              <span className="max-w-40 truncate">{a.name}</span>
+              <span className="max-w-40 min-w-0 truncate">{a.name}</span>
               <StatusBadge status={a.status} />
               {hud[a.id]?.tag && (
                 <span

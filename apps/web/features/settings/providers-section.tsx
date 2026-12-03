@@ -86,7 +86,7 @@ function AddProviderForm({ kinds }: { kinds: string[] }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border p-4 md:grid-cols-[auto_1fr_1fr_auto] md:items-end">
+    <form onSubmit={onSubmit} className="grid gap-3 border p-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="provider-kind">{t("kind")}</Label>
         <select

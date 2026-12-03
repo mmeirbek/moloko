@@ -728,6 +728,36 @@ the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-drive
 - **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
   driving the sign-in from the web UI (that would relay the sign-in through moloko).
 
+## Phone usability pass (issue #64, 2026-12-03)
+
+- **Not a redesign.** Only what breaks or is hard to use on a 390 px iPhone changed; the look the
+  owner chose stays. The Pixel Office canvas is left to its own sprint.
+- **Fields are 16 px on touch screens and on phone-wide screens**, by a rule outside `@layer`.
+  Inside `@layer base` it lost to `text-sm`/`text-xs` and iPhone zoomed into every field. Also
+  applied below 640 px because a browser may report a fine pointer. No `maximum-scale=1`: it
+  stops people from zooming on purpose.
+- **Tap targets grow, buttons do not** (`hit-area` utility in `globals.css`): on a coarse pointer
+  an invisible `::before` of at least 44×44 sits around a small control. `Button` has it, plus a
+  few hand-made controls. It needs a positioned element and must not wrap a link inside the
+  button (the pseudo-element would take its taps); those get more padding instead.
+- **Composer toolbar shrinks**: the role and model pickers truncate so attach, voice and send are
+  always on screen (they pushed send 156 px off a phone).
+- **On-screen keyboard** (`components/layout/use-keyboard.ts`): `visualViewport` + a focused
+  typing field → `<html data-keyboard>`; the phone tab bar hides (`keyboard-open:` variant) and
+  the chat's message box is scrolled whole into view, send button included. The chat is **not**
+  resized to the visual viewport: iOS pans the page on its own and a wrong height breaks the main
+  screen; that needs a real iPhone to tune.
+- **Safe areas**: top bar, page padding and tab bar use `env(safe-area-inset-*)`
+  (`viewport-fit=cover` was already on).
+- **Dialogs on phones are bottom sheets** no taller than 90 % of the screen and scroll inside;
+  from 640 px they stay centred windows. The «Работа» sheet has a close button and a header that
+  stays while the list scrolls.
+- **Desktop shortcuts** like ChatGPT/Claude: ⌘/Ctrl+K search, ⌘/Ctrl+Shift+O new chat
+  (`components/layout/shortcuts.ts`); they work from inside a text field.
+- **Guard**: `e2e/tests/pages.mobile.spec.ts` (phone project) opens every page with long content
+  and checks no sideways overflow, no field under 16 px, and that send and the tab bar can be
+  tapped.
+
 ## Chess, part 1 — engine, imported games, reviews (issue #66, 2026-12-03)
 
 Design: `docs/superpowers/specs/2026-12-03-chess-design.md`. Built overnight without the owner;

@@ -3,6 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* The desktop sidebar folded into its icon rail (components/layout/sidebar-prefs.ts). */
 @custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
+/* The phone's on-screen keyboard is open (components/layout/use-keyboard.ts). */
+@custom-variant keyboard-open (&:where([data-keyboard] *));
 
 /*
  * A calm, clean palette (owner's decision 2026-11-03): warm white by day, graphite at night —
@@ -283,6 +285,24 @@
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
+/*
+ * A finger needs about 44×44 px (Apple HIG). On touch screens a small control gets an invisible
+ * hit area of at least that size around it; it looks the same. Needs a positioned element
+ * (Button adds `relative`); overlapping neighbours share the gap.
+ */
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
 /* Kept for the markup of the pixel style; flat now. */
 @utility pixel-raised {
   --tw-inset-shadow: 0 0 #0000;
@@ -336,14 +356,6 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
-  /* iPhone zooms the page into any field under 16 px when it gets focus: never on touch screens. */
-  @media (pointer: coarse) {
-    input:not([type="checkbox"], [type="radio"], [type="range"]),
-    textarea,
-    select {
-      font-size: 16px;
-    }
-  }
   input[type="checkbox"],
   input[type="radio"] {
     accent-color: var(--color-sky);
@@ -358,6 +370,19 @@
   }
   * {
     scrollbar-color: var(--input) transparent;
+  }
+}
+
+/*
+ * iPhone zooms the page into any field under 16 px when it gets focus: never on touch screens.
+ * Outside @layer on purpose: inside @layer base it lost to utilities such as text-sm and never
+ * applied. A phone-wide screen counts as touch too, whatever it reports as its pointer.
+ */
+@media (pointer: coarse), (max-width: 639px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
   }
 }
 

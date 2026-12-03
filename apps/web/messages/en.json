@@ -2,6 +2,7 @@
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
+    "close": "Close",
     "errorId": "Error ID: {id}",
     "cancel": "Cancel",
     "yes": "Yes",
