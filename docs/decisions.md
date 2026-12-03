@@ -1017,6 +1017,21 @@ alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   workspace makes it 409 `workspace_busy`. The owner's click is the permission (authenticated,
   CSRF), with an audit row and a `workspace.reverted` event. Checkpoint failures are logged and
   never fail a task.
+- **Codex through `codex app-server`** (#101). Checked against the pinned 0.166.0 binary (same
+  sha): `initialize`, `thread/start`, `thread/resume` in the same process and `turn/start` work;
+  without a sign-in the turn fails with "401 Unauthorized", which the worker already reads as
+  `auth_failed`. The service translates the notifications into `codex exec --json` events, so the
+  backend driver and the `/v1/run` contract stay as they were; what is new is a stop that
+  interrupts the turn instead of killing Codex, tokens per turn from the thread's running total,
+  and the owner's notes steering a turn in progress. One turn at a time, as before. `exec` stays
+  as `CODEX_MODE=exec` — a switch back without a release.
+- **Claude Code keeps one `claude -p` per prompt** (#101). It already resumes its session
+  (`--resume`), so an owner's note reaches the same conversation as the next turn the moment the
+  current one ends. Steering it mid-turn would mean keeping `--input-format stream-json` stdin
+  open for the run's lifetime and a second endpoint in the Claude Code service; what the CLI does
+  with a user message that arrives during a turn (inject or queue) is not documented and cannot
+  be checked here without a Claude sign-in, and T3 gets this from the TypeScript Agent SDK. Left
+  for a follow-up once it can be verified on the owner's server.
 
 ## Dependency register
 
