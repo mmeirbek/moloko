@@ -29,6 +29,30 @@ class RunOut(BaseModel):
     created_at: datetime
 
 
+class TurnOut(BaseModel):
+    """One turn of a run (sprint 22): a model call, or one turn of an agent CLI."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    run_id: uuid.UUID
+    task_id: uuid.UUID
+    ordinal: int
+    kind: str
+    status: str
+    step: int | None
+    input: list[dict[str, Any]]
+    output: str
+    tool_calls: list[dict[str, Any]]
+    items: list[dict[str, Any]]
+    model: str | None
+    usage: dict[str, Any]
+    cost_usd: float | None
+    error_code: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

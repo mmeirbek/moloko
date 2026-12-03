@@ -21,6 +21,7 @@ import type {
   TaskFileOut,
   TaskOut,
   TaskPage,
+  TurnOut,
 } from "@moloko/shared-types";
 
 import { api, type UploadOptions } from "./client";
@@ -41,6 +42,7 @@ export const taskKeys = {
   list: (filter: string, q: string) => ["tasks", "list", filter, q] as const,
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
+  turns: (id: string) => ["tasks", "turns", id] as const,
 };
 export const systemStateKey = ["system", "state"] as const;
 export const systemLimitsKey = ["system", "limits"] as const;
@@ -127,6 +129,9 @@ export function listAgentTasks(agentId: string, signal?: AbortSignal) {
 export const getTask = (id: string, signal?: AbortSignal) => api.request<TaskDetail>(`/tasks/${id}`, { signal });
 export const taskEvents = (id: string, signal?: AbortSignal) =>
   api.request<EventOut[]>(`/tasks/${id}/events`, { signal });
+/** The turns of the task's run (sprint 22): one per model call or agent-CLI turn. */
+export const taskTurns = (id: string, signal?: AbortSignal) =>
+  api.request<TurnOut[]>(`/tasks/${id}/turns`, { signal });
 export const createTask = (body: TaskCreate) => api.request<TaskOut>("/tasks", { method: "POST", body });
 export const cancelTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/cancel`, { method: "POST" });
 export const retryTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/retry`, { method: "POST" });

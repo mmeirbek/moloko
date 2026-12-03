@@ -977,6 +977,26 @@ every choice below is the agent's and open to change.
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
 - **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
+## Sprint 22 — Agents on the T3 Code architecture (issues #98–#101, 2026-12-03)
+
+Owner: «работа агентов, а точнее его архитектуру надо брать у T3 Code». T3 Code
+(`pingdotgg/t3code`, MIT, active) is a REFERENCE: ideas re-implemented, no code copied. Design and
+alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
+
+- **The run is the thread; turns are rows** (#98). No new `threads` table: `agent_runs` already is
+  one execution with its checkpoint, and a second table with the same lifetime would have to be
+  kept in step. `agent_turns` holds one row per model call (moloko's loop, the Orchestrator) or
+  per CLI turn (Codex / Claude Code, with their steps as items).
+- **A turn closes in the checkpoint's transaction** (#98), with the usage ledger row and the
+  `agent.message` event, so "the transcript has step N" and "turn N is completed" never disagree.
+- **Restart: interrupt, then continue from the checkpoint** (#98), as T3 does: an open turn of a
+  restarted run is closed `interrupted` (`error_code=restarted`) and a new turn starts from the
+  saved transcript. A model call is never replayed blind and recorded tool calls never run twice;
+  an in-flight side effect still parks the task as `unknown_outcome`.
+- **History is kept** (#98): migration 0042 builds turns from the stored `agent.message` events
+  (one model turn each) and one CLI turn per Codex / Claude Code run from `agent.codex_step`.
+  The events stay; the task chat still renders its steps from them, and the sidebar lists turns.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

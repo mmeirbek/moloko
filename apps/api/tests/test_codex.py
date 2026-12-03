@@ -22,7 +22,7 @@ from sqlalchemy import select
 from app.codex import client as codex_client
 from app.codex_service import server
 from app.models import Task, User
-from app.models.agent import AgentRun
+from app.models.agent import AgentRun, AgentTurn
 from app.models.event import AgentEvent
 from tests.conftest import (
     OWNER_PASSWORD,
@@ -266,6 +266,12 @@ async def test_an_agent_with_a_codex_model_has_its_task_done_by_codex(
     assert run.state["codex_thread_id"] == "th-9"
     assert run.usage["input_tokens"] == 100 and run.usage["output_tokens"] == 20
     assert task.progress > 0
+    async with app.state.db.sessionmaker() as db:
+        [turn] = (await db.execute(select(AgentTurn).where(AgentTurn.run_id == run.id))).scalars()
+    # One Codex turn: its command and file edit as items, its answer as the output.
+    assert (turn.kind, turn.status, turn.output) == ("cli", "completed", DONE)
+    assert [i["kind"] for i in turn.items] == ["command", "files"]
+    assert turn.usage["input_tokens"] == 100
     [call] = runs
     assert call["model"] == "gpt-6-sol" and call["thread_id"] is None
     assert call["cwd"] and "Почини тесты" in call["prompt"]
@@ -300,6 +306,14 @@ async def test_the_owners_note_continues_the_codex_thread_and_a_plan_limit_is_na
     assert runs[1]["thread_id"] == "th-9" and "И обнови README" in runs[1]["prompt"]
     # the second turn hit the ChatGPT plan's limit: said honestly
     assert (task.status, task.error_code) == ("failed", "provider_rate_limited")
+    async with app.state.db.sessionmaker() as db:
+        turns = (
+            await db.execute(
+                select(AgentTurn).where(AgentTurn.run_id == task.run_id).order_by(AgentTurn.ordinal)
+            )
+        ).scalars()
+        statuses = [(t.ordinal, t.status, t.error_code) for t in turns]
+    assert statuses == [(1, "completed", None), (2, "failed", "provider_rate_limited")]
 
 
 async def test_a_codex_model_answers_in_the_chat_too(

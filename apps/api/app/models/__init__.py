@@ -1,6 +1,6 @@
 """ORM models. Import every model here so Alembic sees the full metadata."""
 
-from app.models.agent import Agent, AgentRun, SavedAgentTemplate
+from app.models.agent import Agent, AgentRun, AgentTurn, SavedAgentTemplate
 from app.models.agent_message import AgentMessage
 from app.models.audit_log import AuditLog
 from app.models.base import Base
@@ -40,6 +40,7 @@ __all__ = [
     "AgentEvent",
     "AgentMessage",
     "AgentRun",
+    "AgentTurn",
     "Approval",
     "Attachment",
     "AuditLog",
