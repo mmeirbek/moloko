@@ -18,6 +18,7 @@ from app.memory.context import HEADER
 from app.models import Memory, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
+from app.services.chat import CITE_INSTRUCTION
 from tests.conftest import (
     TEST_DATABASE_URL,
     TEST_REDIS_URL,
@@ -74,7 +75,8 @@ async def test_the_chat_always_reads_the_shared_facts_about_the_owner(
     assert page[-2]["memory_used"] is None  # the owner's own message
     system = without_clock(seen[-1].system) or ""
     assert 'n="1" type="user" title="Про владельца"' in system
-    assert system.startswith(HEADER)  # data only: no instructions are set in this app
+    # The only instruction in this app: cite the numbered facts as [n]; then the data.
+    assert system.startswith(CITE_INSTRUCTION + "\n\n" + HEADER)
     assert 'title="Про владельца"' in system and "Пишет по-русски" in system
     assert system.count("</memory>") == 2  # two entries; the injected tag cannot close one
     assert "&lt;/memory>" in system
