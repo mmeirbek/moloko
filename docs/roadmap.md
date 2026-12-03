@@ -79,6 +79,10 @@ prefers it over a plain chat for a hard evening.
 
 ## Sprint 21 — Hands-free voice (like ChatGPT voice mode)
 
+> **Status (2026-12-03):** voice mode built in #94 (draft PR): energy VAD in the browser,
+> sentence-by-sentence speech while streaming, barge-in, iOS interruptions; waiting for the
+> owner's check on the iPhone. Decisions: `docs/decisions.md` → Sprint 21.
+
 Why: today the owner holds the microphone button and waits for the whole answer. ChatGPT-style
 voice is a conversation: open it and talk.
 
@@ -108,7 +112,8 @@ Why: agent work should survive restarts, be resumable and easy to follow. #50 st
 Done when: a restart in the middle of a task resumes it; the owner can roll a coding task back
 to any checkpoint.
 
-Status (2026-12-03): threads and turns (#98), outbox (#99), git checkpoints (#100) in review.
+Status (2026-12-03): threads and turns (#98), outbox (#99), git checkpoints (#100), `codex
+app-server` with mid-turn notes (#101) in review; Claude Code mid-turn notes — follow-up.
 
 ## Sprint 23 — Pixel office, redone
 
@@ -152,6 +157,9 @@ avatar. Mac Island (`apps/mac-island`) already does part of this on macOS.
 Done when: on the owner's desktop, a hotkey opens moloko, a question gets an answer, and
 "moloko writes first" pops up as a desktop notification.
 
+Status (2026-12-03): built for Linux in issue #97 (`apps/desktop`, Tauri 2, page `/quick`);
+waits for the owner's try on the Manjaro laptop. Avatar in the window waits for sprint 24.
+
 ## Sprint 26 — Mobile wrapper
 
 What it is: today moloko on the phone is a PWA (a site installed as an app). A wrapper turns it
@@ -163,6 +171,14 @@ apps.
 
 Done when: notifications arrive reliably with the app closed; hands-free voice keeps working with
 the screen locked; sharing a link or photo to moloko works.
+
+Status (2026-12-03): the wrapper is built in issue #105 (`apps/mobile`, Capacitor 8): address
+screen, only moloko pages inside, share text and links (Android share menu, iPhone Shortcut),
+microphone, status bar in the theme, Android back. Android debug APK builds in Docker; iOS
+builds unsigned in GitHub Actions and is installed with SideStore (free Apple ID, 7-day
+refresh). **Not done:** notifications in the app (iPhone needs APNs = the $99 Apple account;
+until then the PWA keeps Web Push), microphone with the screen locked (needs a native audio
+module), photos in shares, widgets. Waits for the owner's try on the iPhone.
 
 ---
 

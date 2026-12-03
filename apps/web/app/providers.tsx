@@ -6,6 +6,7 @@ import { ThemeProvider } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ShellTheme } from "@/features/shell/shell-theme";
 import { TIMEZONE_COOKIE } from "@/i18n/config";
 import { ApiError } from "@/lib/api/errors";
 
@@ -60,6 +61,7 @@ export function Providers({ children, nonce }: { children: ReactNode; nonce?: st
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange nonce={nonce}>
       <QueryClientProvider client={queryClient}>
         <TimeZoneSync />
+        <ShellTheme />
         {children}
       </QueryClientProvider>
     </ThemeProvider>

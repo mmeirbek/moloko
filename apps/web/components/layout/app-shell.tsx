@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (me.error instanceof ApiError && me.error.isUnauthenticated) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
     }
   }, [me.error, pathname, router]);
 

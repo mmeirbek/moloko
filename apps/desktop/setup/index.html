@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>moloko — адрес сервера</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>moloko</h1>
+      <p>Адрес вашего сервера moloko — тот же, что вы открываете в браузере.</p>
+      <form id="form">
+        <label for="url">Адрес</label>
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" required />
+        <p id="error" role="alert" hidden></p>
+        <button type="submit">Сохранить и открыть</button>
+      </form>
+      <p class="hint">Принимаются только http:// и https://; путь после адреса отбрасывается.</p>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>

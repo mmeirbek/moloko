@@ -1,0 +1,22 @@
+{
+  "name": "@moloko/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "moloko for iPhone and Android: a Capacitor shell around the server's web app",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

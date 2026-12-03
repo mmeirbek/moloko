@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>moloko — нет связи</title>
+    <link rel="stylesheet" href="shell.css" />
+  </head>
+  <body>
+    <main>
+      <h1>moloko</h1>
+      <p>Сервер не отвечает. Проверьте интернет и что Tailscale на телефоне включён.</p>
+      <p class="hint" id="server"></p>
+      <button id="retry" type="button">Повторить</button>
+      <a class="secondary" href="index.html?setup=1">Сменить адрес</a>
+    </main>
+    <script src="shell.js"></script>
+    <script>
+      molokoPages.offlinePage();
+    </script>
+  </body>
+</html>

@@ -118,3 +118,9 @@ You are the implementing coding agent for the project "shvluup". The full specif
 - AVOID: `niklasf/python-chess`, `lichess-org/chessground`, `niklasf/chessops`, `nmrugg/stockfish.js` (all GPL-3.0): they would put GPL code into the backend or the web bundle. Ideas only.
 - Not used: `oakmac/chessboardjs` (MIT, jQuery, last push 2024-04).
 - External services: the lichess.org API and the chess.com PubAPI, public data without tokens, one request at a time.
+
+### Mobile wrapper (added 2026-12-03, issue #105)
+> Sprint 26: an app for the owner's iPhone (Android a bonus) around the web app; checked 2026-12-03.
+- USE (dependency): `ionic-team/capacitor` (MIT; `@capacitor/*` 8.6.3 from npm, 8.x still maintained; 9.0.0 released 2026-12-02 needs Node 24) — native shell and project templates in `apps/mobile`. Only the core packages; no community plugins.
+- Not used: Tauri 2 mobile (MIT/Apache-2.0) — possible, but more work for iOS and nothing to share with the desktop window.
+- Owner's tools, not dependencies (named in `apps/mobile/README.md`): `SideStore/SideStore` (AGPL-3.0) and `nab138/iloader` for installing the unsigned .ipa with a free Apple ID; nothing of them is in the repository or the app.

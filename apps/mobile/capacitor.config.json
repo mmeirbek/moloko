@@ -1,0 +1,23 @@
+{
+  "appId": "kz.moloko.app",
+  "appName": "moloko",
+  "webDir": "www",
+  "appendUserAgent": "MolokoApp/0.1",
+  "backgroundColor": "#faf9f7",
+  "server": {
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT"
+    }
+  }
+}

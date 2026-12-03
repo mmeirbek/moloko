@@ -5269,6 +5269,11 @@ export interface components {
             attachment_ids?: string[];
             /** Content */
             content: string;
+            /**
+             * Emotion Tags
+             * @default false
+             */
+            emotion_tags?: boolean;
             /** Model Config Id */
             model_config_id?: string | null;
         };
@@ -6816,6 +6821,11 @@ export interface components {
         };
         /** SpeakIn */
         SpeakIn: {
+            /**
+             * Chat Id
+             * @description With `text`: speak it in this chat's role voice (voice mode)
+             */
+            chat_id?: string | null;
             /**
              * Message Id
              * @description Read this chat message

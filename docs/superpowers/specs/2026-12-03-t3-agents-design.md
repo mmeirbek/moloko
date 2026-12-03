@@ -109,7 +109,20 @@ inspected or rolled back per step, and Codex was a fresh process per prompt.
 
 ### 4. `codex app-server` and Claude Code (#101)
 
-Decided after checking the pinned CLI; see the PR and `docs/decisions.md`.
+- The pinned Codex 0.166.0 has `codex app-server` (checked with the real binary: `initialize`,
+  `thread/start`, `turn/start`, `thread/resume` in the same process; no sign-in → the turn fails
+  with 401, read as `auth_failed`). The Codex service keeps one app-server child and translates
+  its notifications into `codex exec --json` events, so `/v1/run` and the backend driver keep
+  their contract. Stop → `turn/interrupt` (Codex stays). Usage per turn = the thread's running
+  total minus the total before the turn.
+- Owner notes during a turn: `POST /v1/steer` → `turn/steer` with `expectedTurnId`. The worker
+  peeks at the inbox every 2 s while events stream and removes the notes only if they got in;
+  otherwise they go as the next turn (unchanged behaviour). Server requests (approvals) are
+  answered with an error: runs use `approvalPolicy: never` in the container sandbox.
+- `CODEX_MODE=exec` (service env) keeps the old one-process-per-prompt path.
+- Claude Code: unchanged (`claude -p`, `--resume` for the next turn). Mid-turn steering through
+  `--input-format stream-json` is a follow-up: its mid-turn semantics are undocumented and need a
+  Claude sign-in to verify.
 
 ## Alternatives not taken
 

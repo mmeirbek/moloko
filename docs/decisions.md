@@ -1017,6 +1017,21 @@ alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   workspace makes it 409 `workspace_busy`. The owner's click is the permission (authenticated,
   CSRF), with an audit row and a `workspace.reverted` event. Checkpoint failures are logged and
   never fail a task.
+- **Codex through `codex app-server`** (#101). Checked against the pinned 0.166.0 binary (same
+  sha): `initialize`, `thread/start`, `thread/resume` in the same process and `turn/start` work;
+  without a sign-in the turn fails with "401 Unauthorized", which the worker already reads as
+  `auth_failed`. The service translates the notifications into `codex exec --json` events, so the
+  backend driver and the `/v1/run` contract stay as they were; what is new is a stop that
+  interrupts the turn instead of killing Codex, tokens per turn from the thread's running total,
+  and the owner's notes steering a turn in progress. One turn at a time, as before. `exec` stays
+  as `CODEX_MODE=exec` — a switch back without a release.
+- **Claude Code keeps one `claude -p` per prompt** (#101). It already resumes its session
+  (`--resume`), so an owner's note reaches the same conversation as the next turn the moment the
+  current one ends. Steering it mid-turn would mean keeping `--input-format stream-json` stdin
+  open for the run's lifetime and a second endpoint in the Claude Code service; what the CLI does
+  with a user message that arrives during a turn (inject or queue) is not documented and cannot
+  be checked here without a Claude sign-in, and T3 gets this from the TypeScript Agent SDK. Left
+  for a follow-up once it can be verified on the owner's server.
 
 ## Video studio — TikTok / YouTube Shorts (issue #68, 2026-12-03)
 
@@ -1084,6 +1099,177 @@ choice below is the agent's and open to change.
   plus web search, knowledge and memory. It writes in the same rules as the page's script call.
 - **Commits** are split by layer only roughly: compose and the render service came in one commit,
   the script writer later with the pipeline.
+
+## Sprint 21 — Hands-free voice (issue #94, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-hands-free-voice-design.md`. Autonomous sprint; every
+choice below is the agent's and waits for the owner's review on the phone.
+
+- **Voice mode is a screen over the open chat, not a new path.** An utterance becomes an ordinary
+  chat message (`thread.send`, the chat's role and model), so it is in the history, survives a
+  reload and is counted like any answer. The overlay follows the answer in the chat store; the
+  backend stays the source of truth. Not in a brand-new chat (the overlay needs a chat id), not in
+  agents mode, not in Telegram / the island.
+- **Energy VAD of our own instead of `@ricky0123/vad-web`** (ISC, Silero via `onnxruntime-web`
+  MIT). vad-web would need the onnxruntime wasm (10–25 MB) and a worklet served from our origin
+  and `'wasm-unsafe-eval'` in a CSP that is `strict-dynamic` today, on an 0.0.x library. The
+  energy detector (`features/voice/conversation/vad.ts`) has no assets: noise floor = quietest
+  frame of the last 3 s (steady noise becomes the floor), start after 160 ms above
+  max(0.012, floor × 3), end after the silence setting (default 700 ms) below 60 % of that,
+  utterances under 250 ms are dropped, over 60 s cut. A noise that slips through costs one Whisper
+  call: `apps/stt` already runs Silero VAD and returns empty text, and the overlay keeps listening.
+  If it proves too jumpy on the phone, vad-web is the next step.
+- **ScriptProcessor, not AudioWorklet**, for the microphone frames: a worklet module is a script
+  under our nonce + `strict-dynamic` CSP, which could not be verified on iOS here. Utterances are
+  sent as 16 kHz mono WAV (averaged down in the browser) with 500 ms pre-roll.
+- **Sentence by sentence while streaming** (`sentences.ts`): `.!?…` + space + a word that does
+  not start in lower case, or a line break; abbreviations (ru/en list), initials, `3.14`, list
+  markers are not ends. The first sentence is cut at a comma after 80 chars (later 220) so speech
+  starts fast. Code blocks are not read: one phrase «Код — на экране.» per block. Emoji and
+  markdown are stripped.
+- **Speech queue** synthesises at most two sentences ahead, plays in order through the one
+  AudioContext, and `cancel()` stops the clip, aborts the requests and ignores late results
+  (generation counter).
+- **`POST /voice/speak` takes `chat_id` with `text`** so each sentence is spoken in the chat
+  role's voice and manner (before, only `message_id` had the role's voice). Someone else's chat is
+  404. A 409 `tts_unavailable` switches the conversation to the device voice for the rest of it;
+  any other failure speaks that sentence with the device voice.
+- **Barge-in**: the owner's voice while moloko is thinking or speaking stops the sound, drops the
+  queue and cancels the answer (`POST …/cancel`); the partial answer stays in the chat as
+  «stopped». While moloko speaks the detector is "guarded": threshold × 2.5 and 220 ms onset, on
+  top of `echoCancellation`/`noiseSuppression`/`autoGainControl`. Expected stop ≈ 260 ms after the
+  owner starts. An utterance said while the previous one is still being transcribed is joined to
+  it (a pause mid-thought), in order.
+- **iOS PWA**: the AudioContext is created and resumed inside the tap that opens voice mode, a
+  silent `speechSynthesis` utterance wakes up the device voice, `navigator.audioSession.type =
+  "play-and-record"` where it exists, the Screen Wake Lock keeps the screen on. A call, Siri or a
+  locked screen (context `interrupted`/`suspended`, microphone track muted/ended) pauses the
+  conversation with a message and a «Продолжить» button (a tap restarts sound and microphone). With
+  the screen locked the PWA neither listens nor speaks: iOS suspends the page. Background audio
+  needs the native wrapper (sprint 26).
+- **Latency** is measured from the real end of speech (detection time minus the silence setting)
+  to the first sound, split into speech-to-text, model (to the first sentence) and voice, shown
+  under the end button (switchable) and logged with `console.info`. The 1.5 s target depends on
+  `STT_MODEL`: `large-v3-turbo` on the CPU takes ~1–4 s per phrase (2026-11-02 measurements);
+  `STT_MODEL=small` is the lever if the owner wants speed over Russian accuracy.
+- **Settings per device** (localStorage `moloko.voiceMode`, Settings → AI): the button on/off,
+  end-of-turn pause 0.5–1.5 s, voice (role's server voice / device voice, with a choice among the
+  device's ru/en voices), show delays. Recognition language reuses the microphone's choice
+  (`moloko.voice.lang`).
+- No new dependencies (lucide's `AudioLines` icon is from the existing package).
+
+## Voice orb and emotion colours (issue #104, 2026-12-03)
+
+- **An abstract orb, not a character** (owner: «не человечек, не существо… эмоции цветами»). One
+  WebGL 1 fragment shader, no new dependency: a sphere with a domain-warped gradient-noise cloud in
+  three shades of the emotion's colour, a soft rim and halo. Two noise octaves, four layers, DPR ≤ 2,
+  the loop stops when the page is hidden. Canvas2D gradients without WebGL or with
+  `prefers-reduced-motion` (then redrawn only during a colour fade). Motion = a pure function of the
+  phase and the audio level, eased per frame (`features/voice/orb/motion.ts`, tested).
+- **Palette in one place** (`features/voice/orb/emotions.ts`): neutral grey, joy yellow, fear light
+  blue, anger red, sadness violet, surprise orange, care green; three shades each; fades take
+  750 ms and mix in linear light (no muddy middle).
+- **The emotion comes from the same answer**: with `emotion_tags: true` (sent only by voice mode
+  with colours on) the server adds one instruction asking for `[[emotion:<label>]]` at the start
+  and before a sentence whose feeling changes. **The server strips the tags** while streaming
+  (`services/voice_emotions.py`: text that may still become a tag is held back, so a tag split
+  across chunks never leaks) and again on the saved text, and sends `message.emotion {emotion, at}`
+  where `at` is the offset in the clean text. So tags never reach the stored message, history,
+  speech, other devices or Telegram. Unknown labels → neutral. A voice message that waits in line
+  behind another answer is answered without tags (grey) — not worth a column.
+- **Colour follows the voice, not the text**: each queued sentence carries the feeling in force
+  where it began; the orb changes colour when that sentence starts to sound and returns to grey
+  when moloko stops speaking. moloko's level comes from an `AnalyserNode` on the shared
+  `AudioContext`; the device voice cannot be measured, so a soft synthetic level is used.
+
+## Sprint 25 — Desktop companion window (issue #97, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-desktop-companion-design.md`. Built without the owner;
+every choice below is the agent's and open to change.
+
+- **Tauri 2, not Electron, not a port of mac-island.** One small Rust host (`apps/desktop`) over
+  the system web view; the UI is the server's web app, like the island. Electron would ship a
+  browser and a Node process; mac-island is AppKit-only.
+- **The window loads `/quick` from the server**, a page outside the `(app)` layout: the newest
+  chat's last question and answer, the waiting approvals, one input. Nothing about it is stored
+  in the app. Signing in is the normal session cookie in the web view (password; WebKitGTK has
+  no WebAuthn, so no passkeys) — no device token, the island has none either.
+- **Only `/quick` and `/login` of the configured origin stay in the window** (`src/nav.rs`);
+  everything else, including the rest of moloko, opens in the system browser. On `/quick`, clicks
+  on links that leave it become real navigations in the desktop window, so Next's client-side
+  `<Link>` cannot swap the full app into it.
+- **IPC is one command per page.** App commands are declared in `build.rs`, so each needs a
+  grant: the server's origin gets `notify` (a capability added at runtime, because the origin is
+  the owner's choice); the bundled first-run page gets `setup_info` and `save_server`. No core
+  plugins are exposed to the server's page. Tauri's IPC falls back to `postMessage` under the
+  server's `connect-src 'self'` CSP, which stays unchanged.
+- **Notifications come from the page**, not from a second connection in Rust: `/quick` already
+  holds the realtime socket and the session, and picks events with the same `noticeFor` as the
+  web app (kinds *moloko* and *approval*, this device's switches). Quiet hours are applied where
+  they already are — the server does not write first then. `notify-rust` shows them; on Linux a
+  click shows the window.
+- **Hotkey:** `tauri-plugin-global-shortcut` (X11, macOS, Windows). Wayland gives apps no global
+  keys, so `moloko-desktop --toggle` (single-instance hand-off) is bound in KDE's own shortcut
+  settings. Default Ctrl+Alt+Space (Alt+Space is KRunner); macOS Cmd+Shift+Space, because the
+  island already uses ⌥Space.
+- **Builds in Docker** (`apps/desktop/scripts/build-linux.sh`, Debian bookworm + WebKitGTK 4.1):
+  AppImage and .deb. Manjaro has no dpkg, so the README unpacks the .deb by hand when the
+  AppImage's bundled WebKitGTK misbehaves. macOS and Windows builds are configured, not tried.
+- **`WEBKIT_DISABLE_DMABUF_RENDERER=1`** is set unless the owner sets it: the DMA-BUF renderer
+  gives a blank window on NVIDIA/Wayland, and the cost for a small window is nothing.
+
+## Sprint 26 — Mobile wrapper (issue #105, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-mobile-wrapper-design.md`. Built without the owner;
+every choice below is the agent's and open to change.
+
+- **Capacitor 8.6.3, not Tauri 2 mobile, not "PWA only".** Ready iOS/Android projects, navigation
+  hooks for plugins (`shouldOverrideLoad`), SPM on iOS (no CocoaPods). Capacitor 9 (2026-12-02)
+  needs Node 24; the repository is on Node 22. Tauri mobile would share nothing useful with the
+  desktop window and makes the iOS build harder.
+- **Honest iPhone path without a Mac and without $99:** GitHub Actions (`macos-latest`, free for
+  public repositories) builds an **unsigned .ipa**; the owner signs it on the phone with
+  **SideStore** (set up once from Linux with iloader) and a free Apple ID: 7-day signatures that
+  SideStore refreshes, 3 apps at most, no push, no App Groups. TestFlight, push (APNs) and a real
+  share extension need the paid Apple Developer Program.
+- **Notifications stay with the PWA.** Web Push does not exist in WKWebView inside an app, and
+  native iOS push needs APNs (paid). Android FCM is free but needs a Firebase project and
+  server-side sending; Chrome's PWA already gets Web Push. Not in this sprint.
+- **The whole app is inside, not only `/quick`** (unlike the desktop window): the phone is a main
+  screen. `ShellRules` (Java and Swift, same tests): the saved origin and the bundled pages stay;
+  other `http(s)`, `mailto:`, `tel:`, `sms:` go to the system; other schemes are dropped in the
+  main frame; frames inside a page are left to the server's CSP. `target=_blank` on a moloko page
+  opens in the same window.
+- **The address is chosen at run time** (first-run page bundled in the app, default
+  `https://manjaro-server.tailcccf0b.ts.net`; http allowed for a LAN server, so cleartext is on
+  for web content). Only the origin is stored. Capacitor's `server.url` is not used: it is fixed
+  at build time.
+- **One channel for the server's page, `molokoShell`**, two messages: `theme` and `setup`. Android
+  adds it with `WebViewCompat.addWebMessageListener` for the saved origin only; iOS checks the
+  frame's origin and main-frame flag. Capacitor's own JS bridge is not given to the server on
+  Android (it is limited to the app origin); on iOS Capacitor injects it into every main-frame
+  page, so the server could call `MolokoShell.getServer/saveServer` and `SystemBars` — accepted:
+  it is the owner's own server and there are no other plugins.
+- **Status bar:** edge-to-edge with the web's `env(safe-area-inset-*)` (already there); the icons
+  follow moloko's resolved theme (`ShellTheme` posts it), not only the system's.
+- **Share:** Android `ACTION_SEND text/plain` and `moloko://share?text=…&title=…` (both
+  platforms) open `/chat/new?title=…&text=…`; the web fills the composer
+  (`features/chat/shared-draft.ts`). iOS share extension: not without App Groups (not available
+  to a free team) — an iOS Shortcut calls the `moloko://` link instead. The PWA manifest got the
+  same `share_target`. Photos/files are not shared yet.
+- **Microphone:** `NSMicrophoneUsageDescription` / `RECORD_AUDIO`; Capacitor grants WKWebView
+  media capture after the OS prompt. Camera usage text too (photo attachments). No background
+  audio mode: WKWebView stops capture in the background anyway.
+- **Builds:** Android in Docker (`apps/mobile/Dockerfile.android`: node 22.23.4-trixie-slim,
+  OpenJDK 21 from Debian, command-line tools 24.0 by SHA-256, platform 36, build-tools 35/36); the
+  debug key is kept in `apps/mobile/build/android-home` so updates install over. CI workflow
+  `mobile.yml` runs only by hand and for `apps/mobile/**` (push to main and PRs): macOS — Swift
+  rules tests, simulator build, unsigned .ipa; Ubuntu — JVM tests and the APK. Swift tests run
+  with plain `swiftc` (no XCTest target to maintain in the hand-edited Xcode project).
+- **Checked:** the iOS build only in CI (Xcode 26.6 on `macos-latest`: simulator and unsigned
+  device build); the APK in a headless Android 15 emulator (KVM, in Docker): the address page, then
+  the real server's sign-in page over Tailscale. **Not checked:** a real iPhone or Android phone,
+  signing in inside the app, voice, share into a signed-in chat.
 
 ## Pixel office on Pixel Agents' art (issue #106, 2026-12-03)
 
@@ -1209,6 +1395,22 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | ffmpeg (Debian trixie package in the `render` image) | trixie (7.1.x at build time) | GPL-2.0+ build (run as a separate program, not linked) | Probing, voice trimming, rendering | #68 | 2026-12-03 |
 | fonts-montserrat (Debian package in the `render` image) | trixie | SIL OFL 1.1 | Caption font | #68 | 2026-12-03 |
 | Pexels API, Pixabay API (optional, the owner's own keys) | — | external services; Pexels License / Pixabay Content License | Stock b-roll | #68 | 2026-12-03 |
+| **Desktop app (crates.io, `apps/desktop`)** | | | | | |
+| tauri / tauri-build / tauri-cli | 2.13.0 / 2.8.0 / 2.13.0 | MIT OR Apache-2.0 | Desktop window host and bundler | 25 | 2026-12-03 |
+| tauri-plugin-global-shortcut | 2.4.1 | MIT OR Apache-2.0 | Global hotkey | 25 | 2026-12-03 |
+| tauri-plugin-autostart | 2.7.0 | MIT OR Apache-2.0 | Start at login | 25 | 2026-12-03 |
+| tauri-plugin-opener | 2.7.3 | MIT OR Apache-2.0 | Links to the system browser | 25 | 2026-12-03 |
+| tauri-plugin-single-instance | 2.5.5 | MIT OR Apache-2.0 | One window; `--toggle` from a second launch | 25 | 2026-12-03 |
+| notify-rust | 4.19.0 | MIT OR Apache-2.0 | Desktop notifications | 25 | 2026-12-03 |
+| serde / serde_json / url | 1 / 1 / 2 (exact in `Cargo.lock`) | MIT OR Apache-2.0 | Config file, URL checks | 25 | 2026-12-03 |
+| rust (build image) | 1.100.1-bookworm | MIT OR Apache-2.0 | Builds the desktop app | 25 | 2026-12-03 |
+| **Mobile app (`apps/mobile`, own `package-lock.json`)** | | | | | |
+| @capacitor/core / @capacitor/android / @capacitor/ios / @capacitor/cli | 8.6.3 | MIT | Phone app shell, native projects, `cap sync` | 26 | 2026-12-03 |
+| AndroidX (appcompat, core, webkit, activity, coordinatorlayout, core-splashscreen; via Capacitor's template) | as in `android/variables.gradle` | Apache-2.0 | Android app libraries | 26 | 2026-12-03 |
+| Gradle wrapper / Android Gradle Plugin | 8.14.3 / 8.13.0 | Apache-2.0 | Android build | 26 | 2026-12-03 |
+| Android SDK command-line tools, platform 36, build-tools 35.0.0/36.0.0 (build image only) | 24.0 (SHA-256 `c71a5ad0…`) | Android SDK License | Building the APK; not redistributed | 26 | 2026-12-03 |
+| openjdk-21-jdk-headless (Debian trixie, build image only) | 21.0.13 | GPL-2.0 with Classpath Exception | Gradle and javac | 26 | 2026-12-03 |
+| swift (image, local test run only) | 6.4.3-noble | Apache-2.0 | Running the Swift rules tests on Linux | 26 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

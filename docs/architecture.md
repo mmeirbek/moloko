@@ -246,3 +246,14 @@ Design: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   writes the target tree from a temporary index and deletes files it does not have, after
   checkpointing the current state. A file lock serializes capture and restore per workspace
   across the API and the worker; both images have `git`.
+- **Codex over `codex app-server`.** The Codex service (`app/codex_service/server.py`) keeps one
+  long-lived `codex app-server` child and speaks JSON-RPC to it over stdio: `thread/start` or
+  `thread/resume`, `turn/start`, and its notifications (`item/completed`,
+  `thread/tokenUsage/updated`, `turn/completed`) translated into the `codex exec --json` events the
+  backend already reads, so `/v1/run` keeps its contract. A stop or pause closes the stream and
+  the service sends `turn/interrupt` (Codex keeps running). `POST /v1/steer` puts the owner's
+  note into the turn in progress (`turn/steer`); the worker tries it every 2 s while Codex
+  streams and takes the note from the inbox only when it got in — otherwise (an older service,
+  `CODEX_MODE=exec`, the turn just ended) the note goes as the next turn, as before. Approval
+  requests are declined (runs use `approvalPolicy: never`). `CODEX_MODE=exec` brings back one
+  `codex exec` per prompt.

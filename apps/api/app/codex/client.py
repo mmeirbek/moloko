@@ -89,6 +89,21 @@ class CodexClient:
                 "unavailable", f"codex /v1/github: {resp.status_code}", provider="codex"
             )
 
+    async def steer(self, thread_id: str, text: str) -> bool:
+        """The owner's note into Codex's turn in progress; False when there is none (or the
+        service runs ``codex exec``): the note then goes as the next turn."""
+        try:
+            async with self._client(30) as client:
+                resp = await client.post("/v1/steer", json={"thread_id": thread_id, "text": text})
+        except httpx2.HTTPError:
+            return False
+        if resp.status_code != 200:
+            return False
+        try:
+            return bool(resp.json().get("steered"))
+        except ValueError:
+            return False
+
     async def run(
         self,
         *,

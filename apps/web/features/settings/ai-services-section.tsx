@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { listProviders, providerKeys } from "@/lib/api/providers";
 import { getAiServices, searchKeys, searchStatus, updateAiServices } from "@/lib/api/search";
+import { VoiceModeSettingsBlock } from "@/features/voice/conversation/settings-block";
 import { autoReadEnabled, setAutoRead } from "@/features/voice/read-aloud";
 
 /** Settings → Voice & search: which provider turns speech into text and builds the search index. */
@@ -136,6 +137,7 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
           </Button>
         </form>
         <AutoReadSwitch />
+        <VoiceModeSettingsBlock />
       </CardContent>
     </Card>
   );

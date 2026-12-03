@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">moloko</string>
+    <string name="title_activity_main">moloko</string>
+    <string name="package_name">kz.moloko.app</string>
+    <string name="custom_url_scheme">kz.moloko.app</string>
+</resources>
