@@ -685,6 +685,32 @@ the owner (night sprint); each point can be overturned.
   A half-streamed answer is still never restarted. Codex and Claude Code get no moloko tools
   in the chat (they have their own); the mock streams a call with `[[mock:tool:<name>:<json>]]`.
 
+## Memory v3: memory tools in the chat (issue #76, 2026-12-03)
+
+Design: section 4 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
+
+- **On by default** (`CHAT_MEMORY_TOOLS=true`, owner decision; the design said off). The
+  flag stays so a server can switch the tools off without a deploy.
+- **A narrow dispatcher, not the tool runner.** `memory/chat_tools.py` holds four tools on the
+  owner's own memory with their own authorization and audit rows; the runner is bound to an
+  agent, a task and a run, and a fake chat agent would show up in the office.
+- **Consent is checked by the server.** Writing is offered only while learning is on (chat and
+  Settings) and re-checked at the call; `quote` must be the owner's words in this chat since
+  the learning cursor. Switching learning (per chat or in Settings) moves the cursor at once,
+  both ways, so words written while it was off can never be quoted, not even by an answer
+  already running. Facts are named by their number in this answer's prompt; profile blocks
+  are not writable. Planted text (pages, files, recall, memory, another chat) is not an owner
+  message here, so it cannot write memory.
+- **Steps and money.** At most `CHAT_MEMORY_TOOL_STEPS` model steps and
+  `CHAT_MEMORY_WRITES_PER_ANSWER` writes per answer. In the web chat each step that called a
+  tool goes to the ledger when it ends (a later cut-off does not lose it); the answer's tokens
+  are the sum. An answer that only called tools and said nothing fails (`memory_tool_steps`).
+- **Telegram gets the same tools and rules** (same dispatcher and loop, one `complete()` per
+  step); the ops show and undo in the moloko chat on the web. The IDE answer gets none (it has
+  no chat to quote), nor do Codex and Claude Code (they run their own agent).
+- **Undo** reuses `POST /memories/{id}/undo` and marks the op and the answer's
+  `memory_used.ops` entry `undone`. The quote is stored only as a hash (`memory_ops`).
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the

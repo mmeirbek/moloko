@@ -92,6 +92,10 @@ Each rule exists because breaking it broke something, or would break an invarian
   category and scope check, and are registered in `app/tools/registry.py`. *Why:* `authorize()` runs
   before every call, approvals are bound to the arguments' hash, and the `tool_calls` row is the
   source of truth for what an agent did.
+- **Chat memory ops only via `apps/api/app/memory/chat_tools.py`.** The chat's search,
+  remember, correct and forget go through its dispatcher. *Why:* it enforces the consent rules
+  (owner's own words in this chat, learning on, numbered facts only, limits) and leaves the
+  `memory_ops` and audit rows that undo relies on.
 - **Memory reaches a prompt only through `apps/api/app/memory/context.py`**, fenced as data and
   size-limited. Memory, file, web and tool text never go into the instruction part of a prompt.
   *Why:* that text is untrusted (prompt injection) and unbounded (cost).

@@ -77,6 +77,10 @@ flowchart LR
   you…"), it fixes the fact.
 - Switch it off for everything (Settings) or for one chat (the ✨ button next to the model picker).
   What you write while it is off is never read later.
+- In the answer itself, the chat can look things up in memory and — when you state or correct
+  something about yourself — remember, correct or forget a fact right away. A small note in the
+  thread says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
+  saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
 ## 🪪 Profile
 

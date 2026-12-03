@@ -43,11 +43,19 @@ Facts come only from the owner's own words; assistant replies are context.
 The profile (five blocks) is rewritten from facts by the hourly worker when facts changed
 (`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched.
 
-## Why the chat has no memory tools (yet)
+## Memory tools in the chat
 
-Letta lets the agent edit memory with tools mid-answer. The adapters now stream answers with
-tool calls (`ChatChunk.tool_call`), but the chat does not offer tools or run a tool loop yet
-(issue #76). Until then reflection covers corrections, and recall covers lookup.
+The chat searches memory and, while learning is on, remembers, corrects and forgets facts in
+the answer itself (`memory/chat_tools.py`, the loop in `services/chat_tools_loop.py`). Every
+chat memory op goes through that dispatcher; never write memory from the chat another way.
+
+- Consent is the server's, not the model's: `quote` must be the owner's words in this chat
+  since the learning cursor, writing needs learning on at the moment of the call, and only
+  facts numbered in this answer's prompt can change. Keep all three when changing the tools.
+- Search results return to the model fenced like any record (`fence_record`); the tool
+  instruction is our text in the instruction part, results never are.
+- Reflection stays the safety net: what the chat saved is a current fact, so the next
+  reflection sees it among the known facts and does not add it again.
 
 ## History, summary, recall
 
