@@ -7,7 +7,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 |---|---|
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) |
-| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) |
+| **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
 | **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
@@ -108,6 +108,34 @@ Write to the bot like to moloko itself — answers come back in Telegram and app
 
 Topics, review cards (FSRS), the streak, the weekly plan and the project loop moved to a separate
 product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-12-02. The *teacher* and *coach* roles were removed on 2026-12-03.
+
+## ♞ Chess
+
+**Where:** the sidebar → *Chess*. Optional: the chess service must be turned on first
+([deployment.md](deployment.md), section 8d).
+
+moloko reviews the games you play on **lichess** and **chess.com**:
+
+- Enter your usernames on the Chess page (*Accounts*). No passwords or tokens: only your public
+  games are read. New games arrive on their own every 15 minutes; *Import now* asks at once.
+- Every game is analysed by **Stockfish** on your server: accuracy, blunders, mistakes and
+  inaccuracies, the Lichess way. New games are analysed within minutes; the up to 200 older games
+  of the first import only at night (01–07 your time), so the laptop stays quiet in the day.
+  Bullet is imported but not analysed (*Analyse again* does it by hand).
+- A game page shows the board, White's chances move by move (tap the graph to jump), the moves
+  with your mistakes marked, and the **key moments**: *Think first* shows the position, *Show the
+  answer* the engine's better move and line.
+- A short review in Russian explains the 2–3 key moments. Moves and evaluations always come from
+  the engine; a model only explains them, and every move it writes is checked — sentences with
+  any other move are removed (the page says so). Without a model the review is a plain template.
+  One cheap model call per game, counted in Costs.
+- In chat, a ```` ```fen ```` or ```` ```pgn ```` block is drawn as a board (a game can be stepped
+  through).
+- Agents can read your games and reviews, ask the engine about a position or game, see your
+  recurring weaknesses and import new games (tools in the *Chess* group).
+
+Coming next: daily training on positions from your own games, puzzles for your weak motifs,
+chess in moloko's memory and messages, the opening report and playing against the engine.
 
 ## 🤖 Agents and tasks
 
