@@ -72,6 +72,8 @@ import {
   SquarePen as LucideSquarePen,
   Sun as LucideSun,
   Terminal as LucideTerminal,
+  ThumbsDown as LucideThumbsDown,
+  ThumbsUp as LucideThumbsUp,
   Trash2 as LucideTrash2,
   UserPlus as LucideUserPlus,
   Volume2 as LucideVolume2,
@@ -160,6 +162,8 @@ export const Square = icon(LucideSquare, "Square");
 export const SquarePen = icon(LucideSquarePen, "SquarePen");
 export const Sun = icon(LucideSun, "Sun");
 export const Terminal = icon(LucideTerminal, "Terminal");
+export const ThumbsDown = icon(LucideThumbsDown, "ThumbsDown");
+export const ThumbsUp = icon(LucideThumbsUp, "ThumbsUp");
 export const Trash2 = icon(LucideTrash2, "Trash2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
 export const Volume2 = icon(LucideVolume2, "Volume2");

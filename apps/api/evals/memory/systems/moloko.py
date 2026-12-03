@@ -222,6 +222,7 @@ class MolokoSessions:
                 recall=recall_text,
                 relevant=[r.id for r in recalled if r.type == "memory"],
                 now=now,
+                message=case.question,
             )
             owner, system = built.owner.text, built.system
         result = await self.gateway.complete(

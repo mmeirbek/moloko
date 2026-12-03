@@ -71,7 +71,7 @@ def test_abstention_adds_a_judge_question() -> None:
 
 def test_memory_cases_cover_the_design() -> None:
     ids = [c.id for c in MEMORY_CASES]
-    assert len(ids) == len(set(ids)) == 48
+    assert len(ids) == len(set(ids)) == 49
     per = {cat: sum(c.category == cat for c in MEMORY_CASES) for cat in CATEGORIES}
     assert per == {
         "extraction": 6,
@@ -81,7 +81,7 @@ def test_memory_cases_cover_the_design() -> None:
         "abstention": 6,
         "correction": 6,
         "emotional": 4,
-        "help_style": 6,
+        "help_style": 7,
         "control": 2,
     }
     assert sum(c.lang == "ru" for c in MEMORY_CASES) >= 0.55 * len(MEMORY_CASES)

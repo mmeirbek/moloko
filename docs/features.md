@@ -6,7 +6,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | | |
 |---|---|
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
-| **Know you** | [Memory](#-memory) · [Profile](#-profile) |
+| **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
 | **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
@@ -89,7 +89,22 @@ flowchart LR
 Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
 projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts
 within an hour of a change; agents can update them too. Edit any part, **lock** what must not change, and bring
-back any older version.
+back any older version. *How I like to be helped* is made from your rules (below) unless you
+write or lock it yourself.
+
+## 👍 How to help me
+
+**Where:** under every answer, and Settings → Agents → *How to help me*.
+
+- Tap 👍 or 👎 under an answer; a small row of reasons opens (*Too long*, *Tone*, *Pushy*…) with
+  an optional "how should I answer next time?". A note like "пиши короче" becomes a rule at once.
+- Say it in chat ("короче", "не дави на меня") and moloko keeps it as a rule.
+- The same reason again and again (say, three 👎 *Too long* in code) → moloko **suggests** a rule
+  and waits for your yes or no.
+- Rules are only about form: length, format, tone, language, how pushy. No rule can make moloko
+  agree with you or stay quiet about a mistake or a risk.
+- Edit, switch off or delete any rule; each one shows where it came from. Once a week the
+  morning digest says what moloko understood ("За неделю я понял: …").
 
 ## 📨 moloko writes first
 

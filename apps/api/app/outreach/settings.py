@@ -64,6 +64,8 @@ class OutreachState(BaseModel):
     conversation_id: uuid.UUID | None = None
     telegram_offset: int = 0
     telegram_link_code: str | None = None
+    # When the digest last listed the help rules learned that week.
+    help_week_at: datetime | None = None
 
 
 async def _row(db: AsyncSession, user_id: uuid.UUID, key: str, lock: bool) -> SystemSetting | None:

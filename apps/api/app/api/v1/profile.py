@@ -13,6 +13,7 @@ from app.memory.profile import (
     ensure_blocks,
     last_consolidated_at,
     spec,
+    sync_help_style,
     write_block,
 )
 from app.models.profile import ProfileBlock, ProfileBlockRevision
@@ -64,9 +65,16 @@ async def update_block(
         db, block, body.content, by="user", settings=settings
     ):
         changed.append("content")
-    if body.locked is not None and body.locked != block.locked:
-        block.locked = body.locked
+    locked = body.locked
+    if key == "help_style" and "content" in changed and locked is None:
+        # Unlocked, this block is rendered from the help rules: the owner's own text would be
+        # overwritten by the next rule change, so writing it locks it.
+        locked = True
+    if locked is not None and locked != block.locked:
+        block.locked = locked
         changed.append("locked")
+        if key == "help_style" and not locked:  # back to the rules
+            await sync_help_style(db, ctx.user.id, settings)
     if changed:
         await AuditService(db).record(
             "profile.updated",

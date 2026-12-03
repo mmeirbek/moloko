@@ -140,6 +140,7 @@ class OwnerContext:
     text: str = ""
     facts: dict[int, uuid.UUID] = field(default_factory=dict)
     profile: tuple[str, ...] = ()
+    prefs: tuple[uuid.UUID, ...] = ()  # help rules rendered into the help_style block
 
     def used(self, recall: list[dict[str, Any]]) -> dict[str, Any]:
         """``messages.memory_used`` of the answer; ``recall`` = its ``recalled_sources``."""
@@ -147,7 +148,7 @@ class OwnerContext:
             "facts": [{"id": str(i), "n": n} for n, i in self.facts.items()],
             "profile": list(self.profile),
             "episodes": [],
-            "prefs": [],
+            "prefs": [{"id": str(i)} for i in self.prefs],
             "recall": recall,
             "ops": [],
         }
@@ -158,17 +159,20 @@ async def build_owner_context(
     user_id: uuid.UUID,
     settings: Settings,
     relevant: Sequence[uuid.UUID] = (),
+    scopes: frozenset[str] | None = None,
 ) -> OwnerContext:
     """What the chat always knows about the owner: the profile and the shared facts about the
     owner (``user`` memories), fenced as DATA exactly like an agent's memory and within
     MEMORY_CONTEXT_MAX_CHARS. When not all facts fit, the pinned ones are kept first, then
     ``relevant`` (recall's memory hits for this message), then the newest. Only the profile
-    when CHAT_PINNED_MEMORY is off."""
+    when CHAT_PINNED_MEMORY is off. ``scopes``: which scoped help rules fit this message
+    (``memory.help.chat_scopes``; None = all)."""
     from app.memory.profile import owner_profile
 
-    profile, keys = await owner_profile(db, user_id, settings)
+    owner = await owner_profile(db, user_id, settings, scopes)
+    profile, keys, prefs = owner.text, owner.keys, tuple(owner.prefs)
     if not settings.chat_pinned_memory:
-        return OwnerContext(text=profile, profile=tuple(keys))
+        return OwnerContext(text=profile, profile=tuple(keys), prefs=prefs)
     rows = (
         await db.execute(
             select(Memory)
@@ -188,6 +192,7 @@ async def build_owner_context(
         settings.memory_context_max_chars,
         relevant=relevant,
         profile_keys=keys,
+        prefs=prefs,
     )
 
 
@@ -208,6 +213,7 @@ def render_owner_context(
     *,
     relevant: Sequence[uuid.UUID] = (),
     profile_keys: Sequence[str] = (),
+    prefs: Sequence[uuid.UUID] = (),
 ) -> OwnerContext:
     """The profile, then the facts that fit into ``max_chars`` (chosen by ``rank_facts``),
     shown in the given order and numbered from 1."""
@@ -226,6 +232,7 @@ def render_owner_context(
         text="\n\n".join(part for part in (profile, facts) if part),
         facts={n: m.id for n, m in enumerate(shown, start=1)},
         profile=tuple(profile_keys) if profile else (),
+        prefs=tuple(prefs) if profile else (),
     )
 
 

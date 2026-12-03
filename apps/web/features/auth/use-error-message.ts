@@ -37,6 +37,8 @@ const KNOWN = new Set([
   "agent_archived",
   "idempotency_key_reused",
   "invalid_memory",
+  "help_rule_rejected",
+  "invalid_feedback",
   "memory_too_long",
   "limit_too_high",
   "approval_not_pending",
