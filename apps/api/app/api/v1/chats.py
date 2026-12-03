@@ -266,6 +266,7 @@ async def send_message(
         streams,
         body.attachment_ids,
         queue=queue,
+        emotion_tags=body.emotion_tags,
     )
     sent_files = (await service.attachments_by_message([user_msg.id])).get(user_msg.id, [])
     # Subscribe before yielding control so no token is missed. A message in line (an answer

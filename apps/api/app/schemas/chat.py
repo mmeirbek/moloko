@@ -164,6 +164,9 @@ class MessageCreate(BaseModel):
     # Uploaded first via POST /chats/{id}/attachments. Any number (CHAT_ATTACHMENTS_PER_MESSAGE
     # may set a limit; 0 = none).
     attachment_ids: list[uuid.UUID] = Field(default_factory=list)
+    # Voice mode (issue #104): the answer marks its feeling; the tags are stripped by the
+    # server and streamed as `message.emotion` events, never kept in the text.
+    emotion_tags: bool = False
 
 
 class CancelResult(BaseModel):

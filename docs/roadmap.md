@@ -79,6 +79,10 @@ prefers it over a plain chat for a hard evening.
 
 ## Sprint 21 — Hands-free voice (like ChatGPT voice mode)
 
+> **Status (2026-12-03):** voice mode built in #94 (draft PR): energy VAD in the browser,
+> sentence-by-sentence speech while streaming, barge-in, iOS interruptions; waiting for the
+> owner's check on the iPhone. Decisions: `docs/decisions.md` → Sprint 21.
+
 Why: today the owner holds the microphone button and waits for the whole answer. ChatGPT-style
 voice is a conversation: open it and talk.
 
@@ -108,7 +112,8 @@ Why: agent work should survive restarts, be resumable and easy to follow. #50 st
 Done when: a restart in the middle of a task resumes it; the owner can roll a coding task back
 to any checkpoint.
 
-Status (2026-12-03): threads and turns (#98), outbox (#99), git checkpoints (#100) in review.
+Status (2026-12-03): threads and turns (#98), outbox (#99), git checkpoints (#100), `codex
+app-server` with mid-turn notes (#101) in review; Claude Code mid-turn notes — follow-up.
 
 ## Sprint 23 — Pixel office, redone
 

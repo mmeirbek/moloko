@@ -6,6 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import AppError, NotFound
@@ -21,12 +22,31 @@ class SpeakIn(BaseModel):
 
     message_id: uuid.UUID | None = Field(default=None, description="Read this chat message")
     text: str | None = Field(default=None, max_length=20_000, description="…or this text")
+    chat_id: uuid.UUID | None = Field(
+        default=None, description="With `text`: speak it in this chat's role voice (voice mode)"
+    )
 
 
 class SpeakNeedsInput(AppError):
     status_code = 422
     code = "speak_needs_input"
     message = "Say which message or text to read aloud."
+
+
+async def _role_voice(
+    db: AsyncSession, user_id: uuid.UUID, chat_id: uuid.UUID | None
+) -> tuple[str | None, str | None]:
+    """The voice and speaking manner of the chat's role (none: the default voice)."""
+    if chat_id is None:
+        return None, None
+    conv = await db.get(Conversation, chat_id)
+    if conv is None or conv.user_id != user_id:
+        raise NotFound("Chat not found.")
+    persona = await db.get(Persona, conv.persona_id) if conv.persona_id else None
+    if persona is None:
+        return None, None
+    manner = f"Speak as {persona.name}: {persona.summary}" if persona.summary else None
+    return persona.voice or None, manner
 
 
 @router.post(
@@ -37,22 +57,18 @@ class SpeakNeedsInput(AppError):
 async def speak_endpoint(
     body: SpeakIn, ctx: CurrentAuth, db: DbSession, gateway: GatewayDep, settings: SettingsDep
 ) -> Response:
-    voice: str | None = None
-    manner: str | None = None
+    chat_id = body.chat_id
     if body.message_id is not None:
         msg = await db.get(Message, body.message_id)
         if msg is None or msg.user_id != ctx.user.id:
             raise NotFound("Message not found.")
         text = msg.content
-        conv = await db.get(Conversation, msg.conversation_id)
-        persona = await db.get(Persona, conv.persona_id) if conv and conv.persona_id else None
-        if persona is not None:
-            voice = persona.voice or None
-            manner = f"Speak as {persona.name}: {persona.summary}" if persona.summary else None
+        chat_id = msg.conversation_id
     elif body.text:
         text = body.text
     else:
         raise SpeakNeedsInput()
+    voice, manner = await _role_voice(db, ctx.user.id, chat_id)
     speech = await speak(db, gateway, settings, ctx.user.id, text, voice=voice, manner=manner)
     clean = speakable(text, settings.tts_max_chars)
     return Response(

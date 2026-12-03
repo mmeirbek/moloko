@@ -29,7 +29,7 @@ from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_memory
+from app.services import chat_memory, voice_emotions
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -643,10 +643,13 @@ class ChatService:
         streams: ChatStreamManager,
         attachment_ids: list[uuid.UUID] | None = None,
         queue: TaskEnqueuer | None = None,
+        emotion_tags: bool = False,
     ) -> tuple[Message, Message | None, StreamState | None]:
         """Send a message. While an answer is being written the message waits in line
         (owner: several messages in a row — status ``queued``) and is answered by itself
-        right after it (``answer_next``); then the assistant message and stream are None."""
+        right after it (``answer_next``); then the assistant message and stream are None.
+        ``emotion_tags``: voice mode wants the feeling of the answer (issue #104); a message
+        that waits in line is answered without them."""
         # Row lock: two concurrent sends to one conversation are serialised here.
         conv = await self._lock_conversation(user_id, conversation_id)
         files = (
@@ -698,7 +701,7 @@ class ChatService:
             completed_at=now,
         )
         assistant_msg, state = await self._start_answer(
-            conv, user_msg, files, target, model_config_id, streams, queue
+            conv, user_msg, files, target, model_config_id, streams, queue, emotion_tags
         )
         return user_msg, assistant_msg, state
 
@@ -797,6 +800,7 @@ class ChatService:
         model_config_id: uuid.UUID | None,
         streams: ChatStreamManager,
         queue: TaskEnqueuer | None,
+        emotion_tags: bool = False,
     ) -> tuple[Message, StreamState]:
         """Answer one owner message (new, or the next in line): history, recall and memory,
         then the stream. Commits."""
@@ -898,7 +902,9 @@ class ChatService:
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            system=built.system,
+            system=f"{built.system}\n\n{voice_emotions.INSTRUCTION}"
+            if emotion_tags
+            else built.system,
             tools=memory.tools() if memory else (),
         )
         state = streams.start(
@@ -911,5 +917,6 @@ class ChatService:
                 Handoff(queue, content, self.settings.chat_title_max_chars) if hand_off else None
             ),
             memory=memory,
+            emotion_tags=emotion_tags,
         )
         return assistant_msg, state
