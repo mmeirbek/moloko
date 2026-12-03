@@ -1,0 +1,158 @@
+// moloko's `chess` service: chess.js for the rules, Stockfish for the evaluations.
+// Only the backend and the worker reach it (internal network, a bearer token). It has no
+// internet, no volumes and no secrets of its own. Run with Node ≥ 22.18 (types are stripped).
+//
+//   GET  /health                              → {status, engines}
+//   POST /v1/pgn/parse {pgn}                  → headers + plies with FENs and facts
+//   POST /v1/eval {fens[], multipv, nodes | movetime_ms} → engine lines per position
+//
+// Scores are from White's point of view (cp = centipawns, mate = moves; + is good for White).
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+
+import { parsePgn, position, RulesError, sanLine } from "./rules.ts";
+import { Engine, EnginePool } from "./uci.ts";
+
+const env = (name: string, fallback: string) => process.env[name] ?? fallback;
+const num = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
+
+const PORT = num("CHESS_PORT", 8097);
+const TOKEN = env("CHESS_SERVICE_TOKEN", "");
+const MAX_BODY = 1_000_000;
+const MAX_POSITIONS = num("CHESS_MAX_POSITIONS", 700);
+const MAX_NODES = num("CHESS_MAX_NODES", 20_000_000);
+const MAX_MOVETIME_MS = num("CHESS_MAX_MOVETIME_MS", 5_000);
+const TIMEOUT_MS = num("CHESS_REQUEST_TIMEOUT_SECONDS", 300) * 1000;
+
+const engines = Array.from(
+  { length: Math.max(1, num("CHESS_ENGINE_PROCESSES", 1)) },
+  () => new Engine({ path: env("CHESS_ENGINE_PATH", "stockfish"), threads: num("CHESS_ENGINE_THREADS", 3), hashMb: num("CHESS_ENGINE_HASH_MB", 256) }),
+);
+const pool = new EnginePool(engines);
+
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function authorized(req: IncomingMessage): boolean {
+  if (!TOKEN) return false; // no token configured = nobody gets in
+  const given = Buffer.from(req.headers.authorization ?? "");
+  const expected = Buffer.from(`Bearer ${TOKEN}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY) throw new HttpError(413, "body too large");
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
+  } catch {
+    // fall through
+  }
+  throw new HttpError(400, "expected a JSON object");
+}
+
+function send(res: ServerResponse, status: number, body: unknown): void {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(text) });
+  res.end(text);
+}
+
+interface EvalLine {
+  rank: number;
+  cp: number | null;
+  mate: number | null;
+  uci: string;
+  san: string;
+  pv_uci: string[];
+  pv_san: string[];
+}
+
+async function evaluate(body: Record<string, unknown>): Promise<unknown> {
+  const fens = body.fens;
+  if (!Array.isArray(fens) || fens.length === 0 || fens.length > MAX_POSITIONS || !fens.every((f) => typeof f === "string")) {
+    throw new HttpError(400, `fens: 1 to ${MAX_POSITIONS} FEN strings`);
+  }
+  const multipv = Math.min(5, Math.max(1, Math.trunc(Number(body.multipv ?? 1))));
+  const nodes = body.nodes == null ? undefined : Math.min(MAX_NODES, Math.max(1000, Math.trunc(Number(body.nodes))));
+  const movetimeMs =
+    body.movetime_ms == null ? undefined : Math.min(MAX_MOVETIME_MS, Math.max(50, Math.trunc(Number(body.movetime_ms))));
+  if (!nodes && !movetimeMs) throw new HttpError(400, "give nodes or movetime_ms");
+  const checked = fens.map((f: string) => position(f));
+  const deadline = Date.now() + TIMEOUT_MS;
+  return pool.use(async (engine) => {
+    await engine.newGame();
+    const results = [];
+    for (const info of checked) {
+      if (info.over) {
+        results.push({ fen: info.fen, over: info.over, depth: 0, lines: [] });
+        continue;
+      }
+      if (Date.now() >= deadline) throw new HttpError(504, "the request took too long");
+      const found = await engine.search(info.fen, multipv, nodes ? { nodes } : { movetimeMs }, deadline);
+      const sign = info.turn === "w" ? 1 : -1;
+      const lines: EvalLine[] = found.lines.map((l, i) => {
+        const pvSan = sanLine(info.fen, l.pv);
+        return {
+          rank: i + 1,
+          cp: l.cp === null ? null : sign * l.cp,
+          mate: l.mate === null ? null : sign * l.mate,
+          uci: l.pv[0] ?? "",
+          san: pvSan[0] ?? "",
+          pv_uci: l.pv.slice(0, pvSan.length).slice(0, 12),
+          pv_san: pvSan.slice(0, 12),
+        };
+      });
+      results.push({ fen: info.fen, over: null, depth: found.lines[0]?.depth ?? 0, lines });
+    }
+    return { positions: results };
+  });
+}
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const path = (req.url ?? "/").split("?")[0];
+  if (req.method === "GET" && path === "/health") {
+    send(res, 200, { status: "ok", engines: engines.length });
+    return;
+  }
+  if (!authorized(req)) throw new HttpError(401, "unauthorized");
+  if (req.method === "POST" && path === "/v1/pgn/parse") {
+    const body = await readJson(req);
+    if (typeof body.pgn !== "string" || !body.pgn.trim()) throw new HttpError(400, "pgn: a PGN string");
+    send(res, 200, parsePgn(body.pgn));
+    return;
+  }
+  if (req.method === "POST" && path === "/v1/eval") {
+    send(res, 200, await evaluate(await readJson(req)));
+    return;
+  }
+  throw new HttpError(404, "not found");
+}
+
+const server = createServer((req, res) => {
+  handle(req, res).catch((error: unknown) => {
+    const status = error instanceof HttpError ? error.status : error instanceof RulesError ? 422 : 500;
+    const message = status === 500 ? "engine error" : (error as Error).message;
+    if (status === 500) console.error("chess_request_failed", (error as Error).message);
+    if (!res.headersSent) send(res, status, { error: message });
+    else res.end();
+  });
+});
+
+server.listen(PORT, "0.0.0.0", () => console.log(`chess service on :${PORT}, ${engines.length} engine(s)`));
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    for (const engine of engines) engine.kill();
+    server.close(() => process.exit(0));
+  });
+}

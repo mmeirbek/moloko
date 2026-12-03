@@ -153,3 +153,14 @@ export type SchedulePreview = Schemas["SchedulePreview"];
 export type SchedulePreviewIn = Schemas["SchedulePreviewIn"];
 export type RecurrenceIn = Schemas["RecurrenceIn"];
 export type RecurrenceOut = Schemas["RecurrenceOut"];
+
+// Chess (lichess / chess.com games analysed by Stockfish)
+export type ChessOverviewOut = Schemas["ChessOverviewOut"];
+export type ChessAccountOut = Schemas["ChessAccountOut"];
+export type ChessAccountsIn = Schemas["ChessAccountsIn"];
+export type ChessSyncOut = Schemas["ChessSyncOut"];
+export type ChessGameOut = Schemas["ChessGameOut"];
+export type ChessGameDetail = Schemas["ChessGameDetail"];
+export type ChessMistakeOut = Schemas["ChessMistakeOut"];
+export type ChessPlyEval = Schemas["ChessPlyEval"];
+export type ChessLineOut = Schemas["ChessLineOut"];

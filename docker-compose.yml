@@ -117,6 +117,21 @@ x-backend-env: &backend-env
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
   CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
+  # Chess (optional service `chess`, COMPOSE_PROFILES=chess); empty CHESS_URL = off
+  CHESS_URL: ${CHESS_URL-}
+  CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
+  CHESS_REQUEST_TIMEOUT_SECONDS: ${CHESS_REQUEST_TIMEOUT_SECONDS:-300}
+  CHESS_SYNC_MINUTES: ${CHESS_SYNC_MINUTES:-15}
+  CHESS_BACKFILL_GAMES: ${CHESS_BACKFILL_GAMES:-200}
+  CHESS_NIGHT_HOURS: ${CHESS_NIGHT_HOURS:-1-7}
+  CHESS_ANALYSE_SPEEDS: ${CHESS_ANALYSE_SPEEDS:-blitz,rapid,classical,correspondence}
+  CHESS_NODES_PER_PLY: ${CHESS_NODES_PER_PLY:-1000000}
+  CHESS_NODES_DEEP: ${CHESS_NODES_DEEP:-4000000}
+  CHESS_EVAL_MOVETIME_MS: ${CHESS_EVAL_MOVETIME_MS:-1500}
+  CHESS_REVIEW_ENABLED: ${CHESS_REVIEW_ENABLED:-true}
+  CHESS_REVIEW_MODEL: ${CHESS_REVIEW_MODEL-}
+  CHESS_LICHESS_URL: ${CHESS_LICHESS_URL:-https://lichess.org}
+  CHESS_CHESSCOM_URL: ${CHESS_CHESSCOM_URL:-https://api.chess.com}
   STT_MODEL: ${STT_MODEL:-large-v3-turbo}
   STT_TIMEOUT_SECONDS: ${STT_TIMEOUT_SECONDS:-900}
   VOICE_UPLOAD_MAX_BYTES: ${VOICE_UPLOAD_MAX_BYTES:-200000000}
@@ -164,6 +179,7 @@ services:
       dockerfile: postgres.Dockerfile
     image: moloko-postgres:local
     restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY:-1536m}  # one service never takes the whole machine (#61)
     <<: *hardening
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-moloko}
@@ -183,6 +199,7 @@ services:
   redis:
     image: valkey/valkey:9.1.3-alpine
     restart: unless-stopped
+    mem_limit: ${REDIS_MEMORY:-512m}  # one service never takes the whole machine (#61)
     <<: *hardening
     # Valkey (Redis-compatible, BSD-3) holds no durable state (spec invariant 2); snapshots only speed up restarts.
     volumes:
@@ -201,6 +218,7 @@ services:
       dockerfile: infrastructure/docker/api.Dockerfile
     image: moloko-backend:local
     restart: unless-stopped
+    mem_limit: ${BACKEND_MEMORY:-2g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -237,6 +255,7 @@ services:
     image: moloko-backend:local  # same image as the backend
     command: ["arq", "app.workers.main.WorkerSettings"]
     restart: unless-stopped
+    mem_limit: ${WORKER_MEMORY:-2g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -274,6 +293,7 @@ services:
     command: ["uvicorn", "app.sandbox.runner:app", "--factory", "--host", "0.0.0.0",
               "--port", "8090", "--no-server-header"]
     restart: unless-stopped
+    mem_limit: ${SANDBOX_MEMORY:-512m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -321,6 +341,7 @@ services:
     entrypoint: []
     command: ["python", "-m", "app.sandbox.egress"]
     restart: unless-stopped
+    mem_limit: ${EGRESS_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     cap_drop: [ALL]
@@ -345,6 +366,7 @@ services:
     entrypoint: []
     command: ["python", "-m", "app.sandbox.egress"]
     restart: unless-stopped
+    mem_limit: ${EGRESS_PACKAGES_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     cap_drop: [ALL]
@@ -486,6 +508,39 @@ services:
       start_period: 10s
     logging: *logging
 
+  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + the Stockfish engine as a separate
+  # program (apps/chess). Only the backend and the worker reach it (internal network + a token);
+  # no internet, no volumes, no Docker socket. Idle (0 % CPU) between analyses.
+  chess:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/chess.Dockerfile
+    image: moloko-chess:local
+    profiles: ["chess"]
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    environment:
+      CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
+      CHESS_ENGINE_PROCESSES: ${CHESS_ENGINE_PROCESSES:-1}
+      CHESS_ENGINE_THREADS: ${CHESS_ENGINE_THREADS:-3}
+      CHESS_ENGINE_HASH_MB: ${CHESS_ENGINE_HASH_MB:-256}
+      CHESS_REQUEST_TIMEOUT_SECONDS: ${CHESS_REQUEST_TIMEOUT_SECONDS:-300}
+    cpus: ${CHESS_CPUS:-3}  # of 12 threads on the server; stt already takes 6
+    mem_limit: ${CHESS_MEMORY:-768m}
+    pids_limit: 128
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8097/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+
   # Image of the agents' commands (Python 3.12 + Node.js 22 + git); not a running service.
   # deploy.sh and e2e.sh build it: docker compose --profile sandbox-image build sandbox-image
   sandbox-image:
@@ -522,6 +577,7 @@ services:
     entrypoint: []
     command: ["sh", "/scripts/loop.sh"]
     restart: unless-stopped
+    mem_limit: ${BACKUP_MEMORY:-1g}  # one service never takes the whole machine (#61)
     <<: *hardening
     read_only: true
     tmpfs:
@@ -576,6 +632,7 @@ services:
       dockerfile: infrastructure/docker/web.Dockerfile
     image: moloko-frontend:local
     restart: unless-stopped
+    mem_limit: ${FRONTEND_MEMORY:-1g}  # one service never takes the whole machine (#61)
     <<: *hardening
     cap_drop: [ALL]
     networks: [edge]
@@ -590,6 +647,7 @@ services:
   caddy:
     image: caddy:2.11.7-alpine
     restart: unless-stopped
+    mem_limit: ${CADDY_MEMORY:-256m}  # one service never takes the whole machine (#61)
     <<: *hardening
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
