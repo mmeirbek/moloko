@@ -3,7 +3,7 @@
 moloko is a self-hosted AI companion and AI office. One installation serves one person, on a machine
 they own: a FastAPI backend, an ARQ worker, a Next.js web app, PostgreSQL + pgvector, Valkey,
 isolated sandbox containers, optional speech services, a macOS "island" app, a Telegram bot and an
-MCP bridge for IDEs. It remembers the owner, talks as a friend, mentor or teacher, writes first when
+MCP bridge for IDEs. It remembers the owner, talks as a friend or mentor, writes first when
 something matters, and runs agents that do real work in the background.
 
 ## What we never compromise on
@@ -39,7 +39,7 @@ before breaking it.
 - **you** = the coding agent reading this file. **owner** = the person who runs moloko and maintains
   this repo. **agent** = an AI agent running *inside* moloko (Orchestrator, specialists, Codex).
 - **task** = a unit of work an agent does; **run** = one execution of it; **approval** = the owner's
-  yes/no on a risky tool call; **persona / role** = how moloko talks in a chat (friend, teacher…);
+  yes/no on a risky tool call; **persona / role** = how moloko talks in a chat (friend, mentor…);
   **profile** = the five short notes about the owner every chat sees; **facts** = dated memories.
 
 ## Ways to hurt yourself

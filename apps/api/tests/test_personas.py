@@ -106,15 +106,15 @@ async def test_chat_uses_the_default_then_the_chosen_role(
         assert system.startswith(PERSONA_HEADER) and "### Friend" in system
         assert "Mentor" in system  # may suggest switching to the other roles
 
-        teacher = next(p for p in rows if p["key"] == "teacher")
+        reviewer = next(p for p in rows if p["key"] == "reviewer")
         resp = await client.patch(
             f"/api/v1/chats/{chat['id']}",
-            json={"persona_id": teacher["id"]},
+            json={"persona_id": reviewer["id"]},
             headers=await csrf_headers(client),
         )
-        assert resp.status_code == 200 and resp.json()["persona_id"] == teacher["id"]
-        await send(client, chat["id"], "explain closures")
-        assert "### Teacher" in (seen.requests[-1].system or "")
+        assert resp.status_code == 200 and resp.json()["persona_id"] == reviewer["id"]
+        await send(client, chat["id"], "review this diff")
+        assert "### Code reviewer" in (seen.requests[-1].system or "")
 
         resp = await client.patch(
             f"/api/v1/chats/{chat['id']}",
