@@ -509,6 +509,7 @@ services:
     environment:
       CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
       CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
+      CODEX_MODE: ${CODEX_MODE:-app-server}
       CODEX_WORKSPACES: /data/workspaces
     volumes:
       - workspaces:/data/workspaces
