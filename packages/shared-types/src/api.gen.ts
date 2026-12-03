@@ -1550,6 +1550,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory-sleep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the nightly tidy-ups changed, newest first */
+        get: operations["journal_api_v1_memory_sleep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge pinned facts as the tidy-up proposed */
+        post: operations["accept_merge_api_v1_memory_sleep_runs__run_id__items__item_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep pinned facts apart (not proposed again) */
+        post: operations["reject_merge_api_v1_memory_sleep_runs__run_id__items__item_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo one change of a tidy-up */
+        post: operations["undo_item_api_v1_memory_sleep_runs__run_id__items__item_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/{message_id}/feedback": {
         parameters: {
             query?: never;
@@ -1635,6 +1703,57 @@ export interface paths {
         head?: never;
         /** Update Model */
         patch: operations["update_model_api_v1_models__model_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Observations */
+        get: operations["list_observations_api_v1_observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a pattern: chats see it from now on */
+        post: operations["accept_observation_api_v1_observations__observation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a pattern: never shown, never proposed again */
+        post: operations["reject_observation_api_v1_observations__observation_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/outreach": {
@@ -4678,6 +4797,8 @@ export interface components {
             episodes?: components["schemas"]["UsedEpisodeOut"][];
             /** Facts */
             facts?: components["schemas"]["UsedFactOut"][];
+            /** Observations */
+            observations?: components["schemas"]["UsedObservationOut"][];
             /** Prefs */
             prefs?: components["schemas"]["UsedPreferenceOut"][];
         };
@@ -4690,6 +4811,10 @@ export interface components {
             episodes?: components["schemas"]["MemoryEpisodeUsedOut"][];
             /** Facts */
             facts?: components["schemas"]["MemoryFactUsedOut"][];
+            /** Observations */
+            observations?: {
+                [key: string]: unknown;
+            }[];
             /** Ops */
             ops?: components["schemas"]["MemoryOpOut"][];
             /** Prefs */
@@ -4870,6 +4995,40 @@ export interface components {
             /** Output Price Per Mtok */
             output_price_per_mtok?: number | string | null;
             params?: components["schemas"]["ModelParams"] | null;
+        };
+        /** ObservationOut */
+        ObservationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Episode Ids
+             * @description what it rests on
+             */
+            episode_ids?: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description pattern | mood | habit
+             */
+            kind: string;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Status
+             * @description proposed | accepted (in chat prompts) | rejected
+             */
+            status: string;
+            /** Text */
+            text: string;
         };
         /**
          * OffsiteAttempt
@@ -5868,6 +6027,135 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
         };
+        /** SleepFactRef */
+        SleepFactRef: {
+            /** Current */
+            current: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Title
+             * @description None: the fact was deleted since
+             */
+            title: string | null;
+        };
+        /** SleepItemOut */
+        SleepItemOut: {
+            /**
+             * Blocks
+             * @description profile blocks rewritten
+             */
+            blocks?: string[];
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo?: boolean;
+            /** Content */
+            content?: string | null;
+            episode?: components["schemas"]["SleepRef"] | null;
+            /**
+             * Facts
+             * @description the facts it closed
+             */
+            facts?: components["schemas"]["SleepFactRef"][];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @description merge | merge_proposed (pinned facts: the owner decides) | close | episode (a fact turned into an event) | observation | help | profile
+             */
+            kind: string;
+            /** @description the merged fact */
+            memory?: components["schemas"]["SleepRef"] | null;
+            observation?: components["schemas"]["ObservationOut"] | null;
+            preference?: components["schemas"]["SleepPreferenceRef"] | null;
+            /**
+             * Status
+             * @description done | undone | proposed | accepted | rejected; observation and help items show their row's own status
+             */
+            status: string;
+            /**
+             * Title
+             * @description merge_proposed: the merged fact
+             */
+            title?: string | null;
+        };
+        /** SleepJournalOut */
+        SleepJournalOut: {
+            /**
+             * Enabled
+             * @description MEMORY_SLEEP_ENABLED and learning on
+             */
+            enabled: boolean;
+            /** Runs */
+            runs: components["schemas"]["SleepRunOut"][];
+        };
+        /** SleepPreferenceRef */
+        SleepPreferenceRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Text */
+            text: string;
+        };
+        /** SleepRef */
+        SleepRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Title
+             * @description None: deleted since
+             */
+            title: string | null;
+        };
+        /** SleepRunOut */
+        SleepRunOut: {
+            /** Calls */
+            calls: number;
+            /** Closed */
+            closed: number;
+            /** Cost Usd */
+            cost_usd: string;
+            /**
+             * Error
+             * @description an error code; interrupted = the worker stopped
+             */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["SleepItemOut"][];
+            /** Merged */
+            merged: number;
+            /** Proposed */
+            proposed: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Stopped
+             * @description max_calls | max_usd | budget | model_unpriced
+             */
+            stopped: string | null;
+        };
         /** SpeakIn */
         SpeakIn: {
             /**
@@ -6381,6 +6669,27 @@ export interface components {
              * @default
              */
             title?: string;
+        };
+        /**
+         * UsedObservationOut
+         * @description An accepted pattern from the nightly tidy-up that the answer was shown.
+         */
+        UsedObservationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "proposed" | "rejected" | "gone";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
         };
         /** UsedPreferenceOut */
         UsedPreferenceOut: {
@@ -9859,6 +10168,133 @@ export interface operations {
             };
         };
     };
+    journal_api_v1_memory_sleep_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SleepJournalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_merge_api_v1_memory_sleep_runs__run_id__items__item_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SleepRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_merge_api_v1_memory_sleep_runs__run_id__items__item_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SleepRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_item_api_v1_memory_sleep_runs__run_id__items__item_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SleepRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     put_feedback_api_v1_messages__message_id__feedback_put: {
         parameters: {
             query?: never;
@@ -10071,6 +10507,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_observations_api_v1_observations_get: {
+        parameters: {
+            query?: {
+                status?: ("proposed" | "accepted" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_observation_api_v1_observations__observation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_observation_api_v1_observations__observation_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
                 };
             };
             /** @description Validation Error */

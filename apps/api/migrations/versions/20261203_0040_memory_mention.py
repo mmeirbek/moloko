@@ -1,7 +1,7 @@
 """Memory v3: "don't mention" — a fact moloko still knows but does not bring up by itself.
 
 Revision ID: 0040_memory_mention
-Revises: 0036_memory_ops
+Revises: 0039_memory_sleep
 Create Date: 2026-12-03 22:00:00+00:00
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0040_memory_mention"
-down_revision: str | Sequence[str] | None = "0036_memory_ops"
+down_revision: str | Sequence[str] | None = "0039_memory_sleep"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

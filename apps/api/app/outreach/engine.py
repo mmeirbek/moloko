@@ -609,6 +609,7 @@ async def answer_from_telegram(
         )
         system = built.system
         memory_used = built.used()
+        shown = built.owner
         conv_id = conv.id
         memory = (
             chat_tools.ChatMemory(
@@ -674,6 +675,7 @@ async def answer_from_telegram(
         message = await add_message(
             db, saved, "assistant", answer, result=result, target=target, memory_used=memory_used
         )
+        await shown.touch(db)
         if memory is not None:
             await chat_tools.attach_ops(db, memory, message.id)
         await ledger.record(

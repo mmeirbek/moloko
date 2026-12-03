@@ -81,7 +81,8 @@ never: see the next section.
 how proactive). The owner's words in chat become an active rule through a `help` op in the same
 reflection call; a 👍/👎 note that states a rule becomes one too; reason chips without such a
 note are only evidence, and a chip repeated `HELP_PROPOSE_MIN_EVIDENCE` times in a scope is
-*proposed* (`propose_from_feedback`, idempotent, for the sleep job as well). Unless the owner
+*proposed* (`propose_from_feedback`, idempotent, for the sleep job as well; the sleep job also
+proposes from ignored first messages, `propose_from_ignored`). Unless the owner
 locked `help_style`, that block is rendered from the active rules on every turn, filtered by
 the message's topic and the chat's role (`chat_scopes`; unknown topic = all rules), and its
 stored text only mirrors them (`sync_help_style`).
@@ -108,6 +109,27 @@ chat memory op goes through that dispatcher; never write memory from the chat an
   instruction is our text in the instruction part, results never are.
 - Reflection stays the safety net: what the chat saved is a current fact, so the next
   reflection sees it among the known facts and does not add it again.
+
+## The nightly tidy-up
+
+`memory/sleep.py` (runner, caps, lock) and `memory/sleep_steps.py` (the steps). A worker cron
+every 30 minutes takes owners who are quiet (`MEMORY_SLEEP_IDLE_MINUTES`) and due
+(`MEMORY_SLEEP_HOURS`); a Postgres advisory lock per owner makes claiming one step across
+workers. Each step is one bounded call with numbered items, like reflection.
+
+- Candidates are chosen without a model: duplicates from existing vectors (cosine ≥ 0.88 of the
+  first chunks, same embedding model) or equal title words; stale facts by a passed date in
+  their text or by age with no use (`last_used_at`). Keep it so: the model only decides.
+- Every change goes to the run's journal in the same transaction as the change, so a run that
+  dies halfway still leaves an undoable record. The row is finished on error too (`error`),
+  and a row a stopped worker left behind is marked `interrupted` by the next claim.
+- Observations are inferences: they never become facts, and `context.py` renders only accepted
+  ones. Don't add a path that writes a fact from a pattern.
+- The profile step calls `profile.consolidate` with a shorter `max_chars` and the run's
+  `Allowance` as its guard, so it counts against the same caps.
+
+Eval: `--sleep` on Tier S runs one pass after the sessions; update and correction cases must
+pass with it as without it.
 
 ## History, summary, recall
 

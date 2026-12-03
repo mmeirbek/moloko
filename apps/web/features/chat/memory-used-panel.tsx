@@ -12,7 +12,7 @@ import { chatKeys } from "@/lib/api/chat";
 import { memoryKeys, memoryUsed, undoAnswerMemory, undoLearned } from "@/lib/api/memories";
 import { cn } from "@/lib/utils";
 
-import { EpisodeItem, FactItem, ItemShell, PreferenceItem } from "./memory-used-items";
+import { EpisodeItem, FactItem, ItemShell, ObservationItem, PreferenceItem } from "./memory-used-items";
 import { splitOps, undoable, usedSummary, type UsedKind } from "./memory-used";
 import { opLabel } from "./memory-ops";
 import { recallHref, recallKind } from "./recall";
@@ -47,7 +47,7 @@ export function MemoryUsedPanel({
   const items = useQuery({
     queryKey: memoryKeys.used(message.id),
     queryFn: ({ signal }) => memoryUsed(message.id, signal),
-    enabled: open && Boolean(used?.facts?.length || used?.episodes?.length || used?.prefs?.length),
+    enabled: open && Boolean(used?.facts?.length || used?.episodes?.length || used?.prefs?.length || used?.observations?.length),
   });
 
   useEffect(() => {
@@ -108,6 +108,13 @@ export function MemoryUsedPanel({
             <Section title={t("sections.prefs")}>
               {items.data.prefs.map((p) => (
                 <PreferenceItem key={p.id} pref={p} />
+              ))}
+            </Section>
+          )}
+          {items.data?.observations && items.data.observations.length > 0 && (
+            <Section title={t("sections.observations")}>
+              {items.data.observations.map((o) => (
+                <ObservationItem key={o.id} observation={o} />
               ))}
             </Section>
           )}

@@ -138,6 +138,14 @@ class UsedPreferenceOut(BaseModel):
     text: str = ""
 
 
+class UsedObservationOut(BaseModel):
+    """An accepted pattern from the nightly tidy-up that the answer was shown."""
+
+    id: uuid.UUID
+    status: Literal["accepted", "proposed", "rejected", "gone"]
+    text: str = ""
+
+
 class MemoryUsedItemsOut(BaseModel):
     """What an answer used (``messages.memory_used``), resolved to the current text: the
     panel «Что я использовал». Profile blocks, recall and ops are on the message itself."""
@@ -145,6 +153,7 @@ class MemoryUsedItemsOut(BaseModel):
     facts: list[UsedFactOut] = Field(default_factory=list)
     episodes: list[UsedEpisodeOut] = Field(default_factory=list)
     prefs: list[UsedPreferenceOut] = Field(default_factory=list)
+    observations: list[UsedObservationOut] = Field(default_factory=list)
 
 
 class AnswerUndoOut(BaseModel):

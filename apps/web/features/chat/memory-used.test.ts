@@ -12,6 +12,7 @@ const used: MemoryUsedOut = {
   profile: ["about", "help_style"],
   episodes: [{ id: "e1", n: 1 }],
   prefs: [],
+  observations: [{ id: "o1" }],
   recall: [
     { type: "conversation", id: "c1", title: "Отпуск", n: 4 },
     { type: "task", id: "t1", title: "Старый ответ" }, // an answer from before numbering
@@ -25,6 +26,7 @@ describe("what an answer used", () => {
       { kind: "facts", count: 3 },
       { kind: "profile", count: 2 },
       { kind: "episodes", count: 1 },
+      { kind: "observations", count: 1 },
       { kind: "recall", count: 2 },
     ]);
     expect(usedSummary(null)).toEqual([]);

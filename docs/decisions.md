@@ -736,8 +736,32 @@ Design: section 6 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. On
   existing unlocked `help_style` text into one active rule.
 - **Weekly line.** The first digest after a week with learned rules ends with "За неделю я
   понял: …" — no model call, at most once a week.
-- **Not yet:** ignored outreach as a signal (proposed "write first less often") waits for the
-  sleep job (#77); the model is there (`source="ignored"`, `signal`).
+- **Ignored outreach** is a signal since the sleep job (#77): three first messages of one kind
+  with no owner message in that chat within 24 h → a proposed "write less of this" rule.
+
+## Memory v3: the nightly tidy-up (issue #77, 2026-12-03)
+
+Design: section 7 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
+
+- **On by default** (owner's decision); `MEMORY_SLEEP_ENABLED` stays so a server can turn it
+  off. It is skipped whenever learning is off: the same consent.
+- **Hard caps per run, checked before each call.** The worst case of the next call (input at 2
+  characters per token, the whole `max_tokens` as output) must fit under
+  `MEMORY_SLEEP_MAX_USD`, so a run can never overshoot. That needs a price: a model with no
+  known price is not used at all (`stopped="model_unpriced"`), stricter than chat, which only
+  refuses unpriced models when the monthly hard stop is on.
+- **The journal is the undo record.** Items live in `memory_sleep_runs.items` (JSONB), not a
+  table of their own: they are read only with their run. Decisions are remembered there too:
+  a group the model kept, a rejected proposal or an undone item is never asked or done again.
+- **Undo refuses when things moved on.** A merged fact that was merged again, corrected or
+  closed since → `409 sleep_item_changed`; undo the newer change first. Undo deletes moloko's
+  own merged fact (as undo of a learned fact does); the job itself never deletes.
+- **Inferences are not facts.** Patterns go to `observations` (`proposed`) and reach a prompt,
+  fenced as data, only once accepted. Pinned facts are never merged automatically, only
+  proposed; locked blocks and `help_style` are never written.
+- **`last_used_at`** is set from what an answer's prompt showed (`memory_used`). Facts that all
+  fit into the prompt count as used on every answer, so "old and unused" bites only when facts
+  overflow `MEMORY_CONTEXT_MAX_CHARS`; dated facts are caught by their date.
 
 ## Memory v3: episodes (issue #74, 2026-12-03)
 
@@ -760,7 +784,8 @@ us to design the UI in the current style; each point can be overturned.
 
 - **One block under the answer replaces the recall chips and the memory-op chips.** Changes the
   chat made stay in sight with their *Undo* (and *Undo all* from two); the rest — facts, profile
-  blocks, episodes, help rules, past chats, and the searches as one line — sits behind one
+  blocks, episodes, help rules, accepted observations (*Wrong* rejects one), past chats, and the
+  searches as one line — sits behind one
   collapsed line ("3 факта · профиль · 1 событие"), so an answer stays short on a phone.
 - **Resolved, not copied.** `memory_used` keeps ids; `GET /messages/{id}/memory-used` reads the
   current rows when the panel opens, so a fact fixed since shows «уже исправлено» with the new
@@ -772,6 +797,8 @@ us to design the UI in the current style; each point can be overturned.
 - **"Don't mention" is a flag on the fact** (`memories.mention`), not a deletion: memory_search
   still finds it; the fact list, recall, the profile rewrite, check-ins and the IDE context skip
   it. The profile is rebuilt from facts, so a muted fact would otherwise leak back through it.
+  A muted fact is never shown, so never "used": the nightly tidy-up does not call it stale for
+  that (a passed date still counts).
 - **Undo all is atomic.** One endpoint undoes the answer's changes newest first in one
   transaction (a fact remembered and then corrected comes apart in order); one failure undoes
   nothing. A fact deleted in Settings meanwhile counts as undone.

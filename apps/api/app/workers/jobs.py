@@ -153,6 +153,15 @@ async def profile_consolidation(ctx: dict[str, Any]) -> None:
         logger.info("profile_consolidated", extra={"count": done})
 
 
+async def memory_sleep(ctx: dict[str, Any]) -> None:
+    """Every 30 minutes: the nightly memory tidy-up for owners who are quiet and due."""
+    from app.memory.sleep import sleep_due
+
+    done = await sleep_due(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+    if done:
+        logger.info("memory_sleep_ran", extra={"count": done})
+
+
 async def outreach(ctx: dict[str, Any]) -> None:
     """Every minute: moloko's heartbeats and morning digests that are due (Sprint 14)."""
     from app.outreach.engine import run_due

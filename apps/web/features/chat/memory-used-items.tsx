@@ -1,6 +1,6 @@
 "use client";
 
-import type { UsedEpisodeOut, UsedFactOut, UsedPreferenceOut } from "@moloko/shared-types";
+import type { UsedEpisodeOut, UsedFactOut, UsedObservationOut, UsedPreferenceOut } from "@moloko/shared-types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { episodeKeys, updateEpisode } from "@/lib/api/episodes";
 import { helpKeys, updateHelpPreference } from "@/lib/api/help";
 import { markWrong, memoryKeys, undoLearned, updateMemory } from "@/lib/api/memories";
+import { decideObservation, sleepKeys } from "@/lib/api/memory-sleep";
 import { cn } from "@/lib/utils";
 
 const fieldClass = "min-w-0 flex-1 bg-background px-2 py-1.5 text-base md:text-sm pixel-frame pixel-sunken";
@@ -253,6 +254,38 @@ export function PreferenceItem({ pref }: { pref: UsedPreferenceOut }) {
         </Action>
       </span>
       <ErrorLine error={toggle.error} />
+    </ItemShell>
+  );
+}
+
+/** A pattern from the nightly tidy-up the owner accepted: «Неверно» rejects it (never shown or proposed again), «Вернуть» accepts it back. */
+export function ObservationItem({ observation }: { observation: UsedObservationOut }) {
+  const t = useTranslations("chat.used");
+  const invalidate = useInvalidate();
+  const decide = useMutation({
+    mutationFn: (accept: boolean) => decideObservation(observation.id, accept),
+    onSuccess: () => invalidate(sleepKeys.all),
+  });
+  if (observation.status === "gone") {
+    return (
+      <ItemShell dim testId="used-observation">
+        <p className="italic">{t("observationGone")}</p>
+      </ItemShell>
+    );
+  }
+  const off = observation.status === "rejected";
+  return (
+    <ItemShell dim={off} testId="used-observation">
+      <p className="break-words">
+        <span className={cn(off && "line-through")}>{observation.text}</span>
+        {off && <span className="text-muted-foreground"> · {t("observationOff")}</span>}
+      </p>
+      <span>
+        <Action onClick={() => decide.mutate(off)} disabled={decide.isPending}>
+          {off ? t("observationBack") : t("observationWrong")}
+        </Action>
+      </span>
+      <ErrorLine error={decide.error} />
     </ItemShell>
   );
 }

@@ -409,14 +409,16 @@
         "profile": "profile",
         "episodes": "{count, plural, one {# event} other {# events}}",
         "prefs": "{count, plural, one {# rule} other {# rules}}",
-        "recall": "{count, plural, one {# from past chats} other {# from past chats}}"
+        "recall": "{count, plural, one {# from past chats} other {# from past chats}}",
+        "observations": "{count, plural, one {# observation} other {# observations}}"
       },
       "sections": {
         "facts": "Facts",
         "profile": "Profile",
         "episodes": "Events",
         "prefs": "How to help me",
-        "recall": "From past chats and tasks"
+        "recall": "From past chats and tasks",
+        "observations": "What I noticed"
       },
       "loading": "Loading…",
       "searched": "Searched memory: {queries}",
@@ -444,7 +446,11 @@
       "prefOn": "Turn on",
       "prefIsOff": "off",
       "prefGone": "This rule is gone",
-      "undoAll": "Undo all"
+      "undoAll": "Undo all",
+      "observationWrong": "Wrong",
+      "observationBack": "Restore",
+      "observationOff": "no longer used",
+      "observationGone": "This observation is gone"
     }
   },
   "settings": {
@@ -2467,5 +2473,53 @@
       "video": "video",
       "feelings": "feelings"
     }
+  },
+  "sleep": {
+    "sectionTitle": "Nightly memory tidy-up",
+    "sectionDescription": "Once a day, when you have been quiet for a couple of hours, moloko tidies up: merges repeats, closes what is out of date, shortens the profile and proposes patterns it noticed. Nothing is deleted — every change can be undone. Pinned and locked things are never touched.",
+    "empty": "No tidy-up yet. It runs at night, once you have been quiet for a couple of hours.",
+    "off": "Off right now: moloko does not learn about you from chats (or the tidy-up is off on the server, MEMORY_SLEEP_ENABLED).",
+    "running": "Tonight I am tidying up right now…",
+    "summary": "Tonight I {parts}",
+    "nothing": "Tonight I changed nothing",
+    "parts": {
+      "merged": "merged {n, plural, one {# fact} other {# facts}}",
+      "closed": "closed {n}",
+      "proposed": "propose {n, plural, one {# pattern} other {# patterns}}"
+    },
+    "stopped": {
+      "max_calls": "stopped at the call limit (MEMORY_SLEEP_MAX_CALLS)",
+      "max_usd": "stopped at the nightly money limit (MEMORY_SLEEP_MAX_USD)",
+      "budget": "stopped: the monthly budget is used up",
+      "model_unpriced": "did not run: the model has no price — set one in the model's settings"
+    },
+    "interrupted": "Interrupted: the worker restarted during the tidy-up. The next one runs on schedule.",
+    "failed": "Error ({code}). What was done before it is kept and can be undone item by item.",
+    "item": {
+      "merge": "Merged {facts} → \"{into}\"",
+      "mergeProposed": "I suggest merging the pinned {facts} → \"{into}\"",
+      "close": "Closed as out of date: {facts}",
+      "episode": "Moved to events: {facts} — tell me how it went",
+      "help": "I suggest a rule: {rule}",
+      "profile": "Shortened the profile ({n, plural, one {# block} other {# blocks}})"
+    },
+    "kinds": {
+      "pattern": "pattern",
+      "mood": "mood",
+      "habit": "habit"
+    },
+    "observationHint": "This is my guess, not your words. Until you accept it, it goes into neither facts nor answers.",
+    "status": {
+      "undone": "Undone",
+      "rejected": "Rejected",
+      "observationAccepted": "Accepted — I keep it in mind in chats",
+      "ruleActive": "Rule on"
+    },
+    "gone": "deleted",
+    "undo": "Undo",
+    "accept": "Accept",
+    "reject": "Reject",
+    "forgetObservation": "Stop using this",
+    "acceptAfterAll": "Accept after all"
   }
 }

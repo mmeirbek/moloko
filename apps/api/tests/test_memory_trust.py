@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.models.audit_log import AuditLog
 from app.models.event import AgentEvent
+from app.models.sleep import Observation
 from app.services.chat import chat_prompt
 from app.services.chat_memory import Recalled
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
@@ -226,3 +227,30 @@ async def test_recall_sources_are_numbered_after_the_facts(app: FastAPI, cite: b
     assert [s["id"] for s in built.used()["recall"]] == [str(r.id) for r in found]
     assert '<recalled n="3" source="conversation" title="Отпуск"' in built.system
     assert ("[2]" in built.system) is cite  # the instruction's example, only when asked
+
+
+async def test_the_panel_shows_accepted_observations_and_their_rejection(
+    app_factory: AppFactory, model: Model
+) -> None:
+    app = await app_factory(**TOOLS)
+    owner = await make_owner(app)
+    async with app.state.db.sessionmaker() as db:
+        o = Observation(user_id=owner.id, text="Лучше думает по утрам", kind="pattern")
+        o.status = "accepted"
+        db.add(o)
+        await db.commit()
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        await say(app, client, chat, "когда мне учиться?")
+        answer = await last_answer(client, chat)
+        assert answer["memory_used"]["observations"] == [{"id": str(o.id)}]
+        items = (await client.get(f"/api/v1/messages/{answer['id']}/memory-used")).json()
+        assert items["observations"] == [
+            {"id": str(o.id), "status": "accepted", "text": "Лучше думает по утрам"}
+        ]
+        assert (await post(client, f"/api/v1/observations/{o.id}/reject")).status_code == 200
+        items = (await client.get(f"/api/v1/messages/{answer['id']}/memory-used")).json()
+        assert items["observations"][0]["status"] == "rejected"
+        await say(app, client, chat, "а вечером?")
+        assert "Лучше думает по утрам" not in (model.chat[-1].system or "")

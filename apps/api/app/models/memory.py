@@ -45,6 +45,9 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     source_message_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("messages.id", ondelete="SET NULL")
     )
+    # When a chat answer last had it in its prompt (``messages.memory_used``): the tidy-up
+    # closes old facts nobody uses. Setting it never changes ``updated_at``.
+    last_used_at: Mapped[datetime | None]
 
 
 class MemoryRevision(UUIDPrimaryKey, Base):

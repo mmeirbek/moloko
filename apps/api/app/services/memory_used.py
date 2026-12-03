@@ -18,10 +18,12 @@ from app.models.chat import Message
 from app.models.episode import Episode
 from app.models.help import HelpPreference
 from app.models.memory import Memory
+from app.models.sleep import Observation
 from app.schemas.memories import (
     MemoryUsedItemsOut,
     UsedEpisodeOut,
     UsedFactOut,
+    UsedObservationOut,
     UsedPreferenceOut,
 )
 
@@ -150,6 +152,29 @@ async def _prefs(
     return out
 
 
+async def _observations(
+    db: AsyncSession, user_id: uuid.UUID, used: list[tuple[uuid.UUID, int | None]]
+) -> list[UsedObservationOut]:
+    rows = {
+        o.id: o
+        for o in (
+            await db.execute(
+                select(Observation).where(
+                    Observation.user_id == user_id, Observation.id.in_([i for i, _ in used])
+                )
+            )
+        ).scalars()
+    }
+    out: list[UsedObservationOut] = []
+    for observation_id, _ in used:
+        o = rows.get(observation_id)
+        if o is None or o.status not in ("accepted", "proposed", "rejected"):
+            out.append(UsedObservationOut(id=observation_id, status="gone"))
+            continue
+        out.append(UsedObservationOut(id=o.id, status=o.status, text=o.text))
+    return out
+
+
 async def used_items(
     db: AsyncSession, user_id: uuid.UUID, message_id: uuid.UUID
 ) -> MemoryUsedItemsOut:
@@ -161,4 +186,5 @@ async def used_items(
         facts=await _facts(db, user_id, _ids(used.get("facts"))),
         episodes=await _episodes(db, user_id, _ids(used.get("episodes"))),
         prefs=await _prefs(db, user_id, _ids(used.get("prefs"))),
+        observations=await _observations(db, user_id, _ids(used.get("observations"))),
     )

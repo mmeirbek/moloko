@@ -862,6 +862,7 @@ class ChatService:
             recalled_sources=built.recall or None,
             memory_used=built.used(),
         )
+        await built.owner.touch(self.db, now)
         if user_msg.id is None:
             self.db.add(user_msg)
         self.db.add(assistant_msg)

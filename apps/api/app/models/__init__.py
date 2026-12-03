@@ -18,6 +18,7 @@ from app.models.provider import ModelConfig, Provider
 from app.models.schedule import Schedule
 from app.models.search import SearchChunk
 from app.models.session import Session
+from app.models.sleep import MemorySleepRun, Observation
 from app.models.system import IdempotencyKey, SystemSetting
 from app.models.task import Task
 from app.models.tooling import (
@@ -55,9 +56,11 @@ __all__ = [
     "Memory",
     "MemoryOp",
     "MemoryRevision",
+    "MemorySleepRun",
     "Message",
     "MessageFeedback",
     "ModelConfig",
+    "Observation",
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
