@@ -459,8 +459,29 @@ async def digest(
     text = (result.text or "").strip()
     if not text:
         return None
+    text = await with_week_line(sessionmaker, user_id, text, now)
     await deliver(sessionmaker, settings, user_id, text, kind="digest", count=False)
     return text
+
+
+async def with_week_line(
+    sessionmaker: async_sessionmaker[AsyncSession], user_id: uuid.UUID, text: str, now: datetime
+) -> str:
+    """At most once a week the digest ends with the help rules moloko learned that week
+    (``memory.help.week_line``), so the owner sees what changed and can veto it. No model call."""
+    from app.memory.help import learned_since, week_line
+
+    async with sessionmaker() as db:
+        state = await get_state(db, user_id, lock=True)
+        if state.help_week_at is not None and now - state.help_week_at < timedelta(days=7):
+            return text
+        line = week_line(await learned_since(db, user_id, now - timedelta(days=7)))
+        if not line:
+            return text
+        state.help_week_at = now
+        await save_state(db, user_id, state)
+        await db.commit()
+    return f"{text}\n\n{line}"
 
 
 async def run_due(
@@ -572,6 +593,7 @@ async def answer_from_telegram(
             summary=(conv.summary or "") if cursor else "",
             recall=recall_text,
             relevant=[r.id for r in recalled if r.type == "memory"],
+            message=text,
         )
         system = built.system
         memory_used = built.owner.used([r.public() for r in recall_used])

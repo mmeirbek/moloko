@@ -22,12 +22,14 @@ from app.schemas.chat import (
     ConversationSummaryOut,
     ConversationUpdate,
     MessageCreate,
+    MessageFeedbackOut,
     MessageOut,
 )
 from app.schemas.common import Page
 from app.schemas.tasks import HandoffRequest, RunOut, TaskOut
 from app.services.chat import ChatService
 from app.services.files import receive_upload
+from app.services.help import HelpService
 
 router = APIRouter(prefix="/chats", tags=["chats"])
 
@@ -137,9 +139,17 @@ async def list_messages(
     service = ChatService(db, settings, gateway)
     rows, next_cursor = await service.messages(ctx.user.id, chat_id, limit=limit, cursor=cursor)
     files = await service.attachments_by_message([m.id for m in rows])
+    rated = await HelpService(db, settings).feedback(
+        ctx.user.id, [m.id for m in rows if m.role == "assistant"]
+    )
     items = [
         MessageOut.model_validate(m).model_copy(
-            update={"attachments": [AttachmentOut.model_validate(a) for a in files.get(m.id, [])]}
+            update={
+                "attachments": [AttachmentOut.model_validate(a) for a in files.get(m.id, [])],
+                "feedback": (
+                    MessageFeedbackOut.model_validate(rated[m.id]) if m.id in rated else None
+                ),
+            }
         )
         for m in rows
     ]

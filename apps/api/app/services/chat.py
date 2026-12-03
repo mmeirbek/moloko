@@ -20,6 +20,7 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
 from app.memory import prompt
 from app.memory.context import OwnerContext, build_owner_context
+from app.memory.help import chat_scopes
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
 from app.providers.base import ChatMessage, ChatRequest, ImagePart
@@ -98,12 +99,18 @@ async def chat_prompt(
     recall: str = "",
     relevant: Sequence[uuid.UUID] = (),
     now: datetime | None = None,
+    message: str = "",
 ) -> BuiltPrompt:
     """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
     IDE: instructions, the clock, then what moloko knows (fenced data). ``relevant``: the
-    facts recall found for this message, kept first when not all facts fit."""
+    facts recall found for this message, kept first when not all facts fit. ``message``: the
+    owner's message being answered (which scoped help rules fit it)."""
+    from app.models.persona import Persona
+
     now_local = await prompt.owner_now(db, user_id, now)
-    owner = await build_owner_context(db, user_id, settings, relevant)
+    persona = await db.get(Persona, persona_id) if persona_id is not None else None
+    scopes = chat_scopes(persona.key if persona is not None else None, message)
+    owner = await build_owner_context(db, user_id, settings, relevant, scopes)
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(
@@ -780,6 +787,7 @@ class ChatService:
             recall=recall_text,
             relevant=[r.id for r in recalled if r.type == "memory"],
             now=now,
+            message=content,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,

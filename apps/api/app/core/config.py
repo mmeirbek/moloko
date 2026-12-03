@@ -238,6 +238,13 @@ class Settings(BaseSettings):
     # moloko rewrites unlocked blocks from the current facts at most this often (hours),
     # and only when facts changed since (the check runs hourly).
     profile_consolidate_hours: int = Field(1, ge=1, le=24 * 30)
+    # Memory v3: rules about how the owner likes to be helped (👍/👎, their words in chat).
+    # The longest rule; how many times one feedback chip must repeat (within
+    # HELP_EVIDENCE_DAYS) before moloko proposes a rule from it; rules from one reflection.
+    help_pref_max_chars: int = Field(300, ge=40, le=2000)
+    help_propose_min_evidence: int = Field(3, ge=1, le=100)
+    help_evidence_days: int = Field(30, ge=1, le=365)
+    help_learn_max: int = Field(2, ge=0, le=10)
     # Sprint 13: the longest role description (it goes into every answer's prompt).
     persona_max_chars: int = Field(4000, ge=200, le=50_000)
     # New chats start with the owner's default role (false = no role unless chosen).

@@ -181,6 +181,7 @@ async def ask(
         persona_id=None,
         recall=_fence("recalled", recalled) if recalled else "",
         relevant=[h.source_id for h in hits if h.source_type == "memory"],
+        message=body.question,
     )
     result = await gateway.complete(
         target,

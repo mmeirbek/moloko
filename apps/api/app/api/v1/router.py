@@ -25,6 +25,7 @@ from app.api.v1 import (
     costs,
     events,
     health,
+    help,
     ide,
     memories,
     outreach,
@@ -64,6 +65,7 @@ protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(memories.router)
 protected.include_router(profile.router)
+protected.include_router(help.router)
 protected.include_router(personas.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)

@@ -7,6 +7,7 @@ from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
 from app.models.event import AgentEvent
+from app.models.help import HelpPreference, MessageFeedback
 from app.models.ide import AccessToken, Skill
 from app.models.memory import Memory, MemoryRevision
 from app.models.passkey import WebAuthnCredential
@@ -45,12 +46,14 @@ __all__ = [
     "ChessGame",
     "ChessMistake",
     "Conversation",
+    "HelpPreference",
     "IdempotencyKey",
     "Integration",
     "McpServer",
     "Memory",
     "MemoryRevision",
     "Message",
+    "MessageFeedback",
     "ModelConfig",
     "Persona",
     "ProfileBlock",
