@@ -627,6 +627,33 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
   the cause → smallest fix → regression test), both with skills.
 
+## Memory v3: the memory eval (issue #70, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without the owner
+(night sprint); each point can be overturned.
+
+- **Measure before building.** `evals/memory` has 48 cases (~2/3 Russian): the five LongMemEval
+  abilities plus "a correction is never repeated", "emotional context" and "help style", in
+  the owner's domains (code, chess, TikTok). "Better than Letta" is the numbers M1–M5 in the
+  design, not a feature list.
+- **One case, two tiers.** A case carries both the memory state the pipeline *should* form
+  (Tier P: prompt only, no database) and the dated sessions that should form it (Tier S: the
+  real reflection, profile rewrite, search index and recall on a throwaway database). A gap
+  between the two tiers is a gap in forming memory, not in using it.
+- **Until episodes and help preferences exist** (PRs 5–6), Tier P renders a case's episodes as
+  facts and its preferences into the `help_style` block, which is where the owner's words about
+  help land today. The cases stay the same when those features arrive; only `prompt.py` changes.
+- **Tier S replays without `ChatService`.** It writes messages with the session's clock and
+  calls `chat_prompt()`, `learn_from_message(force=True)`, `profile.consolidate` and
+  `chat_memory.recall` directly: the stream manager adds a queue and Valkey and no memory
+  behaviour. Each case gets its own throwaway owner, deleted afterwards; the eval model is
+  priced at 0 so the budget guard never skips reflection.
+- **A correction case fails on one bad sample** (`never_include`), not on half: the roadmap's
+  done-criterion is "never repeated". Abstention uses a fixed judge question (`abstains`).
+- **Letta is an interface for now** (`systems/letta.py`): the V1 server was archived in
+  August 2026 and a fair run needs a model key and a pinned image (PR 9). No baseline numbers
+  were produced on 2026-12-03: there was no model key on the build machine.
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
