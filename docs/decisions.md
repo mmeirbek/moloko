@@ -1182,6 +1182,42 @@ choice below is the agent's and waits for the owner's review on the phone.
   when moloko stops speaking. moloko's level comes from an `AnalyserNode` on the shared
   `AudioContext`; the device voice cannot be measured, so a soft synthetic level is used.
 
+## Sprint 25 — Desktop companion window (issue #97, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-desktop-companion-design.md`. Built without the owner;
+every choice below is the agent's and open to change.
+
+- **Tauri 2, not Electron, not a port of mac-island.** One small Rust host (`apps/desktop`) over
+  the system web view; the UI is the server's web app, like the island. Electron would ship a
+  browser and a Node process; mac-island is AppKit-only.
+- **The window loads `/quick` from the server**, a page outside the `(app)` layout: the newest
+  chat's last question and answer, the waiting approvals, one input. Nothing about it is stored
+  in the app. Signing in is the normal session cookie in the web view (password; WebKitGTK has
+  no WebAuthn, so no passkeys) — no device token, the island has none either.
+- **Only `/quick` and `/login` of the configured origin stay in the window** (`src/nav.rs`);
+  everything else, including the rest of moloko, opens in the system browser. On `/quick`, clicks
+  on links that leave it become real navigations in the desktop window, so Next's client-side
+  `<Link>` cannot swap the full app into it.
+- **IPC is one command per page.** App commands are declared in `build.rs`, so each needs a
+  grant: the server's origin gets `notify` (a capability added at runtime, because the origin is
+  the owner's choice); the bundled first-run page gets `setup_info` and `save_server`. No core
+  plugins are exposed to the server's page. Tauri's IPC falls back to `postMessage` under the
+  server's `connect-src 'self'` CSP, which stays unchanged.
+- **Notifications come from the page**, not from a second connection in Rust: `/quick` already
+  holds the realtime socket and the session, and picks events with the same `noticeFor` as the
+  web app (kinds *moloko* and *approval*, this device's switches). Quiet hours are applied where
+  they already are — the server does not write first then. `notify-rust` shows them; on Linux a
+  click shows the window.
+- **Hotkey:** `tauri-plugin-global-shortcut` (X11, macOS, Windows). Wayland gives apps no global
+  keys, so `moloko-desktop --toggle` (single-instance hand-off) is bound in KDE's own shortcut
+  settings. Default Ctrl+Alt+Space (Alt+Space is KRunner); macOS Cmd+Shift+Space, because the
+  island already uses ⌥Space.
+- **Builds in Docker** (`apps/desktop/scripts/build-linux.sh`, Debian bookworm + WebKitGTK 4.1):
+  AppImage and .deb. Manjaro has no dpkg, so the README unpacks the .deb by hand when the
+  AppImage's bundled WebKitGTK misbehaves. macOS and Windows builds are configured, not tried.
+- **`WEBKIT_DISABLE_DMABUF_RENDERER=1`** is set unless the owner sets it: the DMA-BUF renderer
+  gives a blank window on NVIDIA/Wayland, and the cost for a small window is nothing.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1294,6 +1330,15 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | ffmpeg (Debian trixie package in the `render` image) | trixie (7.1.x at build time) | GPL-2.0+ build (run as a separate program, not linked) | Probing, voice trimming, rendering | #68 | 2026-12-03 |
 | fonts-montserrat (Debian package in the `render` image) | trixie | SIL OFL 1.1 | Caption font | #68 | 2026-12-03 |
 | Pexels API, Pixabay API (optional, the owner's own keys) | — | external services; Pexels License / Pixabay Content License | Stock b-roll | #68 | 2026-12-03 |
+| **Desktop app (crates.io, `apps/desktop`)** | | | | | |
+| tauri / tauri-build / tauri-cli | 2.13.0 / 2.8.0 / 2.13.0 | MIT OR Apache-2.0 | Desktop window host and bundler | 25 | 2026-12-03 |
+| tauri-plugin-global-shortcut | 2.4.1 | MIT OR Apache-2.0 | Global hotkey | 25 | 2026-12-03 |
+| tauri-plugin-autostart | 2.7.0 | MIT OR Apache-2.0 | Start at login | 25 | 2026-12-03 |
+| tauri-plugin-opener | 2.7.3 | MIT OR Apache-2.0 | Links to the system browser | 25 | 2026-12-03 |
+| tauri-plugin-single-instance | 2.5.5 | MIT OR Apache-2.0 | One window; `--toggle` from a second launch | 25 | 2026-12-03 |
+| notify-rust | 4.19.0 | MIT OR Apache-2.0 | Desktop notifications | 25 | 2026-12-03 |
+| serde / serde_json / url | 1 / 1 / 2 (exact in `Cargo.lock`) | MIT OR Apache-2.0 | Config file, URL checks | 25 | 2026-12-03 |
+| rust (build image) | 1.100.1-bookworm | MIT OR Apache-2.0 | Builds the desktop app | 25 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

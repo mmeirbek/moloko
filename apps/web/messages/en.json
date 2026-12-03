@@ -2131,6 +2131,20 @@
       "pickHint": "Click an agent on the map to give the task to it."
     }
   },
+  "quick": {
+    "title": "moloko — quick",
+    "approvals": "Approvals",
+    "empty": "Ask anything — the answer appears here.",
+    "label": "Message",
+    "placeholder": "Ask moloko…",
+    "send": "Send",
+    "newChat": "New chat",
+    "openFull": "Open full",
+    "handedOff": "Handed to the agents — the answer comes in the task.",
+    "openRun": "Open the task",
+    "thinking": "Thinking…",
+    "failed": "The answer failed."
+  },
   "schedules": {
     "new": "New schedule",
     "empty": "No schedules yet",
