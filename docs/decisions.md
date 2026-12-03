@@ -1024,8 +1024,10 @@ every choice below is the agent's and open to change.
   `mobile.yml` runs only by hand and for `apps/mobile/**` (push to main and PRs): macOS — Swift
   rules tests, simulator build, unsigned .ipa; Ubuntu — JVM tests and the APK. Swift tests run
   with plain `swiftc` (no XCTest target to maintain in the hand-edited Xcode project).
-- **Not verified here:** the iOS build (no Mac; CI is the first build), a run on a real phone, the
-  APK in an emulator (this machine has no KVM/GPU worth it).
+- **Checked:** the iOS build only in CI (Xcode 26.6 on `macos-latest`: simulator and unsigned
+  device build); the APK in a headless Android 15 emulator (KVM, in Docker): the address page, then
+  the real server's sign-in page over Tailscale. **Not checked:** a real iPhone or Android phone,
+  signing in inside the app, voice, share into a signed-in chat.
 
 ## Dependency register
 

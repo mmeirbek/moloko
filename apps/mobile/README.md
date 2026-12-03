@@ -92,7 +92,7 @@ Apple Developer Program даёт: подпись на год, установку
 ## Android
 
 1. Возьмите APK: из запуска **Mobile app** в GitHub Actions (артефакт `moloko-android-<коммит>`)
-   или собранный на сервере (`/home/moloko/moloko-night/mobile/moloko-debug.apk`). Проверьте:
+   или собранный на сервере (`/home/moloko/moloko-night/mobile/moloko-debug.apk`; там же `ios/moloko-unsigned.ipa` из CI). Проверьте:
    `sha256sum -c SHA256SUMS`.
 2. Перекиньте `moloko-debug.apk` на телефон, откройте его из «Файлов» и разрешите этому
    приложению «Установку неизвестных приложений».
