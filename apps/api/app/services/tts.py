@@ -1,7 +1,8 @@
 """Speech output (Sprint 15): moloko reads answers aloud.
 
-Order: the local Kokoro service (``TTS_URL``; Kokoro-FastAPI, Apache-2.0, CPU, internal
-network only) for the languages it has; else the owner's OpenAI provider
+Order: the local service (``TTS_URL``; CPU, internal network only) for the languages it
+has — Kokoro (Kokoro-FastAPI, Apache-2.0; no Russian) or Piper with Russian and English
+(apps/tts-piper, #117; ``TTS_LOCAL_MODEL=piper``) — else the owner's OpenAI provider
 (``TTS_PROVIDER_MODEL``, the role's voice and manner); else ``TtsUnavailable`` and the app
 uses the browser's own voice. Markdown is stripped first; text is clipped to ``TTS_MAX_CHARS``.
 """
@@ -64,8 +65,35 @@ def language_of(text: str) -> str:
     return "en"
 
 
+KOKORO_LANGUAGES = ("en", "es", "fr", "hi", "it", "ja", "pt", "zh")
+PIPER_LANGUAGES = ("ru", "en")
+
+
+def _is_piper(settings: Settings) -> bool:
+    return settings.tts_local_model.strip().lower() == "piper"
+
+
+def local_languages(settings: Settings) -> tuple[str, ...]:
+    """The languages the local service reads (``TTS_LOCAL_LANGUAGES``, else the engine's)."""
+    if settings.tts_local_languages:
+        return tuple(settings.tts_local_languages)
+    return PIPER_LANGUAGES if _is_piper(settings) else KOKORO_LANGUAGES
+
+
+def local_voice(settings: Settings, role_voice: str | None) -> str:
+    """Piper maps a role's voice (coral, onyx…) to its female/male voices; Kokoro does not
+    know those names, so it gets ``TTS_LOCAL_VOICE`` unless told otherwise."""
+    use_role = settings.tts_local_role_voice
+    if use_role is None:
+        use_role = _is_piper(settings)
+    return (role_voice if use_role and role_voice else None) or settings.tts_local_voice
+
+
 async def _local(
-    settings: Settings, text: str, transport: httpx2.AsyncBaseTransport | None
+    settings: Settings,
+    text: str,
+    transport: httpx2.AsyncBaseTransport | None,
+    voice: str | None = None,
 ) -> bytes:
     assert settings.tts_url
     async with httpx2.AsyncClient(
@@ -77,7 +105,7 @@ async def _local(
             "/v1/audio/speech",
             json={
                 "model": settings.tts_local_model,
-                "voice": settings.tts_local_voice,
+                "voice": voice or settings.tts_local_voice,
                 "input": text,
                 "response_format": "mp3",
             },
@@ -103,9 +131,10 @@ async def speak(
     if not clean:
         raise TtsUnavailable("There is nothing to read aloud.", code="tts_empty", status_code=422)
     lang = language_of(clean)
-    if settings.tts_url and lang in settings.tts_local_languages:
+    if settings.tts_url and lang in local_languages(settings):
         try:
-            return Speech(await _local(settings, clean, transport), "audio/mpeg", "local")
+            audio = await _local(settings, clean, transport, local_voice(settings, voice))
+            return Speech(audio, "audio/mpeg", "local")
         except httpx2.HTTPError:
             pass  # fall through to the provider
     try:

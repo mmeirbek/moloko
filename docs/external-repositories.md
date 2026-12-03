@@ -87,6 +87,12 @@ You are the implementing coding agent for the project "shvluup". The full specif
 > Added after the MVP sprints: the owner asked to use all the models of freellmapi and make it part of moloko.
 - REFERENCE: `tashfeenahmed/freellmapi` (MIT; last commit 2026-11-02). A Node/Electron gateway with its own SQLite key store, a signed model catalog pulled from freellmapi.co (paid live tier) and ~50 platforms. Read for its platform list, OpenAI-compatible addresses, ToS review and model ranks; re-implemented as presets of our `openai` provider (`app/providers/free_catalog.py`) and model profiles (`app/providers/model_profiles.py`). Not run as a service (state outside PostgreSQL, phone-home catalog, a second gateway). Its small resale gateways and Cohere are not included (docs/decisions.md ⚠).
 
+### Russian speech output (added 2026-12-04, issue #117)
+> The owner chose Piper because Kokoro has no Russian voice.
+- USE (package run as a separate program, not imported): `OHF-Voice/piper1-gpl` (GPL-3.0-or-later; `piper-tts` 1.9.0 on PyPI, the maintained successor of the archived `rhasspy/piper`, MIT). Its own HTTP server runs inside the `tts-ru` container; moloko's `apps/tts-piper` talks to it over localhost HTTP. Never copy its code into moloko.
+- USE (data): `rhasspy/piper-voices` on Hugging Face (repo MIT; each voice has its own licence in its `MODEL_CARD`), pinned to a commit with SHA-256 per file in `apps/tts-piper/voices.lock`. Check the model card before adding a voice: no NC voices (e.g. `ru_RU-ruslan`), and say which voices may be used in monetized videos.
+- REFERENCE: `rhasspy/piper` (MIT, archived) — history only. `matatonic/openedai-speech` (AGPL-3.0, archived) — the idea of an OpenAI-compatible Piper endpoint; no code taken.
+
 ### Codex with the ChatGPT sign-in (added 2026-11-04)
 > The owner's decision on spec 13.5 / 26.1 (subscription access), after the official terms were checked (docs/decisions.md).
 - USE (release binary, not a library): `openai/codex` (Apache-2.0; release rust-v0.166.0, 2026-10-29) — the `codex` CLI from the GitHub release archives `codex-{x86_64,aarch64}-unknown-linux-musl.tar.gz`, SHA-256 pinned in `infrastructure/docker/codex.Dockerfile`; driven only through its documented `codex exec --json` and `codex login` / `codex debug models` commands. No token is ever read out of it; the sign-in stays in its own volume.
