@@ -19,7 +19,9 @@ class MemoryOut(BaseModel):
     content: str
     pinned: bool
     revision: int
-    created_by: str = Field(description="user | agent | system | learned (moloko learned it)")
+    created_by: str = Field(
+        description="user | agent | system | learned (moloko learned it) | chat (said in a chat)"
+    )
     created_at: datetime
     updated_at: datetime
     valid_from: datetime

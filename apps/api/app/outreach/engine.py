@@ -20,7 +20,8 @@ import json
 import logging
 import secrets
 import uuid
-from dataclasses import dataclass
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -49,7 +50,15 @@ from app.outreach.settings import (
     save_state,
     sent_today,
 )
-from app.providers.base import ChatMessage, ChatRequest, ChatResult
+from app.providers.base import (
+    ChatChunk,
+    ChatMessage,
+    ChatRequest,
+    ChatResult,
+    ToolCall,
+    Usage,
+    result_chunks,
+)
 from app.providers.gateway import ModelGateway, ModelTarget
 from app.schemas.chat import MessageOut
 
@@ -544,19 +553,24 @@ async def answer_from_telegram(
 ) -> str:
     """The owner wrote in Telegram: the message goes into the moloko chat and gets an answer
     with the same instructions and data as a chat answer."""
+    from app.memory import chat_tools
     from app.services import chat_memory
     from app.services import usage as ledger
-    from app.services.chat import chat_prompt
+    from app.services.chat import chat_prompt, memory_tools_for
+    from app.services.chat_tools_loop import Hooks, add_usage
+    from app.services.chat_tools_loop import answer as answer_with_tools
     from app.services.usage import ensure_within_budget
 
     async with sessionmaker() as db:
         state = await get_state(db, user_id, lock=True)
         conv = await moloko_chat(db, user_id, state)
         await save_state(db, user_id, state)
-        await add_message(db, conv, "user", text)
+        owner_message = await add_message(db, conv, "user", text)
         await bus.commit(db)
         target = await gateway.resolve(db, user_id, conv.model_config_id)
         await ensure_within_budget(db, user_id, target)
+        # The same memory tools and consent rules as a web chat answer.
+        tools = await memory_tools_for(db, settings, conv, target)
         # Like a web chat answer: the summary of older messages, the messages after it,
         # recall from other chats, and the same system prompt.
         cursor = chat_memory.summary_cursor(conv, settings)
@@ -593,34 +607,83 @@ async def answer_from_telegram(
             summary=(conv.summary or "") if cursor else "",
             recall=recall_text,
             relevant=[r.id for r in recalled if r.type == "memory"],
+            memory_tools=tools,
             message=text,
         )
         system = built.system
         memory_used = built.owner.used([r.public() for r in recall_used])
         conv_id = conv.id
+        memory = (
+            chat_tools.ChatMemory(
+                user_id=user_id,
+                conversation_id=conv_id,
+                owner_message_id=owner_message.id,
+                facts=built.owner.facts,
+                writes_offered=tools == "write",
+            )
+            if tools
+            else None
+        )
     history = tuple(ChatMessage(role=r, content=c) for r, c in reversed(rows))  # type: ignore[arg-type]
-    result = await gateway.complete(
-        target,
+    earlier = Usage()
+
+    async def one_call(req: ChatRequest) -> AsyncIterator[ChatChunk]:
+        for chunk in result_chunks(await gateway.complete(target, req)):
+            yield chunk
+
+    async def run_call(call: ToolCall) -> chat_tools.Outcome:
+        assert memory is not None
+        return await chat_tools.run(sessionmaker, gateway, settings, memory, call)
+
+    async def on_step(step: ChatResult, _: ChatRequest) -> None:
+        nonlocal earlier
+        earlier = add_usage(earlier, step.usage)
+        async with sessionmaker() as db:  # counted now; the monthly limit stops the next step
+            await ledger.record(
+                db,
+                user_id=user_id,
+                target=target,
+                usage=step.usage,
+                source="chat",
+                conversation_id=conv_id,
+            )
+            await db.commit()
+            await ensure_within_budget(db, user_id, target)
+
+    result = await answer_with_tools(
+        one_call,
         ChatRequest(
             model=target.model,
             messages=history,
             system=system,
             max_tokens=settings.chat_max_output_tokens,
+            tools=memory.tools() if memory else (),
         ),
+        memory,
+        run_call,
+        settings.chat_memory_tool_steps,
+        Hooks(on_step=on_step),
     )
+    assert result is not None
+    last_step = result.usage  # earlier steps are in the ledger already
+    result = replace(result, usage=add_usage(earlier, result.usage))  # the answer: every step
     answer = (result.text or "").strip() or "…"
     async with sessionmaker() as db:
         saved = await db.get(Conversation, conv_id)
         if saved is None:  # the owner deleted the chat meanwhile
             return answer
-        await add_message(
+        if memory is not None:
+            memory_used["ops"] = memory.ops
+        message = await add_message(
             db, saved, "assistant", answer, result=result, target=target, memory_used=memory_used
         )
+        if memory is not None:
+            await chat_tools.attach_ops(db, memory, message.id)
         await ledger.record(
             db,
             user_id=user_id,
             target=target,
-            usage=result.usage,
+            usage=last_step,
             source="chat",
             conversation_id=conv_id,
         )

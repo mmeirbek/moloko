@@ -239,6 +239,11 @@ class Settings(BaseSettings):
     # EPISODES_CONTEXT_MAX_CHARS.
     memory_episodes: bool = True
     episodes_context_max_chars: int = Field(1200, ge=200, le=20_000)
+    # Memory v3: the chat can search memory and, when learning is on, remember, correct and
+    # forget facts mid-answer (app/memory/chat_tools.py) — only in the owner's own words.
+    chat_memory_tools: bool = True
+    chat_memory_writes_per_answer: int = Field(3, ge=0, le=20)
+    chat_memory_tool_steps: int = Field(3, ge=1, le=10)  # model steps per answer at most
     # Sprint 12: the owner's profile — five short blocks always in chat and agent prompts.
     profile_enabled: bool = True
     profile_block_max_chars: int = Field(1200, ge=100, le=10_000)

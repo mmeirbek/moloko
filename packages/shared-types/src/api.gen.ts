@@ -4462,6 +4462,28 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /**
+         * MemoryOpOut
+         * @description What the chat did with memory while writing this answer (chat memory tools).
+         */
+        MemoryOpOut: {
+            /** Id */
+            id?: string | null;
+            /** Op */
+            op: string;
+            /** Title */
+            title: string;
+            /**
+             * Undo
+             * @description POST /memories/{undo}/undo reverts this change
+             */
+            undo?: string | null;
+            /**
+             * Undone
+             * @default false
+             */
+            undone?: boolean;
+        };
         /** MemoryOut */
         MemoryOut: {
             /** Agent Id */
@@ -4475,7 +4497,7 @@ export interface components {
             created_at: string;
             /**
              * Created By
-             * @description user | agent | system | learned (moloko learned it)
+             * @description user | agent | system | learned (moloko learned it) | chat (said in a chat)
              */
             created_by: string;
             /**
@@ -4590,9 +4612,7 @@ export interface components {
             /** Facts */
             facts?: components["schemas"]["MemoryFactUsedOut"][];
             /** Ops */
-            ops?: {
-                [key: string]: unknown;
-            }[];
+            ops?: components["schemas"]["MemoryOpOut"][];
             /** Prefs */
             prefs?: {
                 [key: string]: unknown;

@@ -96,13 +96,13 @@ curl -b jar $B/api/v1/auth/me
 | POST | `/chats` | `{title?, model_config_id?}` |
 | GET / PATCH / DELETE | `/chats/{id}` | Read, rename / change model, delete (cascades messages; audited) |
 | GET | `/chats/{id}/messages?limit&cursor` | Newest page first, items oldest→newest; `next_cursor` = older |
-| POST | `/chats/{id}/messages` | `{content, model_config_id?}` → **SSE**: `message.created` `{user_message, assistant_message}`, `message.delta` `{message_id, text}`…, then `message.completed` or `message.failed` `{message}`. Heartbeat comments every 15 s. `409 generation_in_progress` if an answer is running; `409 no_model_configured` / `model_unavailable` |
+| POST | `/chats/{id}/messages` | `{content, model_config_id?}` → **SSE**: `message.created` `{user_message, assistant_message}`, `message.delta` `{message_id, text}`… (and `message.memory_op` `{message_id, op, title, id?, undo?, undone}` when the answer searched or changed memory), then `message.completed` or `message.failed` `{message}`. Heartbeat comments every 15 s. `409 generation_in_progress` if an answer is running; `409 no_model_configured` / `model_unavailable` |
 | GET | `/chats/{id}/messages/{mid}/stream` | **SSE** re-attach: `message.snapshot` `{text}` then deltas, or the saved final event if already finished |
 | POST | `/chats/{id}/messages/{mid}/cancel` | Stop a running answer → `{cancelled}`; the partial text is kept with status `cancelled` |
 
 Assistant message `status`: `streaming` → `completed` \| `failed` (with `error_code`, `error_message`, `error_id`) \| `cancelled`.
-Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [{id, n}], prefs: [{id}], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact or episode carried in the prompt (facts and episodes are numbered separately). `null` on older answers and on messages that are not chat answers. `prefs` lists the help rules (`{id}`) rendered into the `help_style` block of that answer; `ops` stays empty until that feature exists. Answers in `GET /chats/{id}/messages` also carry `feedback` `{rating, reasons, note}` or `null`.
-Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`.
+Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [{id, n}], prefs: [{id}], recall: [same items as recalled_sources], ops: [{op, title, id?, undo?, undone}]}` — what memory gave the model for this answer; `n` is the number the fact or episode carried in the prompt (facts and episodes are numbered separately). `null` on older answers and on messages that are not chat answers. `prefs` lists the help rules (`{id}`) rendered into the `help_style` block of that answer. `ops`: what the answer did with memory (`search` \| `remember` \| `correct` \| `forget`), saved as it happens; a change carries its `memory_ops` row `id` and the memory id to send to `POST /memories/{undo}/undo`, and `undone` once the owner reverted it. Answers in `GET /chats/{id}/messages` also carry `feedback` `{rating, reasons, note}` or `null`.
+Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`, `memory_tool_steps` (the model only called memory tools and never answered).
 
 ## Endpoints — agents, tasks, events, system (Sprint 3)
 
@@ -155,7 +155,7 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/agents/{id}/memory-context` | `{enabled, text, included[], omitted[], chars, max_chars}` — exactly what the agent's prompt receives |
 | GET | `/memories?agent_id&shared&memory_type&project&q&limit&include_past` | Memory entries: current first (pinned, then newest); `include_past=true` adds facts that are no longer true |
 | GET / PUT | `/memories/learning` | `{enabled, available}`: learn facts about the owner from chats (Sprint 11) |
-| POST | `/memories/{id}/undo` | Undo what moloko learned: a learned fact is deleted and the fact it replaced is current again; a fact moloko closed is current again |
+| POST | `/memories/{id}/undo` | Undo what moloko learned or the chat saved: that fact is deleted and the fact it replaced is current again; a fact moloko closed (or the chat forgot) is current again. The chat's op is marked `undone` |
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |

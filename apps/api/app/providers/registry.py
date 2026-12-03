@@ -29,6 +29,12 @@ def available_kinds(settings: Settings) -> list[ProviderKind]:
     ]
 
 
+def runs_app_tools(kind: str) -> bool:
+    """Whether moloko's own tools (chat memory tools) reach the model. Codex and Claude Code
+    run their own agent with their own tools and ignore ours."""
+    return kind not in ("codex", "claude_code")
+
+
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "host.docker.internal", "ollama")
 
 

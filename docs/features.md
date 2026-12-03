@@ -82,6 +82,10 @@ flowchart LR
   guesses) and how it ended. It keeps open and recent events in mind and asks how things went.
   See, edit, close or forget them under *Events* next to Memory. `MEMORY_EPISODES=false` turns
   them off.
+- In the answer itself, the chat can look things up in memory and — when you state or correct
+  something about yourself — remember, correct or forget a fact right away. A small note in the
+  thread says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
+  saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
 ## 🪪 Profile
 

@@ -27,7 +27,7 @@ class Memory(UUIDPrimaryKey, Timestamps, Base):
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, server_default="false")
     revision: Mapped[int] = mapped_column(Integer, server_default="1")
-    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned
+    created_by: Mapped[str] = mapped_column(String(16))  # user | agent | system | learned | chat
     # Time validity (Sprint 11, Graphiti idea): a fact that stopped being true is closed
     # (valid_to set) instead of deleted, so "what was true then" stays answerable. Prompts
     # and search see only current facts (valid_to IS NULL).
@@ -64,3 +64,37 @@ class MemoryRevision(UUIDPrimaryKey, Base):
     content: Mapped[str] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean)
     changed_by: Mapped[str] = mapped_column(String(16))
+
+
+class MemoryOp(UUIDPrimaryKey, Base):
+    """A change the chat made to memory mid-answer (app/memory/chat_tools.py): what it touched
+    and in which answer, so the owner can see and undo it. The owner's words it quoted are
+    kept only as a hash."""
+
+    __tablename__ = "memory_ops"
+    __table_args__ = (
+        Index("ix_memory_ops_message_id", "message_id"),
+        Index("ix_memory_ops_memory_id", "memory_id"),
+        Index("ix_memory_ops_new_memory_id", "new_memory_id"),
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    # The answer that made the change (set after the fact for a Telegram answer).
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL")
+    )
+    op: Mapped[str] = mapped_column(String(16))  # remember | correct | forget
+    memory_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memories.id", ondelete="SET NULL")
+    )  # the fact corrected or forgotten
+    new_memory_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memories.id", ondelete="SET NULL")
+    )  # the fact remembered, or the correction
+    quote_hash: Mapped[str] = mapped_column(String(64))
+    undone_at: Mapped[datetime | None]
