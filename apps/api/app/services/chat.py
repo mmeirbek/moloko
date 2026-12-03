@@ -103,7 +103,7 @@ async def chat_prompt(
     IDE: instructions, the clock, then what moloko knows (fenced data). ``relevant``: the
     facts recall found for this message, kept first when not all facts fit."""
     now_local = await prompt.owner_now(db, user_id, now)
-    owner = await build_owner_context(db, user_id, settings, relevant)
+    owner = await build_owner_context(db, user_id, settings, relevant, now_local.date())
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(

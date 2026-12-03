@@ -2,8 +2,8 @@
 evals build exactly the same text.
 
 Order: instructions (role, address, hand-off rule), the clock, then DATA blocks: what moloko
-knows about the owner (profile, facts), the summary of older messages, and recall from other
-chats. Everything after the clock is fenced untrusted data."""
+knows about the owner (profile, facts, episodes), the summary of older messages, and recall
+from other chats. Everything after the clock is fenced untrusted data."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from app.services.usage import get_budget, zone
 class ChatPrompt:
     instructions: str | None
     now: datetime  # aware, in the owner's time zone
-    owner: str = ""  # memory.context: profile + facts
+    owner: str = ""  # memory.context: profile + facts + episodes
     summary: str = ""  # chat_memory.summary_block(...)
     recall: str = ""  # chat_memory.recall_block(...)[0]
 

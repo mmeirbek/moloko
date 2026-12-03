@@ -6,6 +6,7 @@ from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
+from app.models.episode import Episode
 from app.models.event import AgentEvent
 from app.models.ide import AccessToken, Skill
 from app.models.memory import Memory, MemoryRevision
@@ -45,6 +46,7 @@ __all__ = [
     "ChessGame",
     "ChessMistake",
     "Conversation",
+    "Episode",
     "IdempotencyKey",
     "Integration",
     "McpServer",

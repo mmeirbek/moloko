@@ -23,6 +23,7 @@ from app.api.v1 import (
     codex,
     coding,
     costs,
+    episodes,
     events,
     health,
     ide,
@@ -63,6 +64,7 @@ protected.include_router(system.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(memories.router)
+protected.include_router(episodes.router)
 protected.include_router(profile.router)
 protected.include_router(personas.router)
 protected.include_router(outreach.router)
