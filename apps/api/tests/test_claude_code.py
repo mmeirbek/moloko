@@ -181,7 +181,7 @@ FAKE_CLAUDE = "\n".join(
             }
         )
         + "; exit 1 ;;",
-        "  hang) " + _line(_init()) + '; echo $$ > "$D/pid"; exec sleep 60 ;;',
+        "  hang) echo $$ > \"$D/pid\"; " + _line(_init()) + "; exec sleep 60 ;;",
         "esac",
         *[_line(e) for e in TURN[:-1]],
         f'echo "warning {SECRET} stays hidden" >&2',
