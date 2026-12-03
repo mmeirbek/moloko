@@ -30,6 +30,8 @@ from app.services import chat_memory
 from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents
 from app.services.chat_tools_loop import Hooks, add_usage
 from app.services.chat_tools_loop import answer as answer_with_tools
+from app.services.voice_emotions import EmotionFilter
+from app.services.voice_emotions import strip as strip_emotions
 from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.chat")
@@ -73,6 +75,8 @@ class StreamState:
     # ledger, and where the current step's text starts (for a cut-off estimate).
     earlier: Usage = field(default_factory=Usage)
     step_start: int = 0
+    # Voice mode asked for emotion tags (issue #104): they are cut out of the text here.
+    emotions: EmotionFilter | None = None
 
     @property
     def text(self) -> str:
@@ -127,6 +131,7 @@ class ChatStreamManager:
         request: ChatRequest,
         handoff: Handoff | None = None,
         memory: chat_tools.ChatMemory | None = None,
+        emotion_tags: bool = False,
     ) -> StreamState:
         state = StreamState(
             message_id=message_id,
@@ -134,6 +139,7 @@ class ChatStreamManager:
             user_id=user_id,
             handoff=handoff,
             memory=memory,
+            emotions=EmotionFilter() if emotion_tags else None,
             prompt_chars=len(request.system or "") + sum(len(m.content) for m in request.messages),
         )
         self._streams[message_id] = state
@@ -294,6 +300,26 @@ class ChatStreamManager:
                 logger.warning("chat_hook_failed", extra={"message_id": str(state.message_id)})
 
     async def _text(self, state: StreamState, text: str) -> None:
+        if state.emotions is None:
+            await self._append(state, text)
+            return
+        for kind, piece in state.emotions.feed(text):
+            if kind == "text":
+                await self._append(state, piece)
+            else:  # the colour of what follows; `at` = where it starts in the clean text
+                await self._emit(
+                    state,
+                    (
+                        "message.emotion",
+                        {
+                            "message_id": str(state.message_id),
+                            "emotion": piece,
+                            "at": len(state.text),
+                        },
+                    ),
+                )
+
+    async def _append(self, state: StreamState, text: str) -> None:
         state.parts.append(text)
         await self._emit(
             state, ("message.delta", {"message_id": str(state.message_id), "text": text})
@@ -473,7 +499,13 @@ class ChatStreamManager:
         error: tuple[str, str, str] | None = None,
     ) -> None:
         now = datetime.now(UTC)
+        if state.emotions is not None:
+            rest = state.emotions.flush()  # held back as a possible tag: it was text after all
+            if rest:
+                await self._append(state, rest)
         text = state.text if result is None or not result.text else result.text
+        if state.emotions is not None:
+            text = strip_emotions(text)
         if status == "completed" and state.handoff is not None and wants_agents(text):
             if await self._hand_off(state, target, result):
                 return

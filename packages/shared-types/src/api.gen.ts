@@ -4842,6 +4842,11 @@ export interface components {
             attachment_ids?: string[];
             /** Content */
             content: string;
+            /**
+             * Emotion Tags
+             * @default false
+             */
+            emotion_tags?: boolean;
             /** Model Config Id */
             model_config_id?: string | null;
         };
