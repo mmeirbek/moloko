@@ -4353,6 +4353,55 @@
         "title": "MemoryLearning",
         "type": "object"
       },
+      "MemoryOpOut": {
+        "description": "What the chat did with memory while writing this answer (chat memory tools).",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "POST /memories/{undo}/undo reverts this change",
+            "title": "Undo"
+          },
+          "undone": {
+            "default": false,
+            "title": "Undone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "op",
+          "title"
+        ],
+        "title": "MemoryOpOut",
+        "type": "object"
+      },
       "MemoryOut": {
         "properties": {
           "agent_id": {
@@ -4377,7 +4426,7 @@
             "type": "string"
           },
           "created_by": {
-            "description": "user | agent | system | learned (moloko learned it)",
+            "description": "user | agent | system | learned (moloko learned it) | chat (said in a chat)",
             "title": "Created By",
             "type": "string"
           },
@@ -4682,8 +4731,7 @@
           },
           "ops": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/MemoryOpOut"
             },
             "title": "Ops",
             "type": "array"

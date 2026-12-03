@@ -41,6 +41,7 @@ export type ConversationPage = Schemas["Page_ConversationOut_"];
 // Chats never forget: the summary of older messages, recall from earlier chats and work
 export type ConversationSummaryOut = Schemas["ConversationSummaryOut"];
 export type RecalledSourceOut = Schemas["RecalledSourceOut"];
+export type MemoryOpOut = Schemas["MemoryOpOut"];
 export type MessagePage = Schemas["Page_MessageOut_"];
 export type FreeProviderOut = Schemas["FreeProviderOut"];
 export type CodexStatusOut = Schemas["CodexStatusOut"];

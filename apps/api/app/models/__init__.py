@@ -8,7 +8,7 @@ from app.models.chat import Attachment, Conversation, Message
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
 from app.models.event import AgentEvent
 from app.models.ide import AccessToken, Skill
-from app.models.memory import Memory, MemoryRevision
+from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
 from app.models.profile import ProfileBlock, ProfileBlockRevision
@@ -49,6 +49,7 @@ __all__ = [
     "Integration",
     "McpServer",
     "Memory",
+    "MemoryOp",
     "MemoryRevision",
     "Message",
     "ModelConfig",

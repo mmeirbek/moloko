@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.state import MemoryType
@@ -124,10 +124,19 @@ async def set_learning_enabled(db: AsyncSession, user_id: uuid.UUID, enabled: bo
             .with_for_update()
         )
     ).scalar_one_or_none()
+    was = bool((row.value or {}).get("enabled", True)) if row is not None else True
     if row is None:
         db.add(SystemSetting(user_id=user_id, key=LEARNING_KEY, value={"enabled": enabled}))
     else:
         row.value = {**(row.value or {}), "enabled": enabled}
+    if was != enabled:
+        # Like the switch of one chat: what is written while learning is off is never
+        # learned, by reflection or by the chat's memory tools.
+        await db.execute(
+            update(Conversation)
+            .where(Conversation.user_id == user_id)
+            .values(memory_learned_upto_at=datetime.now(UTC))
+        )
 
 
 def render_input(known: list[Memory], turns: list[tuple[str, str]], max_chars: int) -> str:

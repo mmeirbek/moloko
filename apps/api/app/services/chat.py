@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Literal
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
-from app.memory import prompt
+from app.memory import chat_tools, prompt
 from app.memory.context import OwnerContext, build_owner_context
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
@@ -55,16 +56,21 @@ class InvalidAttachment(AppError):
     message = "This file cannot be attached."
 
 
+# Which memory tools an answer gets: none, search only, or search and writing.
+MemoryTools = Literal["search", "write"] | None
+
+
 async def chat_system_prompt(
     db: AsyncSession,
     user_id: uuid.UUID,
     *,
     hand_off: bool = False,
     persona_id: uuid.UUID | None = None,
+    memory_tools: MemoryTools = None,
 ) -> str | None:
-    """The chat's instructions: the owner's form of address, and — when the chat may hand
-    work to the agents — when to do so (none = no system prompt). History and attachments
-    stay in the messages, fenced as data."""
+    """The chat's instructions: the owner's form of address, when the chat may hand work to
+    the agents, and when to use the memory tools (none = no system prompt). History and
+    attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
     from app.personas.service import ensure_personas, persona_instruction
 
@@ -77,6 +83,7 @@ async def chat_system_prompt(
         role,
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
+        chat_tools.instruction(memory_tools == "write") if memory_tools else "",
     ]
     return "\n\n".join(p for p in parts if p) or None
 
@@ -98,6 +105,7 @@ async def chat_prompt(
     recall: str = "",
     relevant: Sequence[uuid.UUID] = (),
     now: datetime | None = None,
+    memory_tools: MemoryTools = None,
 ) -> BuiltPrompt:
     """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
     IDE: instructions, the clock, then what moloko knows (fenced data). ``relevant``: the
@@ -107,7 +115,7 @@ async def chat_prompt(
     system = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(
-                db, user_id, hand_off=hand_off, persona_id=persona_id
+                db, user_id, hand_off=hand_off, persona_id=persona_id, memory_tools=memory_tools
             ),
             now=now_local,
             owner=owner.text,
@@ -116,6 +124,19 @@ async def chat_prompt(
         )
     )
     return BuiltPrompt(system, owner)
+
+
+async def memory_tools_for(
+    db: AsyncSession, settings: Settings, conv: Conversation, target: ModelTarget
+) -> MemoryTools:
+    """Which memory tools this chat's answer gets (memory/chat_tools.py): none when off or
+    when the model runs its own agent (Codex, Claude Code); writing only while learning is
+    on in the chat and in Settings."""
+    from app.providers.registry import runs_app_tools
+
+    if not settings.chat_memory_tools or not runs_app_tools(target.provider_kind):
+        return None
+    return "write" if await chat_tools.writes_allowed(db, settings, conv) else "search"
 
 
 def make_title(content: str, max_chars: int) -> str:
@@ -236,7 +257,11 @@ class ChatService:
         if "model_config_id" in data.model_fields_set:
             await self._check_model(user_id, data.model_config_id)
             conv.model_config_id = data.model_config_id
-        if data.learn_memory is not None:
+        if data.learn_memory is not None and data.learn_memory != conv.learn_memory:
+            # Switched off: what is written from now on is never learned, not even by the
+            # memory tools of an answer already running (memory/chat_tools.py). Switched on:
+            # what was written while it was off stays unread.
+            conv.memory_learned_upto_at = datetime.now(UTC)
             conv.learn_memory = data.learn_memory
         if "persona_id" in data.model_fields_set:
             conv.persona_id = await self._check_persona(user_id, data.persona_id)
@@ -769,6 +794,7 @@ class ChatService:
         recall_sources = [r.public() for r in recall_used]
         # Work goes to the agents by itself (not with files: the agents do not see them).
         hand_off = self.settings.chat_auto_handoff and queue is not None and not files
+        tools = await memory_tools_for(self.db, self.settings, conv, target)
         now = datetime.now(UTC)
         built = await chat_prompt(
             self.db,
@@ -780,6 +806,7 @@ class ChatService:
             recall=recall_text,
             relevant=[r.id for r in recalled if r.type == "memory"],
             now=now,
+            memory_tools=tools,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,
@@ -808,6 +835,18 @@ class ChatService:
             conv.model_config_id = model_config_id
         conv.last_message_at = now
         await self.db.commit()
+        memory = (
+            chat_tools.ChatMemory(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                owner_message_id=user_msg.id,
+                facts=built.owner.facts,
+                writes_offered=tools == "write",
+                message_id=assistant_msg.id,
+            )
+            if tools
+            else None
+        )
 
         request = ChatRequest(
             model=target.model,
@@ -820,6 +859,7 @@ class ChatService:
                 ),
             ),
             system=built.system,
+            tools=memory.tools() if memory else (),
         )
         state = streams.start(
             user_id=user_id,
@@ -830,5 +870,6 @@ class ChatService:
             handoff=(
                 Handoff(queue, content, self.settings.chat_title_max_chars) if hand_off else None
             ),
+            memory=memory,
         )
         return assistant_msg, state
