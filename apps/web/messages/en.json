@@ -1215,6 +1215,31 @@
     "chatLearn": "Learn about me in this chat",
     "chatLearnOff": "moloko does not learn facts from this chat"
   },
+  "episodes": {
+    "sectionTitle": "Events",
+    "sectionDescription": "What happened in your life: when, what you felt and how it ended. moloko asks how things went and keeps the open and recent ones in mind.",
+    "intro": "moloko notes events from your own chat messages. A feeling is saved only when you said it yourself. Open events are first.",
+    "empty": "No events yet.",
+    "title": "Title",
+    "what": "What happened",
+    "from": "Date",
+    "until": "Until (optional)",
+    "span": "{from} – {until}",
+    "feeling": "Feeling",
+    "feelingHint": "In your own words. moloko never guesses it.",
+    "outcome": "How it ended",
+    "status": "Status",
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close: it is over",
+    "reopen": "Reopen",
+    "learned": "moloko learned this from your chat",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "forget": "Forget",
+    "forgetConfirm": "Forget \"{title}\"? The event will be deleted."
+  },
   "approvals": {
     "title": "Approvals",
     "description": "Important agent actions wait for your decision. An approval covers only that one action.",
@@ -1825,7 +1850,8 @@
       "attachment": "Chat files",
       "task": "Tasks",
       "agent_message": "Agents' messages",
-      "chat_message": "Chats"
+      "chat_message": "Chats",
+      "episode": "Events"
     },
     "searching": "Searching…",
     "nothing": "Nothing found",
