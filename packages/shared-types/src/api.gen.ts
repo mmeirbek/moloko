@@ -6817,6 +6817,11 @@ export interface components {
         /** SpeakIn */
         SpeakIn: {
             /**
+             * Chat Id
+             * @description With `text`: speak it in this chat's role voice (voice mode)
+             */
+            chat_id?: string | null;
+            /**
              * Message Id
              * @description Read this chat message
              */
