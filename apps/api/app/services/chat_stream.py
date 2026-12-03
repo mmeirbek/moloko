@@ -168,17 +168,22 @@ class ChatStreamManager:
         return True
 
     async def shutdown(self) -> None:
-        tasks = []
-        for state in list(self._streams.values()):
-            if state.task and not state.task.done():
-                state.cancel_reason = "shutdown"
-                state.task.cancel()
-                tasks.append(state.task)
-        if tasks:
+        # Until nothing is left: a task cancelled here can have started another one (an answer
+        # that finished starts its summary, the next message in line starts an answer), and
+        # waiting for that one without cancelling it held the shutdown (seen in CI).
+        while True:
+            tasks = []
+            for state in list(self._streams.values()):
+                if state.task and not state.task.done():
+                    state.cancel_reason = "shutdown"
+                    state.task.cancel()
+                    tasks.append(state.task)
+            for task in list(self._background):  # a summary is redone after the next answer
+                task.cancel()
+                tasks.append(task)
+            if not tasks:
+                return
             await asyncio.gather(*tasks, return_exceptions=True)
-        for task in list(self._background):  # a summary is redone after the next answer
-            task.cancel()
-        await self.idle()
 
     async def idle(self) -> None:
         """Wait until background work (summaries) is done — for tests and shutdown."""
