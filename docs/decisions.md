@@ -1271,6 +1271,18 @@ every choice below is the agent's and open to change.
   the real server's sign-in page over Tailscale. **Not checked:** a real iPhone or Android phone,
   signing in inside the app, voice, share into a signed-in chat.
 
+## Pixel office on Pixel Agents' art (issue #106, 2026-12-03)
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-03 | **Owner's choice: Pixel Agents** (`pixel-agents-hq/pixel-agents` @ `4dd14d6`, MIT; characters based on JIK-A-4's Metro City, CC0) replaces the office with cows. Its label in `docs/external-repositories.md` goes from REFERENCE to USE. Pets and the Donarg tileset are not used. | The owner compared six open offices and picked it; it is the most "real" pixel art and its art is redistributable. No animals at all. |
+| 2026-12-03 | **Phaser is gone; our own Canvas 2D renderer** after Pixel Agents' (16 px tiles, z-sort by bottom edge, seated offset, whole device pixels per art pixel). Names, bubbles of the owner's desk and the tap targets are DOM over the canvas. This reverses the 2026-10-31 "keep Phaser" decision, with the owner's approval. | The art and its conventions map 1:1 onto Canvas 2D; Phaser (≈1 MB) was only used here; DOM text is crisp and accessible. Porting Pixel Agents' whole engine (6k lines with an editor and terminals) was not needed. |
+| 2026-12-03 | **Characters are baked**: 12 sheets composed from Pixel Agents' wardrobe with their own renderer (`infrastructure/scripts/office/bake-characters.mts`, run in Docker). An agent's look = `fnv1a(id) % 12`. | No 2,500-line wardrobe code at runtime; 12 PNGs of ~2 KB. |
+| 2026-12-03 | **Office states**: needs the owner (pending approval or task `waiting_approval`) → line at the owner's desk, hand up, «!»; working (`planning/working/waiting/reviewing`) → desk; paused → desk, still; done → lounge; idle → strolls. "Done" also covers an idle agent whose latest task ended < 10 min ago, because persistent agents go `completed → idle` at once. | The office renders server state only; this is the smallest reading that shows "done" at all. |
+| 2026-12-03 | **Two floor plans** with the same places (8 desks, 8 sofa seats, the owner's line): wide (rooms side by side) and tall (lounge under the work room) for phones. | On a 390 px screen the wide plan would draw characters at ×3 device pixels; the tall one at ×5. |
+| 2026-12-03 | **Agent panel**: bottom sheet on phones (Cubicle's pattern, ideas only), panel over the map on computers; approvals first. Office pages show pixel portraits instead of animal avatars. | The owner's requirements; Cubicle is MIT but no code was copied. |
+| 2026-12-03 | Test hook kept: the canvas carries `data-agents` (`id, status, state, pose, x, y`). Poses are now `type/read/sit/raise/stand/walk`; the e2e office test was updated but not run here. | e2e is run by the deploy pipeline, not on the host. |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1345,7 +1357,7 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | debian (browser image base; also in the command image moloko-sandbox since 2026-11-03) + chromium-headless-shell, fonts-noto-core, fonts-dejavu-core, fonts-noto-color-emoji | trixie-slim / distro packages | BSD-3-Clause (Chromium) / OFL / Bitstream-Vera | Agents' browser and PDF printing | 8+ | 2026-11-01 |
 | pypdf | 6.21.4 | BSD-3-Clause | PDF text extraction for chat attachments | 8+ | 2026-11-01 |
 | ~~Pixelify Sans~~ → ~~Tiny5~~ (font file) | removed 2026-11-02: replaced by our own font **Moloko Pixel** (drawn for moloko, no third-party notice) | — | Pixel font for headings | 8+ | 2026-11-02 |
-| phaser | 4.2.1 (replaces 3.90.0) | MIT | Pixel Office engine | 8+ | 2026-11-01 |
+| ~~phaser~~ | ~~4.2.1 (replaces 3.90.0)~~ | removed on 2026-12-03: the office draws on Canvas 2D (issue #106) | | 8+ | 2026-11-01 |
 | github/github-mcp-server (hosted endpoint, not bundled) | — | MIT | Official GitHub MCP server, reached over HTTPS | 8+ | 2026-11-01 |
 | Web Push services (Apple / Google / Mozilla / Microsoft) | — | external service, free | Deliver encrypted notifications to closed apps | 8+ | 2026-11-01 |
 | **Fourth pass (owner request 2026-11-02)** | | | | | |

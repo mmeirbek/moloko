@@ -37,17 +37,23 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## phaserjs/template-nextjs
+## Pixel Agents
 
-The React ⇄ Phaser bridge architecture in `apps/web/features/office/` (a client-only
-component that dynamically imports the game and an event bus between React and the
-scene, see `engine/bus.ts`, `engine/createGame.ts`, `office-view.tsx`) follows
-https://github.com/phaserjs/template-nextjs
+The office art in `apps/web/public/office/` (furniture, floors, walls, and character sheets baked
+from its wardrobe by `infrastructure/scripts/office/bake-characters.mts`) comes from Pixel Agents —
+https://github.com/pixel-agents-hq/pixel-agents (commit `4dd14d6`). The Colorize algorithm in
+`apps/web/features/office/render/colorize.ts` is adapted from its `webview-ui/src/office/colorize.ts`,
+and the office renderer follows its conventions (tile size, draw order, seated offset). The licence
+text is also kept next to the art (`apps/web/public/office/LICENSE-pixel-agents.txt`).
+
+The character art is based on **Metro City** by **JIK-A-4**
+(https://jik-a-4.itch.io/metrocity-free-topdown-character-pack), released as CC0 — credited with
+thanks although no attribution is required.
 
 ```
 MIT License
 
-Copyright (c) 2025 Phaser
+Copyright (c) 2026 Pablo De Lucca
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -67,6 +73,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
 
 ## lucide-react
 

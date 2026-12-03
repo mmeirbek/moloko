@@ -323,12 +323,25 @@ one you trust, or press **Save as a skill** on a finished task — moloko drafts
 Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
 runs (server off) run once when it is back.
 
-## 🐄 Pixel office
+## 🏢 Pixel office
 
 **Where:** *Agent Office*.
 
-Every character is one of your real agents: it walks to its desk when working, waits when it needs
-you, celebrates when done. Click one to see what it is doing, pause or stop it.
+A pixel office in the style of [Pixel Agents](https://github.com/pixel-agents-hq/pixel-agents): a
+work room with desks and old computers, a lounge with sofas. Every character is one of your real
+agents, and each one always looks the same.
+
+- **Working** — sits at its desk and types, its screen is on (reviewing: reads a sheet of paper).
+- **Needs you** (an approval or a question) — walks to *your desk*, gets in line, raises a hand,
+  a «!» bubble over its head. The line is the first thing to look at.
+- **Done** — confetti, then a rest on a lounge sofa with a ✓ (a red ✕ if the task failed).
+- **Free** — strolls around the office. **Paused** — sits still at its desk with its screen off.
+
+Tap a character (or a line in the list under the map, where who needs you comes first): its task,
+what it is doing now, approve or decline right there, open the task, give it a new one, pause or
+stop. On a phone this is a sheet from the bottom (swipe down to close); on a computer a panel over
+the map. Light and dark themes; on a phone the lounge sits under the work room so characters stay
+big.
 
 ## 📱 Phone app
 

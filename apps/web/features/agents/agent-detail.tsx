@@ -10,7 +10,7 @@ import { ArrowLeft, Send, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
-import { AgentAvatar } from "@/features/agents/agent-avatar";
+import { PixelPortrait } from "@/features/office/pixel-portrait";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { MemoryPanel } from "@/features/memory/memory-panel";
 import { agentKeys, deleteAgent, getAgent, listAgentTasks, runAgent, taskKeys } from "@/lib/api/agents";
@@ -148,7 +148,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
           <ArrowLeft className="size-4" /> {td("back")}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <AgentAvatar agentId={live.id} size={52} />
+          <PixelPortrait agentId={live.id} size={52} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-sans text-2xl font-semibold">{live.name}</h1>
             <p className="text-sm text-muted-foreground">

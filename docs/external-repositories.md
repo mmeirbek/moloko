@@ -21,6 +21,14 @@ You are the implementing coding agent for the project "shvluup". The full specif
 ## Repositories and their roles
 
 ### Pixel Office (Sprint 5)
+
+> **Update 2026-12-03 (owner's decision, issue #106):** `pixel-agents-hq/pixel-agents` (formerly
+> `pablodelucca/pixel-agents`, MIT) is now **USE**: its furniture, floor and wall art and characters
+> baked from its wardrobe (art based on JIK-A-4's Metro City, CC0) are in `apps/web/public/office/`,
+> and the office is drawn on Canvas 2D after its renderer. Phaser and `phaserjs/template-nextjs` are
+> no longer used. Not taken: its pets and the commercial Donarg tileset. `caglarutkuguler/cubicle`
+> (MIT) is a REFERENCE for UX ideas only (raised hand and a line at the owner's desk, bottom sheet).
+> The original instructions below are kept as written.
 - USE: `phaserjs/template-nextjs` (official Phaser 3 + Next.js template). Use it as the skeleton for the Pixel Office inside `apps/web` (not as a separate app). Adopt its event-bus pattern between React and Phaser. Phaser reads from our realtime store and never changes agent state. Check exact versions in the repo.
 - REFERENCE: `pablodelucca/pixel-agents` (MIT). It uses React + Canvas 2D, not Phaser. Study: how it normalizes agent activity into a shared event model, its provider interface, how it separates hook-based state from a heuristic fallback, and how it maps states to character animation and desk assignment. Re-implement the useful ideas on our event envelope and the status-to-animation table in spec section 18.4.
 - REFERENCE: `neomatrix25/pixel-office-openclaw` (MIT). Study the A* pathfinding for character movement and how the chat bridge keeps secrets on the server.

@@ -1,28 +1,23 @@
 "use client";
 
 import type { AgentOut } from "@moloko/shared-types";
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useState } from "react";
 
-import { Maximize, Minus, Plus, UserPlus } from "@/components/icons";
+import { UserPlus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { AgentAvatar, useAgentLooks } from "@/features/agents/agent-avatar";
-import { lookOf, type Look } from "@/features/agents/agent-looks";
-import { StatusBadge } from "@/features/agents/status-badge";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { playMoo } from "@/features/mascot/moo";
-import { useSeason } from "@/features/mascot/pixel-cow";
-import { mascotSnapshot } from "@/features/mascot/prefs";
-import { useRealtimeClient } from "@/lib/realtime/provider";
-import { pendingApprovals, useRealtimeStore } from "@/lib/realtime/store";
+import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
 import { canDrop, readDrop, useAddToOffice } from "./add-to-office";
 import { AgentInspector } from "./agent-inspector";
 import { AgentPalette } from "./agent-palette";
-import { OfficeBus, type CameraAction, type OfficeAgent, type ZoomState } from "./engine/bus";
-import { officeHud, type HudWords } from "./engine/hud";
+import { AgentSheet, usePhone } from "./agent-sheet";
+import { officeHud, type HudWords } from "./hud";
+import { behaviourFor, factsOf, failedLately, officeStateOf, STATE_ORDER, type OfficeState } from "./model/state";
+import { OfficeCanvas, type OfficeAgentView } from "./office-canvas";
+import { PixelPortrait } from "./pixel-portrait";
 
 /** Who is in the office: the owner's agents and the Orchestrator (old temporary subagents
  *  from before 2026-11-02 never come back). */
@@ -30,389 +25,210 @@ export function officeAgents(agents: AgentOut[]): AgentOut[] {
   return agents.filter((a) => !a.archived_at && a.agent_type !== "subagent");
 }
 
-/** The zoom chosen on this device (CSS px per art pixel); null = automatic. */
-const ZOOM_KEY = "moloko.office.zoom";
-
-function loadZoom(): number | null {
-  try {
-    const value = Number(window.localStorage.getItem(ZOOM_KEY));
-    return Number.isFinite(value) && value > 0 ? value : null;
-  } catch {
-    return null;
-  }
+/** The clock "done" is measured against: ticks every 30 s. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
 }
 
-function saveZoom(value: number | null): void {
-  try {
-    if (value === null) window.localStorage.removeItem(ZOOM_KEY);
-    else window.localStorage.setItem(ZOOM_KEY, String(Math.round(value * 1000) / 1000));
-  } catch {
-    // private mode or blocked storage: the zoom is simply not remembered
-  }
-}
-
-/** Keys on the focused map: + / − / 0 zoom, arrows move the view. */
-export function cameraActionForKey(key: string): CameraAction | null {
-  switch (key) {
-    case "+":
-    case "=":
-      return "in";
-    case "-":
-    case "_":
-      return "out";
-    case "0":
-      return "fit";
-    case "ArrowLeft":
-      return "left";
-    case "ArrowRight":
-      return "right";
-    case "ArrowUp":
-      return "up";
-    case "ArrowDown":
-      return "down";
-    default:
-      return null;
-  }
-}
-
-function toOfficeAgent(a: AgentOut, looks: Map<string, Look>): OfficeAgent {
-  const look = looks.get(a.id) ?? lookOf(a.id, a.animal);
-  return {
-    id: a.id,
-    name: a.name,
-    status: a.status,
-    kind: a.agent_type as OfficeAgent["kind"],
-    // the same animal as its face
-    animal: look.animal === "cow" ? undefined : look.animal,
-  };
-}
+const STATE_CHIP: Record<OfficeState, string> = {
+  needsOwner: "bg-amber-300 text-amber-950",
+  working: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
+  paused: "bg-muted text-muted-foreground",
+  done: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  idle: "bg-muted text-muted-foreground",
+};
 
 /**
- * The pixel office: the owner's agents and the Orchestrator cow. `compact` (the island): only
- * the map and its zoom. Saved agents can be dragged onto the map (AgentPalette).
+ * The pixel office (art from Pixel Agents): the owner's agents at their desks, in the lounge or
+ * in line at the owner's desk. A tap on a character opens its panel (a bottom sheet on phones).
+ * `compact` (the island): only the map; a tap calls `onSelect`.
  */
 export function OfficeView({
   compact = false,
   onSelect,
 }: {
   compact?: boolean;
-  /** A character was clicked (the island gives that agent the next task). */
+  /** A character was tapped (the island gives that agent the next task). */
   onSelect?: (agentId: string | null) => void;
 }) {
   const t = useTranslations("office");
   const toMessage = useErrorMessage();
-  const container = useRef<HTMLDivElement>(null);
-  const [bus] = useState(() => new OfficeBus());
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [dropping, setDropping] = useState(false);
-  const onSelectRef = useRef(onSelect);
-  useEffect(() => {
-    onSelectRef.current = onSelect;
-  }, [onSelect]);
-  // A second click on a busy agent opens its task (owner: «нажал на агента — открылась его
-  // задача»; the first click shows the agent's card with its task on top).
-  const router = useRouter();
-  const openTaskRef = useRef<(agentId: string) => void>(() => undefined);
-  useEffect(() => {
-    openTaskRef.current = (agentId) => {
-      const taskId = useRealtimeStore.getState().agents[agentId]?.current_task_id;
-      if (taskId && !compact) router.push(`/tasks/${taskId}`);
-    };
-  }, [compact, router]);
+  const phone = usePhone();
+  const now = useNow();
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [zoom, setZoom] = useState<ZoomState | null>(null);
+  const [dropping, setDropping] = useState(false);
   const agentsById = useRealtimeStore((s) => s.agents);
-  const realtime = useRealtimeClient();
-  const locale = useLocale();
-  const season = useSeason();
-  const attention = useRealtimeStore((s) => pendingApprovals(s.approvals).length > 0);
-  // `?hour=22` shows the office at that hour (screenshots, tests); otherwise the real clock.
-  const forcedHour = useSearchParams().get("hour");
-  const [hour, setHour] = useState(() => new Date().getHours());
-  useEffect(() => {
-    const timer = window.setInterval(() => setHour(new Date().getHours()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const shownHour = forcedHour !== null && /^\d{1,2}$/.test(forcedHour) ? Number(forcedHour) % 24 : hour;
-
-  const shown = useMemo(() => officeAgents(Object.values(agentsById)), [agentsById]);
-  const looks = useAgentLooks();
-  // Progress over the heads: task %, step, what it does now, waiting for approval (engine/hud.ts).
   const tasks = useRealtimeStore((s) => s.tasks);
   const runs = useRealtimeStore((s) => s.runs);
   const lastMessage = useRealtimeStore((s) => s.lastMessage);
   const approvals = useRealtimeStore((s) => s.approvals);
-  const hudWords = useMemo<HudWords>(
-    () => ({ step: (step) => t("hud.step", { step }), approval: t("hud.approval") }),
-    [t],
+
+  const shown = useMemo(() => officeAgents(Object.values(agentsById)), [agentsById]);
+  const views = useMemo<OfficeAgentView[]>(
+    () =>
+      shown.map((a) => {
+        const facts = factsOf(a, tasks, approvals, now);
+        const state = officeStateOf(a.status, facts);
+        const behaviour = behaviourFor(state, { reviewing: a.status === "reviewing", failed: failedLately(a.status, facts) });
+        return { id: a.id, name: a.name, status: a.status, state, behaviour, label: `${a.name} — ${t(`state.${state}`)}` };
+      }),
+    [shown, tasks, approvals, now, t],
   );
+  const byState = useMemo(() => {
+    const count: Record<OfficeState, number> = { needsOwner: 0, working: 0, paused: 0, done: 0, idle: 0 };
+    for (const v of views) count[v.state]++;
+    return count;
+  }, [views]);
+  const listed = useMemo(
+    () => [...views].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name)),
+    [views],
+  );
+  const hudWords = useMemo<HudWords>(() => ({ step: (step) => t("hud.step", { step }), approval: t("hud.approval") }), [t]);
   const hud = useMemo(
     () => officeHud(shown, { tasks, runs, lastMessage, approvals }, hudWords),
     [shown, tasks, runs, lastMessage, approvals, hudWords],
   );
-  // Show who came in.
   const addToOffice = useAddToOffice((id) => {
     if (!compact) setSelected(id);
   });
 
-  // Mount Phaser on the client only (it needs window/canvas).
-  useEffect(() => {
-    let game: { destroy: (removeCanvas: boolean) => void } | null = null;
-    let cancelled = false;
-    const offReady = bus.on("ready", () => setReady(true));
-    const offSelected = bus.on("selected", (id) => {
-      setSelected(id);
-      onSelectRef.current?.(id);
-    });
-    const offOpen = bus.on("open", (id) => openTaskRef.current(id));
-    const offMoo = bus.on("moo", () => {
-      if (mascotSnapshot().sound) playMoo();
-    });
-    const offZoom = bus.on("zoom", (state) => {
-      setZoom(state);
-      saveZoom(state.chosen);
-    });
-    void import("./engine/createGame")
-      .then(({ createOfficeGame }) => {
-        if (!cancelled && container.current) game = createOfficeGame(container.current, bus, { zoom: loadZoom() });
-      })
-      .catch(() => setFailed(true));
-    return () => {
-      cancelled = true;
-      offReady();
-      offSelected();
-      offOpen();
-      offMoo();
-      offZoom();
-      game?.destroy(true);
-    };
-  }, [bus]);
-
-  // Store → scene (one direction only).
-  useEffect(() => {
-    if (ready) bus.emit("agents", shown.map((a) => toOfficeAgent(a, looks)));
-  }, [bus, ready, shown, looks]);
-
-  useEffect(() => {
-    if (ready) bus.emit("hud", hud);
-  }, [bus, ready, hud]);
-
-  useEffect(() => {
-    if (ready) bus.emit("select", selected);
-  }, [bus, ready, selected]);
-
-  useEffect(() => {
-    if (ready) bus.emit("env", { hour: shownHour, locale, season, attention });
-  }, [bus, ready, shownHour, locale, season, attention]);
-
-  // Agent↔agent messages fly across the office.
-  useEffect(() => {
-    if (!realtime) return;
-    return realtime.subscribe((event) => {
-      const p = event.payload as Record<string, unknown> | undefined;
-      if (event.type === "agent.message" && p?.kind === "agent_to_agent") {
-        bus.emit("message", {
-          from: String(p.sender_agent_id),
-          to: String(p.receiver_agent_id),
-        });
-      }
-    });
-  }, [bus, realtime]);
-
-  const selectedAgent = selected ? agentsById[selected] : undefined;
-
-  const onMapKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser zoom and shortcuts alone
-    const action = cameraActionForKey(e.key);
-    if (!action || !ready) return;
-    e.preventDefault();
-    bus.emit("camera", action);
+  const select = (id: string | null) => {
+    setSelected(id);
+    onSelect?.(id);
   };
+  const selectedAgent = selected ? agentsById[selected] : undefined;
+  const selectedView = views.find((v) => v.id === selected);
+  const ownerLabel = byState.needsOwner > 0 ? t("ownerDeskWaiting", { count: byState.needsOwner }) : t("ownerDesk");
+
+  const map = (
+    <div
+      data-testid="pixel-office"
+      role="group"
+      aria-label={t("canvasLabel", { count: shown.length })}
+      onDragOver={(e) => {
+        if (!canDrop(e)) return;
+        e.preventDefault(); // allow the drop
+        e.dataTransfer.dropEffect = "copy";
+        setDropping(true);
+      }}
+      onDragLeave={() => setDropping(false)}
+      onDrop={(e) => {
+        setDropping(false);
+        const item = readDrop(e);
+        if (!item) return;
+        e.preventDefault();
+        addToOffice.mutate(item);
+      }}
+      className={cn(
+        "relative overflow-hidden rounded-xl border bg-muted/40 select-none",
+        compact && "h-full min-h-0",
+        dropping && "ring-2 ring-sky-400",
+      )}
+    >
+      <OfficeCanvas
+        agents={views}
+        selected={selected}
+        onSelect={(id) => select(id)}
+        compact={compact}
+        ownerLabel={ownerLabel}
+        className={compact ? "h-full" : undefined}
+      />
+      {dropping && (
+        <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-sm font-medium">{t("dropHere")}</p>
+      )}
+      {addToOffice.error && (
+        <p role="alert" className="absolute inset-x-3 top-3 rounded-md bg-destructive px-3 py-2 text-xs text-white">
+          {toMessage(addToOffice.error).message}
+        </p>
+      )}
+      {shown.length === 0 && !compact && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-3 px-3 text-center text-sm text-muted-foreground">
+          {t("emptyAgents")}
+        </p>
+      )}
+      {selectedAgent && selectedView && !compact && !phone && (
+        <AgentSheet phone={false} onClose={() => select(null)}>
+          <AgentInspector
+            agent={selectedAgent}
+            state={selectedView.state}
+            onClose={() => select(null)}
+            className="max-h-full rounded-xl border shadow-xl"
+          />
+        </AgentSheet>
+      )}
+    </div>
+  );
+
+  if (compact) return map;
 
   return (
-    <div className={cn("flex flex-col gap-3", compact && "h-full min-h-0")}>
-      {!compact && (
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground" data-testid="office-summary">
+          {t("summary.agents", { count: views.length })}
+          {byState.working > 0 && <> · {t("summary.working", { count: byState.working })}</>}
+          {byState.needsOwner > 0 && (
+            <>
+              {" · "}
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
+                {t("summary.waiting", { count: byState.needsOwner })}
+              </span>
+            </>
+          )}
+        </p>
         <Button variant="outline" onClick={() => setAdding((v) => !v)} aria-expanded={adding} data-testid="add-agent">
           <UserPlus /> <span className="hidden sm:inline">{t("addAgent")}</span>
         </Button>
       </div>
-      )}
 
-      {!compact && adding && (
+      {adding && (
         <AgentPalette
           onClose={() => setAdding(false)}
           onAdded={(id) => {
             setAdding(false);
-            setSelected(id);
+            select(id);
           }}
         />
       )}
 
-      <div className={cn("relative", compact && "min-h-0 flex-1")}>
-        {/* Focusable so + / − / 0 and the arrows work; the same state is listed below as text. */}
-        <div
-          ref={container}
-          data-testid="pixel-office"
-          role="group"
-          aria-roledescription={t("mapRole")}
-          aria-label={t("canvasLabel", { count: shown.length })}
-          aria-describedby="office-keys"
-          aria-keyshortcuts="Plus - 0 ArrowLeft ArrowRight ArrowUp ArrowDown"
-          tabIndex={0}
-          onKeyDown={onMapKey}
-          onDragOver={(e) => {
-            if (!canDrop(e)) return;
-            e.preventDefault(); // allow the drop
-            e.dataTransfer.dropEffect = "copy";
-            setDropping(true);
-          }}
-          onDragLeave={() => setDropping(false)}
-          onDrop={(e) => {
-            setDropping(false);
-            const item = readDrop(e);
-            if (!item) return;
-            e.preventDefault();
-            addToOffice.mutate(item);
-          }}
-          className={cn(
-            // the office stays pixel art: its captions read the container's font (Ark Pixel)
-            "w-full touch-none overflow-hidden bg-[#0c1024] font-[family-name:var(--font-body)] pixel-frame outline-none select-none focus-visible:[--frame-color:var(--color-ring)]",
-            compact ? "h-full min-h-48" : "aspect-[4/3] max-h-[70vh] sm:aspect-video",
-            dropping && "[--frame-color:var(--color-sky)]",
-          )}
-          data-dropping={dropping || undefined}
-        />
-        {dropping && (
-          <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-sm text-[#f6efdc]">{t("dropHere")}</p>
-        )}
-        {addToOffice.error && (
-          <p role="alert" className="absolute inset-x-3 top-3 bg-[#10142b] px-3 py-2 text-xs text-[#f6efdc] pixel-frame [--frame-color:var(--color-destructive)]">
-            {toMessage(addToOffice.error).message}
-          </p>
-        )}
-        <p id="office-keys" className="sr-only">
-          {t("keysHint")}
-        </p>
-        {ready && zoom && (
-          <div
-            role="group"
-            aria-label={t("zoom")}
-            className="absolute top-2 right-2 flex items-center gap-0.5 border border-[#f5ecd6]/15 bg-[#10142b]/85 p-1 text-[#f5ecd6] shadow-lg md:top-auto md:right-auto md:bottom-2 md:left-2"
-          >
-            <MapButton label={t("zoomOut")} shortcut="-" disabled={!zoom.canZoomOut} onClick={() => bus.emit("camera", "out")}>
-              <Minus />
-            </MapButton>
-            <output
-              aria-live="polite"
-              aria-label={t("zoomLevel", { percent: zoom.percent })}
-              className="min-w-11 text-center font-mono text-xs tabular-nums"
-              data-testid="office-zoom-level"
-            >
-              {zoom.percent}%
-            </output>
-            <MapButton label={t("zoomIn")} shortcut="Plus" disabled={!zoom.canZoomIn} onClick={() => bus.emit("camera", "in")}>
-              <Plus />
-            </MapButton>
-            <span aria-hidden className="mx-0.5 h-5 w-px bg-[#f5ecd6]/20" />
-            <MapButton
-              label={t("fit")}
-              shortcut="0"
-              pressed={zoom.fitted && zoom.chosen === null}
-              onClick={() => bus.emit("camera", "fit")}
-            >
-              <Maximize />
-            </MapButton>
-          </div>
-        )}
-        {failed && (
-          <p className="absolute inset-0 flex items-center justify-center p-4 text-sm text-muted-foreground">
-            {t("failed")}
-          </p>
-        )}
-        {ready && shown.length === 0 && !compact && (
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 px-3 text-center text-sm text-[#f6efdc]/80 md:top-3 md:bottom-auto">
-            {t("emptyAgents")}
-          </p>
-        )}
-        {selectedAgent && !compact && (
-          <AgentInspector
-            agent={selectedAgent}
-            onClose={() => setSelected(null)}
-            className="absolute inset-x-2 bottom-2 md:inset-x-auto md:top-2 md:right-2 md:bottom-auto md:w-80"
-          />
-        )}
-      </div>
+      {map}
 
-      {/* The same information as text: for screen readers and for a quick overview. */}
-      <ul className={cn("flex flex-wrap gap-2", compact && "sr-only")} aria-label={t("list")}>
-        {shown.map((a) => (
-          <li key={a.id} className="max-w-full">
+      {/* The same as text: who needs the owner first. For screen readers and a quick look. */}
+      <ul className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap" aria-label={t("list")}>
+        {listed.map((v) => (
+          <li key={v.id} className="min-w-0">
             <button
               type="button"
-              onClick={() => setSelected(a.id)}
+              onClick={() => select(v.id)}
               className={cn(
-                "flex max-w-full items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm pointer-coarse:py-2",
-                selected === a.id ? "border-primary" : "hover:bg-accent/60",
+                "flex w-full min-w-0 items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 text-left text-sm sm:w-auto sm:rounded-full",
+                selected === v.id ? "border-primary bg-primary/5" : "hover:bg-accent/60",
               )}
             >
-              <AgentAvatar agentId={a.id} size={22} />
-              <span className="max-w-40 min-w-0 truncate">{a.name}</span>
-              <StatusBadge status={a.status} />
-              {hud[a.id]?.tag && (
-                <span
-                  className={cn(
-                    "text-xs whitespace-nowrap tabular-nums",
-                    hud[a.id]!.tone === "approval"
-                      ? "bg-amber-400/20 px-1 text-amber-700 dark:text-amber-300"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {hud[a.id]!.tag}
-                </span>
+              <PixelPortrait agentId={v.id} size={24} className="rounded-full" />
+              <span className="min-w-0 flex-1 truncate font-medium sm:max-w-40 sm:flex-none">{v.name}</span>
+              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs whitespace-nowrap", STATE_CHIP[v.state])}>
+                {t(`state.${v.state}`)}
+              </span>
+              {hud[v.id]?.tag && v.state !== "needsOwner" && (
+                <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{hud[v.id]!.tag}</span>
               )}
             </button>
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
 
-/** A button on the dark map: always light-on-navy, whatever the theme; 40 px on phones. */
-function MapButton({
-  label,
-  shortcut,
-  disabled,
-  pressed,
-  onClick,
-  children,
-}: {
-  label: string;
-  shortcut: string;
-  disabled?: boolean;
-  pressed?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-keyshortcuts={shortcut}
-      aria-pressed={pressed}
-      title={`${label} (${shortcut === "Plus" ? "+" : shortcut === "-" ? "−" : shortcut})`}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "inline-flex size-10 items-center justify-center outline-none transition-colors md:size-8",
-        "hover:bg-[#f5ecd6]/15 focus-visible:ring-2 focus-visible:ring-[#f5ecd6] disabled:pointer-events-none disabled:opacity-35",
-        pressed && "bg-[#f5ecd6]/15",
+      {selectedAgent && selectedView && phone && (
+        <AgentSheet phone onClose={() => select(null)}>
+          <AgentInspector agent={selectedAgent} state={selectedView.state} onClose={() => select(null)} className="pt-1" />
+        </AgentSheet>
       )}
-    >
-      {children}
-    </button>
+    </div>
   );
 }
