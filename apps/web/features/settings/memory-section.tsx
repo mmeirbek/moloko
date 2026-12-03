@@ -5,12 +5,14 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EpisodesPanel } from "@/features/memory/episodes-panel";
 import { MemoryPanel } from "@/features/memory/memory-panel";
+import { SleepJournalPanel } from "@/features/memory/sleep-journal-panel";
 
-/** Settings → Memory: what every agent knows about the owner, shared project notes, and the
- * episodes of the owner's life (events). */
+/** Settings → Memory: what every agent knows about the owner, shared project notes, the
+ * episodes of the owner's life (events), and what the nightly tidy-up changed. */
 export function MemorySection() {
   const t = useTranslations("memory");
   const te = useTranslations("episodes");
+  const ts = useTranslations("sleep");
   return (
     <>
       <Card id="memory">
@@ -29,6 +31,15 @@ export function MemorySection() {
         </CardHeader>
         <CardContent>
           <EpisodesPanel />
+        </CardContent>
+      </Card>
+      <Card id="memory-sleep">
+        <CardHeader>
+          <CardTitle>{ts("sectionTitle")}</CardTitle>
+          <CardDescription>{ts("sectionDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SleepJournalPanel />
         </CardContent>
       </Card>
     </>

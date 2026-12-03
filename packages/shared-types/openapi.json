@@ -5356,6 +5356,14 @@
             "title": "Facts",
             "type": "array"
           },
+          "observations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
           "ops": {
             "items": {
               "$ref": "#/components/schemas/MemoryOpOut"
@@ -5974,6 +5982,78 @@
           }
         },
         "title": "ModelUpdate",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "episode_ids": {
+            "description": "what it rests on",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Episode Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "pattern | mood | habit",
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "description": "proposed | accepted (in chat prompts) | rejected",
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "status",
+          "run_id",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ObservationOut",
         "type": "object"
       },
       "OffsiteAttempt": {
@@ -8832,6 +8912,313 @@
           }
         },
         "title": "SkillUpdate",
+        "type": "object"
+      },
+      "SleepFactRef": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: the fact was deleted since",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "current"
+        ],
+        "title": "SleepFactRef",
+        "type": "object"
+      },
+      "SleepItemOut": {
+        "properties": {
+          "blocks": {
+            "description": "profile blocks rewritten",
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facts": {
+            "description": "the facts it closed",
+            "items": {
+              "$ref": "#/components/schemas/SleepFactRef"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "merge | merge_proposed (pinned facts: the owner decides) | close | episode (a fact turned into an event) | observation | help | profile",
+            "title": "Kind",
+            "type": "string"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the merged fact"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SleepPreferenceRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "description": "done | undone | proposed | accepted | rejected; observation and help items show their row's own status",
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "merge_proposed: the merged fact",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "title": "SleepItemOut",
+        "type": "object"
+      },
+      "SleepJournalOut": {
+        "properties": {
+          "enabled": {
+            "description": "MEMORY_SLEEP_ENABLED and learning on",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SleepRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "runs"
+        ],
+        "title": "SleepJournalOut",
+        "type": "object"
+      },
+      "SleepPreferenceRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "status"
+        ],
+        "title": "SleepPreferenceRef",
+        "type": "object"
+      },
+      "SleepRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: deleted since",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "SleepRef",
+        "type": "object"
+      },
+      "SleepRunOut": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an error code; interrupted = the worker stopped",
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SleepItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "merged": {
+            "title": "Merged",
+            "type": "integer"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "max_calls | max_usd | budget | model_unpriced",
+            "title": "Stopped"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "calls",
+          "cost_usd",
+          "merged",
+          "closed",
+          "proposed",
+          "stopped",
+          "error",
+          "items"
+        ],
+        "title": "SleepRunOut",
         "type": "object"
       },
       "SpeakIn": {
@@ -15289,6 +15676,207 @@
         ]
       }
     },
+    "/api/v1/memory-sleep": {
+      "get": {
+        "operationId": "journal_api_v1_memory_sleep_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepJournalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the nightly tidy-ups changed, newest first",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/accept": {
+      "post": {
+        "operationId": "accept_merge_api_v1_memory_sleep_runs__run_id__items__item_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge pinned facts as the tidy-up proposed",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/reject": {
+      "post": {
+        "operationId": "reject_merge_api_v1_memory_sleep_runs__run_id__items__item_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep pinned facts apart (not proposed again)",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory-sleep/runs/{run_id}/items/{item_id}/undo": {
+      "post": {
+        "operationId": "undo_item_api_v1_memory_sleep_runs__run_id__items__item_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SleepRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo one change of a tidy-up",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
     "/api/v1/messages/{message_id}/feedback": {
       "delete": {
         "operationId": "delete_feedback_api_v1_messages__message_id__feedback_delete",
@@ -15512,6 +16100,150 @@
         "summary": "Update Model",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/observations": {
+      "get": {
+        "operationId": "list_observations_api_v1_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "proposed",
+                    "accepted",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Api V1 Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Observations",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/observations/{observation_id}/accept": {
+      "post": {
+        "operationId": "accept_observation_api_v1_observations__observation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept a pattern: chats see it from now on",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/observations/{observation_id}/reject": {
+      "post": {
+        "operationId": "reject_observation_api_v1_observations__observation_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject a pattern: never shown, never proposed again",
+        "tags": [
+          "memory"
         ]
       }
     },

@@ -257,6 +257,19 @@ class Settings(BaseSettings):
     help_propose_min_evidence: int = Field(3, ge=1, le=100)
     help_evidence_days: int = Field(30, ge=1, le=365)
     help_learn_max: int = Field(2, ge=0, le=10)
+    # Memory v3: the nightly tidy-up (memory/sleep.py). Every 30 minutes the worker takes an
+    # owner who has been quiet for MEMORY_SLEEP_IDLE_MINUTES and was tidied more than
+    # MEMORY_SLEEP_HOURS ago: merges duplicate facts, closes stale ones, proposes patterns and
+    # keeps the profile short. Never more than MEMORY_SLEEP_MAX_CALLS model calls and
+    # MEMORY_SLEEP_MAX_USD dollars per run. Model: MEMORY_SLEEP_MODEL, else MEMORY_LEARN_MODEL.
+    memory_sleep_enabled: bool = True
+    memory_sleep_model: str = ""
+    memory_sleep_idle_minutes: int = Field(120, ge=1, le=24 * 60 * 7)
+    memory_sleep_hours: int = Field(24, ge=1, le=24 * 30)
+    memory_sleep_max_calls: int = Field(6, ge=0, le=50)
+    memory_sleep_max_usd: float = Field(0.05, ge=0, le=10)
+    # Patterns the owner accepted go into chat prompts within this many characters.
+    observations_context_max_chars: int = Field(600, ge=100, le=10_000)
     # Sprint 13: the longest role description (it goes into every answer's prompt).
     persona_max_chars: int = Field(4000, ge=200, le=50_000)
     # New chats start with the owner's default role (false = no role unless chosen).

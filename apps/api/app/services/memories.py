@@ -208,9 +208,9 @@ class MemoryService:
         await bus.commit(self.db)
 
     async def undo_learned(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> Memory | None:
-        """Undo what moloko learned or the chat wrote: that fact is deleted, and the fact it
-        replaced (if any) is current again. Returns the restored fact. Closing a fact is undone
-        on the closed fact itself."""
+        """Undo what moloko learned, merged at night, or the chat wrote: that fact is deleted,
+        and the facts it replaced (one for an update, several for a nightly merge) are current
+        again. Returns the restored fact. Closing a fact is undone on the closed fact itself."""
         memory = (
             await self.db.execute(select(Memory).where(Memory.id == memory_id).with_for_update())
         ).scalar_one_or_none()
@@ -218,18 +218,22 @@ class MemoryService:
             raise NotFound("Memory not found.")
         restored: Memory | None = None
         await mark_undone(self.db, user_id, memory_id)  # the chat's op, if it made this
-        if memory.created_by in ("learned", "chat") and memory.valid_to is None:
-            restored = (
-                await self.db.execute(
-                    select(Memory)
-                    .where(Memory.superseded_by == memory.id, Memory.user_id == user_id)
-                    .with_for_update()
-                )
-            ).scalar_one_or_none()
-            if restored is not None:
-                restored.valid_to = None
-                restored.superseded_by = None
-                restored.updated_at = datetime.now(UTC)
+        if memory.created_by in ("learned", "chat", "sleep") and memory.valid_to is None:
+            replaced = list(
+                (
+                    await self.db.execute(
+                        select(Memory)
+                        .where(Memory.superseded_by == memory.id, Memory.user_id == user_id)
+                        .order_by(Memory.valid_from)
+                        .with_for_update()
+                    )
+                ).scalars()
+            )
+            for old in replaced:
+                old.valid_to = None
+                old.superseded_by = None
+                old.updated_at = datetime.now(UTC)
+            restored = replaced[-1] if replaced else None
             await self._audit("memory.learn_undone", user_id, memory)
             await self.db.delete(memory)
         elif memory.valid_to is not None and memory.superseded_by is None:

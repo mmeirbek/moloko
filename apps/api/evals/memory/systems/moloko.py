@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import (
 from app.core.config import Settings
 from app.memory import profile
 from app.memory.learn import learn_from_message
+from app.memory.sleep import run_sleep
 from app.models.chat import Conversation, Message
 from app.models.provider import ModelConfig, Provider
 from app.models.user import User
@@ -84,7 +85,9 @@ async def migrate(database_url: str) -> None:
 class MolokoSessions:
     name = "moloko"
 
-    def __init__(self, database_url: str, base_url: str, api_key: str, model: str) -> None:
+    def __init__(
+        self, database_url: str, base_url: str, api_key: str, model: str, *, sleep: bool = False
+    ) -> None:
         if database_url == os.environ.get("DATABASE_URL"):
             raise SystemExit("EVAL_DATABASE_URL must be a throwaway database, not DATABASE_URL.")
         self.settings = eval_settings(database_url)
@@ -92,6 +95,7 @@ class MolokoSessions:
         self.engine: AsyncEngine = create_async_engine(database_url)
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
         self.base_url, self.api_key, self.model = base_url, api_key, model
+        self.sleep = sleep  # a tidy-up pass after the sessions (memory/sleep.py)
 
     async def _owner(self) -> Prepared:
         async with self.sessions() as db:
@@ -179,6 +183,14 @@ class MolokoSessions:
         async with self.sessions() as db:
             await index_user(db, self.gateway, self.settings, p.user_id)
             await db.commit()
+        if self.sleep and last is not None:
+            # The night after the last session; then the index follows what it changed.
+            await run_sleep(
+                self.sessions, self.gateway, self.settings, p.user_id, now=last + timedelta(hours=8)
+            )
+            async with self.sessions() as db:
+                await index_user(db, self.gateway, self.settings, p.user_id)
+                await db.commit()
         return p
 
     @staticmethod

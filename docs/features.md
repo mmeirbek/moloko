@@ -87,6 +87,27 @@ flowchart LR
   thread says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
   saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
+### 🌙 Nightly tidy-up
+
+**Where:** Settings → Agents → *Nightly memory tidy-up*.
+
+Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
+cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
+turns them into an event, so it can ask how it went), keeps the profile short, and looks for
+patterns in your recent events ("плохо спит перед дедлайнами"). The journal says what it did —
+«Ночью я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
+
+- Patterns are only **proposed**: moloko's guesses never become facts, and none reaches a chat
+  until you accept it. Mood and health guesses too.
+- Pinned facts and locked profile blocks are never changed; merging pinned facts is only
+  suggested. Nothing is deleted.
+- It also suggests help rules: from 👎 reasons that repeat, and from its own first messages you
+  left without an answer three times ("write first less often").
+- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a night,
+  within your monthly limit; a model with no known price is not used (give it a price, or set a
+  priced one as `MEMORY_SLEEP_MODEL`). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
+  turns it off for the server.
+
 ## 🪪 Profile
 
 **Where:** Settings → Agents → *Your profile*.

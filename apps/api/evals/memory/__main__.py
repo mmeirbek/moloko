@@ -60,7 +60,7 @@ async def answer_p(client: httpx.AsyncClient, case: Case, model: str) -> Answer:
     return Answer(reply.text, built.memory_chars, reply.input_tokens + reply.output_tokens)
 
 
-def system_for(name: str, model: str) -> System:
+def system_for(name: str, model: str, sleep: bool = False) -> System:
     if name == "letta":
         from evals.memory.systems.letta import LettaSessions
 
@@ -68,7 +68,11 @@ def system_for(name: str, model: str) -> System:
     from evals.memory.systems.moloko import MolokoSessions
 
     return MolokoSessions(
-        llm.env("EVAL_DATABASE_URL"), llm.env("EVAL_BASE_URL"), llm.env("EVAL_API_KEY"), model
+        llm.env("EVAL_DATABASE_URL"),
+        llm.env("EVAL_BASE_URL"),
+        llm.env("EVAL_API_KEY"),
+        model,
+        sleep=sleep,
     )
 
 
@@ -121,6 +125,9 @@ async def main() -> None:
     parser.add_argument("--category", default="")
     parser.add_argument("--model", default="")
     parser.add_argument("--baseline", default="")
+    parser.add_argument(
+        "--sleep", action="store_true", help="Tier S: run the nightly tidy-up after the sessions"
+    )
     args = parser.parse_args()
     if args.tier == "P" and args.system != "moloko":
         raise SystemExit("Tier P builds moloko's prompt; compare systems on --tier S.")
@@ -137,7 +144,7 @@ async def main() -> None:
     ]
     system: System | None = None
     if args.tier == "S":
-        system = system_for(args.system, model)
+        system = system_for(args.system, model, args.sleep)
         if args.system == "moloko":
             from evals.memory.systems.moloko import migrate
 
@@ -155,7 +162,8 @@ async def main() -> None:
             await system.close()
 
     out = Path(args.out)
-    title = f"memory eval — tier {args.tier}, {args.system}, {model}"
+    system_name = args.system + (" + sleep" if args.sleep else "")
+    title = f"memory eval — tier {args.tier}, {system_name}, {model}"
     write(out, rows, summary(rows, read_rows(args.baseline), title))
     print(f"→ {out / 'summary.md'}")
 

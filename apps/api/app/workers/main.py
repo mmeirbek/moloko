@@ -14,6 +14,7 @@ from app.tasks.queue import RUN_TASK_JOB, redis_settings
 from app.workers.jobs import (
     chess_tick,
     housekeeping,
+    memory_sleep,
     outreach,
     profile_consolidation,
     push_notifications,
@@ -42,6 +43,7 @@ class WorkerSettings:
         cron(sweep, second={0, 30}, run_at_startup=False, unique=True),
         cron(housekeeping, minute={17}, second={0}, run_at_startup=False, unique=True),
         cron(profile_consolidation, minute={47}, second={0}, run_at_startup=False, unique=True),
+        cron(memory_sleep, minute={5, 35}, second={0}, run_at_startup=False, unique=True),
         cron(outreach, second={20}, run_at_startup=False, unique=True),
         cron(telegram_poll, second=set(range(3, 60, 10)), run_at_startup=False, unique=True),
         cron(push_notifications, second=set(range(0, 60, 5)), run_at_startup=False, unique=True),

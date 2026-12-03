@@ -32,6 +32,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.models.chat import Message
+from app.models.event import AgentEvent
 from app.models.help import HelpPreference, MessageFeedback
 
 REASONS = ("too_long", "too_short", "wrong", "tone", "pushy", "off_topic", "good_format")
@@ -49,6 +51,14 @@ CANDIDATES = {
     "pushy": "Не давить и не навязывать советы.",
     "off_topic": "Отвечать по вопросу, без отступлений.",
 }
+
+# moloko wrote first (outreach kind) and the owner did not answer within IGNORED_AFTER: evidence
+# for writing less of that kind. Proposed by the sleep job, never active without the owner.
+IGNORED_CANDIDATES = {
+    "heartbeat": "Реже писать первым без повода.",
+    "digest": "Реже присылать утреннюю сводку.",
+}
+IGNORED_AFTER = timedelta(hours=24)
 
 HELP_RULE = (
     "The help_style block says how the owner likes to be helped. Follow it for the form of "
@@ -319,6 +329,83 @@ async def propose_from_feedback(
             evidence=ev.count,
             signal=ev.signal,
             source_message_id=ev.message_ids[-1],
+        )
+        db.add(pref)
+        proposed.append(pref)
+    await db.flush()
+    return proposed
+
+
+async def ignored_evidence(
+    db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: datetime | None = None
+) -> Counter[str]:
+    """How many of moloko's own first messages of each kind (``moloko.reached_out``) in the
+    last ``HELP_EVIDENCE_DAYS`` got no owner message in their chat within IGNORED_AFTER.
+    Messages younger than IGNORED_AFTER are not judged yet."""
+    now = now or datetime.now(UTC)
+    events = await db.execute(
+        select(AgentEvent).where(
+            AgentEvent.user_id == user_id,
+            AgentEvent.type == "moloko.reached_out",
+            AgentEvent.created_at >= now - timedelta(days=settings.help_evidence_days),
+            AgentEvent.created_at <= now - IGNORED_AFTER,
+        )
+    )
+    counts: Counter[str] = Counter()
+    for event in events.scalars():
+        kind = str(event.payload.get("kind") or "")
+        conversation = event.payload.get("conversation_id")
+        if kind not in IGNORED_CANDIDATES or not conversation:
+            continue
+        answered = await db.execute(
+            select(Message.id)
+            .where(
+                Message.conversation_id == uuid.UUID(str(conversation)),
+                Message.role == "user",
+                Message.created_at > event.created_at,
+                Message.created_at <= event.created_at + IGNORED_AFTER,
+            )
+            .limit(1)
+        )
+        if answered.first() is None:
+            counts[kind] += 1
+    return counts
+
+
+async def propose_from_ignored(
+    db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: datetime | None = None
+) -> list[HelpPreference]:
+    """Propose "write less of X" once moloko's first messages of kind X went unanswered
+    ``HELP_PROPOSE_MIN_EVIDENCE`` times. Idempotent like ``propose_from_feedback``; a rule
+    the owner switched off is never proposed again. Flushes."""
+    proposed: list[HelpPreference] = []
+    for kind, count in (await ignored_evidence(db, user_id, settings, now)).items():
+        if count < settings.help_propose_min_evidence:
+            continue
+        signal = f"ignored_{kind}"
+        existing = (
+            await db.execute(
+                select(HelpPreference)
+                .where(
+                    HelpPreference.user_id == user_id,
+                    HelpPreference.signal == signal,
+                    HelpPreference.scope == "all",
+                    HelpPreference.valid_to.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.evidence = max(existing.evidence, count)
+            continue
+        pref = HelpPreference(
+            user_id=user_id,
+            text=IGNORED_CANDIDATES[kind],
+            scope="all",
+            source="ignored",
+            status="proposed",
+            evidence=count,
+            signal=signal,
         )
         db.add(pref)
         proposed.append(pref)
