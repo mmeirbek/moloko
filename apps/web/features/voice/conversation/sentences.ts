@@ -87,6 +87,11 @@ export class SentenceSplitter {
     this.max = options.max ?? 220;
   }
 
+  /** Characters received and not yet said (where the next sentence starts, from the end). */
+  get pending(): number {
+    return this.buffer.length;
+  }
+
   push(delta: string): string[] {
     this.buffer += delta;
     const out: string[] = [];

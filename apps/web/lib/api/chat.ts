@@ -74,6 +74,8 @@ export type StreamHandlers = {
   onMemoryOp?: (op: MemoryOpOut) => void;
   /** The chat gave the message to the agents (its answer is removed; theirs comes later). */
   onHandedOff?: (handoff: { message_id: string; task_id: string; run_id: string }) => void;
+  /** Voice mode (issue #104): the feeling of the answer from offset `at` (the server strips the tags). */
+  onEmotion?: (mark: { at: number; emotion: string }) => void;
 };
 
 async function consume(response: Response, handlers: StreamHandlers): Promise<void> {
@@ -90,6 +92,8 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
       handlers.onFinished?.(d.message as MessageOut);
     } else if (event === "message.memory_op") {
       handlers.onMemoryOp?.(d as unknown as MemoryOpOut);
+    } else if (event === "message.emotion") {
+      handlers.onEmotion?.({ at: Number(d.at) || 0, emotion: String(d.emotion ?? "") });
     } else if (event === "message.handed_off") {
       handlers.onHandedOff?.({ message_id: String(d.message_id), task_id: String(d.task_id), run_id: String(d.run_id) });
     }
@@ -99,7 +103,7 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
 /** Send a message and stream the answer. The answer is saved server-side even if this aborts. */
 export async function sendMessage(
   chatId: string,
-  body: { content: string; model_config_id?: string | null; attachment_ids?: string[] },
+  body: { content: string; model_config_id?: string | null; attachment_ids?: string[]; emotion_tags?: boolean },
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {

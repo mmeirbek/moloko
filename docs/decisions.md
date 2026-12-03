@@ -1158,6 +1158,30 @@ choice below is the agent's and waits for the owner's review on the phone.
   (`moloko.voice.lang`).
 - No new dependencies (lucide's `AudioLines` icon is from the existing package).
 
+## Voice orb and emotion colours (issue #104, 2026-12-03)
+
+- **An abstract orb, not a character** (owner: «не человечек, не существо… эмоции цветами»). One
+  WebGL 1 fragment shader, no new dependency: a sphere with a domain-warped gradient-noise cloud in
+  three shades of the emotion's colour, a soft rim and halo. Two noise octaves, four layers, DPR ≤ 2,
+  the loop stops when the page is hidden. Canvas2D gradients without WebGL or with
+  `prefers-reduced-motion` (then redrawn only during a colour fade). Motion = a pure function of the
+  phase and the audio level, eased per frame (`features/voice/orb/motion.ts`, tested).
+- **Palette in one place** (`features/voice/orb/emotions.ts`): neutral grey, joy yellow, fear light
+  blue, anger red, sadness violet, surprise orange, care green; three shades each; fades take
+  750 ms and mix in linear light (no muddy middle).
+- **The emotion comes from the same answer**: with `emotion_tags: true` (sent only by voice mode
+  with colours on) the server adds one instruction asking for `[[emotion:<label>]]` at the start
+  and before a sentence whose feeling changes. **The server strips the tags** while streaming
+  (`services/voice_emotions.py`: text that may still become a tag is held back, so a tag split
+  across chunks never leaks) and again on the saved text, and sends `message.emotion {emotion, at}`
+  where `at` is the offset in the clean text. So tags never reach the stored message, history,
+  speech, other devices or Telegram. Unknown labels → neutral. A voice message that waits in line
+  behind another answer is answered without tags (grey) — not worth a column.
+- **Colour follows the voice, not the text**: each queued sentence carries the feeling in force
+  where it began; the orb changes colour when that sentence starts to sound and returns to grey
+  when moloko stops speaking. moloko's level comes from an `AnalyserNode` on the shared
+  `AudioContext`; the device voice cannot be measured, so a soft synthetic level is used.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

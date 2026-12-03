@@ -9,9 +9,18 @@ import { cancelMessage, transcribeAudio } from "@/lib/api/chat";
 import { ApiError } from "@/lib/api/errors";
 import { speakAudio } from "@/lib/api/voice";
 
+import type { VoiceHooks } from "@/features/chat/use-chat-thread";
+import { feedFelt } from "@/features/voice/orb/emotion-sentences";
+import { normalizeEmotion, type Emotion, type EmotionMark } from "@/features/voice/orb/emotions";
+
 import { VoiceAudio } from "./audio";
 import { SentenceSplitter } from "./sentences";
 import { loadVoiceMode } from "./settings";
+
+const emotionsWanted = () => {
+  const s = loadVoiceMode();
+  return s.orb && s.emotionColors;
+};
 import { SpeechQueue, type Clip } from "./speech-queue";
 import { initialTurn, sensitivity, turn, type Effect, type TurnEvent, type TurnState } from "./turns";
 
@@ -24,7 +33,7 @@ type Thread = {
     content: string,
     model: string | null,
     attachments?: string[],
-    onAccepted?: (user: MessageOut, assistant: MessageOut | null) => void,
+    voice?: VoiceHooks,
   ) => Promise<boolean>;
 };
 
@@ -35,6 +44,8 @@ type Answer = {
   fed: number;
   finished: boolean;
   splitter: SentenceSplitter;
+  /** Where each feeling starts in the answer (issue #104). */
+  emotions: EmotionMark[];
   marks: { speechEnd: number; transcribed: number; firstSentence: number };
 };
 
@@ -58,6 +69,8 @@ export function useConversation({
   const [state, setState] = useState<TurnState>(initialTurn);
   const [heard, setHeard] = useState("");
   const [timings, setTimings] = useState<Timings | null>(null);
+  /** The feeling of the sentence being spoken now (the orb's colour). */
+  const [emotion, setEmotion] = useState<Emotion>("neutral");
   const stateRef = useRef<TurnState>(initialTurn);
   const audio = useRef<VoiceAudio | null>(null);
   const queue = useRef<SpeechQueue | null>(null);
@@ -89,6 +102,7 @@ export function useConversation({
       fed: 0,
       finished: false,
       splitter: new SentenceSplitter({ codeNote: props.current.codeNote }),
+      emotions: [],
       marks: { speechEnd: endedAt, transcribed: 0, firstSentence: 0 },
     };
   }
@@ -125,9 +139,15 @@ export function useConversation({
         const mine = answer.current!;
         mine.marks.transcribed = performance.now();
         void props.current.thread
-          .send(effect.text, props.current.model, [], (user, assistant) => {
-            mine.userId = user.id;
-            mine.id = assistant?.id ?? null;
+          .send(effect.text, props.current.model, [], {
+            onAccepted: (user, assistant) => {
+              mine.userId = user.id;
+              mine.id = assistant?.id ?? null;
+            },
+            // Asked only when the orb shows colours: otherwise the model is not told to mark them.
+            onEmotion: emotionsWanted()
+              ? ({ at, emotion }) => mine.emotions.push({ at, emotion: normalizeEmotion(emotion) })
+              : undefined,
           })
           .then((accepted) => {
             if (!accepted && answer.current === mine) {
@@ -179,19 +199,19 @@ export function useConversation({
     }
     if (!current.id) return;
     const msg = messages.find((m) => m.id === current.id);
-    const push = (sentences: string[]) => {
+    const push = (final: boolean) => {
+      const text = msg?.content ?? "";
+      const sentences = feedFelt(current.splitter, text, Math.min(current.fed, text.length), current.emotions, final);
+      current.fed = text.length;
       if (sentences.length && !current.marks.firstSentence) current.marks.firstSentence = performance.now();
-      for (const s of sentences) q.push(s);
+      for (const s of sentences) q.push(s.text, () => setEmotion(s.emotion));
     };
     if (msg) {
-      if (msg.content.length > current.fed) {
-        push(current.splitter.push(msg.content.slice(current.fed)));
-        current.fed = msg.content.length;
-      }
+      if (msg.content.length > current.fed) push(false);
       if (msg.status === "streaming" || msg.status === "queued") return;
     }
     // Finished (completed, failed, cancelled) or gone (handed to the agents).
-    push(current.splitter.flush());
+    push(true);
     current.finished = true;
     pendingNotice.current = !msg ? "handedOff" : msg.status === "failed" ? "answerFailed" : undefined;
     q.end();
@@ -235,6 +255,7 @@ export function useConversation({
           console.info("voice mode: end of speech → first word", Math.round(t.total), "ms", t);
         },
         onDrained: () => {
+          setEmotion("neutral");
           const notice = pendingNotice.current;
           pendingNotice.current = undefined;
           answer.current = null;
@@ -290,5 +311,20 @@ export function useConversation({
     levelListener.current = listener;
   }, []);
 
-  return { state, heard, timings, open, close, resume, setSilence, onLevel };
+  /** moloko's voice level now, 0…1 (the orb reads it every frame while speaking). */
+  const speechLevel = useCallback(() => audio.current?.outputLevel() ?? 0, []);
+
+  return {
+    state,
+    heard,
+    timings,
+    // Only while moloko speaks: barge-in, a pause or the next question turn it grey again.
+    emotion: state.phase === "speaking" ? emotion : ("neutral" as Emotion),
+    open,
+    close,
+    resume,
+    setSilence,
+    onLevel,
+    speechLevel,
+  };
 }

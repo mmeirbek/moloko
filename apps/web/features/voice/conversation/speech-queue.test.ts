@@ -97,6 +97,21 @@ describe("speech queue", () => {
     expect(v.log.at(-1)).toBe("play D");
   });
 
+  it("tells when each sentence starts to sound, not when it was queued (the orb's colour)", async () => {
+    const v = fakeVoice();
+    const started: string[] = [];
+    const queue = new SpeechQueue(v.synthesize);
+    queue.push("A", () => started.push("A"));
+    queue.push("B", () => started.push("B"));
+    v.synth.get("A")!.done(v.clip("A"));
+    v.synth.get("B")!.done(v.clip("B"));
+    await tick();
+    expect(started).toEqual(["A"]);
+    v.plays.get("A")!();
+    await tick();
+    expect(started).toEqual(["A", "B"]);
+  });
+
   it("skips a sentence that could not be synthesised", async () => {
     const v = fakeVoice();
     const events: string[] = [];

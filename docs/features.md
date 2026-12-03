@@ -62,6 +62,11 @@ better-fitting role in one short line.
   the conversation. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
   Settings → AI (this device): the button, how long a pause ends your turn, which voice, and the
   delay readout. With the screen locked it does not listen (needs the mobile app, sprint 26).
+- **The voice orb:** in voice mode a soft living ball, no face — it breathes when idle, swells
+  with your voice while listening and with moloko's while it speaks, swirls while thinking. It
+  shows the feeling of what moloko says as a colour: grey by default (calm), yellow joy, light blue
+  fear or worry, red anger, violet sadness, orange surprise, green care; colours flow into each
+  other. Settings → AI (this device): the orb on/off (off: the simple circle) and the colours on/off.
 - **Which voice:** the local Kokoro service if installed (`install.sh --tts`; English and several
   other languages), otherwise your OpenAI provider in the role's voice, otherwise your device's own
   voice.

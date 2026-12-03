@@ -277,11 +277,11 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const tv = useTranslations("voiceMode");
   const voiceModeOn = useSyncExternalStore(noSubscribe, voiceModeAvailable, () => false);
   const conversation = useConversation({ chatId, thread, model: selectedModel, codeNote: tv("codeNote") });
-  const [voiceMode, setVoiceMode] = useState<{ showTimings: boolean } | null>(null);
+  const [voiceMode, setVoiceMode] = useState<{ showTimings: boolean; orb: boolean } | null>(null);
   function openVoiceMode() {
     const settings = loadVoiceMode();
     conversation.open(settings.silenceMs); // first: still inside the tap
-    setVoiceMode({ showTimings: settings.showTimings });
+    setVoiceMode({ showTimings: settings.showTimings, orb: settings.orb });
   }
   function closeVoiceMode() {
     conversation.close();
@@ -608,6 +608,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                     messages={thread.messages}
                     title={voiceTitle}
                     showTimings={voiceMode.showTimings}
+                    orb={voiceMode.orb}
                     onClose={closeVoiceMode}
                   />
                 )}

@@ -5825,6 +5825,11 @@
             "title": "Content",
             "type": "string"
           },
+          "emotion_tags": {
+            "default": false,
+            "title": "Emotion Tags",
+            "type": "boolean"
+          },
           "model_config_id": {
             "anyOf": [
               {

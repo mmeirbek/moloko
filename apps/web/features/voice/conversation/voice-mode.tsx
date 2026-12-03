@@ -2,10 +2,11 @@
 
 import type { MessageOut } from "@moloko/shared-types";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { Mic, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { VoiceOrb } from "@/features/voice/orb/voice-orb";
 import { cn } from "@/lib/utils";
 
 import type { Phase } from "./turns";
@@ -41,6 +42,7 @@ export function VoiceModeScreen({
   messages,
   title,
   showTimings,
+  orb: showOrb,
   onClose,
 }: {
   conversation: Conversation;
@@ -48,12 +50,15 @@ export function VoiceModeScreen({
   /** The chat's role and model, so it is clear who is talking. */
   title: string;
   showTimings: boolean;
+  /** The living orb (issue #104); off = the simple circle. */
+  orb: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations("voiceMode");
-  const { state, heard, timings, resume, onLevel } = conversation;
+  const { state, heard, timings, resume, onLevel, emotion, speechLevel } = conversation;
   const dialog = useRef<HTMLDialogElement>(null);
   const orb = useRef<HTMLDivElement>(null);
+  const micLevel = useRef(0);
   const phase = state.phase;
 
   useEffect(() => {
@@ -63,9 +68,15 @@ export function VoiceModeScreen({
 
   // The circle breathes with the microphone level (set on the element: no re-render per frame).
   useEffect(() => {
-    onLevel((level) => orb.current?.style.setProperty("--level", String(level)));
+    onLevel((level) => {
+      micLevel.current = level;
+      orb.current?.style.setProperty("--level", String(level));
+    });
     return () => onLevel(null);
   }, [onLevel]);
+
+  // The orb swells with whoever has the turn: moloko while it speaks, the owner otherwise.
+  const level = useCallback(() => (phase === "speaking" ? speechLevel() : micLevel.current), [phase, speechLevel]);
 
   const answer = phase === "thinking" || phase === "speaking" ? liveAnswer(messages) : "";
   const noticeKey = state.notice ? (`notices.${state.notice}` as Parameters<typeof t>[0]) : null;
@@ -86,28 +97,32 @@ export function VoiceModeScreen({
       </header>
 
       <div className="flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-6">
-        <div
-          ref={orb}
-          aria-hidden
-          className={cn(
-            "flex size-44 items-center justify-center rounded-full border-4 sm:size-56",
-            ORB[phase],
-          )}
-          style={{
-            transform: phase === "hearing" || phase === "listening" ? "scale(calc(1 + var(--level, 0) * 0.25))" : undefined,
-            transition: "transform 80ms linear, background-color 300ms, border-color 300ms",
-          }}
-        >
-          {phase === "speaking" ? (
-            <span className="flex h-10 items-end gap-1.5">
-              {[0, 1, 2, 3].map((i) => (
-                <span key={i} className="w-2 animate-pulse rounded-full bg-sky" style={{ height: `${[60, 100, 75, 45][i]}%`, animationDelay: `${i * 150}ms` }} />
-              ))}
-            </span>
-          ) : (
-            <Mic className={cn("size-12", phase === "hearing" ? "text-grass" : "text-muted-foreground")} />
-          )}
-        </div>
+        {showOrb ? (
+          <VoiceOrb phase={phase} emotion={emotion} level={level} className="-my-8 size-72 sm:size-80" />
+        ) : (
+          <div
+            ref={orb}
+            aria-hidden
+            className={cn(
+              "flex size-44 items-center justify-center rounded-full border-4 sm:size-56",
+              ORB[phase],
+            )}
+            style={{
+              transform: phase === "hearing" || phase === "listening" ? "scale(calc(1 + var(--level, 0) * 0.25))" : undefined,
+              transition: "transform 80ms linear, background-color 300ms, border-color 300ms",
+            }}
+          >
+            {phase === "speaking" ? (
+              <span className="flex h-10 items-end gap-1.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className="w-2 animate-pulse rounded-full bg-sky" style={{ height: `${[60, 100, 75, 45][i]}%`, animationDelay: `${i * 150}ms` }} />
+                ))}
+              </span>
+            ) : (
+              <Mic className={cn("size-12", phase === "hearing" ? "text-grass" : "text-muted-foreground")} />
+            )}
+          </div>
+        )}
 
         <p id="voice-mode-status" role="status" aria-live="polite" className="text-xl font-medium">
           {t(`phase.${phase}`)}
