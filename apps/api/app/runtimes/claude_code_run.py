@@ -210,6 +210,7 @@ async def run_with_claude_code(
         await record_usage(
             ctx, setup, usage_of(result.get("usage") or {}), finish=not result.get("is_error")
         )
+        await runtime._snapshot(ctx, "turn")
         if result.get("is_error"):
             raise failure(
                 str(result.get("result") or "Claude Code failed"), result.get("api_error_status")

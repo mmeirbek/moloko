@@ -103,6 +103,7 @@ TABLES = (
     "attachments",
     "approvals",
     "tool_calls",
+    "workspace_checkpoints",
     "workspace_files",
     "workspaces",
     "tools",

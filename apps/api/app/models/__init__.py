@@ -5,6 +5,7 @@ from app.models.agent_message import AgentMessage
 from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
+from app.models.checkpoint import WorkspaceCheckpoint
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
 from app.models.episode import Episode
 from app.models.event import AgentEvent, OutboxItem
@@ -81,5 +82,6 @@ __all__ = [
     "User",
     "WebAuthnCredential",
     "Workspace",
+    "WorkspaceCheckpoint",
     "WorkspaceFile",
 ]

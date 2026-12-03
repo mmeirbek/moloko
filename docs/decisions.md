@@ -1006,6 +1006,17 @@ alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   twice — exactly-once is impossible without the receiver's help. Retries back off from 5 s to
   15 min and stop after 8 attempts (`failed`, with the error kept); a push older than 15 min is
   `skipped`, as before. No backlog after the upgrade: only new events notify.
+- **Checkpoints in a shadow repository next to the workspace** (#100). T3 writes checkpoint refs
+  into the project's own repository; most moloko workspaces are not repositories, and refs there
+  could end up in a push, so ours live in `<WORKSPACE_ROOT>/.checkpoints/<id>.git`, outside every
+  sandbox mount. A persistent shadow index keeps captures cheap (git re-reads only changed
+  files). `.gitignore` applies, plus `node_modules`, virtualenvs and caches; nested repositories
+  are stored by git as gitlinks, so their files are not in checkpoints (said in the docs).
+- **A revert is itself undoable and refused while an agent works there** (#100): the current state
+  is checkpointed first (`before_revert`), the result too (`revert`); a task active in the same
+  workspace makes it 409 `workspace_busy`. The owner's click is the permission (authenticated,
+  CSRF), with an audit row and a `workspace.reverted` event. Checkpoint failures are logged and
+  never fail a task.
 
 ## Dependency register
 

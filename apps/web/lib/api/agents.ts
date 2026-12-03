@@ -22,6 +22,9 @@ import type {
   TaskOut,
   TaskPage,
   TurnOut,
+  CheckpointFileOut,
+  CheckpointOut,
+  CheckpointPatchOut,
 } from "@moloko/shared-types";
 
 import { api, type UploadOptions } from "./client";
@@ -43,6 +46,10 @@ export const taskKeys = {
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
   turns: (id: string) => ["tasks", "turns", id] as const,
+  checkpoints: (id: string) => ["tasks", "checkpoints", id] as const,
+  checkpointFiles: (id: string, checkpointId: string) => ["tasks", "checkpoints", id, checkpointId] as const,
+  checkpointPatch: (id: string, checkpointId: string, path: string) =>
+    ["tasks", "checkpoints", id, checkpointId, path] as const,
 };
 export const systemStateKey = ["system", "state"] as const;
 export const systemLimitsKey = ["system", "limits"] as const;
@@ -132,6 +139,19 @@ export const taskEvents = (id: string, signal?: AbortSignal) =>
 /** The turns of the task's run (sprint 22): one per model call or agent-CLI turn. */
 export const taskTurns = (id: string, signal?: AbortSignal) =>
   api.request<TurnOut[]>(`/tasks/${id}/turns`, { signal });
+/** Git checkpoints of the task's workspace (sprint 22), oldest first. */
+export const taskCheckpoints = (id: string, signal?: AbortSignal) =>
+  api.request<CheckpointOut[]>(`/tasks/${id}/checkpoints`, { signal });
+export const checkpointFiles = (id: string, checkpointId: string, signal?: AbortSignal) =>
+  api.request<CheckpointFileOut[]>(`/tasks/${id}/checkpoints/${checkpointId}/files`, { signal });
+export const checkpointPatch = (id: string, checkpointId: string, path: string, signal?: AbortSignal) =>
+  api.request<CheckpointPatchOut>(
+    `/tasks/${id}/checkpoints/${checkpointId}/patch?${new URLSearchParams({ path })}`,
+    { signal },
+  );
+/** Put the workspace back to a checkpoint; the state before is kept as a checkpoint too. */
+export const revertCheckpoint = (id: string, checkpointId: string) =>
+  api.request<CheckpointOut | null>(`/tasks/${id}/checkpoints/${checkpointId}/revert`, { method: "POST" });
 export const createTask = (body: TaskCreate) => api.request<TaskOut>("/tasks", { method: "POST", body });
 export const cancelTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/cancel`, { method: "POST" });
 export const retryTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/retry`, { method: "POST" });

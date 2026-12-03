@@ -10,6 +10,9 @@ from app.api.v1.chats import UPLOAD_BODY
 from app.models.event import AgentEvent
 from app.schemas.common import Page
 from app.schemas.tasks import (
+    CheckpointFileOut,
+    CheckpointOut,
+    CheckpointPatchOut,
     EventOut,
     RunOut,
     TaskContinue,
@@ -22,6 +25,7 @@ from app.schemas.tasks import (
     TaskUpdate,
     TurnOut,
 )
+from app.services.checkpoints import CheckpointService
 from app.services.idempotency import idempotent
 from app.services.task_files import receive_task_file
 from app.services.tasks import TaskService
@@ -224,6 +228,74 @@ async def task_turns(
 ) -> list[TurnOut]:
     turns = await TaskService(db, queue).turns(ctx.user.id, task_id)
     return [TurnOut.model_validate(t) for t in turns]
+
+
+@router.get(
+    "/{task_id}/checkpoints",
+    response_model=list[CheckpointOut],
+    summary="Git checkpoints of the task's workspace",
+)
+async def task_checkpoints(
+    task_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> list[CheckpointOut]:
+    rows = await CheckpointService(db, settings).for_task(ctx.user.id, task_id)
+    return [CheckpointOut.model_validate(r) for r in rows]
+
+
+@router.get(
+    "/{task_id}/checkpoints/{checkpoint_id}/files",
+    response_model=list[CheckpointFileOut],
+    summary="Files a checkpoint changed, with line counts",
+)
+async def checkpoint_files(
+    task_id: uuid.UUID,
+    checkpoint_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> list[CheckpointFileOut]:
+    files = await CheckpointService(db, settings).files(ctx.user.id, task_id, checkpoint_id)
+    return [
+        CheckpointFileOut(
+            path=f.path, status=f.status, additions=f.additions, deletions=f.deletions
+        )
+        for f in files
+    ]
+
+
+@router.get(
+    "/{task_id}/checkpoints/{checkpoint_id}/patch",
+    response_model=CheckpointPatchOut,
+    summary="One file's diff in a checkpoint",
+)
+async def checkpoint_patch(
+    task_id: uuid.UUID,
+    checkpoint_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+    path: str = Query(..., min_length=1, max_length=512),
+) -> CheckpointPatchOut:
+    text, truncated = await CheckpointService(db, settings).patch(
+        ctx.user.id, task_id, checkpoint_id, path
+    )
+    return CheckpointPatchOut(path=path, patch=text, truncated=truncated)
+
+
+@router.post(
+    "/{task_id}/checkpoints/{checkpoint_id}/revert",
+    response_model=CheckpointOut | None,
+    summary="Put the workspace back to this checkpoint (the state before is kept)",
+)
+async def revert_checkpoint(
+    task_id: uuid.UUID,
+    checkpoint_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> CheckpointOut | None:
+    row = await CheckpointService(db, settings).revert(ctx.user.id, task_id, checkpoint_id)
+    return CheckpointOut.model_validate(row) if row is not None else None
 
 
 @router.get(

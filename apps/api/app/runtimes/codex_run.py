@@ -123,6 +123,7 @@ async def run_with_codex(
             elif kind == "turn.completed":
                 completed = True
                 await _usage(ctx, setup, event.get("usage") or {})
+                await runtime._snapshot(ctx, "turn")
             elif kind in ("turn.failed", "error"):
                 error = event.get("error") if kind == "turn.failed" else event
                 raise failure(str((error or {}).get("message", "Codex failed")))

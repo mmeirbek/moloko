@@ -229,3 +229,11 @@ Design: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   transaction (`push/dispatcher.notice_for` decides and gives the dedupe key), the outreach adds
   the Telegram row; the worker's relay (every 5 s) leases rows with `FOR UPDATE SKIP LOCKED`,
   sends, marks — at least once, retried with backoff, `failed` after 8 attempts.
+- **Git checkpoints.** `app/workspaces/checkpoints.py` keeps a shadow bare repository per
+  workspace in `<WORKSPACE_ROOT>/.checkpoints/<id>.git` (outside the folder an agent's sandbox
+  mounts) with the workspace as its work tree; the project's own `.git` is never touched. The
+  native runtime snapshots before a run's first turn and after each turn whose tools ran; the
+  CLI drivers after each CLI turn (`services/checkpoints.take`, never fails a task). Restore
+  writes the target tree from a temporary index and deletes files it does not have, after
+  checkpointing the current state. A file lock serializes capture and restore per workspace
+  across the API and the worker; both images have `git`.
