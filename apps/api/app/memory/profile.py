@@ -177,12 +177,20 @@ def render_profile(blocks: dict[str, ProfileBlock] | list[ProfileBlock]) -> str:
 
 
 async def profile_context(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> str:
+    return (await owner_profile(db, user_id, settings))[0]
+
+
+async def owner_profile(
+    db: AsyncSession, user_id: uuid.UUID, settings: Settings
+) -> tuple[str, list[str]]:
+    """The fenced profile and the keys of the blocks in it (the non-empty ones)."""
     if not settings.profile_enabled:
-        return ""
+        return "", []
     rows = list(
         (await db.execute(select(ProfileBlock).where(ProfileBlock.user_id == user_id))).scalars()
     )
-    return render_profile(rows)
+    filled = {b.key for b in rows if b.content.strip()}
+    return render_profile(rows), [b.key for b in BLOCKS if b.key in filled]
 
 
 # --- moloko keeps the profile current --------------------------------------------------

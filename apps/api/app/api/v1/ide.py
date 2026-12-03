@@ -174,18 +174,19 @@ async def ask(
     await ensure_within_budget(db, user.id, target)
     hits = await run_search(db, gateway, settings, user.id, body.question[:500], limit=5)
     recalled = "\n".join(f"- [{h.source_type}] {h.title}: {h.snippet}" for h in hits)
-    system = await chat_prompt(
+    built = await chat_prompt(
         db,
         settings,
         user.id,
         persona_id=None,
         recall=_fence("recalled", recalled) if recalled else "",
+        relevant=[h.source_id for h in hits if h.source_type == "memory"],
     )
     result = await gateway.complete(
         target,
         ChatRequest(
             model=target.model,
-            system=system,
+            system=built.system,
             messages=(ChatMessage(role="user", content=body.question),),
             max_tokens=settings.chat_max_output_tokens,
         ),

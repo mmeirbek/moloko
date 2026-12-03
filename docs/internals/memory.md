@@ -18,6 +18,16 @@ memory is formed or shown; "correction never repeated" must stay at 100%.
 Memory is not "muted". The old header told the model never to mention memory unless asked, so
 the companion ignored what it knew. Now it brings a fact up when it matters and never recites.
 
+## What an answer used
+
+Each fact in the prompt carries a number (`<memory n="3" …>`), and every web and Telegram
+answer stores what it was shown in `messages.memory_used` (`OwnerContext.used()`): the facts
+with their numbers, the profile blocks, the recall sources. That number → id map is how chat
+memory tools will refer to facts, by number like reflection does, never by id. When not all
+facts fit into `MEMORY_CONTEXT_MAX_CHARS`, pinned facts are kept first, then those recall found
+for this message, then the newest; the kept ones are shown in the usual order (pinned, newest),
+so a prompt where everything fits does not change.
+
 ## Learning is reflection, not per-message extraction
 
 `memory/learn.py` runs in the background once `MEMORY_REFLECT_EVERY_MESSAGES` owner messages are

@@ -78,6 +78,22 @@ class RecalledSourceOut(BaseModel):
     agent_id: uuid.UUID | None = None
 
 
+class MemoryFactUsedOut(BaseModel):
+    id: uuid.UUID
+    n: int  # the number the fact carried in this answer's prompt
+
+
+class MemoryUsedOut(BaseModel):
+    """Everything memory gave the model for this answer."""
+
+    facts: list[MemoryFactUsedOut] = Field(default_factory=list)
+    profile: list[str] = Field(default_factory=list)  # profile block keys
+    episodes: list[dict[str, Any]] = Field(default_factory=list)
+    prefs: list[dict[str, Any]] = Field(default_factory=list)
+    recall: list[RecalledSourceOut] = Field(default_factory=list)
+    ops: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -100,6 +116,7 @@ class MessageOut(BaseModel):
     completed_at: datetime | None
     attachments: list[AttachmentOut] = Field(default_factory=list)
     recalled_sources: list[RecalledSourceOut] = Field(default_factory=list)
+    memory_used: MemoryUsedOut | None = None  # None: older answers, not a chat answer
 
     @field_validator("recalled_sources", mode="before")
     @classmethod
