@@ -11,6 +11,8 @@ import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { StatusBadge, taskBadge } from "@/features/agents/status-badge";
 import { TeamLine } from "@/features/agents/team-links";
 import { MilkBottle } from "@/features/mascot/milk-bottle";
+import { TaskCheckpoints } from "@/features/tasks/task-checkpoints";
+import { TaskTurns } from "@/features/tasks/task-turns";
 import { TaskWorkspace } from "@/features/tasks/tool-calls";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
 import { useRealtimeStore } from "@/lib/realtime/store";
@@ -183,6 +185,14 @@ export function TaskSidebar({
           </Link>
         )}
         <TeamLine task={task} className="text-xs" />
+      </Section>
+
+      <Section title={t("turns")} testId="task-turns-section">
+        <TaskTurns taskId={task.id} />
+      </Section>
+
+      <Section title={t("changes")} testId="task-changes">
+        <TaskCheckpoints taskId={task.id} active={ACTIVE.has(task.status)} />
       </Section>
 
       <Section title={t("plan")} testId="task-plan">

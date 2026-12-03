@@ -22,7 +22,7 @@ from sqlalchemy import select
 from app.codex import client as codex_client
 from app.codex_service import server
 from app.models import Task, User
-from app.models.agent import AgentRun
+from app.models.agent import AgentRun, AgentTurn
 from app.models.event import AgentEvent
 from tests.conftest import (
     OWNER_PASSWORD,
@@ -88,6 +88,7 @@ def codex_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[st
     monkeypatch.setattr(server, "CODEX", str(fake))
     monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
     monkeypatch.setattr(server, "TOKEN", "secret-token")
+    monkeypatch.setattr(server, "MODE", "exec")  # one `codex exec` per prompt
     monkeypatch.setattr(server, "GITHUB_FILE", tmp_path / "home" / "moloko-github.json")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -149,6 +150,8 @@ def _fake_service(
             return httpx2.Response(200, json={"ok": True, "github": True})
         if request.url.path == "/v1/status":
             return httpx2.Response(200, json={"logged_in": True, "mode": "chatgpt", "version": "v"})
+        if request.url.path == "/v1/steer":  # an older service: notes wait for the next turn
+            return httpx2.Response(404, json={"error": "not found"})
         runs.append(json.loads(request.content))
         events = replies[min(len(runs) - 1, len(replies) - 1)]
         body = "".join(json.dumps(e) + "\n" for e in events)
@@ -266,6 +269,12 @@ async def test_an_agent_with_a_codex_model_has_its_task_done_by_codex(
     assert run.state["codex_thread_id"] == "th-9"
     assert run.usage["input_tokens"] == 100 and run.usage["output_tokens"] == 20
     assert task.progress > 0
+    async with app.state.db.sessionmaker() as db:
+        [turn] = (await db.execute(select(AgentTurn).where(AgentTurn.run_id == run.id))).scalars()
+    # One Codex turn: its command and file edit as items, its answer as the output.
+    assert (turn.kind, turn.status, turn.output) == ("cli", "completed", DONE)
+    assert [i["kind"] for i in turn.items] == ["command", "files"]
+    assert turn.usage["input_tokens"] == 100
     [call] = runs
     assert call["model"] == "gpt-6-sol" and call["thread_id"] is None
     assert call["cwd"] and "Почини тесты" in call["prompt"]
@@ -300,6 +309,14 @@ async def test_the_owners_note_continues_the_codex_thread_and_a_plan_limit_is_na
     assert runs[1]["thread_id"] == "th-9" and "И обнови README" in runs[1]["prompt"]
     # the second turn hit the ChatGPT plan's limit: said honestly
     assert (task.status, task.error_code) == ("failed", "provider_rate_limited")
+    async with app.state.db.sessionmaker() as db:
+        turns = (
+            await db.execute(
+                select(AgentTurn).where(AgentTurn.run_id == task.run_id).order_by(AgentTurn.ordinal)
+            )
+        ).scalars()
+        statuses = [(t.ordinal, t.status, t.error_code) for t in turns]
+    assert statuses == [(1, "completed", None), (2, "failed", "provider_rate_limited")]
 
 
 async def test_a_codex_model_answers_in_the_chat_too(

@@ -31,7 +31,7 @@ from app.agents.state import (
 from app.core.config import Settings, get_settings
 from app.core.errors import Conflict, NotFound
 from app.events import bus
-from app.models.agent import Agent, AgentRun
+from app.models.agent import Agent, AgentRun, AgentTurn
 from app.models.event import AgentEvent
 from app.models.task import Task
 from app.schemas.common import decode_cursor, encode_cursor
@@ -138,6 +138,16 @@ class TaskService:
             .where(AgentEvent.user_id == user_id, or_(*conditions))
             .order_by(AgentEvent.seq)
             .limit(limit)
+        )
+        return list(rows.scalars())
+
+    async def turns(self, user_id: uuid.UUID, task_id: uuid.UUID) -> list[AgentTurn]:
+        """The turns of the task's run, in order (sprint 22)."""
+        task = await self.get(user_id, task_id)
+        if task.run_id is None:
+            return []
+        rows = await self.db.execute(
+            select(AgentTurn).where(AgentTurn.run_id == task.run_id).order_by(AgentTurn.ordinal)
         )
         return list(rows.scalars())
 

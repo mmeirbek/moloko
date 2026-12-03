@@ -16,20 +16,29 @@ API (all but /v1/health need ``Authorization: Bearer $CODEX_SERVICE_TOKEN``):
                    Codex's git and gh (kept in its home next to the sign-in; null = remove)
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "thread_id": "..."|null, "wait_seconds": N|null}  (409 if busy longer)
-                   → JSON Lines: Codex's own events (`codex exec --json`), then
+                   → JSON Lines: Codex's events in the `codex exec --json` format, then
                      {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
+  POST /v1/steer   {"thread_id": "...", "text": "..."} → {"steered": bool}: the owner's note
+                   joins the turn in progress (false: no such turn; send it as the next one)
+
+By default one long-lived ``codex app-server`` runs the turns (see below); CODEX_MODE=exec
+runs ``codex exec`` once per prompt instead.
 """
 
 from __future__ import annotations
 
+import collections
 import contextlib
 import hmac
 import json
 import os
+import queue
 import re
 import signal
 import subprocess
 import threading
+import time
+from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -154,6 +163,270 @@ def run_env() -> dict[str, str]:
     return env
 
 
+# --- `codex app-server` (sprint 22) -------------------------------------------------------------
+# One long-lived Codex process speaking JSON-RPC over stdio (T3 Code drives Codex the same way):
+# threads are started or resumed in it, a turn streams its items as they finish, the owner's
+# notes join the running turn (`turn/steer`) and a stop interrupts the turn instead of killing
+# Codex. Its notifications are translated into the events of `codex exec --json`, so the
+# backend reads both modes alike. CODEX_MODE=exec goes back to one process per prompt.
+
+MODE = os.environ.get("CODEX_MODE", "app-server")
+RPC_TIMEOUT = 60.0
+
+
+class AppServerError(Exception):
+    pass
+
+
+def _parse(line: str) -> dict[str, Any] | None:
+    try:
+        msg = json.loads(line)
+    except ValueError:
+        return None
+    return msg if isinstance(msg, dict) else None
+
+
+def exec_item(item: dict[str, Any]) -> dict[str, Any] | None:
+    """An app-server ThreadItem as the `codex exec --json` item the backend reads."""
+    kind = item.get("type")
+    if kind == "agentMessage":
+        return {"type": "agent_message", "text": item.get("text", "")}
+    if kind == "commandExecution":
+        return {
+            "type": "command_execution",
+            "command": item.get("command", ""),
+            "aggregated_output": item.get("aggregatedOutput") or "",
+            "exit_code": item.get("exitCode"),
+        }
+    if kind == "fileChange":
+        changes = []
+        for change in item.get("changes") or []:
+            if isinstance(change, dict):
+                kind = change.get("kind")
+                kind = kind.get("type", "") if isinstance(kind, dict) else str(kind or "")
+                changes.append({"kind": kind, "path": change.get("path", "")})
+        return {"type": "file_change", "changes": changes, "status": item.get("status")}
+    if kind == "webSearch":
+        return {"type": "web_search", "query": item.get("query", "")}
+    if kind == "mcpToolCall":
+        return {
+            "type": "mcp_tool_call",
+            "server": item.get("server", ""),
+            "tool": item.get("tool", ""),
+            "status": item.get("status"),
+        }
+    return None
+
+
+def exec_usage(total: dict[str, Any], base: dict[str, Any] | None) -> dict[str, int]:
+    """A turn's tokens: the thread's running total now minus the total before the turn."""
+
+    def get(src: dict[str, Any] | None, key: str) -> int:
+        return int((src or {}).get(key) or 0)
+
+    return {
+        "input_tokens": get(total, "inputTokens") - get(base, "inputTokens"),
+        "cached_input_tokens": get(total, "cachedInputTokens") - get(base, "cachedInputTokens"),
+        "output_tokens": get(total, "outputTokens") - get(base, "outputTokens"),
+        "reasoning_output_tokens": get(total, "reasoningOutputTokens")
+        - get(base, "reasoningOutputTokens"),
+    }
+
+
+class AppServer:
+    """The `codex app-server` child: requests, their answers, and its notifications."""
+
+    def __init__(self, command: list[str]) -> None:
+        self.command = command
+        self.proc: subprocess.Popen[str] | None = None
+        self.write_lock = threading.Lock()
+        self.next_id = 0
+        self.answers: dict[int, queue.Queue[dict[str, Any]]] = {}
+        self.events: queue.Queue[dict[str, Any] | None] = queue.Queue()
+        self.stderr: collections.deque[str] = collections.deque(maxlen=200)  # its last lines
+        # The turn in progress (one at a time, like every run): the owner's notes steer it.
+        self.current: tuple[str, str] | None = None
+
+    def alive(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def start(self) -> None:
+        if self.alive():
+            return
+        self.proc = subprocess.Popen(  # noqa: S603 — fixed program and arguments
+            self.command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=run_env(),
+            cwd=str(WORKSPACES),
+            start_new_session=True,
+        )
+        self.events = queue.Queue()
+        self.stderr = collections.deque(maxlen=200)
+        threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+        threading.Thread(
+            target=lambda p: self.stderr.extend(p.stderr or []), args=(self.proc,), daemon=True
+        ).start()
+        self.request("initialize", {"clientInfo": {"name": "moloko", "version": "1"}})
+        self.notify("initialized")
+
+    def stop(self) -> None:
+        if self.proc is not None and self.proc.poll() is None:
+            _kill(self.proc)
+
+    def _read(self, proc: subprocess.Popen[str]) -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            msg = _parse(line)
+            if msg is None:
+                continue
+            if "id" in msg and "method" not in msg:  # an answer to one of our requests
+                rid = msg["id"]
+                waiting = self.answers.pop(rid, None) if isinstance(rid, int) else None
+                if waiting is not None:
+                    waiting.put(msg)
+            elif "id" in msg:  # Codex asks us (an approval): runs have none, so decline
+                self._send({"id": msg["id"], "error": {"code": -32601, "message": "not supported"}})
+            else:
+                self.events.put(msg)
+        self.events.put(None)  # Codex exited
+        for waiting in list(self.answers.values()):
+            waiting.put({"error": {"message": "codex app-server exited"}})
+
+    def _send(self, msg: dict[str, Any]) -> None:
+        if self.proc is None or self.proc.stdin is None:
+            raise AppServerError("codex app-server is not running")
+        with self.write_lock:
+            try:
+                self.proc.stdin.write(json.dumps(msg) + "\n")
+                self.proc.stdin.flush()
+            except (BrokenPipeError, OSError) as exc:
+                raise AppServerError("codex app-server is not running") from exc
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        self._send({"method": method, **({"params": params} if params is not None else {})})
+
+    def request(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        with self.write_lock:
+            self.next_id += 1
+            rid = self.next_id
+        answer: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=1)
+        self.answers[rid] = answer
+        self._send({"id": rid, "method": method, "params": params})
+        try:
+            msg = answer.get(timeout=RPC_TIMEOUT)
+        except queue.Empty:
+            self.answers.pop(rid, None)
+            raise AppServerError(f"{method}: no answer from codex app-server") from None
+        if "error" in msg:
+            raise AppServerError(f"{method}: {(msg['error'] or {}).get('message', 'failed')}")
+        return dict(msg.get("result") or {})
+
+    def steer(self, thread_id: str, text: str) -> bool:
+        current = self.current
+        if current is None or current[0] != thread_id or not self.alive():
+            return False
+        self.request(
+            "turn/steer",
+            {
+                "threadId": current[0],
+                "expectedTurnId": current[1],
+                "input": [{"type": "text", "text": text}],
+            },
+        )
+        return True
+
+
+def thread_params(model: str | None, cwd: Path) -> dict[str, Any]:
+    # The container is the sandbox: Codex's own (bubblewrap) cannot nest inside it.
+    params: dict[str, Any] = {
+        "cwd": str(cwd),
+        "approvalPolicy": "never",
+        "sandbox": "danger-full-access",
+    }
+    if model:
+        params["model"] = model
+    return params
+
+
+def run_turn(
+    server: AppServer,
+    emit: Callable[[dict[str, Any]], None],
+    prompt: str,
+    model: str | None,
+    thread_id: str | None,
+    cwd: Path,
+) -> None:
+    """One prompt as one turn, its notifications sent on as `codex exec --json` events."""
+    server.start()
+    while not server.events.empty():  # left from an earlier turn
+        server.events.get_nowait()
+    params = thread_params(model, cwd)
+    if thread_id:
+        started = server.request("thread/resume", {"threadId": thread_id, **params})
+    else:
+        started = server.request("thread/start", params)
+    thread = str((started.get("thread") or {}).get("id") or thread_id or "")
+    emit({"type": "thread.started", "thread_id": thread})
+    turn = server.request(
+        "turn/start", {"threadId": thread, "input": [{"type": "text", "text": prompt}]}
+    )
+    server.current = (thread, str((turn.get("turn") or {}).get("id") or ""))
+    base: dict[str, Any] | None = None
+    total: dict[str, Any] = {}
+    deadline = time.monotonic() + TIMEOUT
+    try:
+        while True:
+            try:
+                msg = server.events.get(timeout=max(deadline - time.monotonic(), 0.1))
+            except queue.Empty:
+                raise AppServerError("the turn took too long") from None
+            if msg is None:
+                raise AppServerError("codex app-server exited")
+            params_in = msg.get("params") or {}
+            if params_in.get("threadId") not in (None, thread):
+                continue
+            method = msg.get("method")
+            if method == "item/completed":
+                item = exec_item(params_in.get("item") or {})
+                if item is not None:
+                    emit({"type": "item.completed", "item": item})
+            elif method == "thread/tokenUsage/updated":
+                usage = params_in.get("tokenUsage") or {}
+                total = dict(usage.get("total") or {})
+                if base is None:  # the total before this turn's first model call
+                    last = usage.get("last") or {}
+                    base = {k: int(total.get(k) or 0) - int(last.get(k) or 0) for k in total}
+            elif method == "error" and not params_in.get("willRetry"):
+                message = str((params_in.get("error") or {}).get("message") or "Codex failed")
+                emit({"type": "turn.failed", "error": {"message": message}})
+                return
+            elif method == "turn/completed":
+                done = params_in.get("turn") or {}
+                if done.get("status") == "completed":
+                    emit({"type": "turn.completed", "usage": exec_usage(total, base)})
+                else:
+                    error = (done.get("error") or {}).get("message") or str(done.get("status"))
+                    emit({"type": "turn.failed", "error": {"message": str(error)}})
+                return
+    except BaseException:
+        # The backend went away (a stop, a pause) or the turn broke: end this turn, keep Codex.
+        with contextlib.suppress(AppServerError):
+            if server.alive() and server.current is not None:
+                server.request(
+                    "turn/interrupt",
+                    {"threadId": server.current[0], "turnId": server.current[1]},
+                )
+        raise
+    finally:
+        server.current = None
+
+
+SERVER = AppServer([CODEX, "app-server"])
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "moloko-codex"
     sys_version = ""
@@ -207,6 +480,9 @@ class Handler(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, {"ok": True, "github": saved})
 
     def do_POST(self) -> None:
+        if self.path == "/v1/steer":
+            self._steer()
+            return
         if self.path != "/v1/run":
             self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             return
@@ -234,9 +510,61 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.CONFLICT, {"error": "busy"})
             return
         try:
-            self._run(prompt, body.get("model"), body.get("thread_id"), cwd)
+            if MODE == "exec":
+                self._run(prompt, body.get("model"), body.get("thread_id"), cwd)
+            else:
+                self._run_turn(prompt, body.get("model"), body.get("thread_id"), cwd)
         finally:
             _one_at_a_time.release()
+
+    def _steer(self) -> None:
+        """The owner's note into the turn in progress (app-server mode only)."""
+        if not self._authorized():
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(length)) if 0 < length <= MAX_BODY else {}
+            thread_id, text = str(body["thread_id"]), str(body["text"])
+        except (KeyError, ValueError, TypeError, AttributeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "need thread_id and text"})
+            return
+        if MODE == "exec":
+            self._json(HTTPStatus.OK, {"steered": False})
+            return
+        try:
+            steered = SERVER.steer(thread_id, text)
+        except AppServerError:
+            steered = False  # the turn just ended: the backend sends the note as the next turn
+        self._json(HTTPStatus.OK, {"steered": steered})
+
+    def _run_turn(self, prompt: str, model: Any, thread_id: Any, cwd: Path) -> None:
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+
+        def emit(event: dict[str, Any]) -> None:
+            self._chunk(json.dumps(event) + "\n")
+
+        code = 0
+        try:
+            try:
+                run_turn(
+                    SERVER,
+                    emit,
+                    prompt,
+                    str(model) if model else None,
+                    str(thread_id) if thread_id else None,
+                    cwd,
+                )
+            except AppServerError as exc:
+                code = 1
+                emit({"type": "turn.failed", "error": {"message": redact(str(exc))[:500]}})
+            tail = redact("".join(SERVER.stderr))[-STDERR_KEEP:]
+            emit({"type": "moloko.exit", "code": code, "stderr": tail})
+            self._chunk("")
+        except (BrokenPipeError, ConnectionResetError):
+            return  # the backend stopped the task: run_turn interrupted the turn
 
     def _run(self, prompt: str, model: Any, thread_id: Any, cwd: Path) -> None:
         cmd = exec_command(

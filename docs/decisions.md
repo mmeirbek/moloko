@@ -444,6 +444,7 @@ The owner answered a questionnaire on what makes moloko convenient (phone and la
 | 2026-11-03 | **Every agent is an exotic animal** (owner: «агенты — животные по своим иконкам; список животных при создании; оркестратор выбирает на рандом; экзотические, необычные виды — не просто тигр, а амурский тигр»). `agents.animal` (migration `0019_agent_animal`, existing agents get one: oldest first, the least used species, chosen from the agent's id): 20 species in `app/agents/looks.py` — амурский тигр, снежный барс, манул, фенек, малая панда, капибара, аксолотль, квокка, окапи, долгопят, кошачий лемур, чепрачный тапир, калан, атлантический тупик, трёхпалый ленивец, утконос, обыкновенная сипуха, сайгак, мандрил, императорский тамарин. The owner picks one when creating or editing an agent, or leaves it to chance (the office's least used species, random among ties); agents the Orchestrator creates always get one at random. The Orchestrator itself stays the moloko cow (no animal). | Owner request. |
 | 2026-11-03 | **The office: animals at their places, walking freely** (owner: «агенты не должны входить каждый раз в офис, а сразу быть на своих местах; спокойно ходить, а не по определённой дороге; быть животными по своим иконкам»). Characters appear at their place (desk, lounge, the cow on its pasture) instead of walking in from the door; each is drawn as its own species (`engine/animals.ts`, the same animal as its face; a new sheet when the owner changes it). A free agent (idle) strolls now and then to a random free spot of the office, looks around, perhaps walks on, and comes back; any task brings it straight to its desk (this replaces the 2026-11-02 rule «between tasks it rests at its desk»). Walks cut straight across open floor (A* path straightened where the body's width is clear), not in grid right angles. | Owner request. |
 | 2026-11-03 | **Free models from the freellmapi list, inside moloko** (owner: «использовать все модели из tashfeenahmed/freellmapi — сделать его частью нашего проекта, там много моделей и провайдеров»). freellmapi (MIT, last commit 2026-11-02) is a separate Node app with its own SQLite store of keys, a model catalog pulled from freellmapi.co (a paid live tier) and ~50 platforms. Taken as a **REFERENCE**, not run: its list of platforms, their OpenAI-compatible addresses and its terms-of-service review. Running it would break our invariants (keys and state outside PostgreSQL, a phone-home catalog) and add a second gateway. Instead `app/providers/free_catalog.py`: 12 presets of **official free tiers** — Google Gemini, Groq, Cerebras, Mistral, OpenRouter (only «:free» models), GitHub Models, NVIDIA NIM, Hugging Face, SambaNova, Zhipu GLM (Flash), Ollama Cloud, Cloudflare Workers AI. Each is an ordinary `openai` provider with that address and the owner's own key (spec 13.5); a sync imports only the platform's free chat models (no embeddings, speech, images; Gemini's `models/` prefix dropped; GitHub's and Zhipu's known models when they list none). Settings → ИИ-модели → «Бесплатные модели»: a link to get the key, a field to paste it. ⚠ **Left out, owner may decide otherwise:** Cohere (its terms forbid personal use) and freellmapi's ~35 small resale gateways (api.airforce, ElectronHub, …) — unknown companies would receive the owner's prompts and memory. | Owner request; spec 13.5. |
+| 2026-12-03 | **GitHub Models and Ollama Cloud removed from the free presets** (owner: «да почисти GitHub Models и Ollama»). GitHub retired GitHub Models on 2026-07-30 (github.blog changelog), so the preset only produced errors. Ollama Cloud moved to per-token billing on 2026-08-31 and its free plan appears gone since late October 2026; because every address in `free_catalog.py` is treated as free, an Ollama Cloud key would have slipped past `ALLOW_PAID_API_KEYS=false` and its cost would show as zero. Now 10 presets. Prod had neither configured. Local Ollama (a model on this network) is unaffected: private addresses still count as free. | Owner request; research ~/moloko-night/research/deepseek.md. |
 | 2026-11-03 | **A senior Orchestrator picks the model for each part** (owner: «улучшить оркестратора до уровня сеньора, чтоб сам выбирал самый подходящий модель для задачи; дать ему статы всех моделей и по несколько сфер, где каждая лучшая»). `app/providers/model_profiles.py`: ~50 model families (GPT-5, GPT-OSS, Gemini, Claude, DeepSeek, Kimi, Qwen, GLM, MiniMax, Llama, Mistral …) each with a tier, a speed, a context size and the 2–3 areas it is best at (code, agentic, reasoning, math, russian, writing, research, long_context, vision, fast) — tiers after freellmapi's ranks and public benchmarks of mid-2026, matched by model id so any provider's model gets its family. The planning prompt lists the owner's enabled models (strongest first, at most `ORCHESTRATOR_MAX_MODELS_LISTED` = 40) with these lines, asks it to act as a senior lead and to set `"model"` on a part (or a new agent) when a model clearly fits it better — code to a code model, long files to a long-context one, simple parts to a fast one, keeping the strong free ones for hard parts. Only the owner's own models can be named (an unknown name is dropped with a warning); the part's task keeps `extra.model_config_id` and runs on it while that model is enabled, else on its agent's model. This replaces the 2026-11-02 rule «a plan can never pick a model». The list is always current (built at planning time), so it is not stored as a memory entry. | Owner request. |
 | 2026-11-04 | **Auto-deploy after every push** (owner: «добавить автодеплой на сервер после каждого пуша на репо»). The server pulls, nothing pushes to it: access stays Tailscale-only (no SSH key or Tailscale key in GitHub). `infrastructure/scripts/autodeploy.sh` runs from the moloko user's cron every 2 minutes (cronie is active; no sudo, no systemd linger): `git fetch`; a new `origin/main` waits until all its GitHub check runs are completed (public repo — the API needs no token; asked only while a commit waits); any failed check → skipped for good; all green → fast-forward to exactly that commit and `deploy.sh` with `NO_PULL=1` (its backup and health checks), so a commit pushed meanwhile is never deployed unchecked; a failed deploy is not retried. One run at a time (`flock`); logs in `~/autodeploy.log` and `~/deploy-auto-<sha>.log`. The manual E2E workflow is not part of the gate. | Owner request. |
 | 2026-11-04 | **A model the Orchestrator picks must answer as a chat model** (owner's task failed: «Ни одна из частей задачи не выполнилась», `subtasks_failed`). Its parts ran on `gpt-5.2-codex` and `gpt-5-search-api` — imported with all 134 models of the owner's OpenAI account, but OpenAI serves them only through the Responses API / as a search model, so every part got `model_not_found`. Now (1) plans are offered only chat-capable models (`model_profiles.chat_capable`: no speech, pictures, search, embeddings, moderation, completions-only; on api.openai.com itself no `codex` / `-pro` models); (2) when a picked model still refuses a part (`model_not_found` / `bad_request`), the part goes on with its agent's own model, the pick is dropped from the task, and the model is marked `params.not_for_plans` so plans no longer offer it. | Owner's bug report. |
@@ -976,6 +977,129 @@ every choice below is the agent's and open to change.
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
 - **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
+## Sprint 22 — Agents on the T3 Code architecture (issues #98–#101, 2026-12-03)
+
+Owner: «работа агентов, а точнее его архитектуру надо брать у T3 Code». T3 Code
+(`pingdotgg/t3code`, MIT, active) is a REFERENCE: ideas re-implemented, no code copied. Design and
+alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
+
+- **The run is the thread; turns are rows** (#98). No new `threads` table: `agent_runs` already is
+  one execution with its checkpoint, and a second table with the same lifetime would have to be
+  kept in step. `agent_turns` holds one row per model call (moloko's loop, the Orchestrator) or
+  per CLI turn (Codex / Claude Code, with their steps as items).
+- **A turn closes in the checkpoint's transaction** (#98), with the usage ledger row and the
+  `agent.message` event, so "the transcript has step N" and "turn N is completed" never disagree.
+- **Restart: interrupt, then continue from the checkpoint** (#98), as T3 does: an open turn of a
+  restarted run is closed `interrupted` (`error_code=restarted`) and a new turn starts from the
+  saved transcript. A model call is never replayed blind and recorded tool calls never run twice;
+  an in-flight side effect still parks the task as `unknown_outcome`.
+- **History is kept** (#98): migration 0042 builds turns from the stored `agent.message` events
+  (one model turn each) and one CLI turn per Codex / Claude Code run from `agent.codex_step`.
+  The events stay; the task chat still renders its steps from them, and the sidebar lists turns.
+- **An outbox only for what leaves the server** (#99). `agent_events` already is written in the
+  state change's transaction and replayed by `seq`, so the UI needed no new machinery. Web Push
+  used to move its cursor before sending (a crash lost notices) and Telegram was sent after the
+  commit (a crash or an error lost the message). Now both are `outbox` rows written with the
+  event and delivered by the worker's relay: **at least once**, with a dedupe key per channel
+  (the notice's key, like T3's deterministic effect id). A crash between sending and marking
+  repeats a notice; Web Push's topic and tag collapse it on the phone, Telegram may show it
+  twice — exactly-once is impossible without the receiver's help. Retries back off from 5 s to
+  15 min and stop after 8 attempts (`failed`, with the error kept); a push older than 15 min is
+  `skipped`, as before. No backlog after the upgrade: only new events notify.
+- **Checkpoints in a shadow repository next to the workspace** (#100). T3 writes checkpoint refs
+  into the project's own repository; most moloko workspaces are not repositories, and refs there
+  could end up in a push, so ours live in `<WORKSPACE_ROOT>/.checkpoints/<id>.git`, outside every
+  sandbox mount. A persistent shadow index keeps captures cheap (git re-reads only changed
+  files). `.gitignore` applies, plus `node_modules`, virtualenvs and caches; nested repositories
+  are stored by git as gitlinks, so their files are not in checkpoints (said in the docs).
+- **A revert is itself undoable and refused while an agent works there** (#100): the current state
+  is checkpointed first (`before_revert`), the result too (`revert`); a task active in the same
+  workspace makes it 409 `workspace_busy`. The owner's click is the permission (authenticated,
+  CSRF), with an audit row and a `workspace.reverted` event. Checkpoint failures are logged and
+  never fail a task.
+- **Codex through `codex app-server`** (#101). Checked against the pinned 0.166.0 binary (same
+  sha): `initialize`, `thread/start`, `thread/resume` in the same process and `turn/start` work;
+  without a sign-in the turn fails with "401 Unauthorized", which the worker already reads as
+  `auth_failed`. The service translates the notifications into `codex exec --json` events, so the
+  backend driver and the `/v1/run` contract stay as they were; what is new is a stop that
+  interrupts the turn instead of killing Codex, tokens per turn from the thread's running total,
+  and the owner's notes steering a turn in progress. One turn at a time, as before. `exec` stays
+  as `CODEX_MODE=exec` — a switch back without a release.
+- **Claude Code keeps one `claude -p` per prompt** (#101). It already resumes its session
+  (`--resume`), so an owner's note reaches the same conversation as the next turn the moment the
+  current one ends. Steering it mid-turn would mean keeping `--input-format stream-json` stdin
+  open for the run's lifetime and a second endpoint in the Claude Code service; what the CLI does
+  with a user message that arrives during a turn (inject or queue) is not documented and cannot
+  be checked here without a Claude sign-in, and T3 gets this from the TypeScript Agent SDK. Left
+  for a follow-up once it can be verified on the owner's server.
+
+## Video studio — TikTok / YouTube Shorts (issue #68, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-video-studio-design.md` (from the night research
+`tiktok-design.md`, its PRs 1–4 in one pull request). Built overnight without the owner; every
+choice below is the agent's and open to change.
+
+- **Monetisation finding.** Kazakhstan is not in TikTok's Creator Rewards Program, so the output
+  is a plain 1080×1920 H.264/AAC MP4 that also suits YouTube Shorts
+  (monetised in Kazakhstan) and Instagram Reels. No platform-specific encoding.
+- **Four tables only** (`video_projects`, `media_assets`, `video_renders`, `video_posts`).
+  `video_stats` and `video_insights` of the design wait for the learning-loop PR: no data to put
+  in them until posting and stats exist. Migration `0045_video` follows `0044_workspace_checkpoints`.
+- **Storage:** a named Docker volume `media` (`MEDIA_VOLUME`, default `moloko_media`) at
+  `/data/media` in backend, worker and render — no host bind (`MEDIA_DIR`). After the owner's
+  move of Docker's `data-root` to `/data/docker` the volume is on `/data` by itself. Paths in the
+  database are relative; every resolved path is checked to stay under `MEDIA_ROOT`. The volume
+  is **not** in the backup yet (only PostgreSQL is); adding it is the owner's call (size).
+- **All media decoding in the isolated `render` container** (`apps/render`, FastAPI + ffmpeg in a
+  subprocess, profile `video`, `RENDER_URL`): internal network only, read-only root, tmpfs
+  `/tmp`, `cap_drop: ALL`, no Docker socket, `RENDER_CPUS` 6 / `RENDER_MEMORY` 2g, one render at a
+  time (semaphore), outputs written as `.part` then renamed. Uploads are probed there too
+  (`/v1/probe`): the backend never parses an untrusted media file. No auth token: only the
+  backend and worker share its network, and it can only read and write the media volume.
+- **The EDL is plain JSON** built in the backend (`app/videos/edl.py`) and stored on the render
+  row, so a render can be reproduced and the service stays dumb. Scenes shorter than 0.4 s are
+  merged into the previous one.
+- **Captions:** ASS subtitles through libass, Montserrat bold, 2–3 words a line, the word
+  being said in #FFD400, inside TikTok's safe zone (captions at 30 % from the bottom, a right
+  margin for the buttons); the scene's on-screen text sits at the top on a box. Loudness
+  normalised to −14 LUFS. **No music** is baked in (the owner adds a sound in TikTok — licensed
+  there; music in the file risks muting).
+- **Voice:** the owner's own recording is the default; TTS (the owner's speech provider) only
+  for drafts; `none` makes a silent draft (scene lengths from the word count, 2.5 words/s).
+  Silence is trimmed only at both ends (`silenceremove` + `areverse`), never inside — cutting
+  pauses would break the owner's rhythm and the word timings.
+- **Word timings** from the local Whisper only (`apps/stt` gained `timestamp_granularities[]=word`
+  in the OpenAI shape); cloud STT is not called for this. Whisper's words are aligned to the
+  script's spelling (difflib opcodes; a same-length replace keeps Whisper's times); under 50 %
+  match the captions show what was actually said; with no STT the words are spread over the voice
+  by their length.
+- **The script** is written synchronously by one priced call (`VIDEO_SCRIPT_MODEL`, else the
+  default model; ledger source `video`; budget and paid-keys checks as for chat). The owner's
+  profile and facts come from `build_owner_context` and are fenced as data in the user turn, not
+  the system prompt. A bad answer is `502 video_script_failed` (still counted).
+- **Render runs:** one at a time across workers, claimed under a PostgreSQL advisory lock;
+  `running` runs go back to `queued` at worker start and in the sweep; the next queued run starts
+  when one finishes. Steps `voice → words → stock → render` with progress events. **Cancel**
+  stops between steps; an ffmpeg run already started finishes and its file is discarded.
+  Render errors are short English texts shown as-is.
+- **Stock b-roll** only with the owner's keys (Pexels, Pixabay; search cached 24 h as Pixabay
+  asks). Picking a clip re-runs the search on the server and takes the URL from the provider's
+  answer — never a URL from the browser; downloads only from pexels.com / vimeo.com /
+  pixabay.com over https, size-capped. Author and licence are stored with the clip. Without keys
+  or the owner's clips, scenes get gradients. Stock clips of projects posted more than
+  `VIDEO_CLEANUP_DAYS` (30) ago are deleted; the owner's files and renders are kept.
+- **Posting is manual** (TikTok's API needs an approved app); the post records platform and link.
+  Removing the last post puts the project back to `ready`.
+- **Web:** `/videos` (plan for 7 days, list) and `/videos/[id]` (details, then *Script · Voice ·
+  Video* tabs on a phone, columns on a wide screen), checked at 390 px. Recording with
+  `MediaRecorder` and a teleprompter; *Share* fetches the MP4 first and then calls
+  `navigator.share` (two taps, so iOS keeps the user gesture); *Download* as a fallback.
+- **Agent:** template «Видеопродюсер» (last in the list) with tools `video_list`,
+  `video_project_save`, `stock_search` (only with keys), `video_render` (only with `RENDER_URL`),
+  plus web search, knowledge and memory. It writes in the same rules as the page's script call.
+- **Commits** are split by layer only roughly: compose and the render service came in one commit,
+  the script writer later with the pipeline.
+
 ## Sprint 21 — Hands-free voice (issue #94, 2026-12-03)
 
 Design: `docs/superpowers/specs/2026-12-03-hands-free-voice-design.md`. Autonomous sprint; every
@@ -1165,6 +1289,11 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | @dnd-kit/core, /modifiers, /utilities, /accessibility (via react-chessboard) | 6.3.1 / 9.0.0 / 3.2.2 / 3.1.1 | MIT | Drag-and-drop under the board | chess | 2026-12-03 |
 | typescript / @types/node (dev, `apps/chess`) | 5.9.3 / 22.20.5 | Apache-2.0 / MIT | Type check of the chess service | chess | 2026-12-03 |
 | lichess.org API, chess.com PubAPI | — | external services, public data, no account | The owner's games | chess | 2026-12-03 |
+| **Video studio (#68, 2026-12-03)** | | | | | |
+| fastapi / uvicorn (render service, `apps/render`) | 0.162.0 / 0.54.0 | MIT / BSD-3-Clause | Render HTTP API | #68 | 2026-12-03 |
+| ffmpeg (Debian trixie package in the `render` image) | trixie (7.1.x at build time) | GPL-2.0+ build (run as a separate program, not linked) | Probing, voice trimming, rendering | #68 | 2026-12-03 |
+| fonts-montserrat (Debian package in the `render` image) | trixie | SIL OFL 1.1 | Caption font | #68 | 2026-12-03 |
+| Pexels API, Pixabay API (optional, the owner's own keys) | — | external services; Pexels License / Pixabay Content License | Stock b-roll | #68 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

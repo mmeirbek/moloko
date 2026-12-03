@@ -17,6 +17,7 @@ import {
   Building2 as LucideBuilding2,
   CalendarDays as LucideCalendarDays,
   Check as LucideCheck,
+  Clapperboard as LucideClapperboard,
   ChessKnight as LucideChessKnight,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
@@ -68,6 +69,7 @@ import {
   Send as LucideSend,
   Settings as LucideSettings,
   Settings2 as LucideSettings2,
+  Share2 as LucideShare2,
   ShieldAlert as LucideShieldAlert,
   ShieldCheck as LucideShieldCheck,
   Sparkles as LucideSparkles,
@@ -110,6 +112,7 @@ export const Brain = icon(LucideBrain, "Brain");
 export const Building2 = icon(LucideBuilding2, "Building2");
 export const CalendarDays = icon(LucideCalendarDays, "CalendarDays");
 export const Check = icon(LucideCheck, "Check");
+export const Clapperboard = icon(LucideClapperboard, "Clapperboard");
 export const ChessKnight = icon(LucideChessKnight, "ChessKnight");
 export const ChevronDown = icon(LucideChevronDown, "ChevronDown");
 export const ChevronLeft = icon(LucideChevronLeft, "ChevronLeft");
@@ -161,6 +164,7 @@ export const Search = icon(LucideSearch, "Search");
 export const Send = icon(LucideSend, "Send");
 export const Settings = icon(LucideSettings, "Settings");
 export const Settings2 = icon(LucideSettings2, "Settings2");
+export const Share2 = icon(LucideShare2, "Share2");
 export const ShieldAlert = icon(LucideShieldAlert, "ShieldAlert");
 export const ShieldCheck = icon(LucideShieldCheck, "ShieldCheck");
 export const Sparkles = icon(LucideSparkles, "Sparkles");

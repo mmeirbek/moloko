@@ -120,7 +120,7 @@ sequenceDiagram
 
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
 - `app/events/bus.py` — ordered event log + publish-after-commit; `app/events/ws.py` — WS gateway; `app/events/snapshot.py`.
-- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime, which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
+- `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime (`runtimes/turns.py`: a run is a thread of turns, see below), which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
 - Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agent Office (cards with live status; Pixel Office in Sprint 5), Settings → kill switch.
 
 ## Orchestrator (Sprint 4)
@@ -208,6 +208,43 @@ flowchart LR
 | IDE (17) | `app/ide/`, `api/v1/{tokens,ide,skills}.py`, `apps/mcp/` | Personal access tokens, the token-only `/api/v1/ide/*` API, the stdio MCP bridge, skills |
 | Spec first (18) | `orchestrator/plan.py`, `plan_approval.py`, `runtime.py` | A coding plan carries a spec; it waits for the owner's approval before parts are created |
 
-Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, push notifications, search
+Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, the outbox relay (Web Push and Telegram), search
 index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every
 10 s), chess import and analysis (every minute, only with `CHESS_URL`).
+
+## Agents on the T3 Code architecture (Sprint 22)
+
+Design: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
+
+- **Threads and turns.** A run (`agent_runs`) is the thread; each model call of moloko's loop and
+  each turn of Codex / Claude Code is an `agent_turns` row (`app/runtimes/turns.py`). A turn is
+  opened before the call and closed in the same transaction as the run's checkpoint
+  (transcript, usage ledger, `agent.message`), so the two cannot disagree. A turn still open when
+  its run starts again — or when restart recovery finds its task `running` — was cut off: it is
+  closed as `interrupted` and the run continues from the checkpoint; tool calls already recorded
+  are not run again. The task page lists the turns (`features/tasks/task-turns.tsx`).
+- **Outbox.** `agent_events` already was the outbox for the UI (same transaction, `seq`,
+  replay or snapshot on reconnect, PostgreSQL polling behind Redis). Notifications that leave the
+  server go through `app/events/outbox.py`: `bus.emit` adds the Web Push row in the event's
+  transaction (`push/dispatcher.notice_for` decides and gives the dedupe key), the outreach adds
+  the Telegram row; the worker's relay (every 5 s) leases rows with `FOR UPDATE SKIP LOCKED`,
+  sends, marks — at least once, retried with backoff, `failed` after 8 attempts.
+- **Git checkpoints.** `app/workspaces/checkpoints.py` keeps a shadow bare repository per
+  workspace in `<WORKSPACE_ROOT>/.checkpoints/<id>.git` (outside the folder an agent's sandbox
+  mounts) with the workspace as its work tree; the project's own `.git` is never touched. The
+  native runtime snapshots before a run's first turn and after each turn whose tools ran; the
+  CLI drivers after each CLI turn (`services/checkpoints.take`, never fails a task). Restore
+  writes the target tree from a temporary index and deletes files it does not have, after
+  checkpointing the current state. A file lock serializes capture and restore per workspace
+  across the API and the worker; both images have `git`.
+- **Codex over `codex app-server`.** The Codex service (`app/codex_service/server.py`) keeps one
+  long-lived `codex app-server` child and speaks JSON-RPC to it over stdio: `thread/start` or
+  `thread/resume`, `turn/start`, and its notifications (`item/completed`,
+  `thread/tokenUsage/updated`, `turn/completed`) translated into the `codex exec --json` events the
+  backend already reads, so `/v1/run` keeps its contract. A stop or pause closes the stream and
+  the service sends `turn/interrupt` (Codex keeps running). `POST /v1/steer` puts the owner's
+  note into the turn in progress (`turn/steer`); the worker tries it every 2 s while Codex
+  streams and takes the note from the inbox only when it got in — otherwise (an older service,
+  `CODEX_MODE=exec`, the turn just ended) the note goes as the next turn, as before. Approval
+  requests are declined (runs use `approvalPolicy: never`). `CODEX_MODE=exec` brings back one
+  `codex exec` per prompt.
