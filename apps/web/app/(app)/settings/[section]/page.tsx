@@ -11,6 +11,7 @@ import { AiServicesSection } from "@/features/settings/ai-services-section";
 import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
 import { MascotSection } from "@/features/settings/mascot-section";
+import { HelpSection } from "@/features/settings/help-section";
 import { MemorySection } from "@/features/settings/memory-section";
 import { PersonasSection } from "@/features/settings/personas-section";
 import { ProfileSection } from "@/features/settings/profile-section";
@@ -55,6 +56,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <KillSwitchCard />
       <SpecGateCard />
       <ProfileSection />
+      <HelpSection />
       <PersonasSection />
       <MemorySection />
     </>
