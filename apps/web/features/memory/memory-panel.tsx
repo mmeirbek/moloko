@@ -186,7 +186,7 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
   const undo = useMutation({ mutationFn: () => undoLearned(memory.id), onSuccess: invalidate });
   const error = pin.error ?? remove.error ?? undo.error;
   const past = memory.valid_to != null;
-  const learned = memory.created_by === "learned";
+  const learned = memory.created_by === "learned" || memory.created_by === "sleep";
   // Undo: a current learned fact (and what it replaced comes back), or a fact moloko closed.
   const canUndo = (learned && !past) || (past && !memory.superseded_by);
 
