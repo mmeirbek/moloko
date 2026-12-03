@@ -555,9 +555,6 @@
         "openrouter": {
           "allowance": "«:free» models: DeepSeek, Kimi K2, Qwen3 Coder, GLM and more — 50–200 requests a day"
         },
-        "github": {
-          "allowance": "GPT-5, GPT-4.1, DeepSeek R1, Llama — a token with «Models: read», 50–150 requests a day"
-        },
         "nvidia": {
           "allowance": "Hundreds of open models, 40 requests a minute",
           "caution": "trial terms: «evaluation only»"
@@ -570,9 +567,6 @@
         },
         "zhipu": {
           "allowance": "GLM Flash models — free"
-        },
-        "ollama": {
-          "allowance": "Free plan: cloud models, one at a time"
         },
         "cloudflare": {
           "allowance": "Workers AI: 10,000 «neurons» a day",
@@ -911,7 +905,9 @@
       "logShow": "Show all events ({count})",
       "answer": "answer",
       "earlier": "earlier in this chat",
-      "openAttempt": "open"
+      "openAttempt": "open",
+      "turns": "Turns",
+      "changes": "Changes"
     },
     "composer": {
       "send": "Send",
@@ -967,6 +963,40 @@
       "settingsTitle": "Coding tasks: spec first",
       "settingsDescription": "For tasks that change code the Orchestrator writes a spec (goal, acceptance criteria) and checks the result against it.",
       "settingsSwitch": "Wait for my approval of the plan before any code (skipped with full access for all agents)"
+    },
+    "turns": {
+      "none": "No turns yet.",
+      "number": "Turn {n}",
+      "tokens": "{count} tok.",
+      "seconds": "{s} s",
+      "input": "Got",
+      "actions": "Did",
+      "output": "Answered",
+      "status": {
+        "running": "running",
+        "completed": "done",
+        "failed": "failed",
+        "interrupted": "interrupted"
+      }
+    },
+    "checkpoints": {
+      "none": "The agent has not changed any files yet.",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "kind": {
+        "start": "Before work",
+        "turn": "Snapshot {n}",
+        "before_revert": "Before going back",
+        "revert": "After going back"
+      },
+      "revert": "Go back",
+      "revertConfirm": "Put the work folder back to this snapshot? The current state is kept as a snapshot too, so you can come back to it.",
+      "busy": "You can go back once the agent stops working in this folder.",
+      "reverted": "The folder is back at that snapshot.",
+      "gone": "This snapshot is gone: the work folder was cleaned up.",
+      "loading": "Loading…",
+      "binary": "A binary file: no text diff.",
+      "binaryShort": "binary",
+      "truncated": "The diff was cut: the file is too big."
     }
   },
   "agents": {

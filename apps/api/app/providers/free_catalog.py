@@ -6,6 +6,8 @@ address and the owner's own key from that platform (spec 13.5: official API keys
 
 Not included (docs/decisions.md): Cohere (its terms forbid personal use) and the small resale
 gateways freellmapi also lists — unknown companies would get the owner's prompts and memory.
+Removed 2026-12-03: GitHub Models (retired by GitHub on 2026-07-30) and Ollama Cloud (now billed
+per token — a preset here counts as free, so it would slip past ALLOW_PAID_API_KEYS).
 """
 
 from __future__ import annotations
@@ -66,20 +68,6 @@ FREE_PROVIDERS: tuple[FreeProvider, ...] = (
         models=re.compile(r":free$"),
     ),
     FreeProvider(
-        "github",
-        "GitHub Models",
-        "https://models.github.ai/inference",
-        "https://github.com/settings/personal-access-tokens",
-        known_models=(
-            "openai/gpt-5",
-            "openai/gpt-5-mini",
-            "openai/gpt-4.1",
-            "openai/gpt-4.1-mini",
-            "deepseek/deepseek-r1",
-            "meta/llama-4-maverick-17b-128e-instruct-fp8",
-        ),
-    ),
-    FreeProvider(
         "nvidia",
         "NVIDIA NIM",
         "https://integrate.api.nvidia.com/v1",
@@ -104,12 +92,6 @@ FREE_PROVIDERS: tuple[FreeProvider, ...] = (
         "https://open.bigmodel.cn/usercenter/apikeys",
         models=re.compile(r"flash", re.IGNORECASE),
         known_models=("glm-4.5-flash", "glm-4-flash"),
-    ),
-    FreeProvider(
-        "ollama",
-        "Ollama Cloud",
-        "https://ollama.com/v1",
-        "https://ollama.com/settings/keys",
     ),
     FreeProvider(
         "cloudflare",

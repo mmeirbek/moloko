@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, Timestamps, UUIDPrimaryKey
@@ -119,5 +120,40 @@ class AgentRun(UUIDPrimaryKey, Timestamps, Base):
     error_message: Mapped[str | None] = mapped_column(String(500))
     error_id: Mapped[str | None] = mapped_column(String(64))
     conversation_id: Mapped[uuid.UUID | None]
+    started_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+
+
+class AgentTurn(UUIDPrimaryKey, Timestamps, Base):
+    """One turn of a run (the run is the thread, sprint 22): one model call of moloko's own
+    loop (``kind=model``) or one turn of an agent CLI (``kind=cli``: Codex / Claude Code, its
+    commands and file edits in ``items``). Opened before the call, closed in the same
+    transaction as the run's checkpoint, so the two never disagree."""
+
+    __tablename__ = "agent_turns"
+    __table_args__ = (
+        UniqueConstraint("run_id", "ordinal"),
+        Index("ix_agent_turns_task", "task_id", "ordinal"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("agent_runs.id", ondelete="CASCADE"))
+    task_id: Mapped[uuid.UUID]
+    ordinal: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(8))  # model | cli
+    # running | completed | failed | interrupted
+    status: Mapped[str] = mapped_column(String(16))
+    step: Mapped[int | None] = mapped_column(Integer)  # the run step it produced (tool_calls.step)
+    # What was new for this turn (excerpts): the task, tool results, the owner's notes.
+    input: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    output: Mapped[str] = mapped_column(Text, server_default="")
+    tool_calls: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    model: Mapped[str | None] = mapped_column(String(200))
+    usage: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    error_code: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime | None]
     finished_at: Mapped[datetime | None]

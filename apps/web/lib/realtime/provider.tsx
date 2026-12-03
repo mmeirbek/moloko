@@ -54,7 +54,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         return;
       }
       const e = event as EventEnvelope;
-      if (e.type.startsWith("task.") || e.type.startsWith("agent.task_") || e.type === "agent.message") {
+      if (e.type.startsWith("task.") || e.type.startsWith("turn.") || e.type.startsWith("workspace.") || e.type.startsWith("agent.task_") || e.type === "agent.message") {
         refresh(taskKeys.all);
         refresh(systemStateKey);
       }

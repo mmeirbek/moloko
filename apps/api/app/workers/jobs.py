@@ -12,12 +12,13 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.logging import configure_logging
 from app.core.redis import create_redis
+from app.events import outbox
 from app.events.bus import EventPublisher, set_publisher
 from app.orchestrator import mock_script  # noqa: F401 — registers offline mock replies
 from app.orchestrator.runtime import OrchestratorRuntime
 from app.orchestrator.scheduler import after_task as scheduler_after_task
 from app.providers.gateway import ModelGateway
-from app.push.dispatcher import dispatch as dispatch_push
+from app.push.dispatcher import push_sender
 from app.runtimes.native import NativeRuntime
 from app.sandbox.base import Sandbox
 from app.sandbox.client import RunnerSandbox
@@ -141,10 +142,14 @@ async def schedules(ctx: dict[str, Any]) -> None:
 
 
 async def push_notifications(ctx: dict[str, Any]) -> None:
-    """Every few seconds: Web Push for new approvals and finished tasks."""
-    sent = await dispatch_push(ctx["db"].sessionmaker, ctx["settings"])
+    """Every few seconds: the outbox relay — Web Push and Telegram notifications that are due
+    (at least once; app/events/outbox.py)."""
+    from app.outreach.engine import telegram_sender
+
+    senders: dict[str, outbox.Sender] = {"push": push_sender, "telegram": telegram_sender}
+    sent = await outbox.relay(ctx["db"].sessionmaker, ctx["settings"], senders)
     if sent:
-        logger.info("push_sent", extra={"count": sent})
+        logger.info("outbox_sent", extra={"count": sent})
 
 
 async def search_index(ctx: dict[str, Any]) -> None:
@@ -200,6 +205,7 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
 
     async with ctx["db"].sessionmaker() as db:
         cleaned = await clean_task_workspaces(db, ctx["settings"])
+        await outbox.prune(db)
         await db.commit()
         media = await clean_old_media(db, ctx["settings"])
         await db.commit()

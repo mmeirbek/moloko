@@ -18,6 +18,12 @@ FROM python:3.12.16-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
+# git: the workspaces' checkpoints (app/workspaces/checkpoints.py), read and written by the
+# API and the worker in a shadow git directory next to each workspace.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && git --version
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
     && mkdir -p /data/workspaces /data/files /data/media \

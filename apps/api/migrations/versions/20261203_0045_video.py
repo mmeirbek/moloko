@@ -1,10 +1,10 @@
 """Video studio (#68): projects, media assets, renders, posts.
 
-Revision ID: 0041_video
-Revises: 0040_memory_mention
+Revision ID: 0045_video
+Revises: 0044_workspace_checkpoints
 Create Date: 2026-12-03 03:00:00+00:00
 
-If another pull request also adds 0041, whichever merges later re-chains its down_revision.
+Re-chained after the agent turns, outbox and checkpoints migrations (0042 to 0044).
 """
 
 from collections.abc import Sequence
@@ -13,8 +13,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0041_video"
-down_revision: str | Sequence[str] | None = "0040_memory_mention"
+revision: str = "0045_video"
+down_revision: str | Sequence[str] | None = "0044_workspace_checkpoints"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

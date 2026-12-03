@@ -1,13 +1,14 @@
 """ORM models. Import every model here so Alembic sees the full metadata."""
 
-from app.models.agent import Agent, AgentRun, SavedAgentTemplate
+from app.models.agent import Agent, AgentRun, AgentTurn, SavedAgentTemplate
 from app.models.agent_message import AgentMessage
 from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
+from app.models.checkpoint import WorkspaceCheckpoint
 from app.models.chess import ChessAccount, ChessGame, ChessMistake
 from app.models.episode import Episode
-from app.models.event import AgentEvent
+from app.models.event import AgentEvent, OutboxItem
 from app.models.help import HelpPreference, MessageFeedback
 from app.models.ide import AccessToken, Skill
 from app.models.memory import Memory, MemoryOp, MemoryRevision
@@ -41,6 +42,7 @@ __all__ = [
     "AgentEvent",
     "AgentMessage",
     "AgentRun",
+    "AgentTurn",
     "Approval",
     "Attachment",
     "AuditLog",
@@ -63,6 +65,7 @@ __all__ = [
     "MessageFeedback",
     "ModelConfig",
     "Observation",
+    "OutboxItem",
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
@@ -84,5 +87,6 @@ __all__ = [
     "VideoRender",
     "WebAuthnCredential",
     "Workspace",
+    "WorkspaceCheckpoint",
     "WorkspaceFile",
 ]

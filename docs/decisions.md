@@ -444,6 +444,7 @@ The owner answered a questionnaire on what makes moloko convenient (phone and la
 | 2026-11-03 | **Every agent is an exotic animal** (owner: «агенты — животные по своим иконкам; список животных при создании; оркестратор выбирает на рандом; экзотические, необычные виды — не просто тигр, а амурский тигр»). `agents.animal` (migration `0019_agent_animal`, existing agents get one: oldest first, the least used species, chosen from the agent's id): 20 species in `app/agents/looks.py` — амурский тигр, снежный барс, манул, фенек, малая панда, капибара, аксолотль, квокка, окапи, долгопят, кошачий лемур, чепрачный тапир, калан, атлантический тупик, трёхпалый ленивец, утконос, обыкновенная сипуха, сайгак, мандрил, императорский тамарин. The owner picks one when creating or editing an agent, or leaves it to chance (the office's least used species, random among ties); agents the Orchestrator creates always get one at random. The Orchestrator itself stays the moloko cow (no animal). | Owner request. |
 | 2026-11-03 | **The office: animals at their places, walking freely** (owner: «агенты не должны входить каждый раз в офис, а сразу быть на своих местах; спокойно ходить, а не по определённой дороге; быть животными по своим иконкам»). Characters appear at their place (desk, lounge, the cow on its pasture) instead of walking in from the door; each is drawn as its own species (`engine/animals.ts`, the same animal as its face; a new sheet when the owner changes it). A free agent (idle) strolls now and then to a random free spot of the office, looks around, perhaps walks on, and comes back; any task brings it straight to its desk (this replaces the 2026-11-02 rule «between tasks it rests at its desk»). Walks cut straight across open floor (A* path straightened where the body's width is clear), not in grid right angles. | Owner request. |
 | 2026-11-03 | **Free models from the freellmapi list, inside moloko** (owner: «использовать все модели из tashfeenahmed/freellmapi — сделать его частью нашего проекта, там много моделей и провайдеров»). freellmapi (MIT, last commit 2026-11-02) is a separate Node app with its own SQLite store of keys, a model catalog pulled from freellmapi.co (a paid live tier) and ~50 platforms. Taken as a **REFERENCE**, not run: its list of platforms, their OpenAI-compatible addresses and its terms-of-service review. Running it would break our invariants (keys and state outside PostgreSQL, a phone-home catalog) and add a second gateway. Instead `app/providers/free_catalog.py`: 12 presets of **official free tiers** — Google Gemini, Groq, Cerebras, Mistral, OpenRouter (only «:free» models), GitHub Models, NVIDIA NIM, Hugging Face, SambaNova, Zhipu GLM (Flash), Ollama Cloud, Cloudflare Workers AI. Each is an ordinary `openai` provider with that address and the owner's own key (spec 13.5); a sync imports only the platform's free chat models (no embeddings, speech, images; Gemini's `models/` prefix dropped; GitHub's and Zhipu's known models when they list none). Settings → ИИ-модели → «Бесплатные модели»: a link to get the key, a field to paste it. ⚠ **Left out, owner may decide otherwise:** Cohere (its terms forbid personal use) and freellmapi's ~35 small resale gateways (api.airforce, ElectronHub, …) — unknown companies would receive the owner's prompts and memory. | Owner request; spec 13.5. |
+| 2026-12-03 | **GitHub Models and Ollama Cloud removed from the free presets** (owner: «да почисти GitHub Models и Ollama»). GitHub retired GitHub Models on 2026-07-30 (github.blog changelog), so the preset only produced errors. Ollama Cloud moved to per-token billing on 2026-08-31 and its free plan appears gone since late October 2026; because every address in `free_catalog.py` is treated as free, an Ollama Cloud key would have slipped past `ALLOW_PAID_API_KEYS=false` and its cost would show as zero. Now 10 presets. Prod had neither configured. Local Ollama (a model on this network) is unaffected: private addresses still count as free. | Owner request; research ~/moloko-night/research/deepseek.md. |
 | 2026-11-03 | **A senior Orchestrator picks the model for each part** (owner: «улучшить оркестратора до уровня сеньора, чтоб сам выбирал самый подходящий модель для задачи; дать ему статы всех моделей и по несколько сфер, где каждая лучшая»). `app/providers/model_profiles.py`: ~50 model families (GPT-5, GPT-OSS, Gemini, Claude, DeepSeek, Kimi, Qwen, GLM, MiniMax, Llama, Mistral …) each with a tier, a speed, a context size and the 2–3 areas it is best at (code, agentic, reasoning, math, russian, writing, research, long_context, vision, fast) — tiers after freellmapi's ranks and public benchmarks of mid-2026, matched by model id so any provider's model gets its family. The planning prompt lists the owner's enabled models (strongest first, at most `ORCHESTRATOR_MAX_MODELS_LISTED` = 40) with these lines, asks it to act as a senior lead and to set `"model"` on a part (or a new agent) when a model clearly fits it better — code to a code model, long files to a long-context one, simple parts to a fast one, keeping the strong free ones for hard parts. Only the owner's own models can be named (an unknown name is dropped with a warning); the part's task keeps `extra.model_config_id` and runs on it while that model is enabled, else on its agent's model. This replaces the 2026-11-02 rule «a plan can never pick a model». The list is always current (built at planning time), so it is not stored as a memory entry. | Owner request. |
 | 2026-11-04 | **Auto-deploy after every push** (owner: «добавить автодеплой на сервер после каждого пуша на репо»). The server pulls, nothing pushes to it: access stays Tailscale-only (no SSH key or Tailscale key in GitHub). `infrastructure/scripts/autodeploy.sh` runs from the moloko user's cron every 2 minutes (cronie is active; no sudo, no systemd linger): `git fetch`; a new `origin/main` waits until all its GitHub check runs are completed (public repo — the API needs no token; asked only while a commit waits); any failed check → skipped for good; all green → fast-forward to exactly that commit and `deploy.sh` with `NO_PULL=1` (its backup and health checks), so a commit pushed meanwhile is never deployed unchecked; a failed deploy is not retried. One run at a time (`flock`); logs in `~/autodeploy.log` and `~/deploy-auto-<sha>.log`. The manual E2E workflow is not part of the gate. | Owner request. |
 | 2026-11-04 | **A model the Orchestrator picks must answer as a chat model** (owner's task failed: «Ни одна из частей задачи не выполнилась», `subtasks_failed`). Its parts ran on `gpt-5.2-codex` and `gpt-5-search-api` — imported with all 134 models of the owner's OpenAI account, but OpenAI serves them only through the Responses API / as a search model, so every part got `model_not_found`. Now (1) plans are offered only chat-capable models (`model_profiles.chat_capable`: no speech, pictures, search, embeddings, moderation, completions-only; on api.openai.com itself no `codex` / `-pro` models); (2) when a picked model still refuses a part (`model_not_found` / `bad_request`), the part goes on with its agent's own model, the pick is dropped from the task, and the model is marked `params.not_for_plans` so plans no longer offer it. | Owner's bug report. |
@@ -976,6 +977,47 @@ every choice below is the agent's and open to change.
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
 - **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
+## Sprint 22 — Agents on the T3 Code architecture (issues #98–#101, 2026-12-03)
+
+Owner: «работа агентов, а точнее его архитектуру надо брать у T3 Code». T3 Code
+(`pingdotgg/t3code`, MIT, active) is a REFERENCE: ideas re-implemented, no code copied. Design and
+alternatives: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
+
+- **The run is the thread; turns are rows** (#98). No new `threads` table: `agent_runs` already is
+  one execution with its checkpoint, and a second table with the same lifetime would have to be
+  kept in step. `agent_turns` holds one row per model call (moloko's loop, the Orchestrator) or
+  per CLI turn (Codex / Claude Code, with their steps as items).
+- **A turn closes in the checkpoint's transaction** (#98), with the usage ledger row and the
+  `agent.message` event, so "the transcript has step N" and "turn N is completed" never disagree.
+- **Restart: interrupt, then continue from the checkpoint** (#98), as T3 does: an open turn of a
+  restarted run is closed `interrupted` (`error_code=restarted`) and a new turn starts from the
+  saved transcript. A model call is never replayed blind and recorded tool calls never run twice;
+  an in-flight side effect still parks the task as `unknown_outcome`.
+- **History is kept** (#98): migration 0042 builds turns from the stored `agent.message` events
+  (one model turn each) and one CLI turn per Codex / Claude Code run from `agent.codex_step`.
+  The events stay; the task chat still renders its steps from them, and the sidebar lists turns.
+- **An outbox only for what leaves the server** (#99). `agent_events` already is written in the
+  state change's transaction and replayed by `seq`, so the UI needed no new machinery. Web Push
+  used to move its cursor before sending (a crash lost notices) and Telegram was sent after the
+  commit (a crash or an error lost the message). Now both are `outbox` rows written with the
+  event and delivered by the worker's relay: **at least once**, with a dedupe key per channel
+  (the notice's key, like T3's deterministic effect id). A crash between sending and marking
+  repeats a notice; Web Push's topic and tag collapse it on the phone, Telegram may show it
+  twice — exactly-once is impossible without the receiver's help. Retries back off from 5 s to
+  15 min and stop after 8 attempts (`failed`, with the error kept); a push older than 15 min is
+  `skipped`, as before. No backlog after the upgrade: only new events notify.
+- **Checkpoints in a shadow repository next to the workspace** (#100). T3 writes checkpoint refs
+  into the project's own repository; most moloko workspaces are not repositories, and refs there
+  could end up in a push, so ours live in `<WORKSPACE_ROOT>/.checkpoints/<id>.git`, outside every
+  sandbox mount. A persistent shadow index keeps captures cheap (git re-reads only changed
+  files). `.gitignore` applies, plus `node_modules`, virtualenvs and caches; nested repositories
+  are stored by git as gitlinks, so their files are not in checkpoints (said in the docs).
+- **A revert is itself undoable and refused while an agent works there** (#100): the current state
+  is checkpointed first (`before_revert`), the result too (`revert`); a task active in the same
+  workspace makes it 409 `workspace_busy`. The owner's click is the permission (authenticated,
+  CSRF), with an audit row and a `workspace.reverted` event. Checkpoint failures are logged and
+  never fail a task.
+
 ## Video studio — TikTok / YouTube Shorts (issue #68, 2026-12-03)
 
 Design: `docs/superpowers/specs/2026-12-03-video-studio-design.md` (from the night research
@@ -987,7 +1029,7 @@ choice below is the agent's and open to change.
   (monetised in Kazakhstan) and Instagram Reels. No platform-specific encoding.
 - **Four tables only** (`video_projects`, `media_assets`, `video_renders`, `video_posts`).
   `video_stats` and `video_insights` of the design wait for the learning-loop PR: no data to put
-  in them until posting and stats exist. Migration `0041_video` follows `0040_memory_mention`.
+  in them until posting and stats exist. Migration `0045_video` follows `0044_workspace_checkpoints`.
 - **Storage:** a named Docker volume `media` (`MEDIA_VOLUME`, default `moloko_media`) at
   `/data/media` in backend, worker and render — no host bind (`MEDIA_DIR`). After the owner's
   move of Docker's `data-root` to `/data/docker` the volume is on `/data` by itself. Paths in the
