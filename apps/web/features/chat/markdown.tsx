@@ -1,12 +1,25 @@
 "use client";
 
 import { useMessagePartText } from "@assistant-ui/react";
+import { createContext, useContext, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 
 import { ChessBoardBlock } from "@/features/chess/board-block";
 import { boardBlock } from "@/features/chess/chess-logic";
+
+import { remarkCitations } from "./citations";
+
+/** The sources an answer may cite as [n], and what tapping one does (#47). */
+export interface Citations {
+  known: ReadonlySet<number>;
+  onCite: (n: number) => void;
+  label: (n: number) => string;
+}
+
+/** Set by the answer around its text; none = [n] stays text. */
+export const CitationContext = createContext<Citations | null>(null);
 
 interface HastNode {
   type?: string;
@@ -35,11 +48,13 @@ function chessIn(pre: HastNode | undefined) {
  * (react-markdown escapes it by default), so a model cannot inject markup. A ```fen or ```pgn
  * block is drawn as a chess board when chess.js accepts it, otherwise shown as code.
  */
-export function MarkdownBody({ text }: { text: string }) {
+export function MarkdownBody({ text, citations }: { text: string; citations?: Citations | null }) {
+  const known = citations?.known;
+  const remarkPlugins = useMemo(() => (known && known.size > 0 ? [remarkGfm, remarkCitations(known)] : [remarkGfm]), [known]);
   return (
     <div className="markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={remarkPlugins}
         rehypePlugins={[rehypeHighlight]}
         components={{
           a: ({ href, children }) => (
@@ -47,6 +62,24 @@ export function MarkdownBody({ text }: { text: string }) {
               {children}
             </a>
           ),
+          // Only remarkCitations makes a <sup data-cite>: model output cannot (raw HTML is not rendered).
+          sup: ({ node, children, ...props }) => {
+            const n = Number((node?.properties as { dataCite?: unknown } | undefined)?.dataCite);
+            if (!citations || !Number.isInteger(n) || !citations.known.has(n)) return <sup {...props}>{children}</sup>;
+            return (
+              <sup>
+                <button
+                  type="button"
+                  className="relative hit-area mx-px font-mono text-[0.7rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  aria-label={citations.label(n)}
+                  onClick={() => citations.onCite(n)}
+                  data-cite={n}
+                >
+                  [{n}]
+                </button>
+              </sup>
+            );
+          },
           pre: ({ node, children, ...props }) => {
             const block = chessIn(node as HastNode | undefined);
             return block ? <ChessBoardBlock block={block} /> : <pre {...props}>{children}</pre>;
@@ -61,5 +94,5 @@ export function MarkdownBody({ text }: { text: string }) {
 
 export function MarkdownText() {
   const { text } = useMessagePartText();
-  return <MarkdownBody text={text} />;
+  return <MarkdownBody text={text} citations={useContext(CitationContext)} />;
 }

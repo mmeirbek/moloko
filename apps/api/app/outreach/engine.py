@@ -130,7 +130,7 @@ async def gather(
     profile = await profile_context(db, user_id, settings)
     if profile:
         parts.append(profile)
-    facts = await current_user_facts(db, user_id, 40)
+    facts = await current_user_facts(db, user_id, 40, mentionable=True)
     if facts:
         parts.append(
             _fence(
@@ -596,22 +596,19 @@ async def answer_from_telegram(
             conv.id,
             chat_memory.recall_queries([c for r, c in reversed(rows) if r == "user"]),
         )
-        recall_text, recall_used = chat_memory.recall_block(
-            recalled, settings.chat_recall_max_chars
-        )
         built = await chat_prompt(
             db,
             settings,
             user_id,
             persona_id=conv.persona_id,
             summary=(conv.summary or "") if cursor else "",
-            recall=recall_text,
+            recalled=recalled,
             relevant=[r.id for r in recalled if r.type == "memory"],
             memory_tools=tools,
             message=text,
         )
         system = built.system
-        memory_used = built.owner.used([r.public() for r in recall_used])
+        memory_used = built.used()
         conv_id = conv.id
         memory = (
             chat_tools.ChatMemory(

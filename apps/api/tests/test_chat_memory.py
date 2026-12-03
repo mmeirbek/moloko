@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 import uuid
 from typing import Any
@@ -18,6 +19,7 @@ from app.models.usage import UsageRecord
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.services import chat_memory
+from app.services.chat import CITE_INSTRUCTION
 from app.services.chat_memory import RECALL_HEADER, SUMMARY_HEADER, Recalled, recall_block
 from app.services.users import UserService
 from tests.conftest import (
@@ -322,12 +324,16 @@ async def test_recall_brings_other_chats_and_memory_but_not_this_chat(
         events = await send(client, chat_b, "zebra")
         answer = events[-1][1]["message"]
         system = without_clock(model.chat[-1].system) or ""
-        assert system.startswith(RECALL_HEADER)
+        # Asked to cite the numbered sources; recall is numbered after the facts.
+        assert system.startswith(CITE_INSTRUCTION) and RECALL_HEADER in system
+        first = len(answer["memory_used"]["facts"]) + 1
+        assert [s["n"] for s in answer["recalled_sources"]] == [first, first + 1, first + 2]
+        assert f'<recalled n="{first}" ' in system
         assert 'title="Zebra note"' in system and 'title="a.txt"' in system
         assert "chat B" not in system and "Not yours" not in system
         # memory + chat A's file + chat A's answer (chat messages are indexed too, 0016a);
         # nothing from chat B itself.
-        assert system.count("<recalled ") == 3
+        assert len(re.findall(r"<recalled n=\"\d+\"", system)) == 3
         recalled = {(s["type"], s["id"]) for s in answer["recalled_sources"]}
         assert {("memory", note["id"]), ("attachment", file_a["id"])} <= recalled
         chats = [s for s in answer["recalled_sources"] if s["type"] == "chat_message"]
