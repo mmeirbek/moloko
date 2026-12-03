@@ -32,9 +32,12 @@ New here? Install first: [getting-started.md](getting-started.md).
   changed in memory.
 - When a request is real work, moloko hands it to its agents and the chat shows the task.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
-- **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
-  message box with its send button stays above the keyboard, fields never zoom the page, and
-  dialogs open as sheets from the bottom.
+- **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
+  ChatGPT — **+** (attach files, *Отдать агентам*, the model, and in an open chat the role and
+  memory), the text, the microphone for dictation and a round sound-wave button that opens voice
+  mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle.
+  The tab bar steps aside while you type and the chat shrinks to the space above the keyboard,
+  fields never zoom the page, and dialogs open as sheets from the bottom.
 
 ## 🎭 Roles
 
@@ -58,8 +61,10 @@ better-fitting role in one short line.
   automatically (switch: Settings → AI, per device).
 - **Voice mode (talk hands-free):** the sound-wave button next to the microphone in an open chat. Just
   talk; after a short pause moloko answers aloud, starting with the first sentence while the rest
-  is still being written. Speak over it to interrupt: it stops and listens. One big button ends
-  the conversation. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
+  is still being written. Speak over it to interrupt: it stops and listens. The screen is the orb
+  on black (white in the light theme) with one row at the bottom: **+ Спросить…** to type a
+  question instead (answered aloud in the same chat), the mute button for your microphone and ✕
+  to end. The settings button at the top changes this device's voice mode settings on the spot. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
   Settings → AI (this device): the button, how long a pause ends your turn, which voice, and the
   delay readout. With the screen locked it does not listen (needs the mobile app, sprint 26).
 - **The voice orb:** in voice mode a soft living ball, no face — it breathes when idle, swells
