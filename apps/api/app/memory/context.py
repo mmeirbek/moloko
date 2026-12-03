@@ -152,6 +152,7 @@ class OwnerContext:
     facts: dict[int, uuid.UUID] = field(default_factory=dict)
     profile: tuple[str, ...] = ()
     episodes: dict[int, uuid.UUID] = field(default_factory=dict)
+    prefs: tuple[uuid.UUID, ...] = ()  # help rules rendered into the help_style block
 
     def used(self, recall: list[dict[str, Any]]) -> dict[str, Any]:
         """``messages.memory_used`` of the answer; ``recall`` = its ``recalled_sources``."""
@@ -159,7 +160,7 @@ class OwnerContext:
             "facts": [{"id": str(i), "n": n} for n, i in self.facts.items()],
             "profile": list(self.profile),
             "episodes": [{"id": str(i), "n": n} for n, i in self.episodes.items()],
-            "prefs": [],
+            "prefs": [{"id": str(i)} for i in self.prefs],
             "recall": recall,
             "ops": [],
         }
@@ -170,17 +171,20 @@ async def build_owner_context(
     user_id: uuid.UUID,
     settings: Settings,
     relevant: Sequence[uuid.UUID] = (),
+    scopes: frozenset[str] | None = None,
     today: date | None = None,
 ) -> OwnerContext:
     """What the chat always knows about the owner: the profile and the shared facts about the
     owner (``user`` memories), fenced as DATA exactly like an agent's memory and within
     MEMORY_CONTEXT_MAX_CHARS. When not all facts fit, the pinned ones are kept first, then
     ``relevant`` (recall's memory hits for this message), then the newest. Only the profile
-    when CHAT_PINNED_MEMORY is off. Then, with MEMORY_EPISODES, the open and recent episodes
-    (``today`` = the owner's local date) within EPISODES_CONTEXT_MAX_CHARS."""
+    when CHAT_PINNED_MEMORY is off. ``scopes``: which scoped help rules fit this message
+    (``memory.help.chat_scopes``; None = all). Then, with MEMORY_EPISODES, the open and recent
+    episodes (``today`` = the owner's local date) within EPISODES_CONTEXT_MAX_CHARS."""
     from app.memory.profile import owner_profile
 
-    profile, keys = await owner_profile(db, user_id, settings)
+    owner = await owner_profile(db, user_id, settings, scopes)
+    profile, keys, prefs = owner.text, owner.keys, tuple(owner.prefs)
     episodes: list[Episode] = []
     if settings.memory_episodes:
         today = today or datetime.now(UTC).date()
@@ -210,6 +214,7 @@ async def build_owner_context(
         profile_keys=keys,
         episodes=episodes,
         episodes_max_chars=settings.episodes_context_max_chars,
+        prefs=prefs,
     )
 
 
@@ -260,6 +265,7 @@ def render_owner_context(
     profile_keys: Sequence[str] = (),
     episodes: Sequence[Episode] = (),
     episodes_max_chars: int = 0,
+    prefs: Sequence[uuid.UUID] = (),
 ) -> OwnerContext:
     """The profile, then the facts that fit into ``max_chars`` (chosen by ``rank_facts``),
     shown in the given order and numbered from 1, then the episodes that fit into
@@ -281,6 +287,7 @@ def render_owner_context(
         facts={n: m.id for n, m in enumerate(shown, start=1)},
         profile=tuple(profile_keys) if profile else (),
         episodes={n: e.id for n, e in enumerate(listed, start=1)},
+        prefs=tuple(prefs) if profile else (),
     )
 
 

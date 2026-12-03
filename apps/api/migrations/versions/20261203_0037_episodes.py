@@ -1,7 +1,7 @@
 """Memory v3: episodes — what happened, when, what the owner felt and how it ended.
 
 Revision ID: 0037_episodes
-Revises: 0035_message_memory_used
+Revises: 0038_help_feedback
 Create Date: 2026-12-03 18:00:00+00:00
 """
 
@@ -12,7 +12,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0037_episodes"
-down_revision: str | Sequence[str] | None = "0035_message_memory_used"
+down_revision: str | Sequence[str] | None = "0038_help_feedback"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

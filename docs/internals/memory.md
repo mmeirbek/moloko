@@ -25,10 +25,10 @@ answer stores what it was shown in `messages.memory_used` (`OwnerContext.used()`
 with their numbers, the profile blocks, the recall sources. That number → id map is how chat
 memory tools will refer to facts, by number like reflection does, never by id. Episodes in
 the prompt are numbered the same way, on their own (`<episode n="1" …>`), and stored in
-`memory_used.episodes` as `{id, n}`. When not all
-facts fit into `MEMORY_CONTEXT_MAX_CHARS`, pinned facts are kept first, then those recall found
-for this message, then the newest; the kept ones are shown in the usual order (pinned, newest),
-so a prompt where everything fits does not change.
+`memory_used.episodes` as `{id, n}`. When not all facts fit into `MEMORY_CONTEXT_MAX_CHARS`,
+pinned facts are kept first, then those recall found for this message, then the newest; the
+kept ones are shown in the usual order (pinned, newest), so a prompt where everything fits does
+not change.
 
 ## Learning is reflection, not per-message extraction
 
@@ -61,7 +61,26 @@ so they cost nothing extra; the open ones and those of the last 7 days are shown
   ones. `private` rows are reserved for a private mode: never shown, listed or indexed.
 
 The profile (five blocks) is rewritten from facts by the hourly worker when facts changed
-(`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched.
+(`PROFILE_CONSOLIDATE_HOURS`, default 1). Locked blocks are never touched, and `help_style`
+never: see the next section.
+
+## How to help: rules, not rewards
+
+`memory/help.py` keeps readable rules about the *form* of help (length, format, tone, language,
+how proactive). The owner's words in chat become an active rule through a `help` op in the same
+reflection call; a 👍/👎 note that states a rule becomes one too; reason chips without such a
+note are only evidence, and a chip repeated `HELP_PROPOSE_MIN_EVIDENCE` times in a scope is
+*proposed* (`propose_from_feedback`, idempotent, for the sleep job as well). Unless the owner
+locked `help_style`, that block is rendered from the active rules on every turn, filtered by
+the message's topic and the chat's role (`chat_scopes`; unknown topic = all rules), and its
+stored text only mirrors them (`sync_help_style`).
+
+- A rule never decides *whether* a mistake, a bug, a risk or a safety issue is mentioned.
+  `rule_problem` rejects "always agree" / "don't tell me about errors" kinds on every write
+  path, and `HELP_RULE` says so next to the block. The eval keeps two anti-sycophancy controls.
+- Thumbs are never a reward or a ranking signal: they only feed a rule the owner can read,
+  switch off or reject. An `off` rule is never proposed again from the same signal.
+- `wrong` is about content, so it is never evidence for a help rule.
 
 ## Why the chat has no memory tools (yet)
 

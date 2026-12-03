@@ -685,6 +685,33 @@ the owner (night sprint); each point can be overturned.
   A half-streamed answer is still never restarted. Codex and Claude Code get no moloko tools
   in the chat (they have their own); the mock streams a call with `[[mock:tool:<name>:<json>]]`.
 
+## Memory v3: how to help me (issue #75, 2026-12-03)
+
+Design: section 6 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. On by default
+(owner's decision); no flag.
+
+- **Rules, not rewards.** 👍/👎 never tune or rank anything; they are evidence for a readable
+  rule the owner can veto (OpenAI's 2025 sycophancy lesson). A rule is about form only, and
+  `rule_problem` rejects any that would change whether a mistake or risk is mentioned, on every
+  write path (API, feedback note, reflection). Some honest rules are rejected with it ("не надо
+  подробно про ошибки"): the owner rephrases; a sycophantic rule that slipped through would be
+  worse.
+- **Who decides.** The owner's words (in chat or a note that reads like a rule) are consent:
+  active at once. Repeated chips are a guess: proposed. Proposals are made right after each
+  rating, without a model, so they work before the sleep job (#77), which calls the same
+  `propose_from_feedback`.
+- **Scopes are cheap.** The topic comes from keywords in the owner's message and the chat's
+  role; when nothing matches, every rule goes in, each labelled with its scope. A model-based
+  topic would cost a call per answer.
+- **`help_style` is rendered, not written.** Unlocked, the prompt gets the rules directly and
+  the stored block mirrors them for the profile page and its history. The owner writing that
+  block locks it (their text wins); unlocking returns to the rules. The migration turns
+  existing unlocked `help_style` text into one active rule.
+- **Weekly line.** The first digest after a week with learned rules ends with "За неделю я
+  понял: …" — no model call, at most once a week.
+- **Not yet:** ignored outreach as a signal (proposed "write first less often") waits for the
+  sleep job (#77); the model is there (`source="ignored"`, `signal`).
+
 ## Memory v3: episodes (issue #74, 2026-12-03)
 
 - **On by default.** The design said `MEMORY_EPISODES=false`; the owner overrode it: episodes

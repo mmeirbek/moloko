@@ -168,7 +168,9 @@
     "passkey_already_registered": "This passkey is already added.",
     "full_access_not_allowed": "Only your own persistent agents can get full access — not the Orchestrator.",
     "password_required": "Enter your moloko password to confirm.",
-    "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in."
+    "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in.",
+    "help_rule_rejected": "I can't take that rule: a rule changes how I answer (length, format, tone, language, how pushy), but it can't make me agree or stay quiet about a mistake or a risk.",
+    "invalid_feedback": "This rating doesn't fit the answer. Check the reasons and the length of the note."
   },
   "preferences": {
     "theme": "Theme",
@@ -365,7 +367,31 @@
     "stillThinking": "Still thinking",
     "writing": "Writing",
     "readAloud": "Read aloud",
-    "stopReading": "Stop reading"
+    "stopReading": "Stop reading",
+    "feedback": {
+      "good": "Good answer",
+      "bad": "Bad answer",
+      "undo": "Remove rating",
+      "whatGood": "What was good?",
+      "whatBad": "What was wrong?",
+      "reasons": {
+        "too_long": "Too long",
+        "too_short": "Too short",
+        "wrong": "Wrong",
+        "tone": "Tone",
+        "pushy": "Pushy",
+        "off_topic": "Off topic",
+        "good_format": "Good format"
+      },
+      "notePlaceholder": "How should I answer next time? (optional)",
+      "save": "Done",
+      "close": "Close",
+      "saved": "Thanks, noted.",
+      "rule": "Got it, new rule: “{text}”.",
+      "proposed": "Looks like a rule: “{text}”. Confirm it in settings.",
+      "rejected": "I can't take that rule: I'll still mention mistakes and risks — briefly, if you like.",
+      "settingsLink": "How to help me"
+    }
   },
   "settings": {
     "providers": {
@@ -2344,6 +2370,45 @@
     "openOn": {
       "lichess": "Open on lichess",
       "chesscom": "Open on chess.com"
+    }
+  },
+  "helpPrefs": {
+    "title": "How to help me",
+    "description": "Rules about the form of answers: length, format, tone, language, how pushy. moloko learns them from your words in chat (\"shorter\", \"don't push\") and from 👍/👎 under answers; its guesses are proposed to you first. A rule can never make moloko agree or stay quiet about a mistake or a risk.",
+    "locked": "The \"How I like to be helped\" profile block is locked with your own text, so these rules don't reach answers now. Unlock it in the profile to bring them back.",
+    "proposedTitle": "moloko suggests",
+    "rulesTitle": "Rules",
+    "empty": "No rules yet. Say \"shorter\" in a chat or tap 👎 under an answer — or add a rule yourself.",
+    "newRule": "New rule",
+    "newPlaceholder": "For example: in code, just the diff",
+    "scope": "Where",
+    "add": "Add",
+    "accept": "Yes, do that",
+    "reject": "No",
+    "enabled": "On",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this rule?",
+    "deleteHint": "A rule you switch off is never proposed again; a deleted one may be.",
+    "evidence": "{n, plural, one {# confirmation} other {# confirmations}}",
+    "learned": "{how} · {date}",
+    "fromMessage": "from a message",
+    "chars": "{count} of {max} characters",
+    "sources": {
+      "owner": "added by you",
+      "correction": "learned from your words",
+      "feedback": "learned from 👍/👎",
+      "ignored": "learned from unanswered messages",
+      "sleep": "inferred"
+    },
+    "scopes": {
+      "all": "everywhere",
+      "code": "code",
+      "chess": "chess",
+      "video": "video",
+      "feelings": "feelings"
     }
   }
 }

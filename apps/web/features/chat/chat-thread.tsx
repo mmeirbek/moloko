@@ -31,6 +31,7 @@ import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
+import { useAnswerFeedback } from "./answer-feedback";
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
 import { RecalledSources, SummaryNotice } from "./chat-memory";
@@ -128,6 +129,33 @@ function ReadAloudButton({ id, text }: { id: string; text: string }) {
   );
 }
 
+/** Under a finished answer: copy, read aloud, 👍/👎 (with its reasons panel), the model. */
+function AnswerActions({ message }: { message: MessageOut }) {
+  const t = useTranslations("chat");
+  const feedback = useAnswerFeedback(message);
+  return (
+    <>
+      <ActionBarPrimitive.Root className="-ml-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <ActionBarPrimitive.Copy asChild>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={t("copy")} title={t("copy")}>
+            <Copy className="[[data-copied]_&]:hidden" />
+            <Check className="hidden [[data-copied]_&]:block" />
+          </Button>
+        </ActionBarPrimitive.Copy>
+        <ReadAloudButton id={message.id} text={message.content} />
+        {feedback.buttons}
+        {message.model && (
+          <span>
+            {message.model}
+            {message.output_tokens != null && ` · ${t("tokens", { count: message.output_tokens })}`}
+          </span>
+        )}
+      </ActionBarPrimitive.Root>
+      {feedback.panel}
+    </>
+  );
+}
+
 function AssistantMessage() {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
@@ -168,23 +196,7 @@ function AssistantMessage() {
           </div>
         )}
         {cancelled && <p className="text-xs text-muted-foreground">{t("stopped")}</p>}
-        {message?.status === "completed" && (
-          <ActionBarPrimitive.Root className="-ml-2 flex items-center gap-1 text-xs text-muted-foreground">
-            <ActionBarPrimitive.Copy asChild>
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={t("copy")} title={t("copy")}>
-                <Copy className="[[data-copied]_&]:hidden" />
-                <Check className="hidden [[data-copied]_&]:block" />
-              </Button>
-            </ActionBarPrimitive.Copy>
-            <ReadAloudButton id={message.id} text={message.content} />
-            {message.model && (
-              <span>
-                {message.model}
-                {message.output_tokens != null && ` · ${t("tokens", { count: message.output_tokens })}`}
-              </span>
-            )}
-          </ActionBarPrimitive.Root>
-        )}
+        {message?.status === "completed" && <AnswerActions message={message} />}
         {message && !failed && message.recalled_sources && <RecalledSources sources={message.recalled_sources} />}
       </div>
     </MessagePrimitive.Root>

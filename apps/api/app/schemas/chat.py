@@ -99,6 +99,16 @@ class MemoryUsedOut(BaseModel):
     ops: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class MessageFeedbackOut(BaseModel):
+    """The owner's 👍/👎 on an answer (PUT /messages/{id}/feedback)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    rating: int
+    reasons: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
 class MessageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -122,6 +132,7 @@ class MessageOut(BaseModel):
     attachments: list[AttachmentOut] = Field(default_factory=list)
     recalled_sources: list[RecalledSourceOut] = Field(default_factory=list)
     memory_used: MemoryUsedOut | None = None  # None: older answers, not a chat answer
+    feedback: MessageFeedbackOut | None = None  # the owner's 👍/👎 on this answer
 
     @field_validator("recalled_sources", mode="before")
     @classmethod
