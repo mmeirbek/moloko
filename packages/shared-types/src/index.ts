@@ -44,6 +44,7 @@ export type RecalledSourceOut = Schemas["RecalledSourceOut"];
 export type MessagePage = Schemas["Page_MessageOut_"];
 export type FreeProviderOut = Schemas["FreeProviderOut"];
 export type CodexStatusOut = Schemas["CodexStatusOut"];
+export type ClaudeCodeStatusOut = Schemas["ClaudeCodeStatusOut"];
 export type ProviderOut = Schemas["ProviderOut"];
 export type ProviderCreate = Schemas["ProviderCreate"];
 export type ProviderUpdate = Schemas["ProviderUpdate"];

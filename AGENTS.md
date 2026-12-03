@@ -104,8 +104,10 @@ Each rule exists because breaking it broke something, or would break an invarian
   `apps/api/app/core/config.py` and `.env.example`, and add it to `x-backend-env` in
   `docker-compose.yml`. *Why:* that compose list is explicit; settings missing from it silently never
   reached the containers in Sprints 9–14.
-- **Provider access uses official API keys, or the owner-approved Codex sign-in.** Any other
-  authentication (subscriptions, scraped tokens) needs the owner first.
+- **Provider access uses official API keys, or the owner-approved CLI sign-ins** (Codex with
+  ChatGPT; Claude Code with the Claude subscription, signed in inside its container — moloko
+  never stores or relays a Claude credential). Any other authentication (subscriptions, scraped
+  tokens) needs the owner first.
 - **Never log secrets, passwords, tokens, cookies, message text or request bodies.** `audit_logs` is
   append-only (a DB trigger enforces it).
 - **New dependencies** follow `docs/external-repositories.md`: check the licence and activity, pin a
@@ -146,7 +148,7 @@ else. Before calling work done, walk this list and say in your final message whi
 - **Entry points.** Chat, Settings, the agents and tasks pages, the office. Fixing one is not fixing
   the feature.
 - **Providers.** Anthropic, OpenAI, the free OpenAI-compatible platforms, Codex with the ChatGPT
-  sign-in, the offline mock. Each needs a decision, even if it is "not supported here". Paid keys may
+  sign-in, Claude Code with the Claude subscription, the offline mock. Each needs a decision, even if it is "not supported here". Paid keys may
   be switched off (`ALLOW_PAID_API_KEYS`).
 - **Agents and chat.** A capability the owner can trigger should be a service method that agents,
   schedules and the chat can also reach, not code inside one handler.

@@ -166,7 +166,8 @@
     "passkey_limit_reached": "Ключей слишком много. Сначала удалите ненужный.",
     "passkey_already_registered": "Этот ключ уже добавлен.",
     "full_access_not_allowed": "Полный доступ можно дать только своему постоянному агенту — не Оркестратору.",
-    "password_required": "Введите пароль moloko, чтобы подтвердить."
+    "password_required": "Введите пароль moloko, чтобы подтвердить.",
+    "sign_in_on_server": "Claude Code не принимает ключ: войдите на сервере (docker compose exec claude-code claude auth login). moloko не хранит вход в Claude."
   },
   "preferences": {
     "theme": "Тема",
@@ -496,6 +497,36 @@
       "copy": "Скопировать",
       "copied": "Скопировано",
       "caution": "OpenAI для автоматизации рекомендует API-ключ; вход через ChatGPT — для частных доверенных машин (ваш сервер такой). Задачи Codex идут по одной: один вход нельзя делить между параллельными запусками. Файл входа хранится только в контейнере codex."
+    },
+    "claudeCode": {
+      "title": "Claude Code — подписка Claude",
+      "description": "Модели вашей подписки Claude Pro или Max. Агент с моделью Claude Code выполняет задачу через официальный Claude Code CLI от Anthropic прямо в рабочей папке задачи; шаги видны в чате задачи. Платный API-ключ не используется.",
+      "state": {
+        "off": "Сервис claude-code не включён на сервере (CLAUDE_CODE_URL пуст).",
+        "unreachable": "Сервис claude-code не отвечает — проверьте контейнер: docker compose ps claude-code",
+        "not_signed_in": "Вход ещё не выполнен",
+        "signed_in": "Вход выполнен",
+        "expired": "Вход истёк или отозван — войдите заново",
+        "error": "Вход есть, но проверка не прошла"
+      },
+      "checkedAt": "Проверено: {when}",
+      "step1": "На сервере в папке moloko выполните команду, откройте показанную ссылку (можно на телефоне), войдите в Claude и вставьте код обратно в терминал:",
+      "step2": "Нажмите «Проверить» — moloko сделает один крошечный запрос через вашу подписку.",
+      "step3": "Нажмите «Подключить» — модели Claude Code появятся в списке, их можно выбрать агенту.",
+      "refreshState": "Обновить",
+      "check": "Проверить",
+      "checking": "Проверяю…",
+      "connect": "Подключить",
+      "connecting": "Подключаю…",
+      "connected": "Подключено",
+      "refresh": "Обновить модели",
+      "added": "Моделей: {count}",
+      "copy": "Скопировать",
+      "copied": "Скопировано",
+      "logout": "Выйти",
+      "logoutConfirm": "Выйти из Claude на сервере?",
+      "logoutHint": "Агенты с моделями Claude Code перестанут работать, пока вы не войдёте снова. Если вход задан через CLAUDE_CODE_OAUTH_TOKEN в .env, уберите его там.",
+      "caution": "Вход выполняется официальным способом Anthropic внутри контейнера claude-code и хранится только там (без бэкапа) — moloko его не видит. Задачи идут по одной и расходуют лимиты вашей подписки. Агенту дан полный доступ внутри контейнера."
     }
   },
   "realtime": {
@@ -731,6 +762,13 @@
         "search": "Codex искал: {what}",
         "tool": "Codex: {what}",
         "error": "Codex: ошибка — {what}"
+      },
+      "claudeCode": {
+        "command": "Claude Code выполнил: {what}",
+        "files": "Claude Code изменил файлы: {what}",
+        "search": "Claude Code искал: {what}",
+        "tool": "Claude Code: {what}",
+        "error": "Claude Code: ошибка — {what}"
       },
       "specGoal": "Спецификация — цель: {goal}",
       "specAcceptance": "Критерии приёмки (по ним проверяется результат):",

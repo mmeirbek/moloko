@@ -18,7 +18,9 @@ Resolved on 2026-11-01: Web Push, Phaser 4, the official GitHub MCP server and t
 own agents hand-over (see "After Sprint 8 — owner requests").
 
 1. **E2B sandbox** later needs KVM on the server: check `ls -l /dev/kvm` before deciding.
-2. **Subscription-based model access** (spec 26.1): still API keys only, as required.
+2. **Subscription-based model access** (spec 26.1): decided per CLI — Codex with the ChatGPT
+   sign-in (2026-11-04) and Claude Code with the Claude subscription (issue #63, 2026-12-03,
+   see below). moloko's own adapters still use API keys only.
 3. **Branches on GitHub**: the work is on `main`. Set `main` as the default branch (Settings → General → Default branch), then delete `claude/vigilant-cray-26u902` and `claude/pensive-bell-7okz27` (github.com/mmeirbek/moloko/branches) — branch deletion is not allowed from the coding session.
 
 ## Sprint 1 — Infrastructure foundation
@@ -676,10 +678,55 @@ Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without
   and `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` are ignored. Free platforms of `free_catalog`, local
   addresses (localhost, `host.docker.internal`, private IPs, `.local`) and Codex with the ChatGPT
   sign-in keep working; any other public OpenAI-compatible endpoint counts as paid.
-- **No "sign in with your Claude account"**: Anthropic does not allow third-party apps to use a
-  claude.ai subscription login. The supported way to use a Claude subscription together with
-  moloko is Claude Code on the owner's computer plus moloko's MCP bridge (Sprint 17). ChatGPT
-  sign-in is supported through the Codex service (decided 2026-11-04).
+- **moloko never takes a Claude sign-in**: Anthropic does not allow apps to offer claude.ai login,
+  or to collect, store or relay Claude credentials. A Claude subscription is used only by the
+  unmodified Claude Code CLI the owner signs in to themself (the `claude-code` service, issue #63)
+  or on the owner's computer with moloko's MCP bridge (Sprint 17). ChatGPT sign-in is supported
+  through the Codex service (decided 2026-11-04).
+
+## Claude Code with the Claude subscription (issue #63, 2026-12-03)
+
+Owner's request: agents should do coding work through Claude Code signed in with the owner's
+Claude Pro/Max plan, mirroring Codex. Built while the owner slept; each call below was made on
+the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-driver-design.md`).
+
+- **The sign-in happens in the container, never in moloko.** Anthropic's Claude Code legal page
+  (code.claude.com/docs/en/legal-and-compliance, read 2026-12-03): developers «may not collect,
+  store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must
+  complete through Anthropic's own flow», and it does not prevent «an end user from signing in to
+  the unmodified Claude Code binary with their own Claude subscription, including where a platform
+  hosts Claude Code». So the owner runs `docker compose exec claude-code claude auth login` (or puts
+  a `claude setup-token` token in `.env` as `CLAUDE_CODE_OAUTH_TOKEN`, which only that container
+  gets). The sprint brief suggested pasting the token into Settings and storing it encrypted in
+  PostgreSQL; rejected as "storing Claude credentials". The backend only asks the service for the
+  state; a `claude_code` provider refuses an `api_key` (`sign_in_on_server`).
+- **Nothing bills the API:** the service strips `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
+  `ANTHROPIC_BASE_URL` and the Bedrock/Vertex/Foundry switches from the CLI's environment, runs
+  it with `--setting-sources user` (a cloned repository's `.claude/settings*.json` could set an
+  `apiKeyHelper`), and stops a run whose `init` event reports an `apiKeySource` other than `none`.
+  Claude Code models count as free in the ledger (tokens recorded, the plan's own limits).
+- **Permissions:** `--permission-mode bypassPermissions` (owner, 2026-11-04: every agent gets
+  full access). The container is the boundary: read-only root, non-root user, `cap_drop: ALL`,
+  CPU/memory/pids limits, no docker socket, no database, only the workspaces volume and its home.
+  Its actions are records (`agent.codex_step` with `runtime: "claude_code"`), not tool calls — as
+  for Codex.
+- **The CLI** is `@anthropic-ai/claude-code` 2.1.331 (npm `stable` tag on 2026-12-03), installed
+  with `npm ci` from a committed lockfile (sha512 of the wrapper and each platform build); its
+  postinstall only picks the platform binary. Headless flags checked against that version's
+  `--help`: `-p --output-format stream-json --verbose`, prompt on stdin, `--resume <session>` for
+  the owner's notes. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` (no telemetry or error reports)
+  and `DISABLE_AUTOUPDATER=1`.
+- **State the owner sees:** signed in / expired / error / not signed in, from `claude auth status`
+  plus the last real check — «Check» makes one tiny `haiku` request without tools; a run refused
+  with 401/403 is remembered too (`moloko-state.json` in the service's home), so «expired»
+  survives a reload. «Sign out» runs `claude auth logout`.
+- **Models** are the CLI's aliases, `CLAUDE_CODE_MODELS=sonnet,opus,haiku,fable` (from the alias
+  list inside 2.1.331).
+- **One run at a time**, like Codex (a 15 GB laptop, one sign-in); a chat answer waits at most
+  90 s. A stop closes the connection and the service ends the CLI's process group at once, even
+  in a long silent step (it watches the socket; the Codex service still waits for the next line).
+- **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
+  driving the sign-in from the web UI (that would relay the sign-in through moloko).
 
 ## Chess, part 1 — engine, imported games, reviews (issue #66, 2026-12-03)
 
@@ -844,6 +891,7 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | python (sandbox command image base) | 3.12.16-slim (Debian trixie) | PSF-2.0 | Base of `moloko-sandbox:local` | 8+ | 2026-11-02 |
 | git, make (Debian packages in the sandbox command image) | trixie (git 2.47.3, make 4.4.1 at build time) | GPL-2.0 / GPL-3.0+ (programs run, not linked) | Version control and build scripts in the sandbox | 8+ | 2026-11-02 |
 | openai/codex (Codex CLI, release binary in the `codex` image) | 0.166.0 (sha256 amd64 `a0bf572d…`, arm64 `94eb7076…`) | Apache-2.0 | Agents' coding tasks with the owner's ChatGPT sign-in | 8+ | 2026-11-04 |
+| @anthropic-ai/claude-code (Claude Code CLI, npm, in the `claude-code` image) | 2.1.331 (npm lockfile, sha512 per platform) | Proprietary («© Anthropic PBC. All rights reserved», Anthropic's terms); installed at build time, not redistributed | Agents' coding tasks with the owner's Claude subscription | #63 | 2026-12-03 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
 | **Chess, part 1 (2026-12-03)** | | | | | |

@@ -1,7 +1,7 @@
 """Who carries out a run's turns. The native runtime prepares a run (agent, task, prompt,
 limits) and then hands it to the first driver that ``drives`` the run's model; with none,
-its own model + tools loop runs it. A driver is an adapter: provider-specific code (Codex
-today, other agent CLIs later) lives in drivers, never in the runtime (invariant 7).
+its own model + tools loop runs it. A driver is an adapter: provider-specific code (Codex,
+Claude Code) lives in drivers, never in the runtime (invariant 7).
 
 Idea from T3 Code's provider adapters: orchestration asks adapters what they can do and never
 branches on provider names.
@@ -42,7 +42,21 @@ class CodexDriver:
         return await run_with_codex(runtime, ctx, setup, system, prompt)
 
 
-DRIVERS: tuple[TurnDriver, ...] = (CodexDriver(),)
+class ClaudeCodeDriver:
+    """The ``claude`` CLI (Claude subscription sign-in) does the whole task in its container."""
+
+    def drives(self, target: ModelTarget) -> bool:
+        return target.provider_kind == "claude_code"
+
+    async def run(
+        self, runtime: NativeRuntime, ctx: RunContext, setup: RunSetup, system: str, prompt: str
+    ) -> str:
+        from app.runtimes.claude_code_run import run_with_claude_code
+
+        return await run_with_claude_code(runtime, ctx, setup, system, prompt)
+
+
+DRIVERS: tuple[TurnDriver, ...] = (CodexDriver(), ClaudeCodeDriver())
 
 
 def driver_for(target: ModelTarget) -> TurnDriver | None:

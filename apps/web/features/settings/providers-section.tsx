@@ -26,11 +26,19 @@ import {
   updateProvider,
 } from "@/lib/api/providers";
 
+import { ClaudeCodeCard } from "./claude-code-card";
 import { CodexCard } from "./codex-card";
 import { FreeProvidersCard } from "./free-providers";
 
 // Brand names stay as they are; the offline test provider gets a translated name.
-const KIND_LABEL: Record<string, string> = { openai: "OpenAI", anthropic: "Anthropic", codex: "Codex (ChatGPT)" };
+const KIND_LABEL: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  codex: "Codex (ChatGPT)",
+  claude_code: "Claude Code",
+};
+/** Connected from their own cards: they sign in on the server, with no key in moloko. */
+const SIGNED_IN_ON_SERVER = new Set(["codex", "claude_code"]);
 
 function useKindLabel(): (kind: string) => string {
   const t = useTranslations("settings.providers");
@@ -169,7 +177,7 @@ function ProviderRow({ provider }: { provider: ProviderOut }) {
           <Button size="sm" variant="outline" onClick={() => sync.mutate()} disabled={sync.isPending}>
             {t("sync")}
           </Button>
-          {provider.kind !== "mock" && (
+          {provider.kind !== "mock" && !SIGNED_IN_ON_SERVER.has(provider.kind) && (
             <Button size="sm" variant="ghost" onClick={() => setEditingKey((v) => !v)}>
               {t("replaceKey")}
             </Button>
@@ -342,6 +350,7 @@ export function ProvidersSection() {
   return (
     <>
       <CodexCard providers={providers.data} />
+      <ClaudeCodeCard providers={providers.data} />
       <FreeProvidersCard providers={providers.data} />
       <Card>
         <CardHeader>
@@ -354,8 +363,7 @@ export function ProvidersSection() {
               {t("providers.paidOff")}
             </p>
           )}
-          {/* Codex is connected from its own card (it signs in on the server, no key) */}
-          {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => k !== "codex")} />}
+          {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => !SIGNED_IN_ON_SERVER.has(k))} />}
           <ul className="divide-y">
             {providers.data?.map((p) => <ProviderRow key={p.id} provider={p} />)}
           </ul>

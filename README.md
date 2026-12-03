@@ -43,7 +43,7 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 
 | | Feature | In short |
 |---|---|---|
-| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in. Files, pictures, voice input. |
+| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in, Claude Code with your Claude subscription. Files, pictures, voice input. |
 | 🧠 | **Memory** | Learns facts from your messages, keeps them with dates ("used to… now…"), every change can be undone. |
 | 🪪 | **Profile** | Five short notes about you (who you are, goals, projects, skills, how you like help) that every chat and agent sees. |
 | 🎭 | **Roles** | Friend, mentor, code reviewer, or your own — chosen per chat, each with its own voice. |

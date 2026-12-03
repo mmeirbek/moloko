@@ -117,6 +117,11 @@ x-backend-env: &backend-env
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
   CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
+  # Claude Code signed in with the owner's Claude plan (service `claude-code`); empty in .env = off
+  CLAUDE_CODE_URL: ${CLAUDE_CODE_URL-http://claude-code:8096}
+  CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
+  CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
+  CLAUDE_CODE_MODELS: ${CLAUDE_CODE_MODELS:-sonnet,opus,haiku,fable}
   # Chess (optional service `chess`, COMPOSE_PROFILES=chess); empty CHESS_URL = off
   CHESS_URL: ${CHESS_URL-}
   CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
@@ -237,7 +242,7 @@ services:
       - files:/data/files  # chat attachments (any size; streamed here, not into memory)
       - ${BACKUP_DIR:-./backups}:/backups:ro  # backup status for Settings → Backups
     # "internal" for PostgreSQL/Redis, "edge" for Caddy and outbound calls to AI providers.
-    networks: [internal, edge, codex-rpc]
+    networks: [internal, edge, codex-rpc, claude-code-rpc]
     healthcheck:
       test:
         - CMD
@@ -272,7 +277,7 @@ services:
     volumes:
       - workspaces:/data/workspaces  # file tools work here
     # Needs PostgreSQL/Redis (internal) and AI providers (edge). No published ports.
-    networks: [internal, edge, codex-rpc]
+    networks: [internal, edge, codex-rpc, claude-code-rpc]
     healthcheck:
       test: ["CMD", "arq", "--check", "app.workers.main.WorkerSettings"]
       interval: 30s
@@ -508,6 +513,47 @@ services:
       start_period: 10s
     logging: *logging
 
+  # Anthropic's Claude Code CLI signed in with the owner's Claude subscription (issue #63) runs
+  # agents' coding tasks in their workspace (apps/api/app/claude_code_service/server.py). Only
+  # the backend and the worker reach it (claude-code-rpc + a token); it goes out on
+  # claude-code-out (Anthropic, and what the task's commands fetch). No docker socket, no
+  # database, no API key. Sign in once: docker compose exec claude-code claude auth login
+  claude-code:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/claude-code.Dockerfile
+    image: moloko-claude-code:local
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g
+    cap_drop: [ALL]
+    environment:
+      CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
+      CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
+      CLAUDE_CODE_WORKSPACES: /data/workspaces
+      # optional: a `claude setup-token` token instead of signing in inside the container
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    volumes:
+      - workspaces:/data/workspaces
+      - claude-code-home:/claude-home  # the sign-in: like a password, never backed up
+    cpus: ${CLAUDE_CODE_CPUS:-4}
+    mem_limit: ${CLAUDE_CODE_MEMORY:-4g}
+    pids_limit: 1024
+    networks: [claude-code-rpc, claude-code-out]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8096/v1/health', timeout=4)"
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+
   # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + the Stockfish engine as a separate
   # program (apps/chess). Only the backend and the worker reach it (internal network + a token);
   # no internet, no volumes, no Docker socket. Idle (0 % CPU) between analyses.
@@ -685,6 +731,9 @@ networks:
   codex-rpc:
     internal: true  # backend and worker → codex only
   codex-out: {}  # codex's way out (OpenAI); no other service is on it
+  claude-code-rpc:
+    internal: true  # backend and worker → claude-code only
+  claude-code-out: {}  # claude-code's way out (Anthropic); no other service is on it
 
 volumes:
   workspaces:
@@ -693,6 +742,7 @@ volumes:
     name: ${FILES_VOLUME:-moloko_files}  # fixed name: restore.sh mounts it
   stt-models:  # re-downloadable, not backed up
   codex-home:  # Codex's sign-in and sessions; not backed up (sign in again after a restore)
+  claude-code-home:  # Claude Code's sign-in and sessions; not backed up (sign in again)
   postgres-data:
   valkey-data:
   caddy-data:

@@ -1,0 +1,399 @@
+"""The `claude-code` service: Anthropic's official Claude Code CLI, signed in with the owner's
+Claude subscription (Pro/Max), run for agents' tasks (issue #63). Only the backend and the worker
+reach it (their own network, a shared token).
+
+The owner signs in once inside the container with Anthropic's own flow:
+``docker compose exec claude-code claude auth login`` (or puts a ``claude setup-token`` token in
+.env as CLAUDE_CODE_OAUTH_TOKEN). The credential never leaves this container: moloko's backend
+only asks whether the sign-in works. Anthropic does not allow apps to collect or relay Claude
+sign-in tokens, so nothing here accepts or returns one.
+
+The container is the sandbox (no docker socket, no database, only the agents' workspaces and its
+own home), so Claude Code runs with ``bypassPermissions`` (owner, 2026-11-04: agents have full
+access). Nothing may bill the API: API-key variables are removed from its environment, a
+repository's own .claude settings are not loaded, and a run that reports any API-key source is
+stopped. One run at a time, like Codex. Standard library only — this file is copied into the
+image as it is (infrastructure/docker/claude-code.Dockerfile).
+
+API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN``):
+  GET  /v1/health  → {"ok": true}
+  GET  /v1/status  → {"logged_in": bool, "method": str|null, "expires_at": str|null,
+                      "version": str, "last_check": {...}|null}
+  POST /v1/check   → {"ok": bool, "error": str|null, ...status}   (one tiny model call)
+  POST /v1/logout  → status after ``claude auth logout``
+  POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
+                    "session_id": "..."|null, "wait_seconds": N|null}  (409 if busy longer)
+                   → JSON Lines: Claude Code's own events (``--output-format stream-json``),
+                     then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hmac
+import json
+import os
+import re
+import select
+import signal
+import socket
+import subprocess
+import threading
+import time
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+CLAUDE = os.environ.get("CLAUDE_BIN", "claude")
+WORKSPACES = Path(os.environ.get("CLAUDE_CODE_WORKSPACES", "/data/workspaces")).resolve()
+TOKEN = os.environ.get("CLAUDE_CODE_SERVICE_TOKEN", "")
+TIMEOUT = int(os.environ.get("CLAUDE_CODE_RUN_TIMEOUT_SECONDS", "3600"))
+QUEUE_WAIT = int(os.environ.get("CLAUDE_CODE_QUEUE_WAIT_SECONDS", "1800"))
+CHECK_MODEL = os.environ.get("CLAUDE_CODE_CHECK_MODEL", "haiku")
+STATE_FILE = Path(os.environ.get("HOME", "/claude-home")) / "moloko-state.json"
+MAX_BODY = 2_000_000
+STDERR_KEEP = 2000
+
+# Anything that could make Claude Code use (and bill) an API key or another provider, and the
+# service's own token: never in the CLI's environment.
+_STRIPPED_ENV = (
+    "CLAUDE_CODE_SERVICE_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_BEDROCK_BASE_URL",
+    "ANTHROPIC_VERTEX_BASE_URL",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "AWS_BEARER_TOKEN_BEDROCK",
+)
+
+_one_at_a_time = threading.Lock()
+_state_lock = threading.Lock()
+# Never echo anything that looks like a credential back (stderr goes to the backend's logs).
+_SECRET = re.compile(
+    r"(sk-[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_.-]+|Bearer\s+\S+"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"
+)
+
+
+def redact(text: str) -> str:
+    return _SECRET.sub("[redacted]", text)
+
+
+def inside_workspaces(cwd: str) -> Path | None:
+    """The run's folder: an existing directory under the workspaces volume, else None."""
+    path = (WORKSPACES / cwd).resolve()
+    if path != WORKSPACES and WORKSPACES not in path.parents:
+        return None
+    return path if path.is_dir() else None
+
+
+def base_command(model: str | None) -> list[str]:
+    cmd = [
+        CLAUDE,
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        # the container is the sandbox; the owner gave agents full access (2026-11-04)
+        "--permission-mode",
+        "bypassPermissions",
+        # only this container's own settings: a cloned repository's .claude/settings*.json
+        # could switch the CLI to an API key (apiKeyHelper, env) or add hooks
+        "--setting-sources",
+        "user",
+    ]
+    if model:
+        cmd += ["--model", model]
+    return cmd
+
+
+def run_command(model: str | None, session_id: str | None) -> list[str]:
+    cmd = base_command(model)
+    if session_id:
+        cmd += ["--resume", session_id]
+    return cmd  # the prompt comes on stdin
+
+
+def run_env() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if k not in _STRIPPED_ENV}
+    if not env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)  # empty in .env = sign in with auth login
+    env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"  # no telemetry or error reports
+    env["DISABLE_AUTOUPDATER"] = "1"  # the image is read-only and pinned
+    return env
+
+
+def bills_an_api_key(event: dict[str, Any]) -> bool:
+    """Claude Code's first event names where its credential came from: anything but the
+    subscription sign-in ("none" = no API key) would bill the API."""
+    if event.get("type") != "system" or event.get("subtype") != "init":
+        return False
+    return str(event.get("apiKeySource") or "none") != "none"
+
+
+def auth_failed(event: dict[str, Any]) -> bool:
+    if event.get("type") != "result" or not event.get("is_error"):
+        return False
+    status = event.get("api_error_status")
+    text = str(event.get("result") or "").lower()
+    return status in (401, 403) or "authenticat" in text or "/login" in text
+
+
+def _claude(*args: str, timeout: int) -> subprocess.CompletedProcess[str]:
+    """One short Claude Code command with fixed arguments (no input from requests)."""
+    return subprocess.run(  # noqa: S603 — fixed program and arguments
+        [CLAUDE, *args], capture_output=True, text=True, timeout=timeout, check=False, env=run_env()
+    )
+
+
+def _read_state() -> dict[str, Any]:
+    try:
+        data = json.loads(STATE_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def remember_check(ok: bool, error: str | None) -> None:
+    """The last check (or a run that hit a sign-in error): «expired» survives a page reload."""
+    with _state_lock:
+        state = _read_state()
+        state["last_check"] = {"ok": ok, "error": error, "at": int(time.time())}
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = STATE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state))
+        tmp.replace(STATE_FILE)
+
+
+def login_status() -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "logged_in": False,
+        "method": None,
+        "expires_at": None,
+        "version": "",
+        "last_check": _read_state().get("last_check"),
+    }
+    try:
+        done = _claude("auth", "status", "--json", timeout=30)
+        out["version"] = _claude("--version", timeout=30).stdout.strip()
+        data = json.loads(done.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return out
+    if isinstance(data, dict):
+        out["logged_in"] = bool(data.get("loggedIn"))
+        out["method"] = str(data["authMethod"]) if data.get("authMethod") else None
+        out["expires_at"] = str(data["loginExpiresAt"]) if data.get("loginExpiresAt") else None
+    return out
+
+
+def check_signin() -> dict[str, Any]:
+    """One tiny real call: is the sign-in accepted by Anthropic right now?"""
+    cmd = [*base_command(CHECK_MODEL), "--tools", "", "--no-session-persistence"]
+    try:
+        done = subprocess.run(  # noqa: S603 — fixed program, arguments built above
+            cmd,
+            input="Reply with the single word OK.",
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+            env=run_env(),
+            cwd=str(WORKSPACES) if WORKSPACES.is_dir() else None,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "error": redact(str(exc))[:300]}
+    ok, error = False, ""
+    for line in done.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if bills_an_api_key(event):
+            return {"ok": False, "error": "Claude Code is set up with an API key, not the plan"}
+        if event.get("type") == "result":
+            ok = not event.get("is_error")
+            error = "" if ok else str(event.get("result") or "")
+    if not ok and not error:
+        error = done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "no answer"
+    return {"ok": ok, "error": redact(error)[:300] or None}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "moloko-claude-code"
+    sys_version = ""
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return  # no request logs: bodies are the owner's prompts
+
+    def _json(self, status: int, body: Any) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _authorized(self) -> bool:
+        given = self.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+        if TOKEN and hmac.compare_digest(given.encode(), TOKEN.encode()):
+            return True
+        self._json(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+        return False
+
+    def do_GET(self) -> None:
+        if self.path == "/v1/health":
+            self._json(HTTPStatus.OK, {"ok": True})
+        elif not self._authorized():
+            return
+        elif self.path == "/v1/status":
+            self._json(HTTPStatus.OK, login_status())
+        else:
+            self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+
+    def do_POST(self) -> None:
+        if self.path not in ("/v1/run", "/v1/check", "/v1/logout"):
+            self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            return
+        if not self._authorized():
+            return
+        if self.path == "/v1/check":
+            result = check_signin()
+            remember_check(result["ok"], result["error"])
+            self._json(HTTPStatus.OK, {**login_status(), **result})
+            return
+        if self.path == "/v1/logout":
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                _claude("auth", "logout", timeout=30)
+            with _state_lock:
+                STATE_FILE.unlink(missing_ok=True)
+            self._json(HTTPStatus.OK, login_status())
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > MAX_BODY:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 2 MB)"})
+            return
+        try:
+            body = json.loads(self.rfile.read(length))
+            prompt = str(body["prompt"])
+            cwd = inside_workspaces(str(body["cwd"]))
+        except (KeyError, ValueError, TypeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "need cwd and prompt"})
+            return
+        if cwd is None:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
+            return
+        try:
+            wait = min(int(body.get("wait_seconds") or QUEUE_WAIT), QUEUE_WAIT)
+        except (TypeError, ValueError):
+            wait = QUEUE_WAIT
+        if not _one_at_a_time.acquire(timeout=wait):
+            self._json(HTTPStatus.CONFLICT, {"error": "busy"})
+            return
+        try:
+            model, session = body.get("model"), body.get("session_id")
+            self._run(prompt, str(model) if model else None, str(session) if session else None, cwd)
+        finally:
+            _one_at_a_time.release()
+
+    def _run(self, prompt: str, model: str | None, session_id: str | None, cwd: Path) -> None:
+        proc = subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
+            run_command(model, session_id),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=run_env(),
+            cwd=str(cwd),
+            start_new_session=True,  # so a stop ends Claude Code and everything it started
+        )
+        stderr: list[str] = []
+        reader = threading.Thread(target=lambda: stderr.extend(proc.stderr or []), daemon=True)
+        reader.start()
+        timer = threading.Timer(TIMEOUT, lambda: _kill(proc))
+        timer.start()
+        # A stop closes the connection: end Claude Code at once, even in a long silent step.
+        threading.Thread(target=_kill_on_hangup, args=(self.connection, proc), daemon=True).start()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        try:
+            assert proc.stdin is not None and proc.stdout is not None
+            proc.stdin.write(prompt)
+            proc.stdin.close()
+            for line in proc.stdout:
+                if not line.strip():
+                    continue
+                event = _parse(line)
+                if event is not None and bills_an_api_key(event):
+                    _kill(proc)
+                    refused = {
+                        "type": "moloko.refused",
+                        "message": "Claude Code would use an API key instead of the plan",
+                    }
+                    self._chunk(json.dumps(refused) + "\n")
+                    break
+                if event is not None and auth_failed(event):
+                    remember_check(False, redact(str(event.get("result") or ""))[:300])
+                self._chunk(line if line.endswith("\n") else line + "\n")
+            code = proc.wait()
+            reader.join(timeout=5)
+            tail = redact("".join(stderr))[-STDERR_KEEP:]
+            self._chunk(json.dumps({"type": "moloko.exit", "code": code, "stderr": tail}) + "\n")
+            self._chunk("")
+        except (BrokenPipeError, ConnectionResetError):
+            _kill(proc)  # the backend stopped the task (or went away)
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                _kill(proc)
+
+    def _chunk(self, text: str) -> None:
+        data = text.encode()
+        self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+        self.wfile.flush()
+
+
+def _parse(line: str) -> dict[str, Any] | None:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return None
+    return event if isinstance(event, dict) else None
+
+
+def _kill_on_hangup(conn: socket.socket, proc: subprocess.Popen[str]) -> None:
+    while proc.poll() is None:
+        try:
+            readable, _, _ = select.select([conn], [], [], 1.0)
+            if readable and not conn.recv(1, socket.MSG_PEEK):
+                _kill(proc)
+                return
+        except (OSError, ValueError):
+            _kill(proc)
+            return
+
+
+def _kill(proc: subprocess.Popen[str]) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=10)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+
+
+def main() -> None:
+    # Without a token it still starts (healthy), but refuses every request but /v1/health.
+    port = int(os.environ.get("CLAUDE_CODE_SERVICE_PORT", "8096"))
+    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104 — own network
+
+
+if __name__ == "__main__":
+    main()

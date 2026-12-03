@@ -56,6 +56,7 @@ def test_owner_price_wins_over_the_list() -> None:
 
 def test_free_kinds_and_free_platforms_cost_nothing() -> None:
     assert _price("codex", "gpt-6-sol") == FREE
+    assert _price("claude_code", "sonnet") == FREE
     assert _price("openai", "llama-3.3-70b", base_url="https://api.groq.com/openai/v1") == FREE
 
 

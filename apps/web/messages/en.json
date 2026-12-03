@@ -166,7 +166,8 @@
     "passkey_limit_reached": "Too many passkeys. Delete one you no longer use first.",
     "passkey_already_registered": "This passkey is already added.",
     "full_access_not_allowed": "Only your own persistent agents can get full access — not the Orchestrator.",
-    "password_required": "Enter your moloko password to confirm."
+    "password_required": "Enter your moloko password to confirm.",
+    "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in."
   },
   "preferences": {
     "theme": "Theme",
@@ -496,6 +497,36 @@
       "copy": "Copy",
       "copied": "Copied",
       "caution": "For automation OpenAI recommends an API key; the ChatGPT sign-in is for private trusted machines (your server is one). Codex tasks run one at a time: one sign-in must not serve parallel runs. The sign-in file stays inside the codex container."
+    },
+    "claudeCode": {
+      "title": "Claude Code — Claude subscription",
+      "description": "The models of your Claude Pro or Max plan. An agent with a Claude Code model does its task through Anthropic's official Claude Code CLI, right in the task's folder; its steps show in the task's chat. No paid API key is used.",
+      "state": {
+        "off": "The claude-code service is not on for this server (CLAUDE_CODE_URL is empty).",
+        "unreachable": "The claude-code service does not answer — check the container: docker compose ps claude-code",
+        "not_signed_in": "Not signed in yet",
+        "signed_in": "Signed in",
+        "expired": "The sign-in expired or was revoked — sign in again",
+        "error": "Signed in, but the check failed"
+      },
+      "checkedAt": "Checked: {when}",
+      "step1": "On the server, in the moloko folder, run this command, open the link it shows (a phone works), sign in to Claude and paste the code back into the terminal:",
+      "step2": "Press «Check» — moloko makes one tiny request through your plan.",
+      "step3": "Press «Connect» — the Claude Code models appear in the list and can be picked for an agent.",
+      "refreshState": "Refresh",
+      "check": "Check",
+      "checking": "Checking…",
+      "connect": "Connect",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "refresh": "Refresh models",
+      "added": "Models: {count}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "logout": "Sign out",
+      "logoutConfirm": "Sign out of Claude on the server?",
+      "logoutHint": "Agents with Claude Code models stop working until you sign in again. If the sign-in comes from CLAUDE_CODE_OAUTH_TOKEN in .env, remove it there.",
+      "caution": "You sign in with Anthropic's own flow inside the claude-code container, and the sign-in stays there (not backed up) — moloko never sees it. Tasks run one at a time and use your plan's limits. The agent has full access inside the container."
     }
   },
   "realtime": {
@@ -731,6 +762,13 @@
         "search": "Codex searched: {what}",
         "tool": "Codex: {what}",
         "error": "Codex: error — {what}"
+      },
+      "claudeCode": {
+        "command": "Claude Code ran: {what}",
+        "files": "Claude Code changed files: {what}",
+        "search": "Claude Code searched: {what}",
+        "tool": "Claude Code: {what}",
+        "error": "Claude Code: error — {what}"
       },
       "specGoal": "Spec — goal: {goal}",
       "specAcceptance": "Acceptance criteria (the result is checked against them):",

@@ -1,0 +1,8 @@
+{
+  "name": "moloko-claude-code",
+  "private": true,
+  "description": "The pinned Claude Code CLI of the claude-code service (installed with npm ci).",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.331"
+  }
+}

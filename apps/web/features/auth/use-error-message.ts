@@ -28,6 +28,7 @@ const KNOWN = new Set([
   "generation_in_progress",
   "encryption_unavailable",
   "provider_kind_unavailable",
+  "sign_in_on_server",
   "conflict",
   "not_found",
   "agent_busy",

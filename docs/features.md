@@ -19,7 +19,8 @@ New here? Install first: [getting-started.md](getting-started.md).
 **Where:** the sidebar → *New*, or any chat in the list.
 
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
-  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in).
+  such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
+  Claude subscription).
 - Attach files and pictures (drop them on the chat), or hold the microphone to speak.
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory (it shows what it used).
@@ -148,6 +149,14 @@ chess in moloko's memory and messages, the opening report and playing against th
   **debugger**.
 - Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
   Markdown or PDF.
+- **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
+  model and it does its task through that official CLI in its own container, right in the task's
+  folder, with full access there: commands, file edits, web search. Each step shows on the task
+  page; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
+  Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
+  but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
+  once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
+  has «Sign out»).
 
 ## 📐 Coding tasks: spec first
 

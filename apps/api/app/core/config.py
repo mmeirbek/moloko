@@ -402,6 +402,16 @@ class Settings(BaseSettings):
     codex_url: str | None = None
     codex_service_token: SecretStr | None = None
     codex_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    # --- Claude Code signed in with the owner's Claude subscription (service `claude-code`,
+    # issue #63). Unset CLAUDE_CODE_URL = off. The sign-in stays in that container; agents whose
+    # model is a Claude Code model run through it. Models are the CLI's own aliases.
+    claude_code_url: str | None = None
+    claude_code_service_token: SecretStr | None = None
+    claude_code_run_timeout_seconds: int = Field(3600, ge=60, le=86_400)
+    claude_code_models: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["sonnet", "opus", "haiku", "fable"]
+    )
+
     # --- Chess (optional service `chess`, COMPOSE_PROFILES=chess). Unset CHESS_URL = off.
     chess_url: str | None = None
     chess_service_token: SecretStr | None = None
@@ -506,6 +516,8 @@ class Settings(BaseSettings):
         "stt_url",
         "codex_url",
         "codex_service_token",
+        "claude_code_url",
+        "claude_code_service_token",
         "chess_url",
         "chess_service_token",
         mode="before",
@@ -524,6 +536,7 @@ class Settings(BaseSettings):
         "webauthn_origins",
         "chat_recall_types",
         "tts_local_languages",
+        "claude_code_models",
         "chess_analyse_speeds",
         mode="before",
     )

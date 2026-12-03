@@ -1,0 +1,214 @@
+"""A task run by Claude Code with the owner's Claude subscription (issue #63): when the run's
+model is a Claude Code model (provider kind ``claude_code``), the agent's task goes to the
+`claude-code` service instead of moloko's own loop. Claude Code works in the task's workspace
+with its own tools inside its container; moloko shows each step in the task's chat, keeps its
+usage, its session (to go on with the owner's notes) and its final answer.
+
+Like Codex, Claude Code acts inside its container — the isolation boundary — not through
+app/tools/runner.py, so its actions are records here (``agent.codex_step`` with
+``runtime: "claude_code"``: the task page renders both CLIs' steps one way), not tool calls.
+"""
+
+from __future__ import annotations
+
+import time
+from contextlib import aclosing
+from typing import TYPE_CHECKING, Any
+
+from app.claude_code.client import PROVIDER, ClaudeCodeClient
+from app.providers.base import ProviderError, Usage
+from app.runtimes.cli_run import EXCERPT, emit_step, record_usage, save_state, take_notes
+from app.services.workspaces import workspace_for_task
+
+if TYPE_CHECKING:
+    from app.runtimes.base import RunContext
+    from app.runtimes.native import NativeRuntime, RunSetup
+
+_FILES = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
+_SEARCH = {"WebSearch": "query", "WebFetch": "url"}
+# What names a tool's call best, for the tools whose input has no command, path or query.
+_TITLE_KEYS = ("command", "file_path", "notebook_path", "path", "pattern", "description", "url")
+
+
+def task_prompt(system: str, prompt: str) -> str:
+    """Our instructions (role, memory fenced as data, the owner's address) go first, then the
+    task — the same as for Codex; Claude Code keeps its own system prompt."""
+    return (
+        f"{system}\n\nYou work in the current folder: it is this task's workspace. Write in "
+        f"the owner's language when you report.\n\n---\n\n{prompt}"
+    )
+
+
+def _text(content: Any) -> str:
+    """A tool result's text: a string, or a list of text blocks."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(
+            str(b.get("text", "")) for b in content if isinstance(b, dict) and b.get("text")
+        )
+    return ""
+
+
+def step_of(name: str, args: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """What one finished tool call of Claude Code shows in the task's chat."""
+    ok = not result.get("is_error")
+    output = _text(result.get("content"))[-EXCERPT:]
+    if name == "Bash":
+        return {
+            "runtime": PROVIDER,
+            "kind": "command",
+            "title": str(args.get("command", ""))[:300],
+            "detail": output,
+            "ok": ok,
+        }
+    if name in _FILES:
+        path = str(args.get("file_path") or args.get("notebook_path") or "")
+        return {
+            "runtime": PROVIDER,
+            "kind": "files",
+            "title": f"{name.lower()} {path}".strip()[:300],
+            "detail": "" if ok else output,
+            "ok": ok,
+        }
+    if name in _SEARCH:
+        return {
+            "runtime": PROVIDER,
+            "kind": "search",
+            "title": str(args.get(_SEARCH[name], ""))[:300],
+            "ok": ok,
+        }
+    what = next((str(args[k]) for k in _TITLE_KEYS if args.get(k)), "")
+    return {
+        "runtime": PROVIDER,
+        "kind": "tool",
+        "title": f"{name} {what}".strip()[:300],
+        "detail": output,
+        "ok": ok,
+    }
+
+
+class StreamReader:
+    """Claude Code's stream-json, read event by event: each ``tool_use`` waits for its
+    ``tool_result`` and then becomes one step; the assistant's text becomes a message."""
+
+    def __init__(self) -> None:
+        self.calls: dict[str, tuple[str, dict[str, Any]]] = {}
+        self.session_id: str | None = None
+        self.result: dict[str, Any] | None = None
+        self.last_text = ""
+
+    def feed(self, event: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+        """What to show for one event: ("message", {"text"}) and ("step", {...}) items."""
+        kind = event.get("type")
+        if kind == "system" and event.get("subtype") == "init" and event.get("session_id"):
+            self.session_id = str(event["session_id"])
+            return []
+        if kind == "result":
+            self.result = event
+            return []
+        message = event.get("message")
+        blocks = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(blocks, list):
+            return []
+        shown: list[tuple[str, dict[str, Any]]] = []
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            if kind == "assistant" and block.get("type") == "text" and block.get("text"):
+                self.last_text = str(block["text"])
+                shown.append(("message", {"text": self.last_text}))
+            elif kind == "assistant" and block.get("type") == "tool_use" and block.get("id"):
+                args = block.get("input")
+                self.calls[str(block["id"])] = (
+                    str(block.get("name", "")),
+                    args if isinstance(args, dict) else {},
+                )
+            elif kind == "user" and block.get("type") == "tool_result":
+                call = self.calls.pop(str(block.get("tool_use_id", "")), None)
+                if call is not None:
+                    shown.append(("step", step_of(call[0], call[1], block)))
+        return shown
+
+
+def failure(message: str, status: Any = None) -> ProviderError:
+    """Claude Code's own error, in the kinds the task's error shows."""
+    low = message.lower()
+    if status == 429 or "usage limit" in low or "rate limit" in low or "limit reached" in low:
+        return ProviderError("rate_limited", message[:300], provider=PROVIDER)
+    if status in (401, 403) or "authenticat" in low or "login" in low or "oauth" in low:
+        return ProviderError("auth_failed", message[:300], provider=PROVIDER)
+    return ProviderError("unavailable", message[:300], provider=PROVIDER)
+
+
+def usage_of(raw: dict[str, Any]) -> Usage:
+    return Usage(
+        input_tokens=int(raw.get("input_tokens") or 0),
+        output_tokens=int(raw.get("output_tokens") or 0),
+        cache_write_tokens=int(raw.get("cache_creation_input_tokens") or 0),
+        cache_read_tokens=int(raw.get("cache_read_input_tokens") or 0),
+    )
+
+
+async def run_with_claude_code(
+    runtime: NativeRuntime, ctx: RunContext, setup: RunSetup, system: str, prompt: str
+) -> str:
+    client = ClaudeCodeClient(ctx.settings)
+    async with ctx.sessionmaker() as db:
+        workspace = await workspace_for_task(db, ctx.settings, ctx.task_id)
+        await db.commit()
+    session_id: str | None = (setup.run.state or {}).get("claude_session_id")
+    steps = setup.steps
+    final = ""
+    text = task_prompt(system, prompt)
+    started = time.monotonic()
+    while True:
+        await runtime._ensure_working(ctx)
+        reader = StreamReader()
+        exit_code: int | None = None
+        stderr = ""
+        events = client.run(
+            cwd=str(workspace.id), prompt=text, model=setup.target.model, session_id=session_id
+        )
+        # Closed at once when we leave (a stop, a pause, the time limit): the service ends
+        # Claude Code as soon as the connection closes.
+        async with aclosing(events):
+            async for event in events:
+                await ctx.control.check()  # pause / stop: leaving the stream ends Claude Code
+                kind = event.get("type")
+                if kind == "moloko.refused":
+                    raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)
+                if kind == "moloko.exit":
+                    exit_code = int(event.get("code") or 0)
+                    stderr = str(event.get("stderr") or "")
+                    continue
+                for what, payload in reader.feed(event):
+                    steps += 1
+                    if what == "message":
+                        message = {"step": steps, "text": payload["text"][:EXCERPT]}
+                        await emit_step(ctx, steps, "agent.message", message)
+                    else:
+                        await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **payload})
+                if kind == "system" and reader.session_id and reader.session_id != session_id:
+                    session_id = reader.session_id
+                    await save_state(ctx, {"claude_session_id": session_id})
+        result = reader.result
+        if result is None:
+            raise failure(
+                stderr.strip().splitlines()[-1]
+                if stderr.strip()
+                else f"Claude Code exited ({exit_code})"
+            )
+        await record_usage(ctx, setup, usage_of(result.get("usage") or {}))
+        if result.get("is_error"):
+            raise failure(
+                str(result.get("result") or "Claude Code failed"), result.get("api_error_status")
+            )
+        final = str(result.get("result") or reader.last_text)
+        # The owner wrote while Claude Code worked: it goes on in the same session with the notes.
+        notes = await take_notes(ctx)
+        if not notes:
+            break
+        text = notes
+    await save_state(ctx, {"elapsed_seconds": setup.elapsed + time.monotonic() - started})
+    return final
