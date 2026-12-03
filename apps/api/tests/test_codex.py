@@ -88,6 +88,7 @@ def codex_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[st
     monkeypatch.setattr(server, "CODEX", str(fake))
     monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
     monkeypatch.setattr(server, "TOKEN", "secret-token")
+    monkeypatch.setattr(server, "MODE", "exec")  # one `codex exec` per prompt
     monkeypatch.setattr(server, "GITHUB_FILE", tmp_path / "home" / "moloko-github.json")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -149,6 +150,8 @@ def _fake_service(
             return httpx2.Response(200, json={"ok": True, "github": True})
         if request.url.path == "/v1/status":
             return httpx2.Response(200, json={"logged_in": True, "mode": "chatgpt", "version": "v"})
+        if request.url.path == "/v1/steer":  # an older service: notes wait for the next turn
+            return httpx2.Response(404, json={"error": "not found"})
         runs.append(json.loads(request.content))
         events = replies[min(len(runs) - 1, len(replies) - 1)]
         body = "".join(json.dumps(e) + "\n" for e in events)

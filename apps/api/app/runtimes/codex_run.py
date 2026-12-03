@@ -17,8 +17,10 @@ from app.codex.client import CodexClient
 from app.providers.base import ProviderError, Usage
 from app.runtimes.cli_run import (
     EXCERPT,
+    drop_notes,
     emit_step,
     open_cli_turn,
+    peek_notes,
     record_usage,
     save_state,
     take_notes,
@@ -28,6 +30,9 @@ from app.services.workspaces import workspace_for_task
 if TYPE_CHECKING:
     from app.runtimes.base import RunContext
     from app.runtimes.native import NativeRuntime, RunSetup
+
+
+STEER_EVERY_SECONDS = 2.0  # how often a running turn looks for the owner's new notes
 
 
 def codex_prompt(system: str, task_prompt: str) -> str:
@@ -101,11 +106,18 @@ async def run_with_codex(
         completed = False
         exit_code: int | None = None
         stderr = ""
+        steered_at = 0.0
         async for event in client.run(
             cwd=str(workspace.id), prompt=text, model=setup.target.model, thread_id=thread_id
         ):
             await ctx.control.check()  # pause / stop: leaving the stream ends Codex
             kind = event.get("type")
+            if thread_id and time.monotonic() - steered_at >= STEER_EVERY_SECONDS:
+                # The owner wrote while Codex works: into the running turn (app-server).
+                steered_at = time.monotonic()
+                count, note = await peek_notes(ctx)
+                if count and await client.steer(thread_id, note):
+                    await drop_notes(ctx, count)
             if kind == "thread.started" and event.get("thread_id"):
                 thread_id = str(event["thread_id"])
                 await save_state(ctx, {"codex_thread_id": thread_id})

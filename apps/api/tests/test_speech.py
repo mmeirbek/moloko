@@ -93,3 +93,20 @@ async def test_local_kokoro_first_for_its_languages(
         # Russian is not a Kokoro language: the provider reads it.
         resp = await speak(client, text="Доброе утро")
         assert resp.headers["x-voice-engine"] == "provider" and len(calls) == 1
+
+
+async def test_voice_mode_reads_a_sentence_in_the_chats_role_voice(
+    app_factory: AppFactory,
+) -> None:
+    """Sprint 21: voice mode speaks the answer sentence by sentence as plain text; the chat id
+    keeps the role's voice. Someone else's (or no) chat is not found."""
+    app = await app_factory(chat_default_persona=True, chat_auto_handoff=False)
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = await new_chat(client)
+        resp = await speak(client, text="Первое предложение.", chat_id=chat["id"])
+        assert resp.status_code == 200, resp.text
+        assert resp.content.startswith(b"ID3mock:coral:")  # the friend role's voice
+        missing = await speak(client, text="Hi.", chat_id="00000000-0000-0000-0000-000000000000")
+        assert missing.status_code == 404

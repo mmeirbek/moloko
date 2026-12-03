@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.agents.engine import lock_run, lock_task, raise_task_progress, step_progress
 from app.events import bus
-from app.models.agent import Agent
+from app.models.agent import Agent, AgentRun
 from app.providers.base import Usage
 from app.runtimes import turns
 
@@ -99,6 +99,34 @@ async def record_usage(
             task_id=ctx.task_id,
             run_id=ctx.run_id,
             agent_warn_percent=ctx.settings.agent_budget_warn_percent,
+        )
+        await bus.commit(db)
+
+
+async def peek_notes(ctx: RunContext) -> tuple[int, str]:
+    """The owner's unread notes (how many, and as one note) without taking them."""
+    from app.runtimes.native import owner_note
+
+    async with ctx.sessionmaker() as db:
+        run = await db.get(AgentRun, ctx.run_id)
+        inbox = list(((run.state if run else None) or {}).get("owner_inbox") or [])
+    return len(inbox), owner_note([str(m["text"]) for m in inbox]) if inbox else ""
+
+
+async def drop_notes(ctx: RunContext, count: int) -> None:
+    """The first ``count`` notes reached the agent: out of the inbox, marked read."""
+    async with ctx.sessionmaker() as db:
+        run = await lock_run(db, ctx.run_id)
+        inbox = list((run.state or {}).get("owner_inbox") or [])
+        run.state = {**(run.state or {}), "owner_inbox": inbox[count:]}
+        await bus.emit(
+            db,
+            user_id=ctx.user_id,
+            type="task.owner_message_read",
+            agent_id=ctx.agent_id,
+            task_id=ctx.task_id,
+            run_id=ctx.run_id,
+            payload={"count": min(count, len(inbox))},
         )
         await bus.commit(db)
 

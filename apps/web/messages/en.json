@@ -1985,6 +1985,47 @@
     },
     "autoRead": "Read answers to spoken questions aloud on this device"
   },
+  "voiceMode": {
+    "open": "Voice mode",
+    "openHint": "Talk by voice: speak, and moloko answers aloud. You can interrupt.",
+    "end": "End conversation",
+    "resume": "Continue",
+    "codeNote": "The code is on the screen.",
+    "phase": {
+      "off": "Off",
+      "listening": "Listening…",
+      "hearing": "I hear you",
+      "transcribing": "Recognising…",
+      "thinking": "Thinking…",
+      "speaking": "Speaking — you can interrupt",
+      "paused": "Paused"
+    },
+    "notices": {
+      "interrupted": "The conversation was interrupted: a call, Siri or the screen went off. Tap Continue.",
+      "tapToStart": "The browser did not allow sound. Tap Continue.",
+      "micDenied": "No access to the microphone: allow it in the browser settings.",
+      "sttFailed": "Could not recognise the speech. Say it again.",
+      "sendFailed": "The message was not sent. Say it again.",
+      "answerFailed": "The answer failed — details in the chat.",
+      "handedOff": "This is work for the agents: they are on it, the answer will be in the chat."
+    },
+    "timings": "to first word {total} s · speech {stt} · model {model} · voice {voice}",
+    "settings": {
+      "title": "Voice mode",
+      "hint": "A hands-free voice conversation, like a call. These settings are for this device only.",
+      "enabled": "Show the voice mode button in the chat",
+      "silence": "Pause that ends your turn: {seconds} s",
+      "voice": "Voice",
+      "voiceRole": "The role's voice (server: Kokoro or your provider)",
+      "voiceDevice": "This device's voice",
+      "deviceVoice": "Device voice",
+      "deviceDefault": "Default for the language",
+      "timings": "Show the delay from end of speech to first word",
+      "orb": "Animated orb (off: a simple circle)",
+      "emotionColors": "Show emotion colours",
+      "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care."
+    }
+  },
   "search": {
     "title": "Search",
     "description": "Agents' memory, files, the agents' work and chats — by meaning, not only by words.",
@@ -2094,6 +2135,20 @@
       "open": "Open the task",
       "pickHint": "Click an agent on the map to give the task to it."
     }
+  },
+  "quick": {
+    "title": "moloko — quick",
+    "approvals": "Approvals",
+    "empty": "Ask anything — the answer appears here.",
+    "label": "Message",
+    "placeholder": "Ask moloko…",
+    "send": "Send",
+    "newChat": "New chat",
+    "openFull": "Open full",
+    "handedOff": "Handed to the agents — the answer comes in the task.",
+    "openRun": "Open the task",
+    "thinking": "Thinking…",
+    "failed": "The answer failed."
   },
   "schedules": {
     "new": "New schedule",
