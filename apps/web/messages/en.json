@@ -1214,16 +1214,9 @@
     }
   },
   "office": {
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out",
-    "fit": "Fit to screen",
-    "zoom": "Zoom",
-    "zoomLevel": "Zoom {percent}%",
-    "mapRole": "office map",
-    "keysHint": "Keys: plus and minus zoom, 0 shows the whole office, arrows move the map. Ctrl or ⌘ with the mouse wheel zooms too.",
     "canvasLabel": "Pixel office with {count} agents",
     "list": "Agents in the office",
-    "failed": "The office could not start (WebGL/Canvas unavailable). The list below shows the same state.",
+    "failed": "The office art did not load. The list below shows the same state.",
     "emptyAgents": "No agents at their desks yet.",
     "hud": {
       "step": "step {step}",
@@ -1253,7 +1246,21 @@
       "doingNow": "Now: {what}"
     },
     "addAgent": "Add agent",
-    "dropHere": "Drop — the agent walks into the office"
+    "dropHere": "Drop — the agent walks into the office",
+    "state": {
+      "needsOwner": "needs you",
+      "working": "working",
+      "paused": "paused",
+      "done": "done, resting",
+      "idle": "free"
+    },
+    "summary": {
+      "agents": "{count, plural, one {# agent} other {# agents}}",
+      "working": "{count} working",
+      "waiting": "{count, plural, one {# needs you} other {# need you}}"
+    },
+    "ownerDesk": "Your desk",
+    "ownerDeskWaiting": "Your desk · {count} waiting"
   },
   "memory": {
     "sharedTitle": "Memory",

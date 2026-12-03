@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 
 import { ExternalLink, Send, Settings2, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { AgentControls } from "@/features/agents/agent-controls";
 import { hasFullAccess } from "@/features/agents/agent-form-model";
 import { FullAccessBadge } from "@/features/agents/agent-full-access";
@@ -25,23 +24,29 @@ import { cn } from "@/lib/utils";
 import { TeamLine } from "@/features/agents/team-links";
 import { AgentTaskControl } from "@/features/tasks/task-control";
 
-import { cleanActivity } from "./engine/hud";
+import { cleanActivity } from "./hud";
+import type { OfficeState } from "./model/state";
+import { PixelPortrait } from "./pixel-portrait";
 
 const recentEvents = (agentId: string, signal?: AbortSignal) =>
   api.request<EventOut[]>(`/events?agent_id=${agentId}&latest=true&limit=8`, {
     signal,
   });
 
-/** Spec 18.5: everything about one agent, with its controls. */
+/** Everything about one agent, with its controls: what it waits for from the owner comes first. */
 export function AgentInspector({
   agent,
+  state,
   onClose,
   className,
 }: {
   agent: AgentOut;
+  /** what the office shows it doing */
+  state: OfficeState;
   onClose: () => void;
   className?: string;
 }) {
+  const tState = useTranslations("office.state");
   const t = useTranslations("office.inspector");
   const tf = useTranslations("agents.fullAccess");
   const tStatus = useTranslations("status");
@@ -91,17 +96,26 @@ export function AgentInspector({
     <aside
       aria-label={t("label", { name: agent.name })}
       className={cn(
-        "flex max-h-[70%] flex-col gap-3 overflow-y-auto bg-card p-4 text-sm pixel-frame",
+        "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain bg-card p-4 text-sm",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <AgentAvatar agentId={agent.id} size={40} />
+        <PixelPortrait agentId={agent.id} size={40} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold">{agent.name}</h2>
           <p className="text-xs text-muted-foreground">
             {tTypes(agent.agent_type as "autonomous")}
             {agent.specialization && ` · ${agent.specialization}`}
+          </p>
+          <p
+            className={cn(
+              "mt-0.5 text-xs font-medium",
+              state === "needsOwner" ? "text-amber-700 dark:text-amber-300" : "text-foreground/80",
+            )}
+            data-testid="inspector-state"
+          >
+            {tState(state)}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -113,6 +127,9 @@ export function AgentInspector({
         </div>
       </div>
 
+      {approvals.map((a) => (
+        <ApprovalCard key={a.id} approval={a} compact />
+      ))}
       {task && (
         // Its task first, with what it is doing right now, and one tap to the task.
         <div className="flex flex-col gap-1.5 border border-sky/40 bg-sky/10 p-2.5" data-testid="inspector-task">
@@ -195,9 +212,6 @@ export function AgentInspector({
         )}
       </AgentControls>
 
-      {approvals.map((a) => (
-        <ApprovalCard key={a.id} approval={a} compact />
-      ))}
       {showLogs && (
         <ol className="flex flex-col gap-0.5 border-t pt-2 text-xs">
           {events.data?.map((e) => (

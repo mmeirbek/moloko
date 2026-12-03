@@ -1,18 +1,30 @@
 /**
- * Progress over the agents' heads ("heads-up display"). Pure: tested, no Phaser.
- *
- * React derives one `AgentHud` per busy agent from the realtime store (task progress, the
- * run's step and latest message, pending approvals) and sends it over the bus; the scene
- * only draws it. Which statuses show a bar at all is decided in behavior.ts (`hud`).
+ * What a busy agent is up to, in a few words: task progress, the run's step and latest message,
+ * a pending approval. Pure: tested. The office list and the agent panel show it.
  *
  * The latest message is untrusted model text: it is reduced to a few words of plain text
  * here (no markup, links, control or direction-override characters) before anything shows it.
  */
-import { hudModeFor } from "./behavior";
-import type { AgentHud } from "./bus";
+/** How busy a status is: "live" = working on a task, "frozen" = paused, "none" = nothing to show. */
+export type HudMode = "live" | "frozen" | "none";
 
-/** Inner width of the bar in art pixels (the frame adds one pixel on each side). */
-export const BAR_INNER = 14;
+export function hudModeFor(status: string): HudMode {
+  if (status === "paused") return "frozen";
+  return ["planning", "working", "waiting", "reviewing"].includes(status) ? "live" : "none";
+}
+
+export interface AgentHud {
+  /** 0–100 when the task's progress is known; null = unknown */
+  percent: number | null;
+  /** the short caption: "42%", "шаг 3", "ждёт одобрения"; null = none */
+  tag: string | null;
+  /** what it is doing right now, a few words */
+  activity: string | null;
+  /** its task, a few words */
+  task: string | null;
+  tone: "work" | "approval" | "paused";
+}
+
 /** Words and letters of the activity label. */
 export const ACTIVITY_WORDS = 4;
 export const ACTIVITY_CHARS = 24;
@@ -112,13 +124,6 @@ export function taskPercent(task: HudTask, children: HudTask[]): number | null {
   return null;
 }
 
-/** Filled pixels of the bar for a percentage (never full before 100 %, never empty after 0 %). */
-export function barFill(percent: number, width = BAR_INNER): number {
-  if (!(percent > 0)) return 0;
-  if (percent >= 100) return width;
-  return Math.min(width - 1, Math.max(1, Math.round((width * percent) / 100)));
-}
-
 /** The agent's task: the one it reports, else its newest busy task in the store. */
 function currentTask(agent: HudAgent, tasks: Record<string, HudTask>): HudTask | null {
   if (agent.current_task_id && tasks[agent.current_task_id]) return tasks[agent.current_task_id]!;
@@ -182,14 +187,3 @@ export function officeHud(agents: HudAgent[], source: HudSource, words: HudWords
   return out;
 }
 
-/** The caption the scene draws: the short tag, plus what it is doing for the focused agent. */
-export function hudText(hud: AgentHud | null, focused: boolean): string | null {
-  if (!hud) return null;
-  // Every busy agent: the short tag and which task (owner: «над каждым агентом — какая задача»);
-  // the hovered / selected one also says what it is doing right now.
-  const first = [hud.tag, hud.task].filter(Boolean).join(" · ");
-  const doing = hud.activity && hud.activity !== hud.task ? hud.activity : null;
-  const lines = focused ? [first, doing] : [first];
-  const text = lines.filter((line): line is string => !!line).join("\n");
-  return text || null;
-}

@@ -1,19 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { BEHAVIOR, hudModeFor } from "./behavior";
 import {
   ACTIVITY_CHARS,
   agentHud,
-  BAR_INNER,
-  barFill,
   cleanActivity,
-  hudText,
+  hudModeFor,
   officeHud,
   taskPercent,
   type HudSource,
   type HudTask,
 } from "./hud";
-import { busyLit, FRAME, HUD_BAR, HUD_BAR_W, HUD_BUSY_FRAMES, HUD_TONES } from "./sprites";
 
 const words = { step: (n: number) => `шаг ${n}`, approval: "ждёт одобрения" };
 
@@ -100,14 +96,6 @@ describe("task progress", () => {
     expect(taskPercent(task("t", { status: "completed", progress: 100 }), [])).toBe(100);
   });
 
-  it("fills the bar in whole pixels, never full before 100 % nor empty after 0 %", () => {
-    expect(barFill(0)).toBe(0);
-    expect(barFill(1)).toBe(1);
-    expect(barFill(50)).toBe(BAR_INNER / 2);
-    expect(barFill(99)).toBe(BAR_INNER - 1);
-    expect(barFill(100)).toBe(BAR_INNER);
-    expect(barFill(Number.NaN)).toBe(0);
-  });
 });
 
 describe("HUD over the head", () => {
@@ -139,7 +127,7 @@ describe("HUD over the head", () => {
     });
   });
 
-  it("is hidden while resting or done (status → visual stays in behavior.ts)", () => {
+  it("is hidden while resting or done ", () => {
     const s = source({ tasks: { t: task("t", { progress: 50 }) } });
     for (const status of ["idle", "completed", "failed", "something-new"]) {
       expect(agentHud(agent(status), s, words), status).toBeNull();
@@ -185,41 +173,13 @@ describe("HUD over the head", () => {
     expect(Object.keys(huds)).toEqual(["a"]);
   });
 
-  it("the caption: the short tag and the task; the focused agent also says what it is doing", () => {
-    const hud = { percent: 42, tag: "42%", activity: "Пишу тесты", task: "Форма входа", tone: "work" as const };
-    expect(hudText(hud, false)).toBe("42% · Форма входа");
-    expect(hudText(hud, true)).toBe("42% · Форма входа\nПишу тесты");
-    expect(hudText({ ...hud, task: null }, false)).toBe("42%");
-    expect(hudText({ ...hud, tag: null, task: null }, false)).toBeNull();
-    expect(hudText({ ...hud, tag: null, task: null }, true)).toBe("Пишу тесты");
-    expect(hudText({ ...hud, activity: "Форма входа" }, true)).toBe("42% · Форма входа"); // not twice
-    expect(hudText(null, true)).toBeNull();
-  });
 });
 
-describe("status → progress bar (behavior.ts)", () => {
-  it("every status says whether the bar shows", () => {
-    for (const [status, b] of Object.entries(BEHAVIOR)) expect(["live", "frozen", "none"], status).toContain(b.hud);
-    expect(hudModeFor("working")).toBe("live");
+describe("status → busy mode", () => {
+  it("live while busy, frozen when paused, none otherwise", () => {
+    for (const status of ["planning", "working", "waiting", "reviewing"]) expect(hudModeFor(status)).toBe("live");
     expect(hudModeFor("paused")).toBe("frozen");
     expect(hudModeFor("idle")).toBe("none");
     expect(hudModeFor("unknown")).toBe("none");
-  });
-});
-
-describe("progress bar art", () => {
-  it("is as wide as a character, with the inner track the fill uses", () => {
-    expect(HUD_BAR_W).toBe(FRAME);
-    for (const row of HUD_BAR) expect(row).toHaveLength(HUD_BAR_W);
-    expect(HUD_BAR_W - 2).toBe(BAR_INNER);
-    expect(Object.keys(HUD_TONES).sort()).toEqual(["approval", "paused", "work"]);
-  });
-
-  it("busy stripes light half the track and move every frame", () => {
-    const frame = (f: number) =>
-      [0, 1].map((y) => Array.from({ length: BAR_INNER }, (_, x) => (busyLit(x, y, f) ? "x" : ".")).join("")).join("|");
-    const frames = Array.from({ length: HUD_BUSY_FRAMES }, (_, f) => frame(f));
-    expect(new Set(frames).size).toBe(HUD_BUSY_FRAMES);
-    for (const f of frames) expect(Math.abs(f.split("x").length - 1 - BAR_INNER)).toBeLessThanOrEqual(2);
   });
 });
