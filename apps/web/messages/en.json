@@ -35,7 +35,8 @@
       "search": "Find things in agent memory and files",
       "agentOffice": "Your permanent agents at their desks",
       "integrations": "GitHub, MCP servers and agent tools",
-      "settings": "AI providers, notifications, costs, backups"
+      "settings": "AI providers, notifications, costs, backups",
+      "chess": "Your lichess and chess.com games, analysed by the engine"
     },
     "sidebar": "Sidebar",
     "resize": "Sidebar width",
@@ -43,7 +44,8 @@
     "collapsed": "Folded",
     "widthPx": "{px} pixels",
     "collapse": "Fold the sidebar",
-    "expand": "Unfold the sidebar"
+    "expand": "Unfold the sidebar",
+    "chess": "Chess"
   },
   "auth": {
     "title": "Sign in",
@@ -250,6 +252,11 @@
           "hint": "Server health, your sign-in and backups."
         }
       }
+    },
+    "chess": {
+      "title": "Chess",
+      "description": "Games from lichess and chess.com: Stockfish finds the mistakes, moloko briefly explains the key ones.",
+      "game": "Game"
     }
   },
   "system": {
@@ -1351,7 +1358,8 @@
       "memory": "Memory",
       "team": "Team",
       "mcp": "MCP",
-      "history": "Work history"
+      "history": "Work history",
+      "chess": "Chess"
     },
     "calls": {
       "title": "Agent actions ({count})",
@@ -2215,6 +2223,100 @@
       "manual": "yours",
       "import": "imported",
       "task": "from a task"
+    }
+  },
+  "chess": {
+    "accounts": {
+      "title": "Accounts",
+      "description": "Your usernames on lichess and chess.com. Games are imported on their own every few minutes, without passwords or tokens; new ones are analysed at once, older ones at night.",
+      "placeholder": "username",
+      "save": "Save",
+      "syncNow": "Import now",
+      "syncQueued": "The import starts within a minute.",
+      "synced": "Imported {when}",
+      "waiting": "Waiting for the first import"
+    },
+    "off": {
+      "title": "The chess service is off",
+      "description": "You can enter usernames now, but games are not imported or analysed until the service is on: add two lines to .env and restart moloko (docs/deployment.md)."
+    },
+    "queue": "{count, plural, one {# game waits for analysis} other {# games wait for analysis}}",
+    "games": "Games",
+    "noGames": "No games yet. Enter a username above — they appear after the import.",
+    "all": "all",
+    "speedLabel": "Speed",
+    "resultLabel": "Result",
+    "vs": "vs {name}",
+    "blundersShort": "{count, plural, =0 {no blunders} one {# blunder} other {# blunders}}",
+    "speed": {
+      "ultraBullet": "ultrabullet",
+      "bullet": "bullet",
+      "blitz": "blitz",
+      "rapid": "rapid",
+      "classical": "classical",
+      "correspondence": "correspondence"
+    },
+    "result": {
+      "win": "win",
+      "loss": "loss",
+      "draw": "draw",
+      "unknown": "—"
+    },
+    "color": {
+      "white": "as White",
+      "black": "as Black"
+    },
+    "status": {
+      "queued": "Waiting for analysis",
+      "running": "The engine is analysing…",
+      "done": "Analysed",
+      "failed": "Not analysed",
+      "skipped": "Not analysed"
+    },
+    "skippedHint": "This game was not analysed (bullet and the like are skipped by default). You can analyse it by hand.",
+    "failed": "The analysis failed.",
+    "unreadable": "This game could not be read.",
+    "back": "All games",
+    "graph": "White's chances move by move; tap to go to a move",
+    "first": "To the start",
+    "previous": "Previous move",
+    "next": "Next move",
+    "last": "To the end",
+    "start": "start",
+    "summary": "Accuracy {accuracy} %. Blunders: {blunders}, mistakes: {mistakes}, inaccuracies: {inaccuracies}.",
+    "moments": "Key moments",
+    "severity": {
+      "blunder": "blunder",
+      "mistake": "mistake",
+      "inaccuracy": "inaccuracy"
+    },
+    "phase": {
+      "opening": "opening",
+      "middlegame": "middlegame",
+      "endgame": "endgame"
+    },
+    "tags": {
+      "hung_piece": "piece left hanging",
+      "missed_mate": "missed mate",
+      "missed_win_material": "missed winning material",
+      "allowed_tactic": "allowed a tactic",
+      "time_trouble": "time trouble"
+    },
+    "chances": "chances {before} → {after} %",
+    "thinkFirst": "Think first",
+    "showAnswer": "Show the answer",
+    "better": "Better:",
+    "alsoGood": "Also good:",
+    "review": "Review",
+    "reviewKind": {
+      "model": "Explained by {model}; every move in the text was checked against the engine's lines.",
+      "model_cut": "Explained by {model}; sentences with moves outside the engine's lines were removed.",
+      "template": "Template review, without a model."
+    },
+    "reanalyse": "Analyse again",
+    "openOn": {
+      "lichess": "Open on lichess",
+      "chesscom": "Open on chess.com"
     }
   }
 }

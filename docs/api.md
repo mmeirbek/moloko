@@ -42,6 +42,9 @@ Base path `/api/v1`, JSON only. Interactive docs at `/api/docs` when `ENVIRONMEN
 | 401 / 400 | `passkey_expired` | The passkey prompt's challenge is gone (too old, already used, other browser/session); 401 at sign-in, 400 when adding |
 | 400 | `passkey_invalid` | A new passkey could not be verified |
 | 409 | `passkey_limit_reached` / `passkey_already_registered` | `WEBAUTHN_MAX_CREDENTIALS` reached (`details: {max}`) / that credential is already saved |
+| 422 | `chess_username_invalid` / `chess_invalid` | A lichess / chess.com username that is not 2–30 letters, digits, `_` or `-` / a FEN or PGN the chess service rejects |
+| 409 | `chess_analysis_running` | "Analyse again" while the game is being analysed |
+| 503 | `chess_unavailable` | The chess service is not set up or not running (`CHESS_URL`, `COMPOSE_PROFILES=chess`) |
 | 429 | `too_many_attempts` | Login (or a password confirmation) locked out; see `Retry-After` |
 | 500 | `internal_error` | Unexpected bug (details only in server log) |
 | 503 | `database_unavailable` / `redis_unavailable` | A dependency is down; see `Retry-After` |
@@ -298,3 +301,22 @@ The sign-in lives only in the `claude-code` container (Anthropic's own flow); th
 
 Provider kind `claude_code` (`POST /providers`, then `sync-models`: the aliases in `CLAUDE_CODE_MODELS`) takes no key: an `api_key` → `422 sign_in_on_server`. Agents' steps arrive as `agent.codex_step` with `runtime: "claude_code"`.
 
+## Endpoints — chess (issue #66, 2026-12-03)
+
+The owner's lichess / chess.com games, analysed by the optional `chess` service (Stockfish). All
+routes work without the service (`available: false`); imports and analyses then simply do not run.
+POST/PUT need CSRF.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/chess` | `{available, accounts: ChessAccountOut[], statuses: {queued, running, done, failed, skipped}}` |
+| PUT | `/chess/accounts` | `{lichess?, chesscom?}` — a username per site; empty or `null` removes that account (its games stay). `422 chess_username_invalid` → `ChessAccountOut[]` `{site, username, enabled, last_sync_at, last_error}` |
+| POST | `/chess/sync` | `202 {accounts}` — import at the worker's next tick (within a minute) |
+| GET | `/chess/games?speed&result=win\|loss\|draw&before&limit` | Newest first → `ChessGameOut[]` `{id, site, url, played_at, my_color, white, black, ratings, result, my_result, speed, time_control, eco, opening, analysis_status, accuracy, blunders, mistakes, inaccuracies}` |
+| GET | `/chess/games/{id}` | `ChessGameDetail`: the above + `pgn`, `evals[] {ply, san, cp, mate, win (White's Win% after the move), best_san}`, `mistakes_list[] {ply, fen, played_san, best_san, lines[] {san, pv_san, cp, mate, win}, win_before, win_after, win_drop, severity, phase, tags, clock_ms}` (the owner's moves only), `review`, `review_kind (model\|model_cut\|template)`, `review_model`, `analysis_error`, `analysed_at` |
+| POST | `/chess/games/{id}/reanalyse` | Back to the queue with priority (any status but `running`: `409 chess_analysis_running`) → `ChessGameOut` |
+
+Realtime: `chess.game.updated` `{game_id, status}` on every analysis status change,
+`chess.games.imported` `{site, added, error}` after each account import, `chess.accounts.updated`.
+Agent tools use `503 chess_unavailable` / `422 chess_invalid` from the service client as their
+error text.

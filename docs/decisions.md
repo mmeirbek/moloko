@@ -629,6 +629,33 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
   the cause → smallest fix → regression test), both with skills.
 
+## Memory v3: the memory eval (issue #70, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-memory-v3-design.md`. Decided without the owner
+(night sprint); each point can be overturned.
+
+- **Measure before building.** `evals/memory` has 48 cases (~2/3 Russian): the five LongMemEval
+  abilities plus "a correction is never repeated", "emotional context" and "help style", in
+  the owner's domains (code, chess, TikTok). "Better than Letta" is the numbers M1–M5 in the
+  design, not a feature list.
+- **One case, two tiers.** A case carries both the memory state the pipeline *should* form
+  (Tier P: prompt only, no database) and the dated sessions that should form it (Tier S: the
+  real reflection, profile rewrite, search index and recall on a throwaway database). A gap
+  between the two tiers is a gap in forming memory, not in using it.
+- **Until episodes and help preferences exist** (PRs 5–6), Tier P renders a case's episodes as
+  facts and its preferences into the `help_style` block, which is where the owner's words about
+  help land today. The cases stay the same when those features arrive; only `prompt.py` changes.
+- **Tier S replays without `ChatService`.** It writes messages with the session's clock and
+  calls `chat_prompt()`, `learn_from_message(force=True)`, `profile.consolidate` and
+  `chat_memory.recall` directly: the stream manager adds a queue and Valkey and no memory
+  behaviour. Each case gets its own throwaway owner, deleted afterwards; the eval model is
+  priced at 0 so the budget guard never skips reflection.
+- **A correction case fails on one bad sample** (`never_include`), not on half: the roadmap's
+  done-criterion is "never repeated". Abstention uses a fixed judge question (`abstains`).
+- **Letta is an interface for now** (`systems/letta.py`): the V1 server was archived in
+  August 2026 and a fair run needs a model key and a pinned image (PR 9). No baseline numbers
+  were produced on 2026-12-03: there was no model key on the build machine.
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
@@ -700,6 +727,72 @@ the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-drive
   in a long silent step (it watches the socket; the Codex service still waits for the next line).
 - **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
   driving the sign-in from the web UI (that would relay the sign-in through moloko).
+
+## Chess, part 1 — engine, imported games, reviews (issue #66, 2026-12-03)
+
+Design: `docs/superpowers/specs/2026-12-03-chess-design.md`. Built overnight without the owner;
+every choice below is the agent's and open to change.
+
+- **No GPL code in moloko.** Stockfish (GPL-3.0) is the official release binary in its own image
+  (`infrastructure/docker/chess.Dockerfile`, SHA-256 pinned, its `Copying.txt` kept in
+  `/licenses/stockfish`), spoken to over UCI from a separate program — an aggregate, like git in
+  the sandbox. python-chess, chessground, chessops and stockfish.js (all GPL) are not used. The
+  rules are chess.js (BSD-2) in the `chess` service and in the web; the board is
+  react-chessboard (MIT). The backend knows no chess rules: PGN and FEN are strings to it.
+- **The `chess` service** (`apps/chess`, ~300 lines of TypeScript run by Node 22's type
+  stripping, no build step) is behind `COMPOSE_PROFILES=chess` and `CHESS_URL`; with either
+  unset nothing chess-related runs. Internal network only, a bearer token
+  (`CHESS_SERVICE_TOKEN`; no token = every request refused), read-only, no volumes, no socket,
+  `cpus`/`mem_limit` capped (3 CPUs, 768 MB; measured ~460 MB with the 256 MB hash). Scores are
+  returned from White's side.
+- **Where the logic lives:** the service answers "parse this PGN (FENs, UCI, clocks, material,
+  pieces left en prise)" and "evaluate these FENs". Classification, accuracy, phases, tags and
+  the review are in the backend (`app/chess/`) so they are tested in one place with recorded
+  service answers (`tests/fixtures/chess/`).
+- **Lichess's method:** Win% from centipawns, drop ≥ 30 blunder, ≥ 20 mistake, ≥ 10 inaccuracy,
+  moves made when the game was already decided (> 90 % or < 10 % before and after) not counted,
+  accuracy = mean of volatility-weighted and harmonic means. Engine budgets in nodes (1 M per
+  position, then MultiPV 3 with 4 M at each of the owner's candidate mistakes), so results do not
+  depend on load. A candidate whose move turns out to be among the deep lines within 10 % is
+  dropped. Lichess's own evaluations are used when the game was analysed there (only the start
+  position is evaluated again). Tags: `hung_piece`, `missed_mate`, `missed_win_material`,
+  `allowed_tactic`, `time_trouble` (simple facts, not a tactics engine); `opening_deviation`
+  waits for the opening report (part 5).
+- **One cron tick a minute** (`chess_tick`) instead of a separate ARQ job: imports due accounts,
+  then analyses games one at a time for up to ~50 s, holding a Valkey lock. With the lock held,
+  any game still `running` was left by a stopped worker and goes back to `queued`. A game that
+  fails to analyse becomes `failed` with the reason (never stuck); the service being down puts it
+  back in the queue. Every status change writes `chess.game.updated` in the same transaction.
+- **Import:** usernames only, no tokens; one request at a time; 429 or 404 is written to the
+  account (`last_error`, shown on the page) and retried at the next turn. Lichess asks for games
+  after the newest one imported; chess.com reads the current and previous month with
+  `If-None-Match`, and follows archive links only on `CHESS_CHESSCOM_URL`. The first import takes
+  at most `CHESS_BACKFILL_GAMES` (200) newest games; those older than a day are analysed only in
+  `CHESS_NIGHT_HOURS` (01–07 in the owner's time zone from Settings → Notifications). Bullet is
+  imported but not analysed (`CHESS_ANALYSE_SPEEDS`); "Analyse again" works for any game.
+  Standard chess only. User-Agent `moloko-chess/1 (self-hosted)` without the owner's name.
+- **The review:** one model call per game (`CHESS_REVIEW_MODEL` → `CHAT_SUMMARY_MODEL` → default;
+  ledger source `chess`; refused by the monthly limit and the paid-keys switch like any call).
+  The model gets engine facts only — moves, chances, lines, tags; no player names, no PGN
+  comments — fenced as data, and is told to write every move with its move number. Every move in
+  the answer is checked: a numbered move must be the played move or an engine-line move at that
+  very ply; an unnumbered piece move must appear somewhere in the game or the lines. Sentences
+  that fail are removed (`model_cut`, said under the review); if fewer than two sentences survive
+  or more were removed than kept, the template review is stored instead (`template`). No model,
+  a failing provider or the limit → the template, never an error. Mock provider: works (echo).
+- **Usernames on the Chess page** (card «Аккаунты»), not in a new Settings section; removing a
+  username keeps its games. The **Chess** entry is always in the sidebar; the page says how to
+  turn the service on when it is off.
+- **Agent tools** (group `chess`, available only with `CHESS_URL`): `chess_games`,
+  `chess_game_review`, `chess_analyse` (FEN → MultiPV 3 for `CHESS_EVAL_MOVETIME_MS`; PGN → both
+  sides' mistakes from one pass), `chess_weaknesses` (read) and `chess_import_games` (write: calls
+  the sites). The chat itself still has no tools; the `<chess>` prompt block, «moloko writes
+  first» and the digest line are part 4.
+- **Board in chat:** a ```` ```fen ```` or ```` ```pgn ```` block is drawn as a board when chess.js
+  accepts it, else shown as code; no HTML is rendered.
+- **Surfaces:** web desktop and phone (board `min(100%, 480px)`, 358 px on an iPhone 14, moves and
+  buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
+- **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
 ## Dependency register
 
@@ -801,6 +894,13 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | @anthropic-ai/claude-code (Claude Code CLI, npm, in the `claude-code` image) | 2.1.331 (npm lockfile, sha512 per platform) | Proprietary («© Anthropic PBC. All rights reserved», Anthropic's terms); installed at build time, not redistributed | Agents' coding tasks with the owner's Claude subscription | #63 | 2026-12-03 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
+| **Chess, part 1 (2026-12-03)** | | | | | |
+| official-stockfish/Stockfish (release binary in the `chess` image, run as a separate program) | sf_19 (sha256 amd64 `9defc0d4…`, arm64 `fe26cfd1…`) | GPL-3.0 (not linked; licence copied into the image) | Chess engine | chess | 2026-12-03 |
+| chess.js | 1.4.0 | BSD-2-Clause | Chess rules, PGN/FEN/SAN (`chess` service and web) | chess | 2026-12-03 |
+| react-chessboard | 5.12.4 | MIT | The board in the web app | chess | 2026-12-03 |
+| @dnd-kit/core, /modifiers, /utilities, /accessibility (via react-chessboard) | 6.3.1 / 9.0.0 / 3.2.2 / 3.1.1 | MIT | Drag-and-drop under the board | chess | 2026-12-03 |
+| typescript / @types/node (dev, `apps/chess`) | 5.9.3 / 22.20.5 | Apache-2.0 / MIT | Type check of the chess service | chess | 2026-12-03 |
+| lichess.org API, chess.com PubAPI | — | external services, public data, no account | The owner's games | chess | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

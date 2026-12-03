@@ -11,7 +11,9 @@ Every chat answer — web, Telegram, IDE — gets its system prompt from `chat_p
 hand-off rule), the owner's local date and time, then fenced DATA: profile and facts
 (`memory/context.py`), learning topics and due cards, the summary of older messages, recall.
 Never assemble a chat prompt another way: the three surfaces drifted apart before (Telegram had
-no summary, recall or learning). Evals build the same text through `evals/companion/prompt.py`.
+no summary, recall or learning). Evals build the same text through `evals/companion/prompt.py` and `evals/memory/prompt.py`.
+Run `evals/memory` (Tier P and S, see `evals/README.md`) before and after any change to how
+memory is formed or shown; "correction never repeated" must stay at 100%.
 
 Memory is not "muted". The old header told the model never to mention memory unless asked, so
 the companion ignored what it knew. Now it brings a fact up when it matters and never recites.

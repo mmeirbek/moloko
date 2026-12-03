@@ -27,6 +27,7 @@ flowchart TB
     backend -.-> tts["tts (optional)<br/>Kokoro"]
     worker -.-> codex["codex (optional)"]
     worker -.-> claudecode["claude-code (optional)"]
+    worker -.-> chess["chess (optional)<br/>chess.js + Stockfish"]
 ```
 
 - Only Caddy publishes a port, bound to loopback. TLS is Tailscale's.
@@ -176,6 +177,7 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 - **Costs** (`app/services/usage.py`): every model call writes a `usage_records` row; the monthly budget emits `budget.warning` and can stop new model calls.
 - **Voice & search provider** (`app/services/ai_services.py`): speech-to-text and embeddings through the owner's OpenAI-type provider.
 - **Local speech-to-text** (`apps/stt`, compose services `stt` + `stt-models`): Whisper (faster-whisper, int8, CPU) behind an OpenAI-compatible API on the internal network; the backend's `app/services/stt.py` uses it first and falls back to the provider. `stt-models` downloads the pinned model once into a volume over its own network; `stt` has no internet.
+- **Chess** (`apps/chess`, `app/chess/`, compose profile `chess`): a Node service with chess.js and the Stockfish binary (UCI) on the internal network; the backend holds PGN/FEN as text and does the classification and the checked review. The worker's `chess_tick` imports from lichess / chess.com and analyses one game at a time under a Valkey lock.
 - **Chat files** (`app/services/files.py`, `attachments.py`, `images.py`): uploads are parsed as they stream in and written straight to `FILE_STORAGE_ROOT` (`files` volume, backed up with the workspaces); the row keeps metadata and the text for prompts and search. Prompts get text within a character budget (newest message first, cut text marked), pictures within a picture budget (big ones as a downscaled copy made by PyAV in a child process), other files as a one-line description.
 - **Browser** (`app/sandbox/runner.py` `/v1/browse`, `app/sandbox/egress.py`, `app/tools/builtin/browser.py`) and **export** (`app/services/export.py`).
 - **Mascot** (`apps/web/features/mascot/`): one art file (`cow-art.json`) for the UI, the office (`engine/cow.ts`) and the icons.
@@ -208,4 +210,4 @@ flowchart LR
 
 Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, push notifications, search
 index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every
-10 s).
+10 s), chess import and analysis (every minute, only with `CHESS_URL`).

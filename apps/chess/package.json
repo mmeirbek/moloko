@@ -1,0 +1,22 @@
+{
+  "name": "@moloko/chess",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "moloko's chess service: chess.js rules + the Stockfish engine over UCI",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

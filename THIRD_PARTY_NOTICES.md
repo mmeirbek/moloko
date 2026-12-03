@@ -190,3 +190,24 @@ not redistributed by it. «© Anthropic PBC. All rights reserved. Use is subject
 Agreements outlined here: https://code.claude.com/docs/en/legal-and-compliance» — for a Claude
 Pro/Max plan, Anthropic's Consumer Terms of Service.
 
+## Stockfish — chess engine (GPL-3.0), a separate program
+
+The official release binary of Stockfish sf_19 (https://github.com/official-stockfish/Stockfish)
+is included, unmodified, in the `chess` container image (`infrastructure/docker/chess.Dockerfile`)
+and run as its own process; moloko talks to it over the UCI text protocol on stdin/stdout and
+neither copies nor links any of its code (an aggregate under GPL-3.0 §5). Its licence and authors
+list are copied into the image at `/licenses/stockfish/` (`Copying.txt`, `AUTHORS`). Copyright
+the Stockfish developers. The image is built on the owner's machine and not distributed; anyone
+who distributes it must also offer Stockfish's corresponding source (the tag `sf_19` above).
+
+## chess.js (BSD-2-Clause)
+
+Used as an npm package (1.4.0) by the `chess` service and the web app; not copied.
+Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com). All rights reserved. Redistribution and use
+in source and binary forms, with or without modification, are permitted under the BSD 2-Clause
+licence, whose full text ships with the package (`node_modules/chess.js/LICENSE`).
+
+## react-chessboard (MIT)
+
+Used as an npm package (5.12.4, with @dnd-kit, MIT) for the board in the web app; not copied.
+Copyright (c) 2022 Ryan Gregory — https://github.com/Clariity/react-chessboard

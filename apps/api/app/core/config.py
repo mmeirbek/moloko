@@ -411,6 +411,32 @@ class Settings(BaseSettings):
     claude_code_models: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["sonnet", "opus", "haiku", "fable"]
     )
+
+    # --- Chess (optional service `chess`, COMPOSE_PROFILES=chess). Unset CHESS_URL = off.
+    chess_url: str | None = None
+    chess_service_token: SecretStr | None = None
+    chess_request_timeout_seconds: int = Field(300, ge=10, le=3600)
+    # Import: every this many minutes; at most this many games on an account's first import.
+    chess_sync_minutes: int = Field(15, ge=1, le=24 * 60)
+    chess_backfill_games: int = Field(200, ge=0, le=5000)
+    # Older games (the first import) are analysed only in these hours of the owner's day ("1-7").
+    chess_night_hours: str = Field("1-7", pattern=r"^\d{1,2}-\d{1,2}$")
+    # Games of other speeds (bullet, ultraBullet) are imported but not analysed.
+    chess_analyse_speeds: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["blitz", "rapid", "classical", "correspondence"]
+    )
+    # Engine budget in nodes (reproducible, independent of load): every move, and a deeper
+    # MultiPV pass at each of the owner's mistakes. Interactive evaluations use time.
+    chess_nodes_per_ply: int = Field(1_000_000, ge=10_000, le=20_000_000)
+    chess_nodes_deep: int = Field(4_000_000, ge=10_000, le=20_000_000)
+    chess_eval_movetime_ms: int = Field(1500, ge=100, le=5000)
+    # A short review per game written by a model that only explains the engine's lines;
+    # false (or no usable model) = the template review. CHESS_REVIEW_MODEL: one of your enabled
+    # models by name; empty = CHAT_SUMMARY_MODEL, else your default model.
+    chess_review_enabled: bool = True
+    chess_review_model: str = ""
+    chess_lichess_url: str = "https://lichess.org"
+    chess_chesscom_url: str = "https://api.chess.com"
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
@@ -492,6 +518,8 @@ class Settings(BaseSettings):
         "codex_service_token",
         "claude_code_url",
         "claude_code_service_token",
+        "chess_url",
+        "chess_service_token",
         mode="before",
     )
     @classmethod
@@ -509,6 +537,7 @@ class Settings(BaseSettings):
         "chat_recall_types",
         "tts_local_languages",
         "claude_code_models",
+        "chess_analyse_speeds",
         mode="before",
     )
     @classmethod

@@ -93,7 +93,7 @@ class BaseTool(ABC):
     name: str
     title: str
     description: str
-    group: str  # files | terminal | web | github | memory | team | mcp
+    group: str  # files | terminal | web | github | memory | team | mcp | history | chess
     category: ToolCategory
     input_schema: dict[str, Any]
     timeout_seconds: float | None = None  # None = TOOL_TIMEOUT_SECONDS

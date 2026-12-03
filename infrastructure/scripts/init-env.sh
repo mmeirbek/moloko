@@ -37,6 +37,11 @@ if [[ "${1:-}" == "--add-missing" ]]; then
     echo "CLAUDE_CODE_SERVICE_TOKEN=$(gen)" >> .env
     echo "Added CLAUDE_CODE_SERVICE_TOKEN."
   fi
+  if ! grep -qE '^CHESS_SERVICE_TOKEN=.+' .env; then
+    sed -i '/^CHESS_SERVICE_TOKEN=/d' .env
+    echo "CHESS_SERVICE_TOKEN=$(gen)" >> .env
+    echo "Added CHESS_SERVICE_TOKEN."
+  fi
   # Sandbox values copied from an older .env.example → today's defaults (the command image
   # with Node.js and git, room for npm/builds). A value changed by hand is left alone.
   new_default() {  # key old new
@@ -82,6 +87,7 @@ sed \
   -e "s|^SANDBOX_RUNNER_TOKEN=.*|SANDBOX_RUNNER_TOKEN=$(gen)|" \
   -e "s|^CODEX_SERVICE_TOKEN=.*|CODEX_SERVICE_TOKEN=$(gen)|" \
   -e "s|^CLAUDE_CODE_SERVICE_TOKEN=.*|CLAUDE_CODE_SERVICE_TOKEN=$(gen)|" \
+  -e "s|^CHESS_SERVICE_TOKEN=.*|CHESS_SERVICE_TOKEN=$(gen)|" \
   -e "s|^DOCKER_GID=.*|DOCKER_GID=$(docker_gid)|" \
   -e "s|^WEBAUTHN_RP_ID=.*|WEBAUTHN_RP_ID=$name|" \
   -e "s|^WEBAUTHN_ORIGINS=.*|WEBAUTHN_ORIGINS=${name:+https://$name}|" \
