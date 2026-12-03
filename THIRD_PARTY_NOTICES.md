@@ -212,6 +212,33 @@ licence, whose full text ships with the package (`node_modules/chess.js/LICENSE`
 Used as an npm package (5.12.4, with @dnd-kit, MIT) for the board in the web app; not copied.
 Copyright (c) 2022 Ryan Gregory — https://github.com/Clariity/react-chessboard
 
+## FFmpeg — video and audio (LGPL-2.1+ / GPL-2.0+ build), a separate program
+
+The `render` container image (`infrastructure/docker/render.Dockerfile`) installs Debian's
+`ffmpeg` package (https://ffmpeg.org), unmodified, with its libraries (libx264, libass, …). The
+render service runs `ffmpeg` / `ffprobe` as separate processes and neither copies nor links any
+of their code. Debian's build is licensed GPL-2.0-or-later as a whole (it enables GPL parts such
+as libx264); the licence texts are in the image at `/usr/share/doc/ffmpeg/copyright` and
+`/usr/share/common-licenses/`. Copyright the FFmpeg developers. The image is built on the owner's
+machine and not distributed; anyone who distributes it must also offer the corresponding source
+(Debian's `ffmpeg` source package of the installed version).
+
+## Montserrat — caption font (SIL Open Font License 1.1)
+
+The captions of rendered videos use Montserrat, installed in the `render` image from Debian's
+`fonts-montserrat` package; the font files are not in this repository. Copyright 2011 The
+Montserrat Project Authors (https://github.com/JulietaUla/Montserrat). Licensed under the SIL
+Open Font License, Version 1.1 (https://openfontlicense.org); the licence text is in the image at
+`/usr/share/doc/fonts-montserrat/copyright`. Text drawn in a font into a video is not a
+derivative of the font.
+
+## Stock clips — Pexels and Pixabay (optional, the owner's own keys)
+
+Only when the owner adds `PEXELS_API_KEY` / `PIXABAY_API_KEY`. Clips are downloaded on request
+under the Pexels License (https://www.pexels.com/license/) and the Pixabay Content License
+(https://pixabay.com/service/license-summary/); the author and source link are stored with each
+clip and shown on the project. Nothing from these services ships with moloko.
+
 ## Tauri app template
 
 The skeleton of `apps/desktop/src-tauri` (`main.rs` calling `lib.rs::run`, `build.rs`, the

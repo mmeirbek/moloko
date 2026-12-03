@@ -17,7 +17,14 @@ from typing import TYPE_CHECKING, Any
 
 from app.claude_code.client import PROVIDER, ClaudeCodeClient
 from app.providers.base import ProviderError, Usage
-from app.runtimes.cli_run import EXCERPT, emit_step, record_usage, save_state, take_notes
+from app.runtimes.cli_run import (
+    EXCERPT,
+    emit_step,
+    open_cli_turn,
+    record_usage,
+    save_state,
+    take_notes,
+)
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -164,6 +171,7 @@ async def run_with_claude_code(
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)
+        await open_cli_turn(ctx, setup, text)
         reader = StreamReader()
         exit_code: int | None = None
         stderr = ""
@@ -199,7 +207,10 @@ async def run_with_claude_code(
                 if stderr.strip()
                 else f"Claude Code exited ({exit_code})"
             )
-        await record_usage(ctx, setup, usage_of(result.get("usage") or {}))
+        await record_usage(
+            ctx, setup, usage_of(result.get("usage") or {}), finish=not result.get("is_error")
+        )
+        await runtime._snapshot(ctx, "turn")
         if result.get("is_error"):
             raise failure(
                 str(result.get("result") or "Claude Code failed"), result.get("api_error_status")
