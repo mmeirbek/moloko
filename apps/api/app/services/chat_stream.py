@@ -21,12 +21,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, new_error_id
 from app.events import bus
+from app.memory import chat_tools
 from app.models.chat import Conversation, Message
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.providers.gateway import ModelGateway, ModelTarget, estimate_cost
 from app.schemas.chat import MessageOut
 from app.services import chat_memory
 from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents
+from app.services.chat_tools_loop import Hooks, add_usage
+from app.services.chat_tools_loop import answer as answer_with_tools
 from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.chat")
@@ -64,6 +67,12 @@ class StreamState:
     prompt_chars: int = 0
     # Set when the chat may hand the message to the agents (services/chat_handoff).
     handoff: Handoff | None = None
+    # Memory tools of this answer (memory/chat_tools.py); None = none offered.
+    memory: chat_tools.ChatMemory | None = None
+    # Steps before the current one (they called tools): their usage is already in the
+    # ledger, and where the current step's text starts (for a cut-off estimate).
+    earlier: Usage = field(default_factory=Usage)
+    step_start: int = 0
 
     @property
     def text(self) -> str:
@@ -117,12 +126,14 @@ class ChatStreamManager:
         target: ModelTarget,
         request: ChatRequest,
         handoff: Handoff | None = None,
+        memory: chat_tools.ChatMemory | None = None,
     ) -> StreamState:
         state = StreamState(
             message_id=message_id,
             conversation_id=conversation_id,
             user_id=user_id,
             handoff=handoff,
+            memory=memory,
             prompt_chars=len(request.system or "") + sum(len(m.content) for m in request.messages),
         )
         self._streams[message_id] = state
@@ -282,35 +293,101 @@ class ChatStreamManager:
             except Exception:  # noqa: BLE001 — fan-out is best effort
                 logger.warning("chat_hook_failed", extra={"message_id": str(state.message_id)})
 
+    async def _text(self, state: StreamState, text: str) -> None:
+        state.parts.append(text)
+        await self._emit(
+            state, ("message.delta", {"message_id": str(state.message_id), "text": text})
+        )
+        # Other devices see the answer grow live (stream-only, not stored).
+        await bus.publish_ephemeral(
+            state.user_id,
+            "chat.message_delta",
+            {
+                "conversation_id": str(state.conversation_id),
+                "message_id": str(state.message_id),
+                "text": text,
+            },
+        )
+
+    async def _step_done(
+        self, state: StreamState, target: ModelTarget, result: ChatResult, nxt: ChatRequest
+    ) -> None:
+        """A step that called tools ended: its cost goes to the ledger now (a later cut-off
+        must not lose it), and the next step is what a cut-off estimate counts."""
+        from app.services import usage as ledger
+
+        async with self.sessionmaker() as db:
+            await ledger.record(
+                db,
+                user_id=state.user_id,
+                target=target,
+                usage=result.usage,
+                source="chat",
+                conversation_id=state.conversation_id,
+            )
+            await db.commit()
+            state.earlier = add_usage(state.earlier, result.usage)
+            state.prompt_chars = len(nxt.system or "") + sum(len(m.content) for m in nxt.messages)
+            state.step_start = len(state.text)
+            # The monthly limit stops the next step too (the answer fails with the reason).
+            await ledger.ensure_within_budget(db, state.user_id, target)
+
+    async def _answer(
+        self, state: StreamState, target: ModelTarget, request: ChatRequest
+    ) -> ChatResult | None:
+        memory = state.memory
+
+        async def run_call(call: Any) -> chat_tools.Outcome:
+            assert memory is not None
+            return await chat_tools.run(
+                self.sessionmaker, self.gateway, self.gateway.settings, memory, call
+            )
+
+        async def on_op(op: dict[str, Any]) -> None:
+            await self._emit(
+                state, ("message.memory_op", {"message_id": str(state.message_id), **op})
+            )
+
+        async def on_step(result: ChatResult, nxt: ChatRequest) -> None:
+            await self._step_done(state, target, result, nxt)
+
+        async def on_text(text: str) -> None:
+            await self._text(state, text)
+
+        return await answer_with_tools(
+            lambda req: self.gateway.stream(target, req),
+            request,
+            memory,
+            run_call,
+            self.gateway.settings.chat_memory_tool_steps,
+            Hooks(on_text=on_text, on_op=on_op, on_step=on_step),
+        )
+
     async def _run(self, state: StreamState, target: ModelTarget, request: ChatRequest) -> None:
-        result: ChatResult | None = None
         try:
-            async for chunk in self.gateway.stream(target, request):
-                if chunk.text:
-                    state.parts.append(chunk.text)
-                    await self._emit(
-                        state,
-                        (
-                            "message.delta",
-                            {"message_id": str(state.message_id), "text": chunk.text},
-                        ),
-                    )
-                    # Other devices see the answer grow live (stream-only, not stored).
-                    await bus.publish_ephemeral(
-                        state.user_id,
-                        "chat.message_delta",
-                        {
-                            "conversation_id": str(state.conversation_id),
-                            "message_id": str(state.message_id),
-                            "text": chunk.text,
-                        },
-                    )
-                if chunk.result is not None:
-                    result = chunk.result
+            result = await self._answer(state, target, request)
+            if result is not None and result.tool_calls and not state.text.strip():
+                # The model only kept calling tools: no answer to show (never a blank success).
+                await self._finish(
+                    state,
+                    target,
+                    "failed",
+                    result=result,
+                    error=(
+                        "memory_tool_steps",
+                        "The model kept searching memory without answering. Ask again.",
+                        new_error_id(),
+                    ),
+                )
+                return
             await self._finish(state, target, "completed", result=result)
         except ProviderError as exc:
             await self._finish(
                 state, target, "failed", error=(f"provider_{exc.kind}", exc.message, new_error_id())
+            )
+        except AppError as exc:  # the budget ran out between tool steps
+            await self._finish(
+                state, target, "failed", error=(exc.code, exc.message, new_error_id())
             )
         except asyncio.CancelledError:
             task = asyncio.current_task()
@@ -408,9 +485,10 @@ class ChatStreamManager:
             status, text = "failed", ""
         values: dict[str, Any] = {"status": status, "content": text, "completed_at": now}
         if result is not None:
-            values["input_tokens"] = result.usage.input_tokens
-            values["output_tokens"] = result.usage.output_tokens
-            values["cost_usd"] = estimate_cost(target, result.usage)
+            total = add_usage(state.earlier, result.usage)  # every step of the answer
+            values["input_tokens"] = total.input_tokens
+            values["output_tokens"] = total.output_tokens
+            values["cost_usd"] = estimate_cost(target, total)
             if result.model:
                 values["model"] = result.model
         if error is not None:
@@ -444,13 +522,15 @@ class ChatStreamManager:
                         source="chat",
                         conversation_id=state.conversation_id,
                     )
-                elif status == "cancelled" or state.text:
+                elif status == "cancelled" or len(state.text) > state.step_start:
                     # Cut off mid-way: the provider bills it, but never reported usage.
                     await ledger.record(
                         db,
                         user_id=state.user_id,
                         target=target,
-                        usage=estimate_usage(state.prompt_chars, len(state.text)),
+                        usage=estimate_usage(
+                            state.prompt_chars, len(state.text) - state.step_start
+                        ),
                         source="chat",
                         conversation_id=state.conversation_id,
                         basis="estimate",

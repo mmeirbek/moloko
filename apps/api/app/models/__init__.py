@@ -10,7 +10,7 @@ from app.models.episode import Episode
 from app.models.event import AgentEvent
 from app.models.help import HelpPreference, MessageFeedback
 from app.models.ide import AccessToken, Skill
-from app.models.memory import Memory, MemoryRevision
+from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
 from app.models.profile import ProfileBlock, ProfileBlockRevision
@@ -54,6 +54,7 @@ __all__ = [
     "Integration",
     "McpServer",
     "Memory",
+    "MemoryOp",
     "MemoryRevision",
     "MemorySleepRun",
     "Message",

@@ -2,7 +2,7 @@
 last shown to a chat answer (for staleness; filled from ``messages.memory_used``).
 
 Revision ID: 0039_memory_sleep
-Revises: 0037_episodes
+Revises: 0036_memory_ops
 Create Date: 2026-12-03 22:00:00+00:00
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0039_memory_sleep"
-down_revision: str | Sequence[str] | None = "0037_episodes"
+down_revision: str | Sequence[str] | None = "0036_memory_ops"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

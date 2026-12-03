@@ -12,6 +12,7 @@ from app.agents.state import AgentType, MemoryType
 from app.core.config import Settings
 from app.core.errors import AppError, NotFound
 from app.events import bus
+from app.memory.chat_tools import mark_undone
 from app.memory.context import MemoryContext, build_memory_context
 from app.models.agent import Agent
 from app.models.memory import Memory, MemoryRevision
@@ -207,17 +208,17 @@ class MemoryService:
         await bus.commit(self.db)
 
     async def undo_learned(self, user_id: uuid.UUID, memory_id: uuid.UUID) -> Memory | None:
-        """Undo what moloko learned: a learned (or nightly merged) fact is deleted, and the
-        facts it replaced (if any) are current again. Returns the restored fact. Closing a
-        fact by learning is undone on the closed fact itself."""
+        """Undo what moloko learned, merged at night, or the chat wrote: that fact is deleted,
+        and the facts it replaced (one for an update, several for a nightly merge) are current
+        again. Returns the restored fact. Closing a fact is undone on the closed fact itself."""
         memory = (
             await self.db.execute(select(Memory).where(Memory.id == memory_id).with_for_update())
         ).scalar_one_or_none()
         if memory is None or memory.user_id != user_id:
             raise NotFound("Memory not found.")
         restored: Memory | None = None
-        if memory.created_by in ("learned", "sleep") and memory.valid_to is None:
-            # The facts it replaced: one for an update, several for a nightly merge.
+        await mark_undone(self.db, user_id, memory_id)  # the chat's op, if it made this
+        if memory.created_by in ("learned", "chat", "sleep") and memory.valid_to is None:
             replaced = list(
                 (
                     await self.db.execute(

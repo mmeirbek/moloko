@@ -88,6 +88,18 @@ class MemoryEpisodeUsedOut(BaseModel):
     n: int  # the number the episode carried in this answer's prompt
 
 
+class MemoryOpOut(BaseModel):
+    """What the chat did with memory while writing this answer (chat memory tools)."""
+
+    op: str  # search | remember | correct | forget
+    title: str  # the fact's title, or what was searched for
+    id: uuid.UUID | None = None  # the memory_ops row (not for search)
+    undo: uuid.UUID | None = Field(
+        default=None, description="POST /memories/{undo}/undo reverts this change"
+    )
+    undone: bool = False
+
+
 class MemoryUsedOut(BaseModel):
     """Everything memory gave the model for this answer."""
 
@@ -97,7 +109,7 @@ class MemoryUsedOut(BaseModel):
     prefs: list[dict[str, Any]] = Field(default_factory=list)
     observations: list[dict[str, Any]] = Field(default_factory=list)  # accepted patterns
     recall: list[RecalledSourceOut] = Field(default_factory=list)
-    ops: list[dict[str, Any]] = Field(default_factory=list)
+    ops: list[MemoryOpOut] = Field(default_factory=list)
 
 
 class MessageFeedbackOut(BaseModel):
