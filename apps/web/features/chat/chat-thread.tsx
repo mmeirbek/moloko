@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
 import { RecalledSources, SummaryNotice } from "./chat-memory";
+import { MemoryOpChips } from "./memory-op-chips";
 import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
 import { MarkdownText } from "./markdown";
@@ -146,6 +147,7 @@ function AssistantMessage() {
       {/* moloko's own face on its answers: the logo tile. */}
       <LogoMark size="sm" className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {message && <MemoryOpChips message={message} />}
         <div className="max-w-full text-sm leading-relaxed">
           {streaming && !message?.content ? (
             <Thinking phases={[t("thinking"), t("pondering"), t("composing"), t("stillThinking")]} since={message?.created_at} className="py-1.5 text-muted-foreground" />

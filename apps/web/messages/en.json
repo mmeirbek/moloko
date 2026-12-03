@@ -309,7 +309,8 @@
       "provider_unknown": "The provider request failed.",
       "interrupted": "The answer was interrupted because the server restarted.",
       "internal_error": "Something went wrong while generating the answer.",
-      "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again."
+      "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again.",
+      "memory_tool_steps": "The model searched memory but never answered. Ask again."
     },
     "agentsMode": "Hand to agents",
     "handOff": "Hand off to agents",
@@ -354,6 +355,16 @@
         "task": "task",
         "memory": "memory",
         "other": "other"
+      },
+      "ops": {
+        "searching": "Searching memory…",
+        "searched": "Looked in memory: {title}",
+        "remembered": "Remembered: {title}",
+        "corrected": "Corrected: {title}",
+        "forgot": "Forgot: {title}",
+        "other": "Memory: {title}",
+        "undo": "Undo",
+        "undone": "undone"
       }
     },
     "mention": {
