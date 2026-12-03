@@ -685,6 +685,20 @@ the owner (night sprint); each point can be overturned.
   A half-streamed answer is still never restarted. Codex and Claude Code get no moloko tools
   in the chat (they have their own); the mock streams a call with `[[mock:tool:<name>:<json>]]`.
 
+## Memory v3: episodes (issue #74, 2026-12-03)
+
+- **On by default.** The design said `MEMORY_EPISODES=false`; the owner overrode it: episodes
+  are learned and shown from the start. The flag stays so a server can turn them off.
+- **No extra model call.** Episodes ride in the reflection reply next to `changes`; the reply
+  may now be up to 2048 tokens, because a cut-off JSON reply loses the facts too.
+- **Updated in place, not versioned.** An episode is an event, not a truth that changes: the
+  outcome and status are filled in later. Facts keep their time-valid history; episodes don't.
+  `valid_to` is reserved (withdrawn) and filtered everywhere.
+- **The guard against a guessed feeling is in code**, not only in the instructions: a feeling
+  the owner did not put in words is dropped by the parser (see `docs/internals/memory.md`).
+- **Recall finds episodes** (`episode` joined the default `CHAT_RECALL_TYPES`). An install whose
+  `.env` sets that list explicitly has to add `episode` itself.
+
 ## Costs counted carefully (issue #40, 2026-12-01)
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the

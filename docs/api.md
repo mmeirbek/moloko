@@ -101,7 +101,7 @@ curl -b jar $B/api/v1/auth/me
 | POST | `/chats/{id}/messages/{mid}/cancel` | Stop a running answer → `{cancelled}`; the partial text is kept with status `cancelled` |
 
 Assistant message `status`: `streaming` → `completed` \| `failed` (with `error_code`, `error_message`, `error_id`) \| `cancelled`.
-Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [], prefs: [], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact carried in the prompt. `null` on older answers and on messages that are not chat answers. `episodes`, `prefs` and `ops` stay empty until those features exist.
+Assistant answers (web chat and Telegram) carry `memory_used`: `{facts: [{id, n}], profile: [block keys], episodes: [{id, n}], prefs: [], recall: [same items as recalled_sources], ops: []}` — what memory gave the model for this answer; `n` is the number the fact or episode carried in the prompt. `null` on older answers and on messages that are not chat answers. `prefs` and `ops` stay empty until those features exist.
 Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`, `provider_unavailable`, `provider_bad_request`, `provider_model_not_found`, `provider_unknown`, `interrupted` (server restarted mid-answer), `internal_error`.
 
 ## Endpoints — agents, tasks, events, system (Sprint 3)
@@ -159,6 +159,8 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | POST | `/memories` | `{memory_type, agent_id?, project?, title, content, pinned?}` (scope rules: `docs/decisions.md`, Sprint 6) |
 | GET / PATCH / DELETE | `/memories/{id}` | Read; edit (`title, content, project, pinned` — saves a new revision); forget (deletes the entry and its history) |
 | GET | `/memories/{id}/revisions` | Change history, newest first |
+| GET | `/episodes?status&limit` | Episodes (what happened, when, `feeling` in the owner's words, `valence` −2..2, `outcome`, `status` open\|closed, `tags`), open first, then newest. Private ones are never listed |
+| PATCH / DELETE | `/episodes/{id}` | Edit or close (only the fields sent; `null` clears an optional one; clearing `feeling` clears `valence`) → `EpisodeOut`; forget (deletes it). Audit `episode.updated` / `episode.deleted`. Errors: `404`, `422 invalid_episode` (empty title/what, ends before it starts), `422 memory_too_long` |
 | POST | `/tasks/{id}/plan/approve`, `/tasks/{id}/plan/reject` | A coding plan waiting for the owner (`waiting / plan_approval`): approve, or send back `{feedback}` (re-plan) |
 | GET / PUT | `/coding/spec-gate` | `{enabled, available}`: wait for approval of coding plans before any code |
 | GET / POST / DELETE | `/tokens`, `/tokens/{id}` | Personal access tokens for the IDE bridge (the token is returned once) |
@@ -232,7 +234,7 @@ Realtime: `budget.warning` with `{month, percent, spent_usd, limit_usd, hard_sto
 | POST | `/ai/transcribe` | multipart `audio` (+ `language`) → `{text}`; `409 ai_service_unavailable` without an OpenAI-type provider, `413 audio_too_large` |
 | GET | `/ai/settings` | (2026-11-02) also `voice_available`, `voice_engine: local\|provider\|null`, `voice_model`, `local_stt_status: off\|ready\|loading\|missing\|error\|unreachable`, `local_stt_model`; `available` is for search by meaning |
 | POST | `/ai/transcribe` | (2026-11-02) the local Whisper service first (`STT_URL`), then the provider; `language` "" = detect, `ru`/`en` = hint; ≤ `VOICE_UPLOAD_MAX_BYTES`; the provider path also ≤ `TRANSCRIPTION_PROVIDER_MAX_BYTES` (25 MB); `503 voice_unavailable` when the local model is still loading and there is no provider; `422 audio_unreadable` |
-| GET | `/search?q&types=memory,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
+| GET | `/search?q&types=memory,episode,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
 | GET | `/search/status` | `{chunks, with_vectors, sources}` |
 | GET | `/tasks/{id}/export.md` | The task and its result as Markdown (download) |
 | POST | `/tasks/{id}/export.pdf` | PDF of the result (`409 pdf_unavailable` without the sandbox browser, `409 nothing_to_export`) |
