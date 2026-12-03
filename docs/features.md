@@ -9,7 +9,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) |
-| **Connect** | [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
+| **Connect** | [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
 ---
@@ -264,6 +264,25 @@ runs (server off) run once when it is back.
 
 Every character is one of your real agents: it walks to its desk when working, waits when it needs
 you, celebrates when done. Click one to see what it is doing, pause or stop it.
+
+## 📱 Phone app
+
+**Where:** `apps/mobile` — an app for iPhone and Android around the same web app; install steps
+(in Russian) in [apps/mobile/README.md](../apps/mobile/README.md).
+
+- First launch asks for the server address (suggests the Tailscale one); then moloko opens like
+  any app, without browser bars. Only moloko's own pages stay inside; other links open in the
+  system browser.
+- **Share → moloko** opens a new chat with the shared text or link in the message box: on Android
+  from any app's share menu, on iPhone through a Shortcut (steps in the README). The installed
+  PWA on Android has the same share target.
+- Microphone for voice mode; the status bar follows moloko's light or dark theme; Android's back
+  button goes back through pages.
+- **Settings → Theme and language → Server address in the app** (shown only in the app) changes
+  the address.
+- **iPhone without a paid Apple account:** installed with SideStore and the owner's Apple ID,
+  refreshed every 7 days; **no notifications in the app** — keep the PWA for them. Passkeys don't
+  work in the app; sign in with the password.
 
 ## 🧑‍💻 Your IDE
 
