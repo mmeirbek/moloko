@@ -42,6 +42,6 @@ export function episodePatch(e: EpisodeOut, d: EpisodeDraft): EpisodeUpdate {
 
 /** A calendar date from the API (YYYY-MM-DD) as a local Date, so it never shifts a day. */
 export function localDay(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y = 1970, m = 1, d = 1] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
