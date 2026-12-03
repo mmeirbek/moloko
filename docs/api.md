@@ -335,3 +335,36 @@ Realtime: `chess.game.updated` `{game_id, status}` on every analysis status chan
 `chess.games.imported` `{site, added, error}` after each account import, `chess.accounts.updated`.
 Agent tools use `503 chess_unavailable` / `422 chess_invalid` from the service client as their
 error text.
+
+## Endpoints — video studio (issue #68, 2026-12-03)
+
+Vertical videos for TikTok / YouTube Shorts. Projects, scripts, uploads and posts work without
+the optional `render` service; rendering needs `RENDER_URL` (`409 video_render_off` otherwise).
+POST/PATCH/DELETE need CSRF. All under `/api/v1/videos`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/status` | `StudioStatus {render, stock_providers[], word_timing, max_upload_bytes}` |
+| GET | `/projects?archived` | `ProjectSummary[]` — newest first, with the latest render status and poster |
+| POST | `/projects` | `ProjectCreate {title, idea?, language?, planned_for?}` → `201 ProjectOut` |
+| GET | `/projects/{id}` | `ProjectOut`: the project + `scenes[]` (`{say, on_screen, visual_query, asset_id?}`), `voice`, `latest_render`, `assets[]`, `posts[]`, `estimated_seconds` |
+| PATCH | `/projects/{id}` | `ProjectUpdate` (any of title, idea, hook, `scenes`, voice_mode, status, planned_for, `clear_planned_for`, notes). `422 video_too_many_scenes` / `video_scene_too_long` |
+| DELETE | `/projects/{id}` | `204`; removes its files (audited) |
+| POST | `/projects/{id}/script` | One model call writes the hook and scenes in the owner's style → `ProjectOut`. Budget and paid-keys checks as for chat; `502 video_script_failed` when the answer is unusable (the call is still counted) |
+| POST | `/projects/{id}/assets?kind=voice\|clip\|image` | Multipart upload (≤ `VIDEO_UPLOAD_MAX_BYTES`), probed by the render service → `201 AssetOut`; a voice becomes the project's voice. `422 video_bad_media` |
+| DELETE | `/assets/{id}` | `204` |
+| GET | `/media/{id}?download` | The file (HTTP Range; `Content-Security-Policy: sandbox`; anything but audio/video/raster images is sent as `application/octet-stream`) |
+| GET | `/stock/search?q` | Pexels / Pixabay clips (`StockItem[]`, cached `VIDEO_STOCK_CACHE_SECONDS`; empty without keys); `502 video_stock_failed` |
+| POST | `/projects/{id}/stock` | `StockPick {query, provider, clip_id, scene}` — the server repeats the search, downloads that clip (allowlisted hosts, size-capped) and puts it on the scene → `201 AssetOut` |
+| POST | `/projects/{id}/render` | `202 RenderOut` — queued; `409 video_render_busy` (one already running for it), `409 video_no_script` |
+| GET | `/renders/{id}` | `RenderOut {id, status (queued\|running\|done\|failed\|cancelled), step (voice\|words\|stock\|render), output_asset_id, poster_asset_id, duration_s, error, timings, …}` |
+| POST | `/renders/{id}/cancel` | Stops between steps → `RenderOut`; `409 video_render_finished` |
+| POST | `/projects/{id}/posts` | `PostCreate {platform, url?, render_id?}` → `201 PostOut`; the project becomes `posted` |
+| DELETE | `/posts/{id}` | `204`; with no posts left the project is `ready` again |
+
+Realtime: `video.render_updated` `{render_id, project_id, status, step}` on every render step,
+`video.project_updated` `{project_id, status}` when a project changes (also from the agent).
+
+The `render` service (internal only, port 8100, no auth: only the backend and worker can reach
+it) has `POST /v1/probe`, `/v1/voice` (trim silence at both ends) and `/v1/render` (EDL JSON →
+MP4 + poster), all with paths relative to `MEDIA_ROOT`.
