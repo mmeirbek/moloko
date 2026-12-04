@@ -34,6 +34,7 @@ from app.api.v1 import (
     outreach,
     passkeys,
     personas,
+    planner,
     profile,
     providers,
     push,
@@ -67,6 +68,7 @@ protected.include_router(events.router)
 protected.include_router(system.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
+protected.include_router(planner.router)
 protected.include_router(memories.router)
 protected.include_router(memory_used.router)
 protected.include_router(episodes.router)
