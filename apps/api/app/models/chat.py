@@ -46,6 +46,13 @@ class Conversation(UUIDPrimaryKey, Timestamps, Base):
     learn_memory: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # The newest owner message moloko already reflected on (memory/learn.py).
     memory_learned_upto_at: Mapped[datetime | None]
+    # Projects and favourites (#128): one project per chat; moloko checks a chat once
+    # (``project_checked_at``) and never again, so the owner's manual move wins.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
+    project_checked_at: Mapped[datetime | None]
+    starred_at: Mapped[datetime | None]
     # Sprint 13: the role moloko takes in this chat (NULL = none).
     persona_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("personas.id", ondelete="SET NULL")

@@ -58,9 +58,11 @@ async def list_chats(
     gateway: GatewayDep,
     limit: int = Query(30, ge=1, le=100),
     cursor: str | None = None,
+    starred: bool = Query(False, description="Only the favourites"),
+    project_id: uuid.UUID | None = None,  # only this project's
 ) -> Page[ConversationOut]:
     rows, next_cursor = await ChatService(db, settings, gateway).list_conversations(
-        ctx.user.id, limit=limit, cursor=cursor
+        ctx.user.id, limit=limit, cursor=cursor, starred=starred, project_id=project_id
     )
     return Page(items=[conversation_out(c, settings) for c in rows], next_cursor=next_cursor)
 

@@ -51,5 +51,11 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
         ForeignKey("agents.id", ondelete="SET NULL"), index=True
     )
     extra: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    # Projects and favourites (#128): a task started from a chat is in the chat's project.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
+    project_checked_at: Mapped[datetime | None]
+    starred_at: Mapped[datetime | None]
     started_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None]

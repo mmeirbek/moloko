@@ -115,6 +115,8 @@ class TaskOut(BaseModel):
     updated_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
+    project_id: uuid.UUID | None = None  # #128: its project (a chat's task: the chat's)
+    starred_at: datetime | None = None  # in the favourites since
 
 
 class TaskCreate(BaseModel):
