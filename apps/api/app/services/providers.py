@@ -279,7 +279,14 @@ class ProviderService:
         )
         if not include_disabled:
             query = query.where(ModelConfig.enabled.is_(True), Provider.enabled.is_(True))
-        return list((await self.db.execute(query)).scalars())
+        rows = list((await self.db.execute(query)).scalars())
+        if not rows and not include_disabled:
+            # No usable model: a subscription signed in on the server counts without «Подключить».
+            from app.services.subscriptions import connect_signed_in
+
+            if await connect_signed_in(self.db, self.settings, self.gateway, user_id):
+                rows = list((await self.db.execute(query)).scalars())
+        return rows
 
     async def _get_model(self, user_id: uuid.UUID, model_id: uuid.UUID) -> ModelConfig:
         model = await self.db.get(ModelConfig, model_id)
