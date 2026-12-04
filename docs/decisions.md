@@ -1297,6 +1297,27 @@ every choice below is the agent's and open to change.
 | 2026-12-04 | **Measured on this server** (12 threads, no GPU), whole reply synthesized before the answer: «Хорошо, сейчас посмотрю.» (2 s of audio) 0.41 s; a 2-sentence reply (6 s of audio) 0.93 s with `cpus: 4`; 0.34 s / 0.61 s with 6; 0.65 s / 1.89 s with 2. With the machine busy (load average ~5 from other work) the 2-sentence reply took 1.9–2.1 s on 4 CPUs, the short one 0.35–0.46 s. Default `TTS_RU_CPUS=4`, `TTS_RU_MEMORY=1g` (~630 MB with five voices loaded). ONNX Runtime picks its own thread count inside Piper (not configurable without changing Piper). | Voice mode reads phrase by phrase, so the first sound comes after the first sentence: ~0.4 s. |
 | 2026-12-04 | **Not checked**: listening by ear to every voice on the owner's phone (samples were saved for the owner), the full voice mode on the deployed server, arm64 build. | Deploys are not run from agent branches. |
 
+## Day planner on the Schedule page (issue #126, 2026-12-04)
+
+- **Wall-clock times.** A block is a local date plus minutes from the owner's midnight (zone of
+  "moloko writes first", else of the budget — `memory.prompt.owner_now`), never a UTC moment: a
+  plan stays at 18:00 when the owner travels. A block ends by midnight (sleep is "23:00–24:00").
+- **Routines are copied lazily.** Reading a day inserts each due routine's copy once (unique
+  `(routine_id, day)`); from then on it is an ordinary block. Deleting a copy marks it `skipped`
+  (its tombstone — otherwise the next read copies it again); moving it to another day turns it into
+  a one-off and leaves a skipped copy behind. Changing or pausing a routine drops only its
+  untouched copies from today on (equal `created_at` / `updated_at`).
+- **Chat tools ride with the memory tools** (`planner/chat_tools.py`, dispatched by
+  `memory/chat_tools.py`): offered where the model runs moloko's tools, in the web chat and
+  Telegram. A change needs `quote` = the owner's words from the message being answered, so text
+  from memory, files or pages cannot move the day. Agents get no planner tool: the plan is the
+  owner's, agents do tasks; `PlannerService` is there if one is needed.
+- **Morning plan and evening review** (`outreach/rituals.py`) run in the outreach pass, obey its
+  off / pause / quiet hours, once a day, skipped when 3 h late, outside the daily cap (like the
+  digest), one priced model call each. Their switches live on the planner page
+  (`system_settings` key `planner`) so the outreach settings schema stays as it is.
+- Agents' schedules (`/schedules`) are unchanged; the timeline only shows their runs of that day.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
