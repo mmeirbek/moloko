@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useId, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useSyncExternalStore, type ReactNode } from "react";
 
 import { PanelRight } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -72,20 +72,46 @@ function usePanel(kind: "task" | "chat") {
   };
 }
 
+const ClosePanelSheet = createContext<() => void>(() => {});
+
+/** Show something of the conversation from the panel: on phones the sheet closes first, then
+ *  the element (an approval's card, by its `data-approval-id`) is scrolled to and focused. */
+export function useShowInConversation() {
+  const close = useContext(ClosePanelSheet);
+  return (selector: string) => {
+    close();
+    window.setTimeout(() => {
+      const el = [...document.querySelectorAll<HTMLElement>(selector)].find((x) => !x.closest("[data-testid=chat-panel]"));
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.focus({ preventScroll: true });
+    }, 50);
+  };
+}
+
 /**
- * A chat's screen: the conversation, and on the right its panel — for a task its state, model,
- * approvals, changes and cost (never its steps: they are in the conversation); for a chat its
- * role, model and memory. Desktop: a column the button in the top corner folds away. Phones:
- * the same button opens it as a sheet from the bottom.
+ * A chat's screen (a task's too, #130): a slim header — the name, a task's progress, room for
+ * the chat's star and project (#128) and the panel's button — then the conversation, and on the
+ * right its panel: for a task its state, approvals, changes, plan and agents (never its steps:
+ * they are in the conversation); for a chat its role, model and memory. Desktop: a column the
+ * button folds away. Phones: the same button opens it as a sheet from the bottom.
  */
 export function ChatFrame({
   kind,
+  title,
+  meta,
+  actions,
   panel,
   panelTitle,
   children,
   badge,
 }: {
   kind: "task" | "chat";
+  /** The chat's or the task's name: the page's heading. */
+  title: string;
+  /** Next to the name: a task's progress. */
+  meta?: ReactNode;
+  /** Before the panel's button: the chat's star and project (#128). */
+  actions?: ReactNode;
   panel: ReactNode;
   panelTitle: string;
   children: ReactNode;
@@ -97,31 +123,38 @@ export function ChatFrame({
   const titleId = useId();
   const panelId = useId();
   return (
+    // Desktop: the header and the panel use the page's empty top band (md:-mt-12).
+    <ClosePanelSheet.Provider value={state.closeSheet}>
     <div className="flex h-full min-h-0 min-w-0 gap-6">
-      {/* Phones: the panel's button has a thin band of its own above the conversation. */}
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-md:pt-10">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-expanded={state.open}
-          aria-controls={state.column ? panelId : undefined}
-          aria-label={state.open ? t("hide") : t("show")}
-          title={state.open ? t("hide") : t("show")}
-          onClick={state.toggle}
-          className={cn(
-            "absolute top-0 right-0 z-10 rounded-full bg-background/80 text-muted-foreground backdrop-blur md:-top-12",
-            state.open && "text-foreground",
-          )}
-          data-testid="chat-panel-toggle"
-        >
-          <PanelRight />
-          {badge && <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-500 ring-2 ring-background" />}
-        </Button>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="mx-auto flex h-11 w-full max-w-3xl shrink-0 items-center gap-2 md:-mt-12" data-testid="chat-header">
+          <h1 className="min-w-0 truncate text-sm font-medium" data-testid="chat-title">
+            {title}
+          </h1>
+          {meta}
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            {actions}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-expanded={state.open}
+              aria-controls={state.column ? panelId : undefined}
+              aria-label={state.open ? t("hide") : t("show")}
+              title={state.open ? t("hide") : t("show")}
+              onClick={state.toggle}
+              className={cn("relative text-muted-foreground", state.open && "text-foreground")}
+              data-testid="chat-panel-toggle"
+            >
+              <PanelRight />
+              {badge && <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-500 ring-2 ring-background" />}
+            </Button>
+          </span>
+        </header>
         {children}
       </div>
       {state.column && (
-        <aside id={panelId} aria-labelledby={titleId} className="-mt-12 flex w-80 shrink-0 flex-col overflow-y-auto pb-2" data-testid="chat-panel">
+        <aside id={panelId} aria-labelledby={titleId} className="flex w-80 shrink-0 flex-col overflow-y-auto pb-2 md:-mt-12" data-testid="chat-panel">
           <h2 id={titleId} className="sr-only">
             {panelTitle}
           </h2>
@@ -145,5 +178,6 @@ export function ChatFrame({
         </div>
       </Dialog>
     </div>
+    </ClosePanelSheet.Provider>
   );
 }

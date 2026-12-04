@@ -22,6 +22,7 @@ import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { agentKeys, cancelTask, continueTask, messageTaskAgent, retryTask, taskKeys, uploadTaskFile } from "@/lib/api/agents";
 import { useRealtimeStore } from "@/lib/realtime/store";
+import { taskHref } from "@/lib/routes";
 
 import { ACTIVE_TASK } from "./task-control";
 
@@ -88,7 +89,7 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
   };
   const open = (next: TaskOut) => {
     refresh();
-    router.push(`/tasks/${next.id}`);
+    router.push(taskHref(next));
   };
   const message = useMutation({
     mutationFn: (body: string) => messageTaskAgent(task.id, body),

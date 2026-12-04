@@ -17,6 +17,7 @@ import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { getTask, taskEvents, taskKeys } from "@/lib/api/agents";
 import { useDocumentTitle } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
+import { taskHref } from "@/lib/routes";
 
 import { AgentSteps } from "./agent-steps";
 import { ExportMenu } from "./export-menu";
@@ -73,7 +74,7 @@ function latestReply(task: TaskOut): string | null {
   return typeof last.reply === "string" && last.reply.trim() ? last.reply : null;
 }
 
-/** How far a task got: a bottle filling with milk and the percent. */
+/** How far a task got: a bottle filling with milk and the percent (in the header). */
 function Progress({ status, progress }: { status: string; progress: number }) {
   const done = status === "completed";
   const value = done ? 100 : Math.max(0, Math.min(99, Math.round(progress)));
@@ -113,7 +114,6 @@ function AgentAnswer({
             <span className="font-medium">—</span>
           )}
           {label && <span className="text-muted-foreground">{label}</span>}
-          <Progress status={task.status} progress={task.progress} />
         </p>
         {children}
       </div>
@@ -223,17 +223,18 @@ export function TaskChat({ taskId }: { taskId: string }) {
   return (
     <ChatFrame
       kind="task"
+      title={task.title}
+      meta={<Progress status={task.status} progress={task.progress} />}
       panelTitle={tChat("details")}
-      panel={<TaskPanel task={task} run={run} subtasks={subtasks} />}
+      panel={<TaskPanel task={task} run={run} subtasks={subtasks} inTask />}
       badge={waiting.length > 0}
     >
-      <h1 className="sr-only">{task.title}</h1>
       <div ref={scroller} role="log" aria-label={tChat("label")} className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="task-chat">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-1 py-6">
           {/* Earlier in this chat (the attempts this one continues), then the owner's message */}
           {continuedFrom && <EarlierTurns taskId={continuedFrom} depth={0} />}
           {continuedFrom && !reply ? (
-            <Link href={`/tasks/${continuedFrom}`} className="self-center text-xs underline underline-offset-2">
+            <Link href={taskHref(continuedFrom)} className="self-center text-xs underline underline-offset-2">
               {t("control.continuedFrom")}
             </Link>
           ) : (

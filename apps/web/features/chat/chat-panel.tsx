@@ -10,7 +10,9 @@ import { Network } from "@/components/icons";
 import { TaskPanel } from "@/features/tasks/task-sidebar";
 import { getRunTree, runKeys } from "@/lib/api/runs";
 import { useRealtimeStore } from "@/lib/realtime/store";
+import { taskHref } from "@/lib/routes";
 
+import { usedSummary } from "./memory-used";
 import { modelLabel } from "./model-picker";
 
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
@@ -31,7 +33,7 @@ function RunPanel({ runId }: { runId: string }) {
   if (!task || !tree.data) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <Link href={`/tasks/${task.id}`} className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground underline-offset-2 hover:underline">
+      <Link href={taskHref(task)} className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground underline-offset-2 hover:underline">
         <Network className="size-3.5" aria-hidden /> {t("agentsTask")}
       </Link>
       <TaskPanel task={task} run={tree.data.run} subtasks={tree.data.subtasks} />
@@ -49,18 +51,24 @@ export function ChatPanel({
   messages,
   persona,
   model,
+  project,
 }: {
   chat: ConversationOut | undefined;
   messages: MessageOut[];
   persona: PersonaOut | undefined;
   model: ModelOut | undefined;
+  /** The chat's project (#128 fills this slot). */
+  project?: ReactNode;
 }) {
   const t = useTranslations("chat.panel");
+  const tUsed = useTranslations("chat.used.parts");
   const format = useFormatter();
   const runId = [...messages].reverse().find((m) => m.role === "user" && m.agent_run_id)?.agent_run_id;
   const answers = messages.filter((m) => m.role === "assistant");
   const tokens = answers.reduce((n, m) => n + (m.input_tokens ?? 0) + (m.output_tokens ?? 0), 0);
   const cost = answers.reduce((n, m) => n + Number(m.cost_usd ?? 0), 0);
+  // What moloko's memory gave the latest answer that used any («3 факта · профиль»).
+  const lastUsed = [...answers].reverse().map((m) => usedSummary(m.memory_used)).find((parts) => parts.length > 0) ?? [];
   const models = [...new Set(answers.map((m) => m.model).filter((x): x is string => Boolean(x) && x !== "orchestrator"))];
   return (
     <div className="flex flex-col gap-3">
@@ -80,8 +88,14 @@ export function ChatPanel({
             )}
           </dl>
         </Section>
+        {project && <Section title={t("project")}>{project}</Section>}
         <Section title={t("memory")}>
           <p className="text-xs">{chat?.learn_memory === false ? t("learnOff") : t("learnOn")}</p>
+          {lastUsed.length > 0 && (
+            <p className="text-xs text-muted-foreground" data-testid="chat-memory-used">
+              {t("memoryUsed", { parts: lastUsed.map((p) => (p.kind === "profile" ? tUsed("profile") : tUsed(p.kind, { count: p.count }))).join(", ") })}
+            </p>
+          )}
           {chat?.summary_updated_at && <p className="text-xs text-muted-foreground">{t("summarized", { count: chat.summary_messages ?? 0 })}</p>}
         </Section>
         <Section title={t("spend")}>
