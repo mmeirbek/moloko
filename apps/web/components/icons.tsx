@@ -5,13 +5,20 @@
 import type { LucideIcon, LucideProps } from "lucide-react";
 import {
   AlertTriangle as LucideAlertTriangle,
+  Annoyed as LucideAnnoyed,
   ArrowDown as LucideArrowDown,
   ArrowLeft as LucideArrowLeft,
   ArrowRight as LucideArrowRight,
   ArrowUp as LucideArrowUp,
   AudioLines as LucideAudioLines,
   Ban as LucideBan,
+  Battery as LucideBattery,
+  BatteryFull as LucideBatteryFull,
+  BatteryLow as LucideBatteryLow,
+  BatteryMedium as LucideBatteryMedium,
+  Bed as LucideBed,
   Bell as LucideBell,
+  BookOpen as LucideBookOpen,
   Bot as LucideBot,
   Brain as LucideBrain,
   Building2 as LucideBuilding2,
@@ -24,25 +31,34 @@ import {
   ChevronRight as LucideChevronRight,
   Clock as LucideClock,
   Code2 as LucideCode2,
+  Coffee as LucideCoffee,
   Copy as LucideCopy,
+  Droplet as LucideDroplet,
+  Dumbbell as LucideDumbbell,
   ExternalLink as LucideExternalLink,
   Eye as LucideEye,
   EyeOff as LucideEyeOff,
   File as LucideFile,
   FileDown as LucideFileDown,
   FileText as LucideFileText,
+  Flame as LucideFlame,
   Folder as LucideFolder,
+  Footprints as LucideFootprints,
+  Frown as LucideFrown,
   GraduationCap as LucideGraduationCap,
   GripVertical as LucideGripVertical,
   History as LucideHistory,
   Info as LucideInfo,
   KeyRound as LucideKeyRound,
   Languages as LucideLanguages,
+  Laugh as LucideLaugh,
+  Leaf as LucideLeaf,
   Link2 as LucideLink2,
   ListChecks as LucideListChecks,
   Loader2 as LucideLoader2,
   LogOut as LucideLogOut,
   Maximize as LucideMaximize,
+  Meh as LucideMeh,
   Menu as LucideMenu,
   MessageSquare as LucideMessageSquare,
   Mic as LucideMic,
@@ -64,6 +80,7 @@ import {
   Plug as LucidePlug,
   Plus as LucidePlus,
   RefreshCw as LucideRefreshCw,
+  Repeat as LucideRepeat,
   RotateCcw as LucideRotateCcw,
   Save as LucideSave,
   Search as LucideSearch,
@@ -73,18 +90,25 @@ import {
   Share2 as LucideShare2,
   ShieldAlert as LucideShieldAlert,
   ShieldCheck as LucideShieldCheck,
+  ShoppingBag as LucideShoppingBag,
+  Smile as LucideSmile,
   Sparkles as LucideSparkles,
   Square as LucideSquare,
   SquarePen as LucideSquarePen,
   Sun as LucideSun,
+  Sunrise as LucideSunrise,
+  Target as LucideTarget,
   Terminal as LucideTerminal,
   ThumbsDown as LucideThumbsDown,
   ThumbsUp as LucideThumbsUp,
   Trash2 as LucideTrash2,
   UserPlus as LucideUserPlus,
+  Users as LucideUsers,
+  Utensils as LucideUtensils,
   Volume2 as LucideVolume2,
   WifiOff as LucideWifiOff,
   X as LucideX,
+  Zap as LucideZap,
 } from "lucide-react";
 import { forwardRef, type ComponentType } from "react";
 
@@ -101,13 +125,20 @@ function icon(Lucide: LucideIcon, name: string): IconComponent {
 }
 
 export const AlertTriangle = icon(LucideAlertTriangle, "AlertTriangle");
+export const Annoyed = icon(LucideAnnoyed, "Annoyed");
 export const ArrowDown = icon(LucideArrowDown, "ArrowDown");
 export const ArrowLeft = icon(LucideArrowLeft, "ArrowLeft");
 export const ArrowRight = icon(LucideArrowRight, "ArrowRight");
 export const ArrowUp = icon(LucideArrowUp, "ArrowUp");
 export const AudioLines = icon(LucideAudioLines, "AudioLines");
 export const Ban = icon(LucideBan, "Ban");
+export const Battery = icon(LucideBattery, "Battery");
+export const BatteryFull = icon(LucideBatteryFull, "BatteryFull");
+export const BatteryLow = icon(LucideBatteryLow, "BatteryLow");
+export const BatteryMedium = icon(LucideBatteryMedium, "BatteryMedium");
+export const Bed = icon(LucideBed, "Bed");
 export const Bell = icon(LucideBell, "Bell");
+export const BookOpen = icon(LucideBookOpen, "BookOpen");
 export const Bot = icon(LucideBot, "Bot");
 export const Brain = icon(LucideBrain, "Brain");
 export const Building2 = icon(LucideBuilding2, "Building2");
@@ -120,25 +151,34 @@ export const ChevronLeft = icon(LucideChevronLeft, "ChevronLeft");
 export const ChevronRight = icon(LucideChevronRight, "ChevronRight");
 export const Clock = icon(LucideClock, "Clock");
 export const Code2 = icon(LucideCode2, "Code2");
+export const Coffee = icon(LucideCoffee, "Coffee");
 export const Copy = icon(LucideCopy, "Copy");
+export const Droplet = icon(LucideDroplet, "Droplet");
+export const Dumbbell = icon(LucideDumbbell, "Dumbbell");
 export const ExternalLink = icon(LucideExternalLink, "ExternalLink");
 export const Eye = icon(LucideEye, "Eye");
 export const EyeOff = icon(LucideEyeOff, "EyeOff");
 export const File = icon(LucideFile, "File");
 export const FileDown = icon(LucideFileDown, "FileDown");
 export const FileText = icon(LucideFileText, "FileText");
+export const Flame = icon(LucideFlame, "Flame");
 export const Folder = icon(LucideFolder, "Folder");
+export const Footprints = icon(LucideFootprints, "Footprints");
+export const Frown = icon(LucideFrown, "Frown");
 export const GraduationCap = icon(LucideGraduationCap, "GraduationCap");
 export const GripVertical = icon(LucideGripVertical, "GripVertical");
 export const History = icon(LucideHistory, "History");
 export const Info = icon(LucideInfo, "Info");
 export const KeyRound = icon(LucideKeyRound, "KeyRound");
 export const Languages = icon(LucideLanguages, "Languages");
+export const Laugh = icon(LucideLaugh, "Laugh");
+export const Leaf = icon(LucideLeaf, "Leaf");
 export const Link2 = icon(LucideLink2, "Link2");
 export const ListChecks = icon(LucideListChecks, "ListChecks");
 export const Loader2 = icon(LucideLoader2, "Loader2");
 export const LogOut = icon(LucideLogOut, "LogOut");
 export const Maximize = icon(LucideMaximize, "Maximize");
+export const Meh = icon(LucideMeh, "Meh");
 export const Menu = icon(LucideMenu, "Menu");
 export const MessageSquare = icon(LucideMessageSquare, "MessageSquare");
 export const Mic = icon(LucideMic, "Mic");
@@ -160,6 +200,7 @@ export const Play = icon(LucidePlay, "Play");
 export const Plug = icon(LucidePlug, "Plug");
 export const Plus = icon(LucidePlus, "Plus");
 export const RefreshCw = icon(LucideRefreshCw, "RefreshCw");
+export const Repeat = icon(LucideRepeat, "Repeat");
 export const RotateCcw = icon(LucideRotateCcw, "RotateCcw");
 export const Save = icon(LucideSave, "Save");
 export const Search = icon(LucideSearch, "Search");
@@ -169,15 +210,22 @@ export const Settings2 = icon(LucideSettings2, "Settings2");
 export const Share2 = icon(LucideShare2, "Share2");
 export const ShieldAlert = icon(LucideShieldAlert, "ShieldAlert");
 export const ShieldCheck = icon(LucideShieldCheck, "ShieldCheck");
+export const ShoppingBag = icon(LucideShoppingBag, "ShoppingBag");
+export const Smile = icon(LucideSmile, "Smile");
 export const Sparkles = icon(LucideSparkles, "Sparkles");
 export const Square = icon(LucideSquare, "Square");
 export const SquarePen = icon(LucideSquarePen, "SquarePen");
 export const Sun = icon(LucideSun, "Sun");
+export const Sunrise = icon(LucideSunrise, "Sunrise");
+export const Target = icon(LucideTarget, "Target");
 export const Terminal = icon(LucideTerminal, "Terminal");
 export const ThumbsDown = icon(LucideThumbsDown, "ThumbsDown");
 export const ThumbsUp = icon(LucideThumbsUp, "ThumbsUp");
 export const Trash2 = icon(LucideTrash2, "Trash2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
+export const Users = icon(LucideUsers, "Users");
+export const Utensils = icon(LucideUtensils, "Utensils");
 export const Volume2 = icon(LucideVolume2, "Volume2");
 export const WifiOff = icon(LucideWifiOff, "WifiOff");
 export const X = icon(LucideX, "X");
+export const Zap = icon(LucideZap, "Zap");
