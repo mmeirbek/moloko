@@ -80,6 +80,7 @@ const KNOWN = new Set([
   "video_stock_failed",
   "video_too_many_scenes",
   "video_scene_too_long",
+  "skill_builtin",
   "server_error",
 ] as const);
 type KnownCode = typeof KNOWN extends Set<infer T> ? T : never;

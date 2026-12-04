@@ -25,6 +25,8 @@ export const videoKeys = {
   list: (archived: boolean) => ["videos", "list", archived] as const,
   project: (id: string) => ["videos", "project", id] as const,
   stock: (q: string) => ["videos", "stock", q] as const,
+  /** the mutation key of "moloko writes the script", so the studio's stages can show it */
+  write: (id: string) => ["videos", "write", id] as const,
 };
 
 export const getStudioStatus = (signal?: AbortSignal) =>
