@@ -266,6 +266,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* The agent's step box in the chat (IN / OUT), a shade off the page in every theme. */
+  --color-step-box: color-mix(in oklab, var(--muted) 65%, var(--background));
   /* The system font of each device (SF Pro on Apple, Segoe UI on Windows, Roboto on Android):
      sharp at every size. Ark Pixel stays for the office's captions only (--font-body). */
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

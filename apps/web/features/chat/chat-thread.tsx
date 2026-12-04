@@ -15,32 +15,34 @@ import type { AttachmentOut, MessageOut } from "@moloko/shared-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
-import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles, Square, Volume2 } from "@/components/icons";
+import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { voiceModeSupported } from "@/features/voice/conversation/audio";
-import { loadVoiceMode } from "@/features/voice/conversation/settings";
-import { useConversation } from "@/features/voice/conversation/use-conversation";
-import { VoiceModeScreen } from "@/features/voice/conversation/voice-mode";
+import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
-import { autoReadEnabled, readAloud, speakingNow, stopSpeaking, subscribeSpeaking } from "@/features/voice/read-aloud";
+import { autoReadEnabled, readAloud } from "@/features/voice/read-aloud";
 import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
+import { RunProcess } from "@/features/tasks/task-process";
+
 import { useAnswerFeedback } from "./answer-feedback";
 import { AttachmentChip } from "./attachment-chip";
 import { useComposerAttachments } from "./attachments";
+import { ChatFrame } from "./chat-frame";
 import { SummaryNotice } from "./chat-memory";
+import { ChatPanel } from "./chat-panel";
 import { citable } from "./memory-used";
 import { MemoryUsedPanel } from "./memory-used-panel";
+import { ReadAloudButton } from "./read-aloud-button";
 import { useChatTitle } from "./chat-title";
 import { Composer } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
@@ -73,8 +75,6 @@ function toThreadMessage(m: MessageOut): ThreadMessageLike {
   return { ...base, status };
 }
 
-const noSubscribe = () => () => {};
-const voiceModeAvailable = () => voiceModeSupported() && loadVoiceMode().enabled;
 
 function useCurrentMessage(): MessageOut | undefined {
   const id = useAuiState((s) => s.message.id);
@@ -114,27 +114,9 @@ function UserMessage() {
           {answered.has(runId) ? t("handedOff") : <Thinking label={t("agentsWorking")} since={message?.created_at} className="text-xs" testId="agents-working" />}
         </Link>
       )}
+      {/* The agents' work, on the same timeline as in a task (folded into «N шагов» once done). */}
+      {runId && <RunProcess runId={runId} />}
     </MessagePrimitive.Root>
-  );
-}
-
-/** Read an answer aloud (Sprint 15): the server's voice, else the device's own. */
-function ReadAloudButton({ id, text }: { id: string; text: string }) {
-  const t = useTranslations("chat");
-  const speaking = useSyncExternalStore(subscribeSpeaking, speakingNow, () => null) === id;
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="size-8 text-muted-foreground"
-      aria-label={speaking ? t("stopReading") : t("readAloud")}
-      title={speaking ? t("stopReading") : t("readAloud")}
-      aria-pressed={speaking}
-      onClick={() => (speaking ? stopSpeaking() : void readAloud(id, text).catch(() => undefined))}
-      data-testid="read-aloud"
-    >
-      {speaking ? <Square /> : <Volume2 />}
-    </Button>
   );
 }
 
@@ -273,30 +255,13 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const files = useComposerAttachments({ ensureChat: async () => chatId });
   const selectedModel = modelOverride !== undefined ? modelOverride : (chat.data?.model_config_id ?? null);
 
-  // Sprint 21: the hands-free voice conversation over this chat (its role and model).
-  const tv = useTranslations("voiceMode");
-  const voiceModeOn = useSyncExternalStore(noSubscribe, voiceModeAvailable, () => false);
-  const conversation = useConversation({ chatId, thread, model: selectedModel, codeNote: tv("codeNote") });
-  const [voiceMode, setVoiceMode] = useState<{ showTimings: boolean; orb: boolean } | null>(null);
-  function openVoiceMode() {
-    const settings = loadVoiceMode();
-    conversation.open(settings.silenceMs); // first: still inside the tap
-    setVoiceMode({ showTimings: settings.showTimings, orb: settings.orb });
-  }
-  function voiceSettingsChanged() {
-    const settings = loadVoiceMode();
-    conversation.setSilence(settings.silenceMs);
-    setVoiceMode({ showTimings: settings.showTimings, orb: settings.orb });
-  }
-  function closeVoiceMode() {
-    conversation.close();
-    setVoiceMode(null);
-  }
   const persona = personas.data?.find((p) => p.id === chat.data?.persona_id);
   const answeringModel = models.data?.find((m) => (selectedModel ? m.id === selectedModel : m.is_default));
   const voiceTitle = [persona && (persona.emoji ? `${persona.emoji} ${persona.name}` : persona.name), answeringModel && modelLabel(answeringModel)]
     .filter(Boolean)
     .join(" · ");
+  // Sprint 21: the hands-free voice conversation over this chat (its role and model).
+  const voice = useVoiceMode({ chatId, thread, model: selectedModel, title: voiceTitle });
 
   const byId = useMemo(() => new Map(thread.messages.map((m) => [m.id, m])), [thread.messages]);
   const answeredRuns = useMemo(
@@ -474,10 +439,14 @@ export function ChatThread({ chatId }: { chatId: string }) {
         <RetryContext.Provider value={retry}>
           <AssistantRuntimeProvider runtime={runtime}>
             {/* Files dropped anywhere on the chat are attached. */}
-            <ThreadPrimitive.Root className="relative flex h-full min-h-0 flex-col" {...(agentsMode ? {} : files.dropProps)}>
+            <ChatFrame
+              kind="chat"
+              title={chat.data ? chatTitle(chat.data.title) : ""}
+              panelTitle={t("panel.title")}
+              panel={<ChatPanel chat={chat.data} messages={thread.messages} persona={persona} model={answeringModel} />}
+            >
+            <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...(agentsMode ? {} : files.dropProps)}>
               {files.dropOverlay}
-              {/* The chat's name is in the work list; here only for screen readers (owner: no title line). */}
-              <h1 className="sr-only">{chat.data ? chatTitle(chat.data.title) : ""}</h1>
               {/* Older messages no longer fit the model's context: they live on as a summary. */}
               {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
 
@@ -574,7 +543,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   chips={agentsMode ? undefined : files.chips}
                   onPaste={agentsMode ? undefined : files.onPaste}
                   onVoice={agentsMode ? undefined : sendVoice}
-                  onVoiceMode={agentsMode || !voiceModeOn ? undefined : openVoiceMode}
+                  onVoiceMode={agentsMode || !voice.available ? undefined : voice.open}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
                       // Role, model and memory (phones: in the composer's «+» menu).
@@ -607,19 +576,10 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   }
                 />
                 <DraftRestorer draft={draft} onRestored={clearDraft} />
-                {voiceMode && (
-                  <VoiceModeScreen
-                    conversation={conversation}
-                    messages={thread.messages}
-                    title={voiceTitle}
-                    showTimings={voiceMode.showTimings}
-                    orb={voiceMode.orb}
-                    onClose={closeVoiceMode}
-                    onSettingsChanged={voiceSettingsChanged}
-                  />
-                )}
+                {voice.screen}
               </div>
             </ThreadPrimitive.Root>
+            </ChatFrame>
           </AssistantRuntimeProvider>
         </RetryContext.Provider>
       </AnsweredRuns.Provider>
