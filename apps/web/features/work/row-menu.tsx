@@ -83,6 +83,9 @@ export function RowMenu({
         className={cn(
           "relative hit-area flex size-8 shrink-0 items-center justify-center rounded-md",
           current ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+          // With a mouse it floats over the row's end (the title keeps its width), like ChatGPT's.
+          "[@media(hover:hover)]:absolute [@media(hover:hover)]:right-1",
+          current ? "[@media(hover:hover)]:bg-primary" : "[@media(hover:hover)]:bg-accent",
           // Hidden until hover only where there is hover: touch screens always see it.
           !at && "focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
         )}

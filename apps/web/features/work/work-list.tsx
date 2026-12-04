@@ -203,14 +203,14 @@ function TaskRow({
   const status = reason ? t(`reason.${reason}`) : tStatus.has(statusKey) ? tStatus(statusKey) : task.status;
   const meta = agent ? `${agent.name} · ${status}` : status;
   return (
-    <li className={cn("group flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+    <li className={cn("group relative flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
       <Link
         href={href}
         onClick={onNavigate}
         aria-current={current ? "page" : undefined}
         title={`${task.title} — ${meta}`}
         data-testid="work-task"
-        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 pointer-coarse:min-h-11"
+        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 [@media(hover:hover)]:pr-2 pointer-coarse:min-h-11"
       >
         <span className="relative shrink-0">
           {/* working: a soft ring breathes around the face */}
@@ -270,14 +270,14 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
   const current = pathname === href;
   const title = chatTitle(chat.title);
   return (
-    <li className={cn("group flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+    <li className={cn("group relative flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
       <Link
         href={href}
         onClick={onNavigate}
         aria-current={current ? "page" : undefined}
         title={title}
         data-testid="work-chat"
-        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 pointer-coarse:min-h-11 pointer-coarse:py-2.5"
+        className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 [@media(hover:hover)]:pr-2 pointer-coarse:min-h-11 pointer-coarse:py-2.5"
       >
         <span className="truncate text-sm">{title}</span>
       </Link>
