@@ -1895,6 +1895,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planner/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Block */
+        post: operations["create_block_api_v1_planner_blocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a block (a routine's copy is marked skipped instead) */
+        delete: operations["delete_block_api_v1_planner_blocks__block_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Block */
+        patch: operations["update_block_api_v1_planner_blocks__block_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planner/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days of the planner (today by default) */
+        get: operations["get_days_api_v1_planner_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Habits, archived ones too */
+        get: operations["list_habits_api_v1_planner_habits_get"];
+        put?: never;
+        /** Create Habit */
+        post: operations["create_habit_api_v1_planner_habits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/habits/{habit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a habit with its history (archive keeps it) */
+        delete: operations["delete_habit_api_v1_planner_habits__habit_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Habit */
+        patch: operations["update_habit_api_v1_planner_habits__habit_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planner/habits/{habit_id}/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a habit's count for a day (0 clears it) */
+        put: operations["check_habit_api_v1_planner_habits__habit_id__days__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/notes/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The day's plan, review, check-in */
+        put: operations["put_note_api_v1_planner_notes__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/rituals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning plan and evening review */
+        get: operations["get_rituals_route_api_v1_planner_rituals_get"];
+        /** Put Rituals */
+        put: operations["put_rituals_api_v1_planner_rituals_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/rituals/{kind}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the morning or evening message now (a model call) */
+        post: operations["ritual_now_api_v1_planner_rituals__kind__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Routines */
+        get: operations["list_routines_api_v1_planner_routines_get"];
+        put?: never;
+        /** Create Routine */
+        post: operations["create_routine_api_v1_planner_routines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/routines/{routine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop a routine (its untouched copies from today on go too) */
+        delete: operations["delete_routine_api_v1_planner_routines__routine_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Routine */
+        patch: operations["update_routine_api_v1_planner_routines__routine_id__patch"];
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -3512,6 +3705,23 @@ export interface components {
              */
             name?: string | null;
         };
+        /**
+         * AgentRunOut
+         * @description A scheduled agent task planned on this day (``/schedules``), read-only on the timeline.
+         */
+        AgentRunOut: {
+            /** Every Hours */
+            every_hours: number | null;
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+        };
         /** AgentRunRequest */
         AgentRunRequest: {
             /**
@@ -3852,6 +4062,96 @@ export interface components {
             offsite: components["schemas"]["OffsiteStatus"];
             /** Same Disk As Data */
             same_disk_as_data: boolean | null;
+        };
+        /** BlockCreate */
+        BlockCreate: {
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Duration Min
+             * @default 60
+             */
+            duration_min?: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Repeat Weekdays */
+            repeat_weekdays?: number[];
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+        };
+        /** BlockOut */
+        BlockOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done At */
+            done_at: string | null;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /** Routine Id */
+            routine_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "owner" | "chat" | "moloko";
+            /** Start Min */
+            start_min: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "done" | "skipped";
+            /** Title */
+            title: string;
+        };
+        /**
+         * BlockUpdate
+         * @description Only the fields sent change.
+         */
+        BlockUpdate: {
+            /** Category */
+            category?: ("sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other") | null;
+            /** Day */
+            day?: string | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Start Min */
+            start_min?: number | null;
+            /** Status */
+            status?: ("planned" | "done" | "skipped") | null;
+            /** Title */
+            title?: string | null;
         };
         /** Body_transcribe_api_v1_ai_transcribe_post */
         Body_transcribe_api_v1_ai_transcribe_post: {
@@ -4426,6 +4726,37 @@ export interface components {
             /** Tokens */
             tokens: number;
         };
+        /** DayOut */
+        DayOut: {
+            /** Agent Runs */
+            agent_runs: components["schemas"]["AgentRunOut"][];
+            /** Blocks */
+            blocks: components["schemas"]["BlockOut"][];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Habits */
+            habits: components["schemas"]["HabitDay"][];
+            note: components["schemas"]["NoteOut"];
+        };
+        /** DaysOut */
+        DaysOut: {
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+            /** Habits */
+            habits: components["schemas"]["HabitOut"][];
+            /** Now Min */
+            now_min: number;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** DiskStatus */
         DiskStatus: {
             /** Free Bytes */
@@ -4709,6 +5040,76 @@ export interface components {
             readonly?: boolean;
             /** Toolsets */
             toolsets?: string[];
+        };
+        /** HabitCheckIn */
+        HabitCheckIn: {
+            /** Count */
+            count: number;
+        };
+        /** HabitCreate */
+        HabitCreate: {
+            /**
+             * Icon
+             * @default other
+             * @enum {string}
+             */
+            icon?: "sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other";
+            /**
+             * Target
+             * @default 1
+             */
+            target?: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * HabitDay
+         * @description A habit as seen on one day: that day's count and the streak up to it.
+         */
+        HabitDay: {
+            /** Count */
+            count: number;
+            /**
+             * Habit Id
+             * Format: uuid
+             */
+            habit_id: string;
+            /** Streak */
+            streak: number;
+        };
+        /** HabitOut */
+        HabitOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Target */
+            target: number;
+            /** Title */
+            title: string;
+        };
+        /** HabitUpdate */
+        HabitUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Icon */
+            icon?: ("sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other") | null;
+            /** Position */
+            position?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Title */
+            title?: string | null;
         };
         /** HandoffRequest */
         HandoffRequest: {
@@ -5427,6 +5828,37 @@ export interface components {
             /** Output Price Per Mtok */
             output_price_per_mtok?: number | string | null;
             params?: components["schemas"]["ModelParams"] | null;
+        };
+        /**
+         * NoteIn
+         * @description Only the fields sent change; ``null`` clears energy or mood.
+         */
+        NoteIn: {
+            /** Energy */
+            energy?: number | null;
+            /** Mood */
+            mood?: number | null;
+            /** Plan */
+            plan?: string | null;
+            /** Review */
+            review?: string | null;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Energy */
+            energy?: number | null;
+            /** Mood */
+            mood?: number | null;
+            /**
+             * Plan
+             * @default
+             */
+            plan?: string;
+            /**
+             * Review
+             * @default
+             */
+            review?: string;
         };
         /** ObservationOut */
         ObservationOut: {
@@ -6273,6 +6705,112 @@ export interface components {
             status: "queued" | "running" | "completed" | "failed" | "cancelled";
             /** Step */
             step: string;
+        };
+        /** RitualRunOut */
+        RitualRunOut: {
+            /** Message */
+            message: string | null;
+            /** Sent */
+            sent: boolean;
+        };
+        /**
+         * Rituals
+         * @description moloko writes first in the morning (plan) and the evening (review), in the owner's
+         *     time zone, inside the rules of "moloko writes first" (on, not paused, not quiet hours).
+         */
+        Rituals: {
+            /**
+             * Evening
+             * @default true
+             */
+            evening?: boolean;
+            /**
+             * Evening Time
+             * @default 21:30
+             */
+            evening_time?: string;
+            /**
+             * Morning
+             * @default true
+             */
+            morning?: boolean;
+            /**
+             * Morning Time
+             * @default 08:00
+             */
+            morning_time?: string;
+        };
+        /** RitualsOut */
+        RitualsOut: {
+            /** Blocked */
+            blocked: ("server_off" | "outreach_off" | "paused") | null;
+            rituals: components["schemas"]["Rituals"];
+        };
+        /** RoutineCreate */
+        RoutineCreate: {
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Duration Min
+             * @default 60
+             */
+            duration_min?: number;
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
+        };
+        /** RoutineOut */
+        RoutineOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Start Min */
+            start_min: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
+        };
+        /**
+         * RoutineUpdate
+         * @description Changes the routine for the days not copied yet; copies already on a day stay.
+         */
+        RoutineUpdate: {
+            /** Active */
+            active?: boolean | null;
+            /** Category */
+            category?: ("sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other") | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Start Min */
+            start_min?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Weekdays */
+            weekdays?: number[] | null;
         };
         /** RunCreate */
         RunCreate: {
@@ -11670,6 +12208,524 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_block_api_v1_planner_blocks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_block_api_v1_planner_blocks__block_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_block_api_v1_planner_blocks__block_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_days_api_v1_planner_days_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                count?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaysOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_habits_api_v1_planner_habits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"][];
+                };
+            };
+        };
+    };
+    create_habit_api_v1_planner_habits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_habit_api_v1_planner_habits__habit_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_habit_api_v1_planner_habits__habit_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_habit_api_v1_planner_habits__habit_id__days__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitDay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_note_api_v1_planner_notes__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_rituals_route_api_v1_planner_rituals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualsOut"];
+                };
+            };
+        };
+    };
+    put_rituals_api_v1_planner_rituals_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rituals"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ritual_now_api_v1_planner_rituals__kind__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "morning" | "evening";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_routines_api_v1_planner_routines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"][];
+                };
+            };
+        };
+    };
+    create_routine_api_v1_planner_routines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_routine_api_v1_planner_routines__routine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_routine_api_v1_planner_routines__routine_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"];
                 };
             };
             /** @description Validation Error */
