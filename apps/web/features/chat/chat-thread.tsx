@@ -114,8 +114,8 @@ function UserMessage() {
           {answered.has(runId) ? t("handedOff") : <Thinking label={t("agentsWorking")} since={message?.created_at} className="text-xs" testId="agents-working" />}
         </Link>
       )}
-      {/* The agents' work, on the same timeline as in a task (folded once their answer is in). */}
-      {runId && <RunProcess runId={runId} answered={answered.has(runId)} />}
+      {/* The agents' work, on the same timeline as in a task (folded into «N шагов» once done). */}
+      {runId && <RunProcess runId={runId} />}
     </MessagePrimitive.Root>
   );
 }
@@ -441,13 +441,12 @@ export function ChatThread({ chatId }: { chatId: string }) {
             {/* Files dropped anywhere on the chat are attached. */}
             <ChatFrame
               kind="chat"
+              title={chat.data ? chatTitle(chat.data.title) : ""}
               panelTitle={t("panel.title")}
               panel={<ChatPanel chat={chat.data} messages={thread.messages} persona={persona} model={answeringModel} />}
             >
             <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...(agentsMode ? {} : files.dropProps)}>
               {files.dropOverlay}
-              {/* The chat's name is in the work list; here only for screen readers (owner: no title line). */}
-              <h1 className="sr-only">{chat.data ? chatTitle(chat.data.title) : ""}</h1>
               {/* Older messages no longer fit the model's context: they live on as a summary. */}
               {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
 

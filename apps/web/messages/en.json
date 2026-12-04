@@ -500,7 +500,9 @@
       "spend": "Spend",
       "messages": "Messages",
       "tokens": "Tokens",
-      "cost": "Cost"
+      "cost": "Cost",
+      "memoryUsed": "The latest answer used from memory: {parts}.",
+      "project": "Project"
     }
   },
   "settings": {
@@ -915,7 +917,12 @@
       "waiting": "Waiting for you ({count})",
       "modelLabel": "Model",
       "costLabel": "Cost",
-      "openChat": "Open the chat this task came from"
+      "openChat": "Open the chat this task came from",
+      "turns": "Turns",
+      "turnsCount": "{count, plural, one {# model turn} other {# model turns}}",
+      "turnsFailed": "{count} failed",
+      "turnsInterrupted": "{count} interrupted",
+      "showApproval": "show"
     },
     "composer": {
       "send": "Send",
@@ -1038,7 +1045,14 @@
         "agent_tell": "Agent",
         "agents_list": "Office",
         "other": "Tool"
-      }
+      },
+      "parts": "{count, plural, one {# part} other {# parts}}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "minutes": "{count} min",
+      "seconds": "{count} s",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "openBox": "Show in full"
     }
   },
   "agents": {

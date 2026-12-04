@@ -3,37 +3,26 @@
 import type { EventOut, ToolCallOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
+import { ChevronDown, ChevronRight } from "@/components/icons";
 import { Thinking } from "@/components/ui/thinking";
 import { MarkdownBody } from "@/features/chat/markdown";
 import { taskEvents, taskKeys, taskTurns } from "@/lib/api/agents";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
 import { cn } from "@/lib/utils";
 
-import { buildItems, CHECKS, FAILED, firstLine, outputPreview, RUNNING, stepLabel, toolName, turnSeconds, type StepItem } from "./step-items";
+import { boxOutput, buildItems, CHECKS, FAILED, firstLine, outputPreview, RUNNING, segmentItems, stepLabel, toolName, turnSeconds, type StepItem, type StepSegment } from "./step-items";
+import { Dot, StatusLine, StepBox, StepLine } from "./step-line";
 import { commandOutcome } from "./step-words";
 
 export { groupReads, outputPreview, stepLabel } from "./step-items";
 
 /**
- * What the agent did, in the chat's timeline — like Claude Code: a thin line with a dot per step,
- * every step one quiet line («Думал 2 с», «**Терминал** Тесты»), a tap opens what went in and
- * what came out. While the task runs, the last line says it is working.
+ * What the agent did, in the conversation — drawn after Claude Code's transcript (#130): a dot
+ * per step, «**Терминал** Тесты» on one line, the IN/OUT box under it, model turns and «working»
+ * as grey status lines. Finished work folds into «N шагов»; running work stays open and live.
  */
-
-type Tone = "done" | "failed" | "waiting" | "live" | "quiet" | "text";
-
-const DOT: Record<Tone, string> = {
-  done: "bg-grass",
-  failed: "bg-destructive",
-  waiting: "bg-amber-500",
-  live: "bg-sky",
-  quiet: "bg-muted-foreground/50",
-  text: "bg-foreground/70",
-};
-
-const DOT_CLASS = "absolute top-[0.9rem] left-[5px] size-[7px] rounded-full ring-4 ring-background";
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -45,128 +34,58 @@ function useNow(active: boolean): number {
   return now;
 }
 
-/** A long text is clipped with a fade until «show all». */
-const isLong = (text: string) => text.length > 700 || text.split("\n").length > 10;
+/** Steps whose output is the file or the page rather than what the agent did: their box waits
+ *  behind a tap on the line. The rest show their box at once. */
+const QUIET = new Set([
+  "fs_read",
+  "fs_list",
+  "github_read_file",
+  "github_list_dir",
+  "github_list_issues",
+  "github_list_commits",
+  "github_list_repos",
+  "github_get_issue",
+  "web_search",
+  "web_fetch",
+  "knowledge_search",
+  "work_search",
+  "work_read",
+  "agents_list",
+  "browser_screenshot",
+]);
 
-/** Monospace text in the step box: clipped with a fade, «Показать всё» opens it (then it scrolls). */
-function Clipped({ text, className }: { text: string; className?: string }) {
-  const t = useTranslations("tasks.timeline");
-  const [all, setAll] = useState(false);
-  const long = isLong(text);
-  return (
-    <div className="min-w-0 flex-1">
-      <div className={cn("relative", long && !all && "max-h-40 overflow-hidden", all && "max-h-[60vh] overflow-auto")}>
-        <pre className={cn("font-mono text-xs leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]", className)}>{text}</pre>
-        {long && !all && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-step-box" />}
-      </div>
-      {long && (
-        <button
-          type="button"
-          className="relative hit-area mt-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-          aria-expanded={all}
-          onClick={() => setAll((v) => !v)}
-        >
-          {all ? t("less") : t("more")}
-        </button>
-      )}
-    </div>
-  );
+function callInput(call: ToolCallOut): string {
+  const a = call.args as Record<string, unknown>;
+  if (call.tool_name === "terminal_run" && typeof a.command === "string") return a.command;
+  if ((call.tool_name === "fs_write" || call.tool_name === "github_write_file") && typeof a.content === "string") return a.content;
+  if ((call.tool_name === "agent_ask" || call.tool_name === "agent_tell") && typeof a.message === "string") return a.message;
+  return JSON.stringify(a, null, 2);
 }
 
-/** Claude Code's step box: IN — what the step got (the command, the arguments), OUT — what came out. */
-export function StepBox({ input, output, failed }: { input?: string | null; output?: string | null; failed?: boolean }) {
-  const t = useTranslations("tasks.timeline");
-  if (!input && !output) return null;
-  return (
-    <div className="overflow-hidden rounded-md border bg-step-box text-foreground" data-testid="step-box">
-      {input ? (
-        <div className="flex gap-3 px-3 py-2">
-          <span className="w-8 shrink-0 pt-0.5 font-mono text-[11px] text-muted-foreground" title={t("inHint")}>
-            {t("in")}
-          </span>
-          <Clipped text={input} />
-        </div>
-      ) : null}
-      {output ? (
-        <div className={cn("flex gap-3 px-3 py-2", input && "border-t")}>
-          <span className="w-8 shrink-0 pt-0.5 font-mono text-[11px] text-muted-foreground" title={t("outHint")}>
-            {t("out")}
-          </span>
-          <Clipped text={output} className={failed ? "text-destructive" : undefined} />
-        </div>
-      ) : null}
-    </div>
-  );
+type Phrase = (key: string, params: Record<string, string>) => string;
+
+/** The short title after the bold label: the file, the place, the query — as Claude Code shows. */
+function callTitle(call: ToolCallOut, phrase: Phrase): string {
+  const label = stepLabel(call.tool_name, call.args);
+  if (call.tool_name === "terminal_run") return phrase(`cmd.${label.key}`, label.params);
+  if (call.tool_name.startsWith("github_") || label.key === "other") return phrase(`done.${label.key}`, label.params);
+  const p = label.params;
+  return p.file ?? p.path ?? p.query ?? p.host ?? p.title ?? p.agent ?? phrase(`done.${label.key}`, p);
 }
 
-/** One line on the timeline: its dot, a bold name and a quiet description; a tap opens the rest. */
-export function StepLine({
-  tone,
-  name,
-  description,
-  suffix,
-  children,
-  testId,
-  live = false,
-}: {
-  tone: Tone;
-  name?: ReactNode;
-  description?: ReactNode;
-  suffix?: ReactNode;
-  children?: ReactNode;
-  testId?: string;
-  live?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const panel = useId();
-  const expandable = Boolean(children);
-  const head = (
-    <>
-      {name && <span className="shrink-0 font-semibold">{name}</span>}
-      {description && (
-        <span className={cn("min-w-0 text-muted-foreground", open ? "break-words" : "truncate", live && "thinking-shimmer")}>{description}</span>
-      )}
-      {suffix && <span className={cn("shrink-0 text-xs", tone === "failed" ? "text-destructive" : "text-muted-foreground")}>{suffix}</span>}
-    </>
-  );
-  return (
-    <li className="relative pl-6" data-testid={testId}>
-      <span aria-hidden className={cn(DOT_CLASS, DOT[tone])} />
-      {expandable ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={() => setOpen((v) => !v)}
-          className="flex min-h-9 w-full min-w-0 items-baseline gap-2 rounded-md py-1.5 pr-2 text-left text-sm outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-        >
-          {head}
-        </button>
-      ) : (
-        <div className="flex min-h-9 min-w-0 items-baseline gap-2 py-1.5 pr-2 text-sm pointer-coarse:min-h-11">{head}</div>
-      )}
-      {open && children && (
-        <div id={panel} className="flex flex-col gap-2 pr-1 pb-2 text-sm">
-          {children}
-        </div>
-      )}
-    </li>
-  );
-}
-
-/** The agent's own words between actions: said in full like a line of the chat; a long one folds. */
+/** The agent's own words between actions, in full like a line of the chat; a long one folds. */
 function TextLine({ text }: { text: string }) {
   const t = useTranslations("tasks.timeline");
   const [all, setAll] = useState(false);
   const long = text.length > 420 || text.split("\n").length > 6;
   return (
-    <li className="relative pl-6" data-testid="step-thought">
-      <span aria-hidden className={cn(DOT_CLASS, DOT.text)} />
-      <div className={cn("py-1.5 text-sm leading-relaxed", long && !all && "line-clamp-4")}>
+    <li className="relative pb-3 pl-6" data-testid="step-thought">
+      <Dot tone="text" />
+      <div className={cn("text-sm leading-relaxed", long && !all && "line-clamp-4")}>
         <MarkdownBody text={text} />
       </div>
       {long && (
-        <button type="button" className="relative hit-area mb-1 text-xs text-muted-foreground hover:text-foreground" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        <button type="button" className="relative hit-area text-xs text-muted-foreground hover:text-foreground" aria-expanded={all} onClick={() => setAll((v) => !v)}>
           {all ? t("less") : t("more")}
         </button>
       )}
@@ -174,53 +93,32 @@ function TextLine({ text }: { text: string }) {
   );
 }
 
-const callInput = (call: ToolCallOut) =>
-  call.tool_name === "terminal_run" && typeof call.args.command === "string" ? call.args.command : JSON.stringify(call.args, null, 2);
-
-/** The timeline of steps for an already-built list (also used for a task's parts). */
-export function StepTimeline({
-  items,
-  running,
-  queued,
-  since,
-  children,
-}: {
-  items: StepItem[];
-  running: boolean;
-  queued?: boolean;
-  since?: string;
-  children?: ReactNode;
-}) {
+/** How each kind of item is drawn. */
+function useLine(now: number) {
   const t = useTranslations("tasks.agentSteps");
   const tl = useTranslations("tasks.timeline");
   const tt = useTranslations("tasks.turns");
   const tStatus = useTranslations("tools.calls.status");
   const format = useFormatter();
-  const now = useNow(running);
+  const phrase: Phrase = (key, params) => (t.has(key as "title") ? t(key as "title", params) : key);
 
   /** A command's result in words: tests passed / failed, or success / the error code. */
-  const commandPreview = (out: string | null, key: string): string => {
+  const commandSuffix = (out: string | null, key: string): string => {
     const o = commandOutcome(out);
     if (o.failed !== undefined || o.passed !== undefined) {
       return o.failed ? t("testsFailed", { failed: o.failed, passed: o.passed ?? 0 }) : t("testsPassed", { passed: o.passed ?? 0 });
     }
     if (o.code === null || !CHECKS.has(key)) return "";
-    if (o.code === 0) return t("succeeded");
-    return t("failedCode", { code: o.code });
+    return o.code === 0 ? t("succeeded") : t("failedCode", { code: o.code });
   };
-  const busyTool = items.some((i) => i.kind === "tool" && RUNNING.has(i.call.status));
 
-  const line = (item: StepItem) => {
+  return function draw(item: StepItem): ReactNode {
     switch (item.kind) {
       case "owner":
         // The owner's note in the middle of the work: their bubble, on the right as in the chat.
         return (
-          <li key={item.id} className="relative flex justify-end bg-background py-2">
-            <p
-              className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap break-words"
-              aria-label={t("ownerLabel")}
-              data-testid="owner-note"
-            >
+          <li key={item.id} className="flex justify-end py-2">
+            <p className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap break-words" aria-label={t("ownerLabel")} data-testid="owner-note">
               {item.text}
             </p>
           </li>
@@ -231,109 +129,74 @@ export function StepTimeline({
         const turn = item.turn;
         const seconds = turnSeconds(turn);
         const tokens = Number(turn.usage?.input_tokens ?? 0) + Number(turn.usage?.output_tokens ?? 0);
-        const meta = [
+        const failed = turn.status === "failed";
+        const words = [
+          seconds != null ? tl("thoughtFor", { seconds: format.number(seconds) }) : tl("thought"),
           turn.model,
           tokens > 0 ? tt("tokens", { count: format.number(tokens) }) : null,
           turn.cost_usd ? `$${format.number(turn.cost_usd, { maximumFractionDigits: 4 })}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+          failed ? (turn.error_code ?? tt("status.failed")) : turn.status === "interrupted" ? tt("status.interrupted") : null,
+        ];
         const input = turn.input
           .map((m) => String(m.text ?? ""))
           .filter((x) => x.trim())
           .join("\n\n");
-        const failed = turn.status === "failed";
         return (
-          <StepLine
-            key={item.id}
-            tone={failed ? "failed" : "quiet"}
-            description={seconds != null ? tl("thoughtFor", { seconds: format.number(seconds) }) : tl("thought")}
-            suffix={failed ? (turn.error_code ?? tt("status.failed")) : turn.status === "interrupted" ? tt("status.interrupted") : undefined}
-            testId="step-turn"
-          >
-            {meta && <p className="text-xs break-all text-muted-foreground">{meta}</p>}
-            <StepBox input={input} output={turn.output} />
-          </StepLine>
+          <StatusLine key={item.id} tone={failed ? "failed" : "quiet"} hidden={<StepBox input={input} output={turn.output} />} testId="step-turn">
+            {words.filter(Boolean).join(" · ")}
+          </StatusLine>
         );
       }
-      case "plan":
+      case "plan": {
+        const lines = item.parts.map((p) => (p.agent ? `${p.title} → ${p.agent}` : p.title));
+        if (item.spec) {
+          lines.push("", t("specGoal", { goal: item.spec.goal }), t("specAcceptance"), ...item.spec.acceptance.map((a, i) => `${i + 1}. ${a}`));
+          if (item.spec.out_of_scope.length > 0) lines.push(t("specOut", { items: item.spec.out_of_scope.join("; ") }));
+        }
         return (
           <StepLine
             key={item.id}
             tone="done"
-            name={tl("plan")}
-            description={item.mode === "direct" ? t("planDirect") : t("plan", { count: item.parts.length, summary: firstLine(item.summary, 80) })}
+            label={tl("plan")}
+            title={item.mode === "direct" ? t("planDirect") : firstLine(item.summary, 80) || undefined}
+            suffix={item.parts.length > 0 ? tl("parts", { count: item.parts.length }) : undefined}
+            box={lines.length > 0 ? <StepBox input={lines.join("\n")} /> : undefined}
             testId="step-plan"
-          >
-            {item.parts.length > 0 || item.spec ? (
-              <div className="rounded-md border bg-step-box px-3 py-2">
-                <ul className="flex flex-col gap-0.5">
-                  {item.parts.map((part, i) => (
-                    <li key={i}>
-                      {part.title}
-                      {part.agent && <span className="text-muted-foreground"> → {part.agent}</span>}
-                    </li>
-                  ))}
-                </ul>
-                {item.spec && (
-                  <div className="mt-2 flex flex-col gap-1 border-l pl-3" data-testid="plan-spec">
-                    <p className="font-medium">{t("specGoal", { goal: item.spec.goal })}</p>
-                    <p className="text-muted-foreground">{t("specAcceptance")}</p>
-                    <ol className="list-decimal pl-5">
-                      {item.spec.acceptance.map((a, i) => (
-                        <li key={i}>{a}</li>
-                      ))}
-                    </ol>
-                    {item.spec.out_of_scope.length > 0 && <p className="text-muted-foreground">{t("specOut", { items: item.spec.out_of_scope.join("; ") })}</p>}
-                  </div>
-                )}
-              </div>
-            ) : undefined}
-          </StepLine>
+          />
         );
-      case "codex":
+      }
+      case "codex": {
+        const title = firstLine(item.title, 160);
         return (
           <StepLine
             key={item.id}
             tone={item.ok ? "done" : "failed"}
-            name={item.cli === "claudeCode" ? "Claude Code" : "Codex"}
-            description={firstLine(item.title, 160)}
+            label={item.cli === "claudeCode" ? "Claude Code" : "Codex"}
+            title={title}
             suffix={item.what === "command" && item.exitCode !== null && item.exitCode !== 0 ? t("failedCode", { code: item.exitCode }) : undefined}
+            box={<StepBox input={item.title.trim() !== title ? item.title : null} output={item.detail} failed={!item.ok} />}
             testId="step-codex"
-          >
-            <StepBox input={item.title} output={item.detail} failed={!item.ok} />
-          </StepLine>
+          />
         );
+      }
       case "group": {
-        const names = item.calls.map((call) => {
-          const p = stepLabel(call.tool_name, call.args).params;
-          return p.file ?? p.path ?? p.host ?? p.query ?? "";
-        });
-        const list = [...new Set(names.filter(Boolean))];
+        const names = [...new Set(item.calls.map((call) => callTitle(call, phrase)).filter(Boolean))];
+        const list = item.calls
+          .map((call) => {
+            const preview = outputPreview(call.tool_name, call.result);
+            return preview ? `${callTitle(call, phrase)}  ⎿ ${preview}` : callTitle(call, phrase);
+          })
+          .join("\n");
         return (
           <StepLine
             key={item.id}
             tone="done"
-            name={tl(`tool.${toolName(item.tool)}` as "tool.other")}
-            description={t(`group.${item.tool}` as "group.fs_read", {
-              count: item.calls.length,
-              list: list.slice(0, 3).join(", ") + (list.length > 3 ? "…" : ""),
-            })}
+            label={tl(`tool.${toolName(item.tool)}` as "tool.other")}
+            title={names.join(", ")}
+            suffix={tl("times", { count: item.calls.length })}
+            hidden={<StepBox output={list} />}
             testId="step-group"
-          >
-            <ul className="flex flex-col gap-0.5 rounded-md border bg-step-box px-3 py-2 text-xs">
-              {item.calls.map((call) => {
-                const l = stepLabel(call.tool_name, call.args);
-                const preview = outputPreview(call.tool_name, call.result);
-                return (
-                  <li key={call.id} className="break-words">
-                    {t(`done.${l.key}` as "done.other", l.params as { tool: string })}
-                    {preview && <span className="text-muted-foreground"> ⎿ {preview}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </StepLine>
+          />
         );
       }
       case "tool": {
@@ -349,54 +212,120 @@ export function StepTimeline({
           : waiting
             ? tStatus(c.status as "awaiting_approval")
             : command
-              ? commandPreview(c.result, label.key) || (failed ? tl("error") : "")
+              ? commandSuffix(c.result, label.key) || (failed ? tl("error") : "")
               : failed
                 ? c.decision_reason && c.decision !== "allow"
                   ? firstLine(c.decision_reason, 60)
                   : tl("error")
                 : "";
-        // Commands are named by what they are for («Тесты», «Скрипт python»); other steps say
-        // what the agent does now, or did.
-        const titleKey = command ? `cmd.${label.key}` : live || waiting || failed ? `tools.${label.key}` : `done.${label.key}`;
+        const quiet = QUIET.has(c.tool_name) && !failed && !waiting;
+        const box = <StepBox input={quiet ? null : callInput(c)} output={boxOutput(c.tool_name, c.result)} failed={failed} />;
         return (
           <StepLine
             key={item.id}
             tone={live ? "live" : waiting ? "waiting" : failed ? "failed" : "done"}
-            name={tl(`tool.${toolName(c.tool_name)}` as "tool.other")}
-            description={t(titleKey as "tools.other", label.params as { tool: string })}
+            label={tl(`tool.${toolName(c.tool_name)}` as "tool.other")}
+            title={callTitle(c, phrase)}
             suffix={suffix || undefined}
             live={live}
+            box={quiet ? undefined : box}
+            hidden={quiet && c.result ? box : undefined}
             testId="step-tool"
-          >
-            <StepBox input={callInput(c)} output={c.result} failed={failed} />
-            <p className="text-xs text-muted-foreground">
-              <span className="font-mono">{c.tool_name}</span> · {tStatus.has(c.status as "succeeded") ? tStatus(c.status as "succeeded") : c.status}
-              {c.duration_ms !== null && ` · ${format.number(c.duration_ms / 1000, { maximumFractionDigits: 1 })} ${t("seconds")}`}
-            </p>
-          </StepLine>
+          />
         );
       }
     }
   };
+}
+
+/** «12 шагов · 1 мин · 1 ошибка» — a finished stretch of work, folded; a tap opens it. */
+function SegmentFold({ segment, children }: { segment: StepSegment & { kind: "steps" }; children: ReactNode }) {
+  const t = useTranslations("tasks.timeline");
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const words = [
+    t("steps", { count: segment.steps }),
+    segment.seconds >= 60 ? t("minutes", { count: Math.round(segment.seconds / 60) }) : segment.seconds > 0 ? t("seconds", { count: segment.seconds }) : null,
+    segment.failed > 0 ? t("errors", { count: segment.failed }) : null,
+  ].filter(Boolean);
+  return (
+    <li className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="relative hit-area inline-flex min-h-8 items-center gap-2 self-start rounded-md py-1 pr-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        data-testid="steps-fold"
+      >
+        <span aria-hidden className="flex w-[18px] justify-center">
+          <span className={cn("size-[7px] rounded-full", segment.failed > 0 ? "bg-destructive" : "bg-grass")} />
+        </span>
+        <span>{words.join(" · ")}</span>
+        {open ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronRight className="size-3.5" aria-hidden />}
+      </button>
+      {open && (
+        <ol id={id} className="mt-1 flex flex-col">
+          {children}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+/** The timeline for an already-built list (also a part's steps). `extra` (the Orchestrator's
+ *  parts) goes at the end of the last stretch; `extraCount` is how many steps it adds. */
+export function StepTimeline({
+  items,
+  running,
+  queued,
+  since,
+  extra,
+  extraCount = 0,
+  unfolded = false,
+}: {
+  items: StepItem[];
+  running: boolean;
+  queued?: boolean;
+  since?: string;
+  extra?: ReactNode;
+  extraCount?: number;
+  /** Never fold (a part's steps, opened from its line). */
+  unfolded?: boolean;
+}) {
+  const t = useTranslations("tasks.agentSteps");
+  const now = useNow(running);
+  const line = useLine(now);
+  const segments = segmentItems(items);
+  const busyTool = items.some((i) => i.kind === "tool" && RUNNING.has(i.call.status));
+  const waiting = items.some((i) => i.kind === "tool" && (i.call.status === "awaiting_approval" || i.call.status === "awaiting_agent"));
+  const lastSteps = segments.findLastIndex((s) => s.kind === "steps");
 
   return (
-    <ol
-      aria-label={t("title")}
-      className="relative flex flex-col before:absolute before:top-3 before:bottom-3 before:left-[8px] before:w-px before:bg-border"
-      data-testid="agent-steps"
-    >
-      {items.map(line)}
-      {children}
-      {running && !busyTool && (
-        <li className="relative pl-6" data-testid="step-live">
-          <span aria-hidden className={cn(DOT_CLASS, DOT.live)} />
-          <Thinking
-            phases={queued ? [t("queued")] : [t("thinking"), t("pondering"), t("stillThinking")]}
-            every={8}
-            since={since}
-            className="min-h-9 py-1.5 text-sky"
-          />
-        </li>
+    <ol aria-label={t("title")} className="flex flex-col" data-testid="agent-steps">
+      {segments.map((segment, i) => {
+        if (segment.kind === "owner") return line(segment.item);
+        const withExtra = i === lastSteps;
+        const body = (
+          <>
+            {segment.items.map(line)}
+            {withExtra && extra}
+          </>
+        );
+        const steps = segment.steps + (withExtra ? extraCount : 0);
+        // Running work (or work waiting for the owner) stays open and live; finished work folds.
+        if (unfolded || running || waiting || steps < 2) return <Fragment key={segment.id}>{body}</Fragment>;
+        return (
+          <SegmentFold key={segment.id} segment={{ ...segment, steps }}>
+            {body}
+          </SegmentFold>
+        );
+      })}
+      {lastSteps < 0 && extra}
+      {running && !busyTool && !waiting && (
+        <StatusLine tone="live" testId="step-live">
+          <Thinking phases={queued ? [t("queued")] : [t("thinking"), t("pondering"), t("stillThinking")]} every={8} since={since} className="text-xs text-sky" />
+        </StatusLine>
       )}
     </ol>
   );
@@ -419,13 +348,15 @@ export function useStepItems(taskId: string, status: string, given?: EventOut[],
   return { items, since: events?.at(-1)?.timestamp };
 }
 
-/** A task's process in the chat: its steps on the timeline, then `children` (its parts). */
+/** A task's process in the conversation: its steps, then `extra` (its parts). */
 export function AgentSteps({
   taskId,
   status,
   events,
   result,
-  children,
+  extra,
+  extraCount,
+  unfolded,
 }: {
   taskId: string;
   status: string;
@@ -433,14 +364,12 @@ export function AgentSteps({
   events?: EventOut[];
   /** The final answer is shown below on its own: not repeated as a step. */
   result?: string | null;
-  children?: ReactNode;
+  extra?: ReactNode;
+  extraCount?: number;
+  unfolded?: boolean;
 }) {
   const { items, since } = useStepItems(taskId, status, events, result);
   const running = status === "running" || status === "queued";
-  if (items.length === 0 && !running && !children) return null;
-  return (
-    <StepTimeline items={items} running={running} queued={status === "queued"} since={since}>
-      {children}
-    </StepTimeline>
-  );
+  if (items.length === 0 && !running && !extra) return null;
+  return <StepTimeline items={items} running={running} queued={status === "queued"} since={since} extra={extra} extraCount={extraCount} unfolded={unfolded} />;
 }

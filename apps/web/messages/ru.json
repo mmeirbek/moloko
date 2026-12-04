@@ -500,7 +500,9 @@
       "spend": "Расход",
       "messages": "Сообщений",
       "tokens": "Токенов",
-      "cost": "Стоимость"
+      "cost": "Стоимость",
+      "memoryUsed": "В последнем ответе из памяти: {parts}.",
+      "project": "Проект"
     }
   },
   "settings": {
@@ -915,7 +917,12 @@
       "waiting": "Ждёт вас ({count})",
       "modelLabel": "Модель",
       "costLabel": "Стоимость",
-      "openChat": "Открыть чат, откуда пришла задача"
+      "openChat": "Открыть чат, откуда пришла задача",
+      "turns": "Ходы",
+      "turnsCount": "{count, plural, one {# ход модели} few {# хода модели} many {# ходов модели} other {# хода модели}}",
+      "turnsFailed": "{count, plural, one {# с ошибкой} other {# с ошибкой}}",
+      "turnsInterrupted": "{count, plural, one {# прерван} few {# прерваны} many {# прерваны} other {# прерваны}}",
+      "showApproval": "показать"
     },
     "composer": {
       "send": "Отправить",
@@ -1038,7 +1045,14 @@
         "agent_tell": "Агент",
         "agents_list": "Офис",
         "other": "Инструмент"
-      }
+      },
+      "parts": "{count, plural, one {# часть} few {# части} many {# частей} other {# части}}",
+      "times": "{count, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
+      "steps": "{count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}",
+      "minutes": "{count} мин",
+      "seconds": "{count} с",
+      "errors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
+      "openBox": "Показать полностью"
     }
   },
   "agents": {

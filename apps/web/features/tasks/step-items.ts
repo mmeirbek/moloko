@@ -257,3 +257,84 @@ export function buildItems({
   }
   return [...grouped.flatMap((item, i) => [...(before.get(i) ?? []), item]), ...tail];
 }
+
+/** A stretch of work between the owner's notes (folded into «N шагов» once finished), or one
+ *  owner note (always shown: it is a message of the conversation). */
+export type StepSegment =
+  | { kind: "steps"; id: string; items: StepItem[]; steps: number; failed: number; seconds: number }
+  | { kind: "owner"; id: string; item: StepItem & { kind: "owner" } };
+
+/** When a line started and ended (ms; NaN when unknown). */
+function spanOf(item: StepItem): [number, number] {
+  switch (item.kind) {
+    case "tool":
+      return [time(item.call.started_at ?? item.call.created_at), time(item.call.finished_at ?? item.call.created_at)];
+    case "group":
+      return [time(item.calls[0]!.created_at), time(item.calls.at(-1)!.finished_at ?? item.calls.at(-1)!.created_at)];
+    case "turn":
+      return [time(item.turn.started_at), time(item.turn.finished_at ?? item.turn.started_at)];
+    default:
+      return [item.at, item.at];
+  }
+}
+
+const isFailed = (c: ToolCallOut) => FAILED.has(c.status) || c.is_error;
+
+/**
+ * Cut the timeline at the owner's notes; count each stretch's steps (actions: tool calls, CLI
+ * steps; words and model turns are not steps), its failures and how long it took. Pure: tested.
+ */
+export function segmentItems(items: StepItem[]): StepSegment[] {
+  const out: StepSegment[] = [];
+  let current: StepItem[] = [];
+  const flush = () => {
+    if (current.length === 0) return;
+    let steps = 0;
+    let failed = 0;
+    let start = Number.NaN;
+    let end = Number.NaN;
+    for (const item of current) {
+      if (item.kind === "tool") {
+        steps += 1;
+        if (isFailed(item.call)) failed += 1;
+      } else if (item.kind === "group") steps += item.calls.length;
+      else if (item.kind === "codex") {
+        steps += 1;
+        if (!item.ok) failed += 1;
+      }
+      const [a, b] = spanOf(item);
+      if (!Number.isNaN(a) && !(a >= start)) start = a;
+      if (!Number.isNaN(b) && !(b <= end)) end = b;
+    }
+    const seconds = Number.isNaN(start) || Number.isNaN(end) ? 0 : Math.max(0, Math.round((end - start) / 1000));
+    out.push({ kind: "steps", id: `seg:${current[0]!.id}`, items: current, steps, failed, seconds });
+    current = [];
+  };
+  for (const item of items) {
+    if (item.kind === "owner") {
+      flush();
+      out.push({ kind: "owner", id: item.id, item });
+    } else current.push(item);
+  }
+  flush();
+  return out;
+}
+
+/** A command's output for the OUT box: what it printed, without the sandbox's «exit code 0» and
+ *  «--- stdout ---» framing (a non-zero exit code stays, on top). Other tools: as is. Pure: tested. */
+export function boxOutput(tool: string, result: string | null | undefined): string {
+  if (!result || tool !== "terminal_run") return result ?? "";
+  const lines = result.split("\n");
+  const out: string[] = [];
+  lines.forEach((line, i) => {
+    const marker = line.trim().match(/^--- (stdout|stderr) ---$/);
+    if (i === 0 && /^exit code 0$/.test(line.trim())) return;
+    if (marker) {
+      if (marker[1] === "stderr" && out.length > 0) out.push("");
+      return;
+    }
+    out.push(line);
+  });
+  while (out.length > 0 && !out[0]!.trim()) out.shift();
+  return out.join("\n");
+}

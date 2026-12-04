@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { turnSeconds } from "./step-items";
+import { boxOutput, segmentItems, turnSeconds, type StepItem } from "./step-items";
 
 describe("turnSeconds", () => {
   it("is the time between start and finish, to a tenth of a second", () => {
@@ -46,5 +46,37 @@ describe("buildItems", () => {
     });
     // the owner's note never takes a turn's place: the turn goes before the CLI's step
     expect(items.map((i) => i.id)).toEqual(["o1", "turn:t1", "x1", "turn:t2"]);
+  });
+});
+
+describe("segmentItems", () => {
+  const call = (id: string, status: string, start: string, end: string) =>
+    ({ kind: "tool", id, step: 1, at: Date.parse(start), call: { id, status, is_error: false, created_at: start, started_at: start, finished_at: end } }) as unknown as StepItem;
+  const owner = (id: string) => ({ kind: "owner", id, at: 0, text: "note" }) as StepItem;
+  const thought = (id: string) => ({ kind: "thought", id, step: 1, at: Date.parse("2026-12-04T10:00:00Z"), text: "hm" }) as StepItem;
+
+  it("cuts the work at the owner's notes and counts each stretch's steps, failures and time", () => {
+    const out = segmentItems([
+      thought("t1"),
+      call("a", "succeeded", "2026-12-04T10:00:00Z", "2026-12-04T10:00:05Z"),
+      call("b", "failed", "2026-12-04T10:00:06Z", "2026-12-04T10:01:30Z"),
+      owner("o1"),
+      call("c", "succeeded", "2026-12-04T10:02:00Z", "2026-12-04T10:02:01Z"),
+    ]);
+    expect(out.map((s) => s.kind)).toEqual(["steps", "owner", "steps"]);
+    expect(out[0]).toMatchObject({ steps: 2, failed: 1, seconds: 90 });
+    expect(out[2]).toMatchObject({ steps: 1, failed: 0, seconds: 1 });
+  });
+
+  it("words and model turns are not steps", () => {
+    expect(segmentItems([thought("t1")])[0]).toMatchObject({ steps: 0 });
+  });
+});
+
+describe("boxOutput", () => {
+  it("shows what a command printed, not the sandbox's framing", () => {
+    expect(boxOutput("terminal_run", "exit code 0\n--- stdout ---\nok\n")).toBe("ok\n");
+    expect(boxOutput("terminal_run", "exit code 1\n--- stdout ---\na\n--- stderr ---\nboom")).toBe("exit code 1\na\n\nboom");
+    expect(boxOutput("fs_read", "--- stdout ---")).toBe("--- stdout ---");
   });
 });
