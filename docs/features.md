@@ -18,6 +18,11 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 **Where:** the sidebar → *New*, or any chat in the list.
 
+The sidebar, top to bottom: *New*, *Search*, the sections (Office, Chess, Videos, Settings), then
+your work — what waits for you, what runs, recent chats and tasks, *All tasks*. At the bottom, one
+line: a dot for the live connection and your name, then a gear (Settings), the theme switch and
+sign-out. The language is chosen in Settings → Appearance.
+
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
   Claude subscription).
@@ -297,7 +302,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
   once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
-  has «Sign out»).
+  has «Sign out»). While you have no usable model at all, a subscription you are signed in to on
+  the server is connected by itself — its models simply appear, no «Connect» needed (a provider
+  or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
+  truly no model: no subscription sign-in, no free model, no API key.
 
 ## 📐 Coding tasks: spec first
 
