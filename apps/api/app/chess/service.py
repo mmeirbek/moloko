@@ -235,8 +235,16 @@ async def review_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """CHESS_REVIEW_MODEL → CHAT_SUMMARY_MODEL → the owner's default model (by name)."""
-    default = await gateway.resolve(db, user_id, None)
     name = (settings.chess_review_model or settings.chat_summary_model).strip()
+    return await model_by_name(db, gateway, user_id, name)
+
+
+async def model_by_name(
+    db: AsyncSession, gateway: ModelGateway, user_id: uuid.UUID, name: str
+) -> ModelTarget:
+    """One of the owner's enabled models by name; the default model when the name is empty or
+    no enabled model has it."""
+    default = await gateway.resolve(db, user_id, None)
     if not name or name == default.model:
         return default
     config = (

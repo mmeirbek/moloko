@@ -38,6 +38,16 @@ class Engine(Protocol):
     ) -> list[dict[str, Any]]: ...
 
 
+class CoachEngine(Engine, Protocol):
+    """What the teacher needs in addition (tests use a fake)."""
+
+    async def facts(self, items: list[dict[str, str]]) -> list[dict[str, Any]]: ...
+
+    async def play(
+        self, fen: str, *, nodes: int, skill: int | None = None, elo: int | None = None
+    ) -> dict[str, Any]: ...
+
+
 class ChessClient:
     def __init__(
         self, settings: Settings, transport: httpx2.AsyncBaseTransport | None = None
@@ -92,3 +102,21 @@ class ChessClient:
         data = await self._post("/v1/eval", body)
         positions: list[dict[str, Any]] = data["positions"]
         return positions
+
+    async def facts(self, items: list[dict[str, str]]) -> list[dict[str, Any]]:
+        """Tactical facts: ``{"fen", "uci"}`` → ``{"move": …}``; ``{"fen"}`` → ``{"position": …}``.
+        An illegal move or a bad FEN is ``ChessInvalid``."""
+        data = await self._post("/v1/facts", {"items": items})
+        out: list[dict[str, Any]] = data["items"]
+        return out
+
+    async def play(
+        self, fen: str, *, nodes: int, skill: int | None = None, elo: int | None = None
+    ) -> dict[str, Any]:
+        """The engine's move at a chosen strength: ``{"uci", "san", "fen_after", "over"}``."""
+        body: dict[str, Any] = {"fen": fen, "nodes": nodes}
+        if elo is not None:
+            body["elo"] = elo
+        elif skill is not None:
+            body["skill"] = skill
+        return await self._post("/v1/play", body)

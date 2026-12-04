@@ -3161,6 +3161,596 @@
         "title": "ClaudeCodeStatusOut",
         "type": "object"
       },
+      "CoachArrow": {
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "good",
+              "bad",
+              "threat",
+              "idea"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "to_square": {
+            "title": "To Square",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_square",
+          "to_square",
+          "kind"
+        ],
+        "title": "CoachArrow",
+        "type": "object"
+      },
+      "CoachAskIn": {
+        "additionalProperties": false,
+        "properties": {
+          "fen": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fen"
+          },
+          "pgn": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pgn"
+          },
+          "question": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "title": "CoachAskIn",
+        "type": "object"
+      },
+      "CoachCommentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ply": {
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Ply",
+            "type": "integer"
+          },
+          "why": {
+            "default": false,
+            "title": "Why",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ply"
+        ],
+        "title": "CoachCommentIn",
+        "type": "object"
+      },
+      "CoachGameOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "hints": {
+            "title": "Hints",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/CoachMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "start_fen": {
+            "title": "Start Fen",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "finished",
+              "resigned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "takebacks": {
+            "title": "Takebacks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "my_color",
+          "start_fen",
+          "fen",
+          "status",
+          "result",
+          "moves",
+          "my_win",
+          "hints",
+          "takebacks",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "CoachGameOut",
+        "type": "object"
+      },
+      "CoachHintOut": {
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "game": {
+            "$ref": "#/components/schemas/CoachGameOut"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "to_square": {
+            "title": "To Square",
+            "type": "string"
+          },
+          "uci": {
+            "title": "Uci",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "uci",
+          "san",
+          "from_square",
+          "to_square",
+          "line",
+          "win",
+          "game"
+        ],
+        "title": "CoachHintOut",
+        "type": "object"
+      },
+      "CoachLevelOut": {
+        "properties": {
+          "elo": {
+            "title": "Elo",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "elo"
+        ],
+        "title": "CoachLevelOut",
+        "type": "object"
+      },
+      "CoachMoveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ply": {
+            "description": "The ply this move is (resending gets 409)",
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Ply",
+            "type": "integer"
+          },
+          "uci": {
+            "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$",
+            "title": "Uci",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uci",
+          "ply"
+        ],
+        "title": "CoachMoveIn",
+        "type": "object"
+      },
+      "CoachMoveOut": {
+        "description": "One ply of a game with the teacher. The verdict fields are set on the owner's moves.",
+        "properties": {
+          "arrows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoachArrow"
+            },
+            "title": "Arrows",
+            "type": "array"
+          },
+          "best_san": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best San"
+          },
+          "best_uci": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Uci"
+          },
+          "by": {
+            "enum": [
+              "me",
+              "coach"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "comment_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "model",
+                  "model_cut",
+                  "template"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Kind"
+          },
+          "fen_after": {
+            "title": "Fen After",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "tactics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoachTactic"
+            },
+            "title": "Tactics",
+            "type": "array"
+          },
+          "threat_san": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threat San"
+          },
+          "uci": {
+            "title": "Uci",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "best",
+                  "good",
+                  "inaccuracy",
+                  "mistake",
+                  "blunder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "win_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win After"
+          },
+          "win_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Before"
+          }
+        },
+        "required": [
+          "ply",
+          "uci",
+          "san",
+          "by",
+          "fen_after"
+        ],
+        "title": "CoachMoveOut",
+        "type": "object"
+      },
+      "CoachOverviewOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachGameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/CoachLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prefs": {
+            "$ref": "#/components/schemas/CoachPrefsOut"
+          }
+        },
+        "required": [
+          "available",
+          "model",
+          "levels",
+          "prefs",
+          "game"
+        ],
+        "title": "CoachOverviewOut",
+        "type": "object"
+      },
+      "CoachPrefsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "remember": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remember"
+          }
+        },
+        "title": "CoachPrefsIn",
+        "type": "object"
+      },
+      "CoachPrefsOut": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "remember": {
+            "title": "Remember",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "remember"
+        ],
+        "title": "CoachPrefsOut",
+        "type": "object"
+      },
+      "CoachStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "level": {
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "color"
+        ],
+        "title": "CoachStartIn",
+        "type": "object"
+      },
+      "CoachTactic": {
+        "description": "A board fact (fork, pin, skewer, discovered_attack, check, mate, capture, hangs…).",
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "from_square",
+          "targets",
+          "names"
+        ],
+        "title": "CoachTactic",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -4907,6 +5497,64 @@
         "title": "IntegrationsStatus",
         "type": "object"
       },
+      "LessonProgressIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "default": false,
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "step": {
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "title": "LessonProgressIn",
+        "type": "object"
+      },
+      "LessonProgressOut": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "lesson_id": {
+            "title": "Lesson Id",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "step",
+          "completed_at",
+          "updated_at"
+        ],
+        "title": "LessonProgressOut",
+        "type": "object"
+      },
       "LivenessResponse": {
         "properties": {
           "status": {
@@ -6091,6 +6739,152 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "MistakeGroupOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/MistakePositionOut"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "positions"
+        ],
+        "title": "MistakeGroupOut",
+        "type": "object"
+      },
+      "MistakeLineOut": {
+        "properties": {
+          "pv_san": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pv San",
+            "type": "array"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win"
+          }
+        },
+        "required": [
+          "san",
+          "pv_san",
+          "win"
+        ],
+        "title": "MistakeLineOut",
+        "type": "object"
+      },
+      "MistakePositionOut": {
+        "properties": {
+          "best_san": {
+            "title": "Best San",
+            "type": "string"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "game_id": {
+            "format": "uuid",
+            "title": "Game Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "opponent": {
+            "title": "Opponent",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "played_san": {
+            "title": "Played San",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "win_after": {
+            "title": "Win After",
+            "type": "number"
+          },
+          "win_before": {
+            "title": "Win Before",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "game_id",
+          "fen",
+          "ply",
+          "played_san",
+          "best_san",
+          "severity",
+          "phase",
+          "tags",
+          "win_before",
+          "win_after",
+          "lines",
+          "opponent",
+          "played_at"
+        ],
+        "title": "MistakePositionOut",
+        "type": "object"
+      },
       "ModelCost": {
         "properties": {
           "calls": {
@@ -6875,6 +7669,46 @@
           "enabled"
         ],
         "title": "OffsiteStatus",
+        "type": "object"
+      },
+      "OpeningOut": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "my_color",
+          "games",
+          "score",
+          "moves"
+        ],
+        "title": "OpeningOut",
         "type": "object"
       },
       "OutreachOut": {
@@ -14940,6 +15774,519 @@
           }
         },
         "summary": "Put Accounts",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach": {
+      "get": {
+        "operationId": "overview_api_v1_chess_coach_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/ask": {
+      "post": {
+        "description": "\"What to do here?\" about a FEN or the final position of a PGN.",
+        "operationId": "ask_api_v1_chess_coach_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachAskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ask Api V1 Chess Coach Ask Post"
+                }
+              },
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/lessons/progress": {
+      "get": {
+        "operationId": "lesson_progress_api_v1_chess_coach_lessons_progress_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LessonProgressOut"
+                  },
+                  "title": "Response Lesson Progress Api V1 Chess Coach Lessons Progress Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lesson Progress",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/lessons/{lesson_id}/progress": {
+      "put": {
+        "operationId": "put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_:-]{0,63}$",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonProgressIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Lesson Progress",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/mistakes": {
+      "get": {
+        "operationId": "mistakes_api_v1_chess_coach_mistakes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MistakeGroupOut"
+                  },
+                  "title": "Response Mistakes Api V1 Chess Coach Mistakes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mistakes",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/openings": {
+      "get": {
+        "operationId": "openings_api_v1_chess_coach_openings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpeningOut"
+                  },
+                  "title": "Response Openings Api V1 Chess Coach Openings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Openings",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play": {
+      "post": {
+        "description": "A new game with the teacher (an unfinished one is resigned). As Black, the teacher has\nalready made the first move.",
+        "operationId": "start_api_v1_chess_coach_play_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/comment": {
+      "post": {
+        "description": "The teacher's words on the owner's move at ``ply``, streamed sentence by sentence and\nstored on the move (a second request replays them without a model call).",
+        "operationId": "comment_api_v1_chess_coach_play__game_id__comment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachCommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Comment Api V1 Chess Coach Play  Game Id  Comment Post"
+                }
+              },
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comment",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/hint": {
+      "post": {
+        "operationId": "hint_api_v1_chess_coach_play__game_id__hint_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachHintOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hint",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/move": {
+      "post": {
+        "description": "The owner's move: judged by the engine (class, arrows, a short comment), then the\nteacher's reply is already on the board.",
+        "operationId": "move_api_v1_chess_coach_play__game_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/resign": {
+      "post": {
+        "operationId": "resign_api_v1_chess_coach_play__game_id__resign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resign",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/takeback": {
+      "post": {
+        "operationId": "takeback_api_v1_chess_coach_play__game_id__takeback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Takeback",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/prefs": {
+      "put": {
+        "operationId": "put_prefs_api_v1_chess_coach_prefs_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachPrefsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachPrefsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Prefs",
         "tags": [
           "chess"
         ]

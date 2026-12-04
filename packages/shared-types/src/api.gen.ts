@@ -855,6 +855,242 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chess/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_chess_coach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description "What to do here?" about a FEN or the final position of a PGN.
+         */
+        post: operations["ask_api_v1_chess_coach_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/lessons/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesson Progress */
+        get: operations["lesson_progress_api_v1_chess_coach_lessons_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/lessons/{lesson_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Lesson Progress */
+        put: operations["put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mistakes */
+        get: operations["mistakes_api_v1_chess_coach_mistakes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Openings */
+        get: operations["openings_api_v1_chess_coach_openings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description A new game with the teacher (an unfinished one is resigned). As Black, the teacher has
+         *     already made the first move.
+         */
+        post: operations["start_api_v1_chess_coach_play_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment
+         * @description The teacher's words on the owner's move at ``ply``, streamed sentence by sentence and
+         *     stored on the move (a second request replays them without a model call).
+         */
+        post: operations["comment_api_v1_chess_coach_play__game_id__comment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hint */
+        post: operations["hint_api_v1_chess_coach_play__game_id__hint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move
+         * @description The owner's move: judged by the engine (class, arrows, a short comment), then the
+         *     teacher's reply is already on the board.
+         */
+        post: operations["move_api_v1_chess_coach_play__game_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/resign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resign */
+        post: operations["resign_api_v1_chess_coach_play__game_id__resign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/takeback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takeback */
+        post: operations["takeback_api_v1_chess_coach_play__game_id__takeback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/prefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Prefs */
+        put: operations["put_prefs_api_v1_chess_coach_prefs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chess/games": {
         parameters: {
             query?: never;
@@ -4246,6 +4482,208 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** CoachArrow */
+        CoachArrow: {
+            /** From Square */
+            from_square: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "good" | "bad" | "threat" | "idea";
+            /** To Square */
+            to_square: string;
+        };
+        /** CoachAskIn */
+        CoachAskIn: {
+            /** Fen */
+            fen?: string | null;
+            /** Pgn */
+            pgn?: string | null;
+            /**
+             * Question
+             * @default
+             */
+            question?: string;
+        };
+        /** CoachCommentIn */
+        CoachCommentIn: {
+            /** Ply */
+            ply: number;
+            /**
+             * Why
+             * @default false
+             */
+            why?: boolean;
+        };
+        /** CoachGameOut */
+        CoachGameOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fen */
+            fen: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Hints */
+            hints: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Level */
+            level: number;
+            /** Moves */
+            moves: components["schemas"]["CoachMoveOut"][];
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /** My Win */
+            my_win: number | null;
+            /** Result */
+            result: string | null;
+            /** Start Fen */
+            start_fen: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "finished" | "resigned";
+            /** Takebacks */
+            takebacks: number;
+        };
+        /** CoachHintOut */
+        CoachHintOut: {
+            /** From Square */
+            from_square: string;
+            game: components["schemas"]["CoachGameOut"];
+            /** Line */
+            line: string;
+            /** San */
+            san: string;
+            /** To Square */
+            to_square: string;
+            /** Uci */
+            uci: string;
+            /** Win */
+            win: number;
+        };
+        /** CoachLevelOut */
+        CoachLevelOut: {
+            /** Elo */
+            elo: number;
+            /** Level */
+            level: number;
+        };
+        /** CoachMoveIn */
+        CoachMoveIn: {
+            /**
+             * Ply
+             * @description The ply this move is (resending gets 409)
+             */
+            ply: number;
+            /** Uci */
+            uci: string;
+        };
+        /**
+         * CoachMoveOut
+         * @description One ply of a game with the teacher. The verdict fields are set on the owner's moves.
+         */
+        CoachMoveOut: {
+            /**
+             * Arrows
+             * @default []
+             */
+            arrows?: components["schemas"]["CoachArrow"][];
+            /** Best San */
+            best_san?: string | null;
+            /** Best Uci */
+            best_uci?: string | null;
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "me" | "coach";
+            /** Comment */
+            comment?: string | null;
+            /** Comment Kind */
+            comment_kind?: ("model" | "model_cut" | "template") | null;
+            /** Fen After */
+            fen_after: string;
+            /** Ply */
+            ply: number;
+            /** San */
+            san: string;
+            /**
+             * Tactics
+             * @default []
+             */
+            tactics?: components["schemas"]["CoachTactic"][];
+            /** Threat San */
+            threat_san?: string | null;
+            /** Uci */
+            uci: string;
+            /** Verdict */
+            verdict?: ("best" | "good" | "inaccuracy" | "mistake" | "blunder") | null;
+            /** Win After */
+            win_after?: number | null;
+            /** Win Before */
+            win_before?: number | null;
+        };
+        /** CoachOverviewOut */
+        CoachOverviewOut: {
+            /** Available */
+            available: boolean;
+            game: components["schemas"]["CoachGameOut"] | null;
+            /** Levels */
+            levels: components["schemas"]["CoachLevelOut"][];
+            /** Model */
+            model: string | null;
+            prefs: components["schemas"]["CoachPrefsOut"];
+        };
+        /** CoachPrefsIn */
+        CoachPrefsIn: {
+            /** Level */
+            level?: number | null;
+            /** Remember */
+            remember?: boolean | null;
+        };
+        /** CoachPrefsOut */
+        CoachPrefsOut: {
+            /** Level */
+            level: number;
+            /** Remember */
+            remember: boolean;
+        };
+        /** CoachStartIn */
+        CoachStartIn: {
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "white" | "black";
+            /** Level */
+            level: number;
+        };
+        /**
+         * CoachTactic
+         * @description A board fact (fork, pin, skewer, discovered_attack, check, mate, capture, hangs…).
+         */
+        CoachTactic: {
+            /** From Square */
+            from_square: string;
+            /** Kind */
+            kind: string;
+            /** Names */
+            names: string[];
+            /** Targets */
+            targets: string[];
+        };
         /**
          * CodexStatusOut
          * @description Codex with the owner's ChatGPT sign-in (service `codex`).
@@ -4910,6 +5348,30 @@ export interface components {
             /** Web Search */
             web_search: boolean;
         };
+        /** LessonProgressIn */
+        LessonProgressIn: {
+            /**
+             * Completed
+             * @default false
+             */
+            completed?: boolean;
+            /** Step */
+            step: number;
+        };
+        /** LessonProgressOut */
+        LessonProgressOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Lesson Id */
+            lesson_id: string;
+            /** Step */
+            step: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** LivenessResponse */
         LivenessResponse: {
             /**
@@ -5341,6 +5803,64 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MistakeGroupOut */
+        MistakeGroupOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Positions */
+            positions: components["schemas"]["MistakePositionOut"][];
+        };
+        /** MistakeLineOut */
+        MistakeLineOut: {
+            /** Pv San */
+            pv_san: string[];
+            /** San */
+            san: string;
+            /** Win */
+            win: number | null;
+        };
+        /** MistakePositionOut */
+        MistakePositionOut: {
+            /** Best San */
+            best_san: string;
+            /** Fen */
+            fen: string;
+            /**
+             * Game Id
+             * Format: uuid
+             */
+            game_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["MistakeLineOut"][];
+            /** Opponent */
+            opponent: string;
+            /** Phase */
+            phase: string;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Played San */
+            played_san: string;
+            /** Ply */
+            ply: number;
+            /** Severity */
+            severity: string;
+            /** Tags */
+            tags: string[];
+            /** Win After */
+            win_after: number;
+            /** Win Before */
+            win_before: number;
+        };
         /** ModelCost */
         ModelCost: {
             /** Calls */
@@ -5559,6 +6079,22 @@ export interface components {
             last_copy?: components["schemas"]["OffsiteCopy"] | null;
             /** Repository */
             repository?: string | null;
+        };
+        /** OpeningOut */
+        OpeningOut: {
+            /** Games */
+            games: number;
+            /** Moves */
+            moves: string[];
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
         };
         /** OutreachOut */
         OutreachOut: {
@@ -9395,6 +9931,385 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChessAccountOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_chess_coach_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachOverviewOut"];
+                };
+            };
+        };
+    };
+    ask_api_v1_chess_coach_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachAskIn"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lesson_progress_api_v1_chess_coach_lessons_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressOut"][];
+                };
+            };
+        };
+    };
+    put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonProgressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mistakes_api_v1_chess_coach_mistakes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakeGroupOut"][];
+                };
+            };
+        };
+    };
+    openings_api_v1_chess_coach_openings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"][];
+                };
+            };
+        };
+    };
+    start_api_v1_chess_coach_play_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    comment_api_v1_chess_coach_play__game_id__comment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachCommentIn"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hint_api_v1_chess_coach_play__game_id__hint_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachHintOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_api_v1_chess_coach_play__game_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resign_api_v1_chess_coach_play__game_id__resign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    takeback_api_v1_chess_coach_play__game_id__takeback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_prefs_api_v1_chess_coach_prefs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachPrefsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachPrefsOut"];
                 };
             };
             /** @description Validation Error */

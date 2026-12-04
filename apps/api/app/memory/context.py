@@ -85,6 +85,36 @@ def render_entry(memory: Memory, n: int | None = None) -> str:
     return f"<memory {attrs}>\n{_neutralise(memory.content.strip())}\n</memory>"
 
 
+async def project_memory_context(
+    db: AsyncSession, user_id: uuid.UUID, project: str, max_chars: int
+) -> str:
+    """The shared notes of one project, fenced as data (the chess teacher reads «шахматы»)."""
+    rows = (
+        await db.execute(
+            select(Memory)
+            .where(
+                Memory.user_id == user_id,
+                Memory.agent_id.is_(None),
+                Memory.memory_type == MemoryType.PROJECT.value,
+                Memory.project == project,
+                Memory.valid_to.is_(None),
+                Memory.mention.is_(True),
+            )
+            .order_by(Memory.pinned.desc(), Memory.updated_at.desc(), Memory.id)
+            .limit(20)
+        )
+    ).scalars()
+    blocks: list[str] = []
+    used = len(HEADER)
+    for memory in rows:
+        block = render_entry(memory)
+        if used + 1 + len(block) > max_chars:
+            continue
+        blocks.append(block)
+        used += 1 + len(block)
+    return "\n".join([HEADER, *blocks]) if blocks else ""
+
+
 async def build_memory_context(db: AsyncSession, agent: Agent, settings: Settings) -> MemoryContext:
     ms = memory_settings_of(agent)
     budget = min(
