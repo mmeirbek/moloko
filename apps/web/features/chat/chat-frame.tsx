@@ -98,7 +98,8 @@ export function ChatFrame({
   const panelId = useId();
   return (
     <div className="flex h-full min-h-0 min-w-0 gap-6">
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* Phones: the panel's button has a thin band of its own above the conversation. */}
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-md:pt-10">
         <Button
           type="button"
           variant="ghost"

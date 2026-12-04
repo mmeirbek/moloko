@@ -56,7 +56,7 @@ function Clipped({ text, className }: { text: string; className?: string }) {
   return (
     <div className="min-w-0 flex-1">
       <div className={cn("relative", long && !all && "max-h-40 overflow-hidden", all && "max-h-[60vh] overflow-auto")}>
-        <pre className={cn("font-mono text-xs leading-5 whitespace-pre-wrap break-all", className)}>{text}</pre>
+        <pre className={cn("font-mono text-xs leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]", className)}>{text}</pre>
         {long && !all && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-step-box" />}
       </div>
       {long && (

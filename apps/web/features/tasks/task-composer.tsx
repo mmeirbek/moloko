@@ -210,6 +210,7 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
           mentions={false}
           disabled={busy}
           placeholder={t(`placeholder.${mode}`)}
+          placeholderShort={t(`short.${mode}`)}
           sendLabel={sendLabel}
           stopLabel={t("stop")}
           attach={
