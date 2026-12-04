@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import uuid
 from typing import Literal
 
@@ -29,6 +31,8 @@ from app.schemas.providers import (
     SyncModelsResult,
 )
 from app.services.audit import AuditService
+
+logger = logging.getLogger("moloko.providers")
 
 
 class ProviderKindUnavailable(AppError):
@@ -89,6 +93,27 @@ class SignInOnServer(AppError):
 def _refuse_claude_key(kind: str, api_key: SecretStr | None) -> None:
     if kind == "claude_code" and api_key is not None and api_key.get_secret_value():
         raise SignInOnServer()
+
+
+# Subscriptions signed in on the server, connected by themselves (connect_subscriptions).
+SUBSCRIPTIONS = {"claude_code": "Claude Code", "codex": "Codex (ChatGPT)"}
+STATUS_WAIT_SECONDS = 5
+
+
+async def _signed_in(kind: str, settings: Settings) -> bool:
+    """Whether the service says the owner is signed in with the subscription (Codex: with
+    ChatGPT, not with an API key). A slow or absent service is "no"."""
+    from app.claude_code.client import ClaudeCodeClient
+    from app.codex.client import CodexClient
+
+    try:
+        if kind == "claude_code":
+            cc = await asyncio.wait_for(ClaudeCodeClient(settings).status(), STATUS_WAIT_SECONDS)
+            return cc.state == "signed_in"
+        codex = await asyncio.wait_for(CodexClient(settings).status(), STATUS_WAIT_SECONDS)
+        return codex.logged_in and codex.mode == "chatgpt"
+    except (TimeoutError, ProviderError):
+        return False
 
 
 class ProviderService:
@@ -271,6 +296,64 @@ class ProviderService:
         return row.first() is not None
 
     async def list_models(self, user_id: uuid.UUID, *, include_disabled: bool) -> list[ModelConfig]:
+        rows = await self._list_models(user_id, include_disabled=include_disabled)
+        if not rows and not include_disabled and await self.connect_subscriptions(user_id):
+            rows = await self._list_models(user_id, include_disabled=False)
+        return rows
+
+    async def connect_subscriptions(self, user_id: uuid.UUID) -> int:
+        """A subscription the owner signed in to on the server (Claude Code, Codex with
+        ChatGPT) gives models only after «Подключить» in Settings — without it every chat said
+        «add an OpenAI or Anthropic key» (#128). With no usable model, the signed-in ones are
+        connected here: the provider is created (unless the owner has one of that kind, which
+        then only gets its models if it has none) and its models are added. Returns how many."""
+        added = 0
+        for kind, name in SUBSCRIPTIONS.items():
+            if kind not in available_kinds(self.settings):
+                continue
+            provider = (
+                await self.db.execute(
+                    select(Provider)
+                    .where(Provider.user_id == user_id, Provider.kind == kind)
+                    .order_by(Provider.created_at)
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if provider is not None and (not provider.enabled or await self._has_models(provider)):
+                continue  # switched off by the owner, or already has its models
+            if not await _signed_in(kind, self.settings):
+                continue
+            if provider is None:
+                provider = Provider(user_id=user_id, kind=kind, name=name, enabled=True)
+                self.db.add(provider)
+                await self.db.flush()
+                await self.audit.record(
+                    "provider.created",
+                    "success",
+                    actor_type="system",
+                    user_id=user_id,
+                    resource_type="provider",
+                    resource_id=str(provider.id),
+                    details={"kind": kind, "name": name, "connected": "signed_in"},
+                )
+            try:
+                added += (await self.sync_models(user_id, provider.id)).added
+            except (AppError, IntegrityError) as exc:
+                await self.db.rollback()
+                logger.info(
+                    "subscription_connect_failed", extra={"kind": kind, "error": type(exc).__name__}
+                )
+        return added
+
+    async def _has_models(self, provider: Provider) -> bool:
+        row = await self.db.execute(
+            select(ModelConfig.id).where(ModelConfig.provider_id == provider.id).limit(1)
+        )
+        return row.first() is not None
+
+    async def _list_models(
+        self, user_id: uuid.UUID, *, include_disabled: bool
+    ) -> list[ModelConfig]:
         query = (
             select(ModelConfig)
             .join(Provider, ModelConfig.provider_id == Provider.id)
