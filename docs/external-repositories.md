@@ -125,6 +125,12 @@ You are the implementing coding agent for the project "shvluup". The full specif
 - Not used: `oakmac/chessboardjs` (MIT, jQuery, last push 2024-04).
 - External services: the lichess.org API and the chess.com PubAPI, public data without tokens, one request at a time.
 
+### Chess teacher (added 2026-12-04, issue #127)
+> The owner asked for a chess.com-style teacher with an interactive board; checked again 2026-12-04.
+- USE (already a dependency): `Clariity/react-chessboard` (MIT) for the interactive board — drag and tap, square styles, arrows. Legal moves, promotion and the teacher's arrows are our own code on top of it with `jhlywa/chess.js` (BSD-2-Clause). No new package.
+- AVOID: `lichess-org/chessground` (GPL-3.0) — the best phone board, but GPL code in the public Apache-2.0 web bundle; isolating it would mean a separately licensed package. `lichess-org/lila` (AGPL-3.0): ideas only (Learn, Practice, "Learn from your mistakes").
+- Ideas only (closed products): chess.com Play Coach, Coach explains in Game Review, Lessons.
+
 ### Mobile wrapper (added 2026-12-03, issue #105)
 > Sprint 26: an app for the owner's iPhone (Android a bonus) around the web app; checked 2026-12-03.
 - USE (dependency): `ionic-team/capacitor` (MIT; `@capacitor/*` 8.6.3 from npm, 8.x still maintained; 9.0.0 released 2026-12-02 needs Node 24) — native shell and project templates in `apps/mobile`. Only the core packages; no community plugins.

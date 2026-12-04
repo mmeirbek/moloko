@@ -977,6 +977,53 @@ every choice below is the agent's and open to change.
   buttons below); Telegram, the macOS island and the IDE bridge: nothing in this part.
 - **Migration** `0033_chess` follows `0031_drop_teacher_coach` (re-linked at merge; no 0032).
 
+## Chess teacher — play, lessons, ask (issue #127, 2026-12-04)
+
+Design: `docs/superpowers/specs/2026-12-04-chess-teacher-design.md`. Built without the owner; every
+choice is the agent's and open to change.
+
+- **The board** is react-chessboard (MIT) with our own layer (`features/chess/teacher/
+  interactive-board.tsx`): tap-or-drag, legal moves and promotion from chess.js, the teacher's
+  arrows in four fixed colours (better / played mistake / threat / idea). chessground (GPL-3)
+  stays out of the public web bundle.
+- **The teacher never judges.** Every verdict on a move is the engine's, on the same Win% scale as
+  the game reviews (best / good / inaccuracy / mistake / blunder; decided positions not counted; a
+  move among the engine's own MultiPV lines is judged by that line, so a noisy second search
+  cannot call it a blunder). Arrows come from engine lines and the board facts of the `chess`
+  service (`/v1/facts`: fork, pin, skewer, discovered attack, loose pieces — plain chess.js
+  checks, no search). The model only explains these, fenced as data.
+- **Streamed sentence by sentence through a gate** (`coach.SentenceGate`): tokens are buffered
+  until a sentence ends, every move in it is checked the review's way (numbered = that very ply),
+  and only checked sentences reach the owner; the end event says how many were dropped. If none
+  survive, or there is no usable model (none, paid keys off, monthly limit), the engine-only
+  template is sent instead — the teacher always answers. One priced call per comment or question
+  (`source="chess"`); words stored on a move are replayed, never paid twice. Good moves get the
+  template by default; "Why?" asks the model.
+- **Model:** `CHESS_COACH_MODEL` → the review's chain (`CHESS_REVIEW_MODEL` → `CHAT_SUMMARY_MODEL`
+  → default), so the owner's Claude Code subscription works when it is the default.
+- **Engine budget:** every level searches at most `CHESS_COACH_NODES` (300k) nodes; levels 1–2
+  use `Skill Level` with fewer nodes (their ≈700/≈1000 labels are guesses), 3–7 `UCI_Elo`, 8 full
+  strength. The service resets the strength options before any other search, so analysis never
+  plays weak. A move costs three searches; the position after the teacher's reply is evaluated
+  once (MultiPV 3) and stored, so hints are free and a takeback restores it without a search.
+- **Honest state:** a game is a row (`chess_coach_sessions`, moves as JSONB with the verdicts and
+  words); `GET /chess/coach` returns the unfinished one after a reload; a move carries its ply, so
+  a resent move gets 409 instead of being played twice. One unfinished game at a time; a new game
+  resigns the old one.
+- **Lessons:** built-in ones are static data in the web app, replayed by a test with chess.js;
+  their text is Russian (the teacher's voice), titles are in both message files. Lessons from the
+  owner's games are built in the browser from stored mistakes (accepted = the best move and moves
+  within 5 % of it) and the owner's most played openings. Progress is stored per lesson id.
+- **Memory:** the teacher reads the shared notes of the project «шахматы»
+  (`memory/context.project_memory_context`). It keeps one system note there, "Шахматы: мои слабые
+  места", refreshed when a game with the teacher ends (tags from analysed games, verdicts from
+  games with the teacher in 30 days). It is a project note, not a fact about the owner, so the
+  consent rule for facts is untouched; a switch on the Lessons tab closes it (`valid_to`) and
+  stops the updates. If the owner deletes it while the switch is on, the next game writes it again.
+- **Migration** `0046_chess_coach` follows `0045_video`.
+- **Surfaces:** web phone and desktop. Telegram, the macOS island, the IDE bridge and agents: not
+  in this part (agents already have the `chess_*` tools). Sound and voice: later.
+
 ## Sprint 22 — Agents on the T3 Code architecture (issues #98–#101, 2026-12-03)
 
 Owner: «работа агентов, а точнее его архитектуру надо брать у T3 Code». T3 Code

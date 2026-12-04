@@ -245,7 +245,8 @@ licence, whose full text ships with the package (`node_modules/chess.js/LICENSE`
 
 ## react-chessboard (MIT)
 
-Used as an npm package (5.12.4, with @dnd-kit, MIT) for the board in the web app; not copied.
+Used as an npm package (5.12.4, with @dnd-kit, MIT) for the boards in the web app — the game
+review and the teacher's interactive board (drag, tap, arrows); not copied.
 Copyright (c) 2022 Ryan Gregory — https://github.com/Clariity/react-chessboard
 
 ## FFmpeg — video and audio (LGPL-2.1+ / GPL-2.0+ build), a separate program
