@@ -360,10 +360,26 @@ it *List skills* and *Read a skill* in its settings.
 
 ## ⏰ Schedules
 
-**Where:** *Agent Office* → the *Schedule* tab (`/office/schedules`; the old `/schedules` still opens it).
+**Where:** *Schedule* (`/office/schedules`; the old `/schedules` opens it too). Three tabs:
 
-Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
-runs (server off) run once when it is back.
+- **Day** — your day as a timeline from wake-up to bed, in your time zone: blocks with a colour
+  and icon by kind (code, chess, TikTok, sport, sleep…), free time between them with a button to
+  fill it, a red *now* line. Tick a block when it is done; drag its coloured pill (or focus it and
+  press ↑/↓) to move it by 15 minutes; tap it to change time, day, length, kind or note. Add one
+  with a single line like `18:00 gym 1h` or a template chip. Above the timeline: your habits
+  (tap to check, a ring for counted ones like water ×8, the streak with a flame), *How are you*
+  (energy and mood, 1–5) and the *Plan for the day*; in the evening and for past days, the *Day
+  review*. What the agents will do that day shows in grey (*moloko does it*).
+- **Week** — the seven days as small bars, what is done, habits; your *routines* (blocks that
+  repeat on weekdays: pause, resume, delete) and archived habits (restore).
+- **Agents** — tasks agents run on their own: every day at 9, every Monday, the first of the
+  month… Missed runs (server off) run once when it is back.
+
+**moloko writes first about your day.** In the morning (08:00 by default) it asks for your plan and
+suggests a few blocks for your goals; in the evening (21:30) it asks how the day went. Switch them
+and set the time on the *Day* tab; they follow *moloko writes first* (off, paused, quiet hours).
+In any chat you can say «перенеси спортзал на 7 вечера» or tell it how the day went: moloko
+changes the plan only on your own words in that message.
 
 ## 🏢 Pixel office
 

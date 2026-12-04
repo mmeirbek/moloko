@@ -1317,6 +1317,27 @@ every choice below is the agent's and open to change.
 | 2026-12-04 | **Steps inline, drawn after Claude Code's transcript** (#130, the owner's reference screenshot replaced #122's tap-to-open rows). A small dot per step (green done, red failed, amber waiting for approval, sky running), no line. A step is a bold label and a short monospace title on one line — «**Терминал** Тесты · 1 упал», «**Запись** validate.ts», «**Кодер:** Совет для программиста» for a part of the Orchestrator's plan — and under it a rounded box with **IN** (the command, the content written, the arguments, a part's assignment) and **OUT** (what came out; a command's output without the sandbox's `exit code 0` / `--- stdout ---` framing). The box shows at once, folded to three lines with a fade; a tap opens it, «Свернуть» folds it. Reads, listings and searches show no box until their line is tapped (their output is the file or the page, not what the agent did). Model turns («Думал 2,1 с · модель · токены · $») and «Думает…» are grey status lines. Labels are in the interface language; the look is the reference's. **Finished work folds** into «12 шагов · 1 мин · 1 ошибка» per stretch between the owner's notes (the notes stay visible: they are messages); running work, or work waiting for the owner, stays open and live. Steps count actions (tool calls, CLI steps, parts), not words or turns. A part's own steps open from its line, unfolded. | Owner request. |
 | 2026-12-04 | **Voice mode from the new-chat screen** (owner: «как в ChatGPT»): the round button opens voice mode in the same tap (iOS unlocks sound only there) and creates the chat it talks in; closing opens that chat, or deletes it when nothing was said (a new chat still never leaves empty chats behind). One `useVoiceMode` hook serves the chat, the new chat and the task box. | Owner request. |
 
+## Day planner on the Schedule page (issue #126, 2026-12-04)
+
+- **Wall-clock times.** A block is a local date plus minutes from the owner's midnight (zone of
+  "moloko writes first", else of the budget — `memory.prompt.owner_now`), never a UTC moment: a
+  plan stays at 18:00 when the owner travels. A block ends by midnight (sleep is "23:00–24:00").
+- **Routines are copied lazily.** Reading a day inserts each due routine's copy once (unique
+  `(routine_id, day)`); from then on it is an ordinary block. Deleting a copy marks it `skipped`
+  (its tombstone — otherwise the next read copies it again); moving it to another day turns it into
+  a one-off and leaves a skipped copy behind. Changing or pausing a routine drops only its
+  untouched copies from today on (equal `created_at` / `updated_at`).
+- **Chat tools ride with the memory tools** (`planner/chat_tools.py`, dispatched by
+  `memory/chat_tools.py`): offered where the model runs moloko's tools, in the web chat and
+  Telegram. A change needs `quote` = the owner's words from the message being answered, so text
+  from memory, files or pages cannot move the day. Agents get no planner tool: the plan is the
+  owner's, agents do tasks; `PlannerService` is there if one is needed.
+- **Morning plan and evening review** (`outreach/rituals.py`) run in the outreach pass, obey its
+  off / pause / quiet hours, once a day, skipped when 3 h late, outside the daily cap (like the
+  digest), one priced model call each. Their switches live on the planner page
+  (`system_settings` key `planner`) so the outreach settings schema stays as it is.
+- Agents' schedules (`/schedules`) are unchanged; the timeline only shows their runs of that day.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

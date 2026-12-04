@@ -512,14 +512,27 @@ async def with_week_line(
 async def run_due(
     sessionmaker: async_sessionmaker[AsyncSession], gateway: ModelGateway, settings: Settings
 ) -> int:
-    """Worker, every minute: heartbeats and digests that are due, for every owner."""
+    """Worker, every minute: what is due for every owner — the morning plan, the digest, the
+    evening review (outreach/rituals.py) and heartbeats."""
     if not settings.outreach_enabled:
         return 0
     async with sessionmaker() as db:
         users = list((await db.execute(select(User.id))).scalars())
+    from app.outreach.rituals import ritual
+
+    async def morning(
+        sm: async_sessionmaker[AsyncSession], gw: ModelGateway, st: Settings, uid: uuid.UUID
+    ) -> str | None:
+        return await ritual(sm, gw, st, uid, "morning")
+
+    async def evening(
+        sm: async_sessionmaker[AsyncSession], gw: ModelGateway, st: Settings, uid: uuid.UUID
+    ) -> str | None:
+        return await ritual(sm, gw, st, uid, "evening")
+
     sent = 0
     for user_id in users:
-        for step in (digest, heartbeat):
+        for step in (morning, digest, evening, heartbeat):
             try:
                 if await step(sessionmaker, gateway, settings, user_id):
                     sent += 1
