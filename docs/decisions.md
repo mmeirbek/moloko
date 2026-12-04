@@ -611,6 +611,16 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Skills** in the SKILL.md shape (agentskills.io): front matter `name`/`description` + body;
   same name re-import updates. Agents get `skill_list` / `skill_read` (`read` tools). "Save as a
   skill" on a finished task drafts a SKILL.md (Hermes idea) that the owner reviews before saving.
+- **Built-in skills** (2026-12-04, #129) are files in `apps/api/app/ide/builtin_skills/`, copied
+  into the owner's `skills` table (`source="builtin"`, `source_ref="moloko:<hash>"`) whenever skills
+  are read, so every reader (settings, tools, IDE, the video script writer) works unchanged. A new
+  release replaces a `builtin` row's text; an owner's edit turns it `manual` and it stays theirs.
+  Deleting a built-in is refused (it would come back on the next read); switching it off is kept.
+- **Agent CLIs and skills** (#129): Codex and Claude Code cannot call moloko's tools, so for an
+  agent allowed `skill_read` the enabled skills are written to `.moloko/skills/<name>.md` in the
+  task's workspace (git-excluded like the inbox) and listed with their paths in the CLI prompt.
+  Not `.claude/skills`: the service runs Claude Code with `--setting-sources user`, and Codex
+  looks elsewhere; a plain file path works for both.
 - Not in this sprint: automatic skill proposals without the owner clicking, MCP over HTTP.
 
 ## Sprint 18 — Spec-first coding tasks (2026-12-01)
