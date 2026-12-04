@@ -83,9 +83,9 @@ Useful options (add them after `bash -s --`):
 |---|---|---|
 | 1. Add an AI provider | Settings → AI → *AI providers* | Paste an API key (Anthropic, OpenAI…) or add a free provider. Then *Import models* and choose a default model. |
 | 2. Set a monthly limit | Settings → *Costs* | A limit with "stop at the limit" on — moloko refuses new model calls when it is reached. |
-| 3. Talk | Chat | Say who you are and what you work on. moloko learns facts as you talk (Settings → Agents → *Memory*). |
+| 3. Talk | Chat | Say who you are and what you work on. moloko learns facts as you talk (Settings → Память и профиль). |
 | 4. Pick a role | Next to the model picker in a chat | Friend, mentor or code reviewer. |
-| 5. Check your profile | Settings → Agents → *Your profile* | Five short notes about you; fix anything wrong, lock what must not change. |
+| 5. Check your profile | Settings → Память и профиль → *Your profile* | Five short notes about you; fix anything wrong, lock what must not change. |
 | 6. Optional | Settings → Notifications | Let moloko write first, connect Telegram. |
 | 7. Optional | Integrations → IDE | Connect Claude Code or another coding agent. |
 
