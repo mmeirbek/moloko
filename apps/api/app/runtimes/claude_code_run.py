@@ -23,6 +23,7 @@ from app.runtimes.cli_run import (
     open_cli_turn,
     record_usage,
     save_state,
+    skills_section,
     take_notes,
 )
 from app.services.workspaces import workspace_for_task
@@ -167,7 +168,7 @@ async def run_with_claude_code(
     session_id: str | None = (setup.run.state or {}).get("claude_session_id")
     steps = setup.steps
     final = ""
-    text = task_prompt(system, prompt)
+    text = task_prompt(system + await skills_section(ctx, setup, workspace.id), prompt)
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)

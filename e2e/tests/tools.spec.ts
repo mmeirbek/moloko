@@ -43,13 +43,13 @@ test("tools: every action is approved once, runs in the sandbox, is visible and 
 
   await page.goto(taskHref!);
   await expect(page.getByText("Готово").first()).toBeVisible({ timeout: 60_000 });
-  // The agent's steps: one line per action, a click shows everything it passed and got back.
+  // The agent's steps, folded once done («2 шага»): a tap opens them; each line has its box —
+  // IN the command, OUT what it printed.
+  await page.getByTestId("steps-fold").first().click();
   const call = page.getByTestId("step-tool").filter({ hasText: "Скрипт python" }); // what it is for, not the command
-  await expect(call).toContainText("hi from sandbox"); // the first line of the output, collapsed
-  await call.getByRole("button").click();
-  await expect(call.getByText("Что получилось")).toBeVisible();
-  await expect(call.locator("pre").filter({ hasText: /hi from sandbox/ })).toBeVisible();
-  await expect(call.locator("pre").filter({ hasText: "python hello.py" })).toBeVisible(); // the command itself
+  const box = call.getByTestId("step-box");
+  await expect(box).toContainText("python hello.py"); // the command itself
+  await expect(box).toContainText("hi from sandbox");
   await expect(page.getByTestId("file-browser").getByText("hello.py")).toBeVisible();
   // «Что получилось» under the answer: the file it wrote, one tap away.
   await page.getByTestId("task-outcome").getByRole("button", { name: "hello.py" }).click();

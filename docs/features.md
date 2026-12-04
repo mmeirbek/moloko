@@ -30,7 +30,14 @@ New here? Install first: [getting-started.md](getting-started.md).
   *Не упоминай* (moloko still knows it but does not bring it up by itself; turn it back on in
   Settings → Memory), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
-- When a request is real work, moloko hands it to its agents and the chat shows the task.
+- When a request is real work, moloko hands it to its agents; their work shows right under your
+  message on the same timeline as in a task, and their answer comes into the chat.
+- **The panel on the right** (the button at the right of the chat's header; a sheet on the phone):
+  who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
+  answer used from it, how many messages and what they cost — and the task you handed to the
+  agents from this chat (its state, approvals, changes).
+- **Voice mode from a new chat:** the round sound-wave button opens voice mode right away, like
+  ChatGPT; the conversation is saved as a new chat.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
   message box with its send button stays above the keyboard, fields never zoom the page, and
@@ -284,7 +291,9 @@ post yourself:
   the voice. The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
-- **Render** runs on your server, one video at a time, with progress on the page. The result
+- **Render** runs on your server, one video at a time. The page shows the stages — Script →
+  Voice → Captions → Footage → Edit → Ready — with the current one live, a storyboard whose scene
+  cards fill in as their footage is found, and the stage where a failed render stopped. The result
   plays in the page with the TikTok safe zone shown; *Share* opens the iPhone share sheet
   (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a sound in the
   TikTok app.
@@ -297,18 +306,24 @@ Coming next: view stats and a learning loop, automatic posting, music.
 
 ## 🤖 Agents and tasks
 
-**Where:** the sidebar (your work list), *Agent Office*, task pages.
+**Where:** the sidebar (your work list), *Agent Office*; a task opens like a chat.
 
 - The **Orchestrator** decides: answer directly, or split the task into parts for your agents and
   merge the results.
 - **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
   budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
   **debugger**.
-- Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
-  Markdown or PDF.
-- **Turns and changes** (task page → *Детали* on the phone): every turn the agent took, with its
-  tokens, cost and time; and under *Изменения* a snapshot of the task's folder after each turn
-  that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
+- **A task opens as a chat** — the same header, conversation and message box: your request on the
+  right, the agent's answer on the left with its work in between, drawn like Claude Code: a dot per
+  step, «**Терминал** Тесты · 1 упал», and under it a small box with **IN** (the command, what it
+  wrote) and **OUT** (what came out) — three lines until you tap it. When the work is done it folds
+  into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
+  the chat's own: write to the agent while it works, stop it, continue or reply after; export the
+  answer as Markdown or PDF.
+- **The panel on the right** (desktop: the button in the header; phone: a sheet): the task's goal,
+  state, model, tokens and cost, its turns in one line, what waits for you, plan, agents,
+  workspace — no steps.
+  Under *Изменения* a snapshot of the task's folder after each turn that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
   the folder back to that snapshot (only while no agent works in it); the state before is kept as
   a snapshot too, so going back can be undone. Ignored files (`.gitignore`, `node_modules`,
   virtual environments) are not in snapshots and are never touched.
@@ -316,8 +331,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
   *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Each step shows on the task
-  page; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
+  folder, with full access there: commands, file edits, web search. Each step shows in the task's
+  chat; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
   once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
@@ -358,12 +373,37 @@ Reusable how-tos in the [SKILL.md](https://agentskills.io) format: a name, one l
 it, the steps. Agents see the list and read a skill before that kind of work. Add your own, import
 one you trust, or press **Save as a skill** on a finished task — moloko drafts it, you review it.
 
+moloko ships **built-in skills** too (marked *built-in*): twelve `video-*` how-tos in Russian on
+making short videos — hooks, script structures, retention, captions and the safe zone, voice,
+b-roll and stock licences, sounds, publishing, platform rules and monetization, analytics, niche
+ideas. The «Видеопродюсер» agent and the script writer use them. They update with moloko until you
+edit one (then it is yours); a built-in skill can be switched off but not deleted. Agents that run
+on Codex or Claude Code get the enabled skills as files in their workspace (`.moloko/skills/`) when
+they are allowed `skill_read`. An agent made from a template earlier keeps its old tool list: give
+it *List skills* and *Read a skill* in its settings.
+
 ## ⏰ Schedules
 
-**Where:** *Agent Office* → the *Schedule* tab (`/office/schedules`; the old `/schedules` still opens it).
+**Where:** *Schedule* (`/office/schedules`; the old `/schedules` opens it too). Three tabs:
 
-Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
-runs (server off) run once when it is back.
+- **Day** — your day as a timeline from wake-up to bed, in your time zone: blocks with a colour
+  and icon by kind (code, chess, TikTok, sport, sleep…), free time between them with a button to
+  fill it, a red *now* line. Tick a block when it is done; drag its coloured pill (or focus it and
+  press ↑/↓) to move it by 15 minutes; tap it to change time, day, length, kind or note. Add one
+  with a single line like `18:00 gym 1h` or a template chip. Above the timeline: your habits
+  (tap to check, a ring for counted ones like water ×8, the streak with a flame), *How are you*
+  (energy and mood, 1–5) and the *Plan for the day*; in the evening and for past days, the *Day
+  review*. What the agents will do that day shows in grey (*moloko does it*).
+- **Week** — the seven days as small bars, what is done, habits; your *routines* (blocks that
+  repeat on weekdays: pause, resume, delete) and archived habits (restore).
+- **Agents** — tasks agents run on their own: every day at 9, every Monday, the first of the
+  month… Missed runs (server off) run once when it is back.
+
+**moloko writes first about your day.** In the morning (08:00 by default) it asks for your plan and
+suggests a few blocks for your goals; in the evening (21:30) it asks how the day went. Switch them
+and set the time on the *Day* tab; they follow *moloko writes first* (off, paused, quiet hours).
+In any chat you can say «перенеси спортзал на 7 вечера» or tell it how the day went: moloko
+changes the plan only on your own words in that message.
 
 ## 🏢 Pixel office
 

@@ -23,6 +23,7 @@ from app.models.chat import Conversation, Message
 from app.models.memory import MemoryOp
 from app.models.usage import UsageRecord
 from app.outreach import engine
+from app.planner import chat_tools as planner_tools
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ToolCall, Usage
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
@@ -30,6 +31,7 @@ from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 from tests.test_memory import remember
 
+PLANNER = [t.name for t in planner_tools.SPECS]
 TOOLS = {
     "chat_memory_tools": True,
     "memory_learn_enabled": True,
@@ -122,7 +124,7 @@ async def test_correct_in_the_stream_then_undo(app_factory: AppFactory, model: M
 
         # The step after the call saw the call and its result; both steps form one answer.
         first, second = model.chat
-        assert {t.name for t in first.tools} == set(chat_tools.SPECS)
+        assert {t.name for t in first.tools} == set(chat_tools.SPECS) | planner_tools.NAMES
         assert 'n="1"' in (first.system or "") and "memory_correct" in (first.system or "")
         assert second.messages[-2].tool_calls[0].name == "memory_correct"
         assert tool_results(second)[0].startswith("Corrected")
@@ -282,7 +284,7 @@ async def test_learning_off_means_search_only_and_no_old_quotes(
         await patch_chat(client, chat, learn_memory=False)
         await say(app, client, chat, "I work at a bank " + directive("memory_remember", **save))
         first = model.chat[0]
-        assert [t.name for t in first.tools] == ["memory_search"]
+        assert [t.name for t in first.tools] == ["memory_search", *PLANNER]
         assert "memory_remember" not in (first.system or "")
         assert tool_results(model.chat[1])[0].startswith("Refused")
 
@@ -292,7 +294,7 @@ async def test_learning_off_means_search_only_and_no_old_quotes(
             calls(("memory_remember", save)) if req.messages[-1].role == "user" else None
         )
         await say(app, client, chat, "so what do you think?")
-        assert {t.name for t in model.chat[-2].tools} == set(chat_tools.SPECS)
+        assert {t.name for t in model.chat[-2].tools} == set(chat_tools.SPECS) | planner_tools.NAMES
         assert "not the owner's words" in tool_results(model.chat[-1])[0]
         assert await facts(client) == []
 
@@ -303,7 +305,7 @@ async def test_learning_off_means_search_only_and_no_old_quotes(
         assert resp.status_code == 200
         model.script = lambda req: None
         await say(app, client, chat, "anything new?")
-        assert [t.name for t in model.chat[-1].tools] == ["memory_search"]
+        assert [t.name for t in model.chat[-1].tools] == ["memory_search", *PLANNER]
 
 
 async def test_switching_off_mid_answer_stops_writes(app: FastAPI, owner: User) -> None:

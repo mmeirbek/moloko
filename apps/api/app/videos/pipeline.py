@@ -269,27 +269,38 @@ class Pipeline:
                 else {}
             )
         out: list[edls.Visual | None] = []
-        used: set[str] = set()
-        changed = False
-        for scene in scenes:
+        used: set[str] = {
+            f"{a.source}:{a.source_url}"
+            for a in assets.values()
+            if a.source in ("pexels", "pixabay")
+        }
+        for index, scene in enumerate(scenes):
             asset = assets.get(scene.asset_id) if scene.asset_id else None
-            if asset is not None and asset.source in ("pexels", "pixabay"):
-                used.add(f"{asset.source}:{asset.source_url}")
             if asset is None and scene.visual_query.strip() and stock.providers(self.settings):
                 asset = await self._stock(project_id, scene.visual_query, used)
                 if asset is not None:
                     scene.asset_id = asset.id
-                    changed = True
+                    await self._scene_found(project_id, index, asset.id)
             if asset is None:
                 out.append(None)
                 continue
             out.append(edls.Visual("image" if asset.kind == "image" else "video", asset.path))
-        if changed:
-            async with self.sessionmaker() as db:
-                project = await self._project(db, project_id)
-                project.script = scripts.dump(scenes)
-                await db.commit()
         return out
+
+    async def _scene_found(self, project_id: uuid.UUID, index: int, asset_id: uuid.UUID) -> None:
+        """Each found clip is saved on its scene at once, with an event: the page fills that
+        scene's card while the others are still searched. Only that scene's picture changes,
+        so an edit the owner saved meanwhile is kept."""
+        async with self.sessionmaker() as db:
+            project = await db.get(VideoProject, project_id, with_for_update=True)
+            if project is None:
+                raise StepFailed("The project was deleted.")
+            current = scripts.scenes_of(project.script)
+            if index < len(current) and current[index].asset_id is None:
+                current[index].asset_id = asset_id
+                project.script = scripts.dump(current)
+                await state.project_changed(db, project)
+            await bus.commit(db)
 
     async def _stock(self, project_id: uuid.UUID, query: str, used: set[str]) -> MediaAsset | None:
         try:

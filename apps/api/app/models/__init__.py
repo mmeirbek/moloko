@@ -15,6 +15,7 @@ from app.models.ide import AccessToken, Skill
 from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
+from app.models.planner import DayBlock, DayNote, DayRoutine, Habit, HabitCheck
 from app.models.profile import ProfileBlock, ProfileBlockRevision
 from app.models.provider import ModelConfig, Provider
 from app.models.schedule import Schedule
@@ -55,7 +56,12 @@ __all__ = [
     "ChessLessonProgress",
     "ChessMistake",
     "Conversation",
+    "DayBlock",
+    "DayNote",
+    "DayRoutine",
     "Episode",
+    "Habit",
+    "HabitCheck",
     "HelpPreference",
     "IdempotencyKey",
     "Integration",

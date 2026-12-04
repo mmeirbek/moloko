@@ -151,3 +151,20 @@ async def take_notes(ctx: RunContext) -> str:
         )
         await bus.commit(db)
     return owner_note([str(m["text"]) for m in inbox])
+
+
+async def skills_section(ctx: RunContext, setup: RunSetup, workspace_id: Any) -> str:
+    """For an agent allowed to use skills (``skill_read``): the skills as workspace files and
+    their list, to append to the CLI's instructions ("" otherwise)."""
+    import asyncio
+
+    from app.ide.skills import enabled_skills, write_skill_files
+    from app.services.workspaces import workspace_dir
+
+    if "skill_read" not in (setup.agent.allowed_tools or []):
+        return ""
+    async with ctx.sessionmaker() as db:
+        skills = await enabled_skills(db, ctx.user_id)
+    root = workspace_dir(ctx.settings, workspace_id)
+    section = await asyncio.to_thread(write_skill_files, root, skills)
+    return f"\n\n{section}" if section else ""

@@ -1,7 +1,7 @@
 """Chess teacher (#127): games with the teacher, lesson progress, the teacher's settings.
 
-Revision ID: 0046_chess_coach
-Revises: 0045_video
+Revision ID: 0047_chess_coach
+Revises: 0046_day_planner
 Create Date: 2026-12-04 18:00:00+00:00
 """
 
@@ -11,8 +11,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0046_chess_coach"
-down_revision: str | Sequence[str] | None = "0045_video"
+revision: str = "0047_chess_coach"
+down_revision: str | Sequence[str] | None = "0046_day_planner"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

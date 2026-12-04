@@ -181,6 +181,27 @@ export type ScheduleUpdate = Schemas["ScheduleUpdate"];
 export type ScheduleStarted = Schemas["ScheduleStarted"];
 export type SchedulePreview = Schemas["SchedulePreview"];
 export type SchedulePreviewIn = Schemas["SchedulePreviewIn"];
+
+// The day planner (#126)
+export type PlannerDays = Schemas["DaysOut"];
+export type PlannerDay = Schemas["DayOut"];
+export type PlannerBlock = Schemas["BlockOut"];
+export type PlannerBlockCreate = Schemas["BlockCreate"];
+export type PlannerBlockUpdate = Schemas["BlockUpdate"];
+export type PlannerAgentRun = Schemas["AgentRunOut"];
+export type PlannerRoutine = Schemas["RoutineOut"];
+export type PlannerRoutineUpdate = Schemas["RoutineUpdate"];
+export type PlannerHabit = Schemas["HabitOut"];
+export type PlannerHabitCreate = Schemas["HabitCreate"];
+export type PlannerHabitUpdate = Schemas["HabitUpdate"];
+export type PlannerHabitDay = Schemas["HabitDay"];
+export type PlannerNote = Schemas["NoteOut"];
+export type PlannerNoteIn = Schemas["NoteIn"];
+export type PlannerRituals = Schemas["Rituals"];
+export type PlannerRitualsOut = Schemas["RitualsOut"];
+export type PlannerRitualRun = Schemas["RitualRunOut"];
+export type PlannerCategory = Schemas["BlockOut"]["category"];
+export type PlannerHabitIcon = Schemas["HabitOut"]["icon"];
 export type RecurrenceIn = Schemas["RecurrenceIn"];
 export type RecurrenceOut = Schemas["RecurrenceOut"];
 
