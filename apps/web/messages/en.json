@@ -478,7 +478,10 @@
       "observationBack": "Restore",
       "observationOff": "no longer used",
       "observationGone": "This observation is gone"
-    }
+    },
+    "placeholderShort": "Ask moloko",
+    "more": "More: files, agents, model",
+    "attachShort": "Attach files"
   },
   "settings": {
     "providers": {
@@ -2038,7 +2041,15 @@
       "orb": "Animated orb (off: a simple circle)",
       "emotionColors": "Show emotion colours",
       "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care."
-    }
+    },
+    "ask": "Ask…",
+    "askLabel": "Type instead of speaking",
+    "askSend": "Send",
+    "mute": "Mute microphone",
+    "unmute": "Unmute microphone",
+    "muted": "Microphone off",
+    "settingsOpen": "Voice mode settings",
+    "settingsClose": "Done"
   },
   "search": {
     "title": "Search",

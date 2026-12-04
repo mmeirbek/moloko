@@ -302,6 +302,8 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
 
   return {
     uploading,
+    /** Opens the file chooser of the mounted button (the phone's «+» menu has no input of its own). */
+    pick: () => input.current?.click(),
     /** For a message being sent: waits for uploads in flight, then takes the uploaded files. */
     take: async (): Promise<AttachmentOut[]> => {
       await Promise.all([...running.current.values()]);

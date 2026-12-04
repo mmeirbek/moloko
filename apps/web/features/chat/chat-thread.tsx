@@ -283,6 +283,11 @@ export function ChatThread({ chatId }: { chatId: string }) {
     conversation.open(settings.silenceMs); // first: still inside the tap
     setVoiceMode({ showTimings: settings.showTimings, orb: settings.orb });
   }
+  function voiceSettingsChanged() {
+    const settings = loadVoiceMode();
+    conversation.setSilence(settings.silenceMs);
+    setVoiceMode({ showTimings: settings.showTimings, orb: settings.orb });
+  }
   function closeVoiceMode() {
     conversation.close();
     setVoiceMode(null);
@@ -565,15 +570,15 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   agents={agentsMode}
                   onAgentsChange={setAgentsMode}
                   attach={agentsMode ? undefined : files.button({ disabled })}
+                  onAttach={agentsMode ? undefined : files.pick}
                   chips={agentsMode ? undefined : files.chips}
                   onPaste={agentsMode ? undefined : files.onPaste}
                   onVoice={agentsMode ? undefined : sendVoice}
                   onVoiceMode={agentsMode || !voiceModeOn ? undefined : openVoiceMode}
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      // Phones: role, model and memory get their own row above the buttons, so the model's name
-                      // stays readable instead of shrinking to a letter.
-                      <div className="flex min-w-0 items-center gap-1 max-sm:order-first max-sm:basis-full">
+                      // Role, model and memory (phones: in the composer's «+» menu).
+                      <>
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker
                             personas={personas.data}
@@ -597,7 +602,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                             <Sparkles />
                           </Button>
                         )}
-                      </div>
+                      </>
                     ) : undefined
                   }
                 />
@@ -610,6 +615,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                     showTimings={voiceMode.showTimings}
                     orb={voiceMode.orb}
                     onClose={closeVoiceMode}
+                    onSettingsChanged={voiceSettingsChanged}
                   />
                 )}
               </div>

@@ -50,7 +50,8 @@ function SharedTextFiller() {
 }
 
 /**
- * A new conversation, like Claude's start page: a greeting and the composer in the middle.
+ * A new conversation, like Claude's start page: a greeting and the composer in the middle
+ * (phones: the composer at the bottom, like ChatGPT).
  * The chat is created on the server by the first message (or the first attached file), so
  * "New chat" never leaves empty chats behind. Once the server has the message, the open chat
  * takes over and follows the answer as it is written.
@@ -154,12 +155,13 @@ export function NewChat() {
     <AssistantRuntimeProvider runtime={runtime}>
       <ThreadPrimitive.Root className="relative flex h-full min-h-0 flex-col overflow-y-auto" {...(agentsMode ? {} : files.dropProps)}>
         {files.dropOverlay}
-        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-1 py-8">
-          <ChatWelcome noModels={noModels} />
+        {/* Phones (owner's ChatGPT reference): the greeting in the middle, the one-line composer at the bottom. */}
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-1 py-8 max-sm:gap-3 max-sm:pt-4 max-sm:pb-0">
+          <ChatWelcome noModels={noModels} className="max-sm:my-auto" />
           {shownError ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+              className="max-sm:order-2 flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
             >
               <span>{toMessage(shownError).message}</span>
               <button
@@ -173,12 +175,14 @@ export function NewChat() {
               </button>
             </div>
           ) : null}
-          {files.notice}
+          {files.notice && <div className="max-sm:order-2">{files.notice}</div>}
           <Composer
+            className="max-sm:order-2"
             disabled={noModels || busy}
             agents={agentsMode}
             onAgentsChange={setAgentsMode}
             attach={agentsMode ? undefined : files.button({ disabled: noModels || busy })}
+            onAttach={agentsMode ? undefined : files.pick}
             chips={agentsMode ? undefined : files.chips}
             onPaste={agentsMode ? undefined : files.onPaste}
             model={
@@ -189,7 +193,7 @@ export function NewChat() {
           />
           <DraftRestorer draft={draft} />
           <SharedTextFiller />
-          <GettingStarted className="mt-2" />
+          <GettingStarted className="mt-2 max-sm:order-1" />
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

@@ -71,6 +71,8 @@ export function useConversation({
   const [timings, setTimings] = useState<Timings | null>(null);
   /** The feeling of the sentence being spoken now (the orb's colour). */
   const [emotion, setEmotion] = useState<Emotion>("neutral");
+  /** The owner's mute button: moloko still talks, the microphone does not listen. */
+  const [muted, setMutedState] = useState(false);
   const stateRef = useRef<TurnState>(initialTurn);
   const audio = useRef<VoiceAudio | null>(null);
   const queue = useRef<SpeechQueue | null>(null);
@@ -275,6 +277,7 @@ export function useConversation({
   );
 
   const close = useCallback(() => {
+    setMutedState(false);
     dispatch({ type: "close" });
     audio.current?.close();
     audio.current = null;
@@ -295,6 +298,26 @@ export function useConversation({
       dispatch({ type: "interrupted", notice: "micDenied" });
     }
   }, [dispatch]);
+
+  /** Mute or unmute the microphone; a phrase being heard is dropped. */
+  const setMuted = useCallback(
+    (on: boolean) => {
+      setMutedState(on);
+      audio.current?.setMuted(on);
+      if (on && stateRef.current.phase === "hearing") dispatch({ type: "misfire" });
+    },
+    [dispatch],
+  );
+
+  /** A question typed in the voice screen: sent in the same conversation, answered aloud. */
+  const say = useCallback(
+    async (text: string) => {
+      if (stateRef.current.phase === "paused") await resume(); // the send is a tap: sound may come back
+      lastEnd.current = performance.now();
+      dispatch({ type: "typed", text });
+    },
+    [dispatch, resume],
+  );
 
   // The screen comes back on: the wake lock was dropped while hidden.
   useEffect(() => {
@@ -323,6 +346,9 @@ export function useConversation({
     open,
     close,
     resume,
+    muted,
+    setMuted,
+    say,
     setSilence,
     onLevel,
     speechLevel,

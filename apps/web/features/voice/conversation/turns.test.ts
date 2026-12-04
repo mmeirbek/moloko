@@ -112,4 +112,25 @@ describe("voice turns", () => {
     // A transcript that comes back after closing is dropped.
     expect(turn(closed.state, { type: "transcribed", seq: 0, text: "late" }).effects).toEqual([]);
   });
+
+  it("a typed question is sent like a spoken one; over an answer it interrupts it", () => {
+    const listening = run({ type: "open" });
+    const typed = turn(listening.state, { type: "typed", text: "  Какая погода?  " });
+    expect(typed.state.phase).toBe("thinking");
+    expect(typed.effects).toEqual([{ type: "send", text: "Какая погода?" }]);
+    const speaking = run({ type: "open" }, { type: "speechStart" }, { type: "speechEnd" }, { type: "transcribed", seq: 0, text: "a" }, { type: "audioStarted" });
+    expect(turn(speaking.state, { type: "typed", text: "стоп, другое" }).effects).toEqual([
+      { type: "stopSpeech" },
+      { type: "cancelAnswer" },
+      { type: "send", text: "стоп, другое" },
+    ]);
+    // A transcript still out is dropped: the typed text wins.
+    const transcribing = run({ type: "open" }, { type: "speechStart" }, { type: "speechEnd" });
+    const t2 = turn(transcribing.state, { type: "typed", text: "текст" });
+    expect(t2.state.inflight).toBe(0);
+    expect(turn(t2.state, { type: "transcribed", seq: 0, text: "late" }).effects).toEqual([]);
+    // Nothing to send, or voice mode is off: nothing happens.
+    expect(turn(listening.state, { type: "typed", text: "   " }).effects).toEqual([]);
+    expect(turn(initialTurn, { type: "typed", text: "a" }).state.phase).toBe("off");
+  });
 });

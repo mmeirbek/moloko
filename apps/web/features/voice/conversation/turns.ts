@@ -39,6 +39,8 @@ export type TurnEvent =
   /** iOS: a call, Siri, the screen locked; the microphone or speaker was taken away. */
   | { type: "interrupted"; notice: string }
   | { type: "resume" }
+  /** The owner typed a question in the voice screen's «Ask…» line instead of saying it. */
+  | { type: "typed"; text: string }
   | { type: "close" };
 
 export type Effect =
@@ -110,6 +112,14 @@ export function turn(state: TurnState, event: TurnEvent): Result {
         notice: event.type === "transcribeFailed" ? event.notice : state.notice,
       };
       return settle(next);
+    }
+    case "typed": {
+      const text = event.text.trim();
+      if (phase === "off" || !text) return same(state);
+      // Like a barge-in: the answer being spoken stops; transcripts still out are dropped.
+      const effects: Effect[] = phase === "thinking" || phase === "speaking" ? [{ type: "stopSpeech" }, { type: "cancelAnswer" }] : [];
+      effects.push({ type: "send", text });
+      return { state: { ...state, phase: "thinking", inflight: 0, parts: {}, notice: null }, effects };
     }
     case "audioStarted":
       return phase === "thinking" ? same({ ...state, phase: "speaking" }) : same(state);
