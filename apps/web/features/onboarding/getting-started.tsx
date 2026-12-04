@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { UNTITLED_CHAT } from "@/features/chat/chat-title";
 import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { agentKeys, listAgents, listTasks, taskKeys } from "@/lib/api/agents";
-import { chatKeys, listChats, listPickerModels, modelKeys } from "@/lib/api/chat";
+import { usePickerModels } from "@/features/chat/use-models";
+import { chatKeys, listChats } from "@/lib/api/chat";
 import { cn } from "@/lib/utils";
 
 const HIDDEN_KEY = "moloko.gettingStarted.hidden"; // per device: the owner closed the checklist
@@ -38,7 +39,7 @@ export function GettingStarted({ className }: { className?: string }) {
   const storedHidden = useSyncExternalStore(subscribeStorage, readHidden, () => true);
   const [hiddenNow, setHiddenNow] = useState(false);
 
-  const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
+  const { models, noModels } = usePickerModels();
   const chats = useQuery({ queryKey: chatKeys.list, queryFn: ({ signal }) => listChats(signal) });
   const tasks = useQuery({ queryKey: taskKeys.list("all", ""), queryFn: ({ signal }) => listTasks("all", "", signal) });
   const agents = useQuery({ queryKey: agentKeys.all, queryFn: ({ signal }) => listAgents(signal) });
@@ -47,7 +48,7 @@ export function GettingStarted({ className }: { className?: string }) {
   if (!models.data || !chats.data || !tasks.data || !agents.data) return null; // no flicker while loading
 
   const done: Record<StepKey, boolean> = {
-    model: models.data.length > 0,
+    model: !noModels,
     chat: chats.data.items.some((c) => c.title !== UNTITLED_CHAT), // a chat gets its title from the first message
     task: tasks.data.items.length > 0,
     agent: agents.data.some((a) => a.agent_type === "autonomous"),
