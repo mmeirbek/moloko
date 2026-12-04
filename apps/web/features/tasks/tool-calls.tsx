@@ -8,14 +8,20 @@ import { FileBrowser } from "@/features/workspaces/file-browser";
 import { taskWorkspace, toolingKeys } from "@/lib/api/tooling";
 import { useRealtimeStore } from "@/lib/realtime/store";
 
-/** What waits for the owner's approval in these tasks (the task and its parts), in the chat. */
-export function TaskApprovals({ taskIds }: { taskIds: string[] }) {
+/** The pending approvals of these tasks (the task and its parts). */
+export function usePendingApprovals(taskIds: string[]) {
   const all = useRealtimeStore((s) => s.approvals); // stable reference; derive outside the selector
   const key = taskIds.join(",");
-  const approvals = useMemo(() => {
+  return useMemo(() => {
     const ids = new Set(key.split(","));
     return Object.values(all).filter((a) => ids.has(a.task_id) && a.status === "pending");
   }, [all, key]);
+}
+
+/** What waits for the owner's approval in these tasks (the task and its parts), in the chat
+ *  right where the agent asks. */
+export function TaskApprovals({ taskIds }: { taskIds: string[] }) {
+  const approvals = usePendingApprovals(taskIds);
   return (
     <>
       {approvals.map((a) => (

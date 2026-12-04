@@ -32,17 +32,18 @@ function ComposerMic({ disabled, onVoice }: { disabled?: boolean; onVoice?: (voi
 }
 
 /** Send; during an answer it appears once something is typed (the message waits in line). */
-function SendButton({ voice }: { voice: boolean }) {
+function SendButton({ voice, label }: { voice: boolean; label?: string }) {
   const t = useTranslations("chat");
   const running = useAuiState((s) => s.thread.isRunning);
   const empty = useAuiState((s) => s.composer.isEmpty);
   if (running && empty) return null;
+  const name = label ?? (running ? t("sendQueued") : t("send"));
   return (
     <ComposerPrimitive.Send asChild>
       <Button
         size="icon"
-        aria-label={running ? t("sendQueued") : t("send")}
-        title={running ? t("sendQueued") : undefined}
+        aria-label={name}
+        title={label ?? (running ? t("sendQueued") : undefined)}
         // Phones: a round button; with nothing typed the voice button stands in its place.
         className={cn("shrink-0 max-sm:rounded-full", voice && empty && "max-sm:hidden")}
       >
@@ -174,13 +175,15 @@ function PlusMenu({
   disabled,
 }: {
   agents: boolean;
-  onAgentsChange: (on: boolean) => void;
+  onAgentsChange?: (on: boolean) => void;
   onAttach?: () => void;
   model?: ReactNode;
   disabled?: boolean;
 }) {
   const t = useTranslations("chat");
   const [open, setOpen] = useState(false);
+  // Nothing to put in the menu (a task's box without files): no «+».
+  if (!onAttach && !onAgentsChange && !model) return null;
   return (
     <>
       <Button
@@ -217,7 +220,9 @@ function PlusMenu({
               {t("attachShort")}
             </button>
           )}
-          <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} labelled className={cn("h-12 justify-start gap-3 rounded-lg px-3 text-sm [&_svg]:size-5", !agents && "text-foreground")} />
+          {onAgentsChange && (
+            <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} labelled className={cn("h-12 justify-start gap-3 rounded-lg px-3 text-sm [&_svg]:size-5", !agents && "text-foreground")} />
+          )}
           {agents && <p className="px-3 pb-1 text-xs text-muted-foreground">{t("agentsModeHint")}</p>}
           {model && (
             <div className="flex flex-wrap items-center gap-1 border-t px-1 pt-2 [&_select]:h-11 [&_select]:max-w-none [&_select]:text-sm">
@@ -231,7 +236,8 @@ function PlusMenu({
 }
 
 /**
- * The message box, the same in a new and an open chat.
+ * The message box, the same in a new and an open chat and in a task (there without the agents
+ * switch and the model: its text goes to the agent, its «stop» cancels the task).
  * Desktop: text on top, then one toolbar — files and the agents switch on the left; model, voice
  * and send on the right. Phones (owner's reference: ChatGPT on iPhone): one line at the bottom —
  * «+» (files, agents, model), the text, dictation and the round voice-mode button, which turns
@@ -248,11 +254,16 @@ export function Composer({
   onPaste,
   onVoice,
   onVoiceMode,
+  placeholder,
+  sendLabel,
+  stopLabel,
+  mentions = true,
   className,
 }: {
   disabled?: boolean;
   agents: boolean;
-  onAgentsChange: (on: boolean) => void;
+  /** The «hand to agents» switch; none = no switch (a task's box). */
+  onAgentsChange?: (on: boolean) => void;
   /** The attach button (none in agents mode). */
   attach?: ReactNode;
   /** Opens the file chooser (the phone's «+» menu). */
@@ -267,6 +278,12 @@ export function Composer({
   onVoice?: (voice: VoiceMessage) => Promise<void>;
   /** Open the hands-free voice conversation (called inside the tap: iOS unlocks sound there). */
   onVoiceMode?: () => void;
+  /** A task's box says what its text does (a note to the agent, a reply, …). */
+  placeholder?: string;
+  sendLabel?: string;
+  stopLabel?: string;
+  /** «@Агент …» suggestions (not in a task: its text goes to its own agent). */
+  mentions?: boolean;
   className?: string;
 }) {
   const t = useTranslations("chat");
@@ -282,7 +299,7 @@ export function Composer({
         )}
       >
         {chips}
-        <AgentMentions />
+        {mentions && <AgentMentions />}
         <div className="flex flex-col max-sm:flex-row max-sm:items-end max-sm:gap-0.5 max-sm:p-1.5">
           <span className="contents group-has-data-[testid=mic-recording]/composer:hidden">
             <PlusMenu agents={agents} onAgentsChange={onAgentsChange} onAttach={onAttach} model={model} disabled={disabled} />
@@ -291,13 +308,13 @@ export function Composer({
             rows={1}
             autoFocus
             disabled={disabled}
-            placeholder={agents ? t("placeholderAgents") : narrow ? t("placeholderShort") : t("placeholder")}
+            placeholder={placeholder ?? (agents ? t("placeholderAgents") : narrow ? t("placeholderShort") : t("placeholder"))}
             className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6 group-has-data-[testid=mic-recording]/composer:max-sm:hidden"
           />
           <div className="flex flex-wrap items-center gap-1 px-2 pb-2 max-sm:shrink-0 max-sm:flex-nowrap max-sm:p-0">
             {/* Phones: these live in the «+» menu (the file input stays here, mounted). */}
             {attach && <span className="contents max-sm:[&>button]:hidden">{attach}</span>}
-            <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} className="max-sm:hidden" />
+            {onAgentsChange && <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} className="max-sm:hidden" />}
             <div className="min-w-0 flex-1 max-sm:hidden" />
             {model && <div className="flex min-w-0 items-center gap-1 max-sm:hidden">{model}</div>}
             {onVoiceMode && (
@@ -318,14 +335,14 @@ export function Composer({
             <ComposerMic disabled={disabled} onVoice={onVoice} />
             <ThreadPrimitive.If running>
               <ComposerPrimitive.Cancel asChild>
-                <Button size="icon" variant="outline" aria-label={t("stop")} className="shrink-0 max-sm:rounded-full">
+                <Button size="icon" variant="outline" aria-label={stopLabel ?? t("stop")} title={stopLabel} className="shrink-0 max-sm:rounded-full">
                   <Square />
                 </Button>
               </ComposerPrimitive.Cancel>
             </ThreadPrimitive.If>
             {onVoiceMode && <VoiceModeButton onClick={onVoiceMode} disabled={disabled} />}
             {/* While an answer is written a typed message goes in line (answered right after). */}
-            <SendButton voice={Boolean(onVoiceMode)} />
+            <SendButton voice={Boolean(onVoiceMode)} label={sendLabel} />
           </div>
         </div>
       </ComposerPrimitive.Root>
