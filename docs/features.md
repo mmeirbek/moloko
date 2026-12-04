@@ -35,13 +35,20 @@ New here? Install first: [getting-started.md](getting-started.md).
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
   message box with its send button stays above the keyboard, fields never zoom the page, and
   dialogs open as sheets from the bottom.
-- **«Работа» on the phone** (the left button of the bottom bar) is one compact sheet: *New* and
-  *Search* as icons in its header; one short list of your work — what waits for you (badge
-  *ждёт тебя*, or *сломалось*), what runs (*в работе*), then recent chats and tasks — with *All
-  tasks →*; and the places as small tiles: Office, Chess, Videos, Settings. The schedule is a tab
-  of the office; integrations, theme and language live in Settings (*Integrations*,
-  *Appearance*); sign out is in Settings → System. The computer's sidebar lists the same four
-  places.
+- **The sidebar on a computer**, like ChatGPT's: *New*, *Search*, **Projects**, then the places —
+  Office, Schedule, Chess, Videos, Settings — and below them **one scrollable list** of your chats
+  and tasks: what waits for you (badge *ждёт тебя* / *сломалось*) and what runs (*в работе*) stay
+  on top, then **Избранное** (starred), then the rest by date (*Сегодня / Вчера / 7 дней /
+  30 дней / Раньше*); more loads as you scroll. A row's **⋯** menu: star, move to a project,
+  delete. At the bottom: who is signed in, the connection, a settings icon, the theme, sign out.
+  The language is changed in Settings → *Appearance*.
+- **«Работа» on the phone** (the left button of the bottom bar) is the same in a sheet: *New* and
+  *Search* in its header, the places as five tiles, *Projects*, then the same list.
+- **Projects**: moloko gathers your chats into projects by itself — a chat about a project it
+  already knows goes into it; when two or more chats are about the same new thing, it makes a new
+  project. Open *Projects* to see them (*собрал moloko* marks its own), rename, merge, delete
+  (the chats stay) or make one yourself; move a chat from its ⋯ menu or from the folder button at
+  the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, *Отдать агентам*, the model, and in an open chat the role and
@@ -336,7 +343,7 @@ one you trust, or press **Save as a skill** on a finished task — moloko drafts
 
 ## ⏰ Schedules
 
-**Where:** *Agent Office* → the *Schedule* tab (`/office/schedules`; the old `/schedules` still opens it).
+**Where:** *Schedule* in the sidebar (`/schedules`; the old `/office/schedules` still opens it).
 
 Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
 runs (server off) run once when it is back.
