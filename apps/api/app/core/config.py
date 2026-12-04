@@ -479,15 +479,19 @@ class Settings(BaseSettings):
     # --- Semantic search and provider voice (through the owner's OpenAI provider) ----
     # Model names are defaults; the owner can change them in Settings → Voice & search.
     transcription_model: str = "gpt-4o-mini-transcribe"
-    # --- Speech output (Sprint 15): the local Kokoro service first (no key; its languages
-    # only), else the owner's OpenAI provider, else the browser's own voice (in the app).
+    # --- Speech output (Sprint 15): the local service first (no key; its languages only),
+    # else the owner's OpenAI provider, else the browser's own voice (in the app). The local
+    # service is Kokoro (`tts`, model "kokoro") or Piper with Russian (`tts-ru`, #117, model
+    # "piper").
     tts_url: str | None = None
     tts_local_model: str = "kokoro"
     tts_local_voice: str = "af_heart"
-    # Kokoro's languages (ISO codes); text in another language goes to the provider.
-    tts_local_languages: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["en", "es", "fr", "hi", "it", "ja", "pt", "zh"]
-    )
+    # The local service's languages (ISO codes); text in another language goes to the
+    # provider. Empty = the engine's own: Kokoro en,es,fr,hi,it,ja,pt,zh; Piper ru,en.
+    tts_local_languages: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Send the role's voice (coral, onyx…) to the local service, which picks a female or male
+    # voice by it. Empty = only for Piper (Kokoro does not know those names).
+    tts_local_role_voice: bool | None = None
     tts_provider_model: str = "gpt-4o-mini-tts"
     tts_provider_voice: str = "coral"
     tts_max_chars: int = Field(4000, ge=100, le=20_000)
@@ -570,6 +574,7 @@ class Settings(BaseSettings):
         "claude_code_service_token",
         "chess_url",
         "chess_service_token",
+        "tts_local_role_voice",
         mode="before",
     )
     @classmethod

@@ -67,9 +67,12 @@ better-fitting role in one short line.
   shows the feeling of what moloko says as a colour: grey by default (calm), yellow joy, light blue
   fear or worry, red anger, violet sadness, orange surprise, green care; colours flow into each
   other. Settings → AI (this device): the orb on/off (off: the simple circle) and the colours on/off.
-- **Which voice:** the local Kokoro service if installed (`install.sh --tts`; English and several
-  other languages), otherwise your OpenAI provider in the role's voice, otherwise your device's own
-  voice.
+- **Which voice:** the local speech service if installed, otherwise your OpenAI provider in the
+  role's voice, otherwise your device's own voice. Local service, one of: **Piper with Russian**
+  (`install.sh --tts-ru`, docs/deployment.md §8g) — Russian sentences in a Russian voice,
+  Latin-only sentences in an English one, a female or male voice after the role's voice (coral,
+  nova… / onyx, echo…), a 1–2 sentence reply ready in about half a second on the server's CPU; or
+  **Kokoro** (`install.sh --tts`; English and several other languages, no Russian).
 
 ## 🧠 Memory
 
