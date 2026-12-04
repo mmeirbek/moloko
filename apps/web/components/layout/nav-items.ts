@@ -1,4 +1,4 @@
-import { Building2, ChessKnight, Clapperboard, Settings, type IconComponent } from "@/components/icons";
+import { Building2, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
 
 type LabelKey =
   | "chat"
@@ -40,9 +40,12 @@ const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Setti
 /** The phone's bottom bar has the office next to «Работа» and «Новое». */
 export const OFFICE = AGENT_OFFICE;
 
+/** Next to «Новое» at the top of the sidebar. */
+export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Search };
+
 // The owner's work — tasks and chats together, grouped «ждут вас · в работе · недавние» — is
-// the sidebar's list (features/work); these are the other places, at its bottom (owner's
-// decision 2026-11-03, like Claude's sidebar). Approvals are where they belong: in their task
+// the sidebar's list (features/work); these are the other places, right under «Новое» and
+// «Поиск» above it (owner's decision 2026-12-04; at its bottom since 2026-11-03 before that). Approvals are where they belong: in their task
 // and in «Ждут вас»; search is next to «Новое». Nested since 2026-12-04 (owner's «Сетка +
 // вложенность»): the schedule is a tab of the office (/office/schedules), integrations and the
 // theme/language switches are sections of the settings.

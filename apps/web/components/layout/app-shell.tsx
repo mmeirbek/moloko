@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, SquarePen, WifiOff, X } from "@/components/icons";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, SquarePen, WifiOff, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,7 +16,6 @@ import { PixelCow } from "@/features/mascot/pixel-cow";
 import { Notifier } from "@/features/notifications/notifier";
 import { MilkGlass } from "@/features/mascot/milk-glass";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
-import { LocaleSwitcher } from "@/features/preferences/locale-switcher";
 import { ThemeToggle } from "@/features/preferences/theme-toggle";
 import { ShortWorkList } from "@/features/work/short-work-list";
 import { useWaitingCount, WorkList } from "@/features/work/work-list";
@@ -26,7 +25,7 @@ import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
-import { OFFICE, SECTIONS, type NavItem } from "./nav-items";
+import { OFFICE, SEARCH, SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
 import { shortcutTarget } from "./shortcuts";
@@ -134,51 +133,50 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <SidebarToggle />
         </div>
-        <div className="flex shrink-0 flex-col gap-1.5 px-2 pb-2 sidebar-collapsed:items-center">
-          <Button asChild className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
+        <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-2 sidebar-collapsed:items-center">
+          <Button asChild className="mb-1 w-full justify-start gap-2.5 px-3 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
             <Link href="/chat/new" data-testid="new-chat-sidebar" title={`${t("work.new")} · ⌘⇧O / Ctrl+Shift+O`}>
               <SquarePen />
               <span className="sidebar-collapsed:sr-only">{t("work.new")}</span>
             </Link>
           </Button>
-          <Button
-            asChild
-            variant="ghost"
-            className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
-          >
-            <Link href="/search" title={`${t("work.search")} · ⌘K / Ctrl+K`} aria-current={isActive(pathname, "/search") ? "page" : undefined}>
-              <Search />
-              <span className="sidebar-collapsed:sr-only">{t("work.search")}</span>
-            </Link>
-          </Button>
+          <SidebarLink
+            item={SEARCH}
+            title={`${t("work.search")} · ⌘K / Ctrl+K`}
+            active={isActive(pathname, SEARCH.href)}
+          />
+          {/* The places, right under «Новое» and «Поиск» (owner, 2026-12-04); the work list below them. */}
+          <nav aria-label={t("nav.label")} className="contents" data-testid="sidebar-sections">
+            {SECTIONS.map((item) => (
+              <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
+            ))}
+          </nav>
         </div>
         {/* The owner's work, like Claude's sidebar: what waits for them, what runs, recent chats and tasks. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2 sidebar-collapsed:hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t px-2 pt-3 pb-2 sidebar-collapsed:hidden">
           <WorkList />
         </div>
         <div className="hidden flex-1 sidebar-collapsed:block" />
-        <nav aria-label={t("nav.label")} className="flex shrink-0 flex-col gap-0.5 border-t px-2 py-2 sidebar-collapsed:items-center">
-          {SECTIONS.map((item) => (
-            <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
-          ))}
-        </nav>
-        <div className="flex shrink-0 flex-col gap-3 border-t p-3 sidebar-collapsed:items-center sidebar-collapsed:px-2">
-          <div className="flex items-center justify-between gap-2 sidebar-collapsed:hidden">
-            <p className="truncate text-xs text-muted-foreground" title={user.username}>
-              {t("auth.signedInAs", { name: displayName })}
-            </p>
-            <ConnectionStatus />
-          </div>
-          <div className="flex items-center justify-between gap-2 sidebar-collapsed:flex-col">
-            <LocaleSwitcher className="sidebar-collapsed:hidden" />
-            <span className="hidden sidebar-collapsed:inline-flex" title={t(`realtime.${status}`)}>
-              <ConnectionDot />
-              <span className="sr-only">{t(`realtime.${status}`)}</span>
+        {/* Who is signed in and the live connection in one line; settings, theme and sign-out next to it. */}
+        <div
+          className="flex shrink-0 items-center gap-1 border-t py-2 pr-2 pl-4 sidebar-collapsed:flex-col sidebar-collapsed:px-2"
+          data-testid="sidebar-account"
+        >
+          <p
+            className="flex min-w-0 flex-1 items-center gap-2 text-sm sidebar-collapsed:flex-none"
+            title={`${t("auth.signedInAs", { name: displayName })} · ${t(`realtime.${status}`)}`}
+            role="status"
+          >
+            <ConnectionDot className="shrink-0" />
+            <span className="truncate font-medium sidebar-collapsed:sr-only">{displayName}</span>
+            <span className="sr-only">
+              {t("auth.signedInAs", { name: displayName })} · {t(`realtime.${status}`)}
             </span>
-            <div className="flex items-center sidebar-collapsed:flex-col">
-              <ThemeToggle />
-              {signOutButton}
-            </div>
+          </p>
+          <div className="flex shrink-0 items-center sidebar-collapsed:flex-col">
+            <SettingsButton active={isActive(pathname, "/settings")} />
+            <ThemeToggle />
+            {signOutButton}
           </div>
         </div>
         <SidebarResizer controls="app-sidebar" />
@@ -274,22 +272,40 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
+function SidebarLink({ item, active, title }: { item: NavItem; active: boolean; title?: string }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      title={`${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
+      title={title ?? `${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
       className={cn(
-        "relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+        "flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
+        active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
       <Icon className="size-4 shrink-0" />
       <span className="flex-1 truncate sidebar-collapsed:sr-only">{t(item.labelKey)}</span>
     </Link>
+  );
+}
+
+/** In the place of the old RU/EN switch (owner, 2026-12-04): the gear opens the settings. */
+function SettingsButton({ active }: { active: boolean }) {
+  const t = useTranslations("nav");
+  return (
+    <Button variant="ghost" size="icon" asChild className={cn(active && "bg-accent text-foreground")}>
+      <Link
+        href="/settings"
+        aria-label={t("settings")}
+        title={t("settings")}
+        aria-current={active ? "page" : undefined}
+        data-testid="sidebar-settings"
+      >
+        <Settings />
+      </Link>
+    </Button>
   );
 }
 
