@@ -23,6 +23,10 @@ export function WeekView({ data, selected, onPick }: { data: PlannerDays; select
   const first = data.days[0]?.day ?? selected;
   return (
     <div className="flex flex-col gap-6">
+      <p className="-mb-4 text-sm font-medium text-muted-foreground">
+        {formatDay(first, locale, { day: "numeric", month: "long" })} –{" "}
+        {formatDay(addDays(first, 6), locale, { day: "numeric", month: "long" })}
+      </p>
       <ul className="flex flex-col gap-2" aria-label={t("weekLabel")}>
         {data.days.map((d) => {
           const live = d.blocks.filter((b) => b.status !== "skipped");
@@ -76,10 +80,7 @@ export function WeekView({ data, selected, onPick }: { data: PlannerDays; select
       </ul>
       <Routines />
       <ArchivedHabits />
-      <p className="text-center text-xs text-muted-foreground">
-        {formatDay(first, locale, { day: "numeric", month: "long" })} –{" "}
-        {formatDay(addDays(first, 6), locale, { day: "numeric", month: "long" })}
-      </p>
+
     </div>
   );
 }

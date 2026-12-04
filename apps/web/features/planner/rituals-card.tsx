@@ -91,7 +91,7 @@ export function RitualsCard() {
                   value={time}
                   disabled={!on}
                   onChange={(e) => e.target.value && set({ [timeKey]: e.target.value })}
-                  className="h-9 w-[6.5rem] text-sm"
+                  className="h-9 w-32 text-sm"
                 />
                 <Button size="sm" variant="ghost" disabled={!!blocked || run.isPending} onClick={() => run.mutate(kind)}>
                   <Send /> {t("tryNow")}

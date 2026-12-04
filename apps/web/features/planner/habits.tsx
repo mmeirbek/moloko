@@ -75,7 +75,7 @@ export function HabitsRow({
           </Button>
         )}
       </div>
-      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {habits.map((h) => {
           const state = byId.get(h.id);
           const count = state?.count ?? 0;
