@@ -2655,7 +2655,14 @@
         "flip": "Flip the board",
         "resign": "Resign",
         "resignConfirm": "Resign this game?",
-        "again": "New game"
+        "again": "New game",
+        "boardAfter": "The board after your move.",
+        "boardAfterBad": "The board after your move: red is your move, orange the opponent's answer you missed.",
+        "boardBefore": "The board before your move: green is the stronger move.",
+        "showBest": "Best move: {san}",
+        "showThreat": "The opponent's threat",
+        "review": "Show on the board",
+        "continue": "Continue the game"
       },
       "lessons": {
         "sections": {

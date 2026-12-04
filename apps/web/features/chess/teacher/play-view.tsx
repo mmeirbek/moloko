@@ -125,15 +125,18 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
   const [game, setGame] = useState(initial);
   const [pendingFen, setPendingFen] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
+  // Looking at one of my moves: the board after it (threat) or before it (the better move).
+  const [review, setReview] = useState<{ ply: number; view: "after" | "best" } | null>(null);
   const [hint, setHint] = useState<{ stage: 1 | 2; from: string; to: string; san: string; line: string; fen: string } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const { answer, run, clear } = useCoachStream();
 
   const mine = game.moves.filter((m) => m.by === "me");
-  const shownPly = selected ?? mine.at(-1)?.ply ?? null;
-  const shown = game.moves.find((m) => m.ply === shownPly && m.by === "me") ?? null;
-  const myTurn = game.status === "active" && turnOf(game.fen) === game.my_color && !pendingFen;
+  const shownPly = review?.ply ?? mine.at(-1)?.ply ?? null;
+  const shownIndex = game.moves.findIndex((m) => m.ply === shownPly && m.by === "me");
+  const shown = game.moves[shownIndex] ?? null;
+  const fenBefore = shownIndex > 0 ? (game.moves[shownIndex - 1]?.fen_after ?? game.start_fen) : game.start_fen;
+  const myTurn = game.status === "active" && turnOf(game.fen) === game.my_color && !pendingFen && !review;
   const activeHint = hint && hint.fen === game.fen ? hint : null;
 
   function update(next: CoachGameOut) {
@@ -143,7 +146,6 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
   }
 
   function comment(ply: number, why: boolean) {
-    setSelected(ply);
     void run(`move-${game.id}-${ply}-${why}`, (h, signal) => streamMoveComment(game.id, ply, why, h, signal));
   }
 
@@ -151,10 +153,13 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
     mutationFn: (m: BoardMove) => playCoachMove(game.id, m.uci, plyOf(game.fen)),
     onSuccess: (next) => {
       update(next);
-      setSelected(null);
+      setReview(null);
       const last = next.moves.filter((m) => m.by === "me").at(-1);
       clear();
-      if (last?.verdict && BAD.has(last.verdict)) comment(last.ply, false);
+      if (last?.verdict && BAD.has(last.verdict)) {
+        setReview({ ply: last.ply, view: "after" });
+        comment(last.ply, false);
+      }
     },
     onError: (e) => {
       setPendingFen(null);
@@ -174,7 +179,7 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
     onSuccess: (g) => {
       update(g);
       clear();
-      setSelected(null);
+      setReview(null);
     },
     onError: setError,
   });
@@ -187,17 +192,29 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
   }
 
   const last = game.moves.at(-1);
-  const lastMove = last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null;
+  const reviewing = review && shown ? review : null;
+  const bad = BAD.has(shown?.verdict ?? "");
+  const boardFen = reviewing ? (reviewing.view === "best" ? fenBefore : shown!.fen_after) : (pendingFen ?? game.fen);
+  const lastMove = reviewing
+    ? reviewing.view === "after"
+      ? { from: shown!.uci.slice(0, 2), to: shown!.uci.slice(2, 4) }
+      : null
+    : last && !pendingFen
+      ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) }
+      : null;
   const arrows: BoardArrow[] = useMemo(() => {
+    if (reviewing && shown) {
+      const keep = reviewing.view === "best" ? ["good", "idea"] : bad ? ["bad", "threat"] : ["idea"];
+      return (shown.arrows ?? [])
+        .filter((a) => keep.includes(a.kind))
+        .map((a) => ({ from: a.from_square, to: a.to_square, kind: a.kind }));
+    }
     if (pendingFen) return [];
     if (answer.key.startsWith("plan") && answer.facts?.arrows) return answer.facts.arrows;
     if (activeHint?.stage === 2) return [{ from: activeHint.from, to: activeHint.to, kind: "good" }];
-    if (shown && (shown.ply === mine.at(-1)?.ply || selected !== null) && BAD.has(shown.verdict ?? "")) {
-      return (shown.arrows ?? []).map((a) => ({ from: a.from_square, to: a.to_square, kind: a.kind }));
-    }
     return [];
-  }, [pendingFen, answer, activeHint, shown, mine, selected]);
-  const marks = activeHint?.stage === 1 ? [activeHint.from] : [];
+  }, [reviewing, shown, bad, pendingFen, answer, activeHint]);
+  const marks = !reviewing && activeHint?.stage === 1 ? [activeHint.from] : [];
 
   const streamingThis = answer.key.startsWith(`move-${game.id}-${shown?.ply}-`);
   const over = game.status !== "active";
@@ -207,19 +224,23 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
       board={
         <>
           <InteractiveBoard
-            fen={pendingFen ?? game.fen}
+            fen={boardFen}
             orientation={flipped ? (game.my_color === "white" ? "black" : "white") : game.my_color}
             movable={myTurn ? "turn" : "none"}
             onMove={onBoardMove}
             arrows={arrows}
             marks={marks}
-            lastMove={pendingFen ? null : lastMove}
+            lastMove={lastMove}
           />
           <ChancesBar win={game.my_win} />
-          <MoveList moves={game.moves} selected={shownPly} onPick={(ply) => {
-              setSelected(ply);
+          <MoveList
+            moves={game.moves}
+            selected={reviewing ? shownPly : null}
+            onPick={(ply) => {
+              setReview({ ply, view: "after" });
               clear();
-            }} />
+            }}
+          />
         </>
       }
       panel={
@@ -255,7 +276,27 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
               done={streamingThis ? answer.done : shown.comment_kind ? { kind: shown.comment_kind, removed: 0, model: null } : null}
               error={streamingThis ? answer.error : null}
             >
+              {reviewing && (
+                <p className="text-xs text-muted-foreground" data-testid="review-note">
+                  {reviewing.view === "best" ? t("boardBefore") : bad ? t("boardAfterBad") : t("boardAfter")}
+                </p>
+              )}
               <div className="flex flex-wrap gap-1.5">
+                {reviewing && bad && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setReview({ ...reviewing, view: reviewing.view === "best" ? "after" : "best" })}
+                    data-testid="toggle-best"
+                  >
+                    {reviewing.view === "best" ? t("showThreat") : t("showBest", { san: shown.best_san ?? "" })}
+                  </Button>
+                )}
+                {!reviewing && (
+                  <Button size="sm" variant="ghost" onClick={() => setReview({ ply: shown.ply, view: "after" })}>
+                    {t("review")}
+                  </Button>
+                )}
                 {shown.comment_kind === "template" && !(streamingThis && answer.streaming) && (
                   <Button size="sm" variant="outline" onClick={() => comment(shown.ply, true)} data-testid="why">
                     {t("why")}
@@ -264,6 +305,11 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
                 {BAD.has(shown.verdict ?? "") && shown.ply === mine.at(-1)?.ply && !over && (
                   <Button size="sm" variant="outline" onClick={() => takeback.mutate()} disabled={takeback.isPending}>
                     <Undo2 /> {t("retry")}
+                  </Button>
+                )}
+                {reviewing && (
+                  <Button size="sm" onClick={() => setReview(null)} data-testid="continue">
+                    {t("continue")}
                   </Button>
                 )}
               </div>
