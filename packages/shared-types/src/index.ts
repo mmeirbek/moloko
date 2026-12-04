@@ -186,6 +186,27 @@ export type ScheduleUpdate = Schemas["ScheduleUpdate"];
 export type ScheduleStarted = Schemas["ScheduleStarted"];
 export type SchedulePreview = Schemas["SchedulePreview"];
 export type SchedulePreviewIn = Schemas["SchedulePreviewIn"];
+
+// The day planner (#126)
+export type PlannerDays = Schemas["DaysOut"];
+export type PlannerDay = Schemas["DayOut"];
+export type PlannerBlock = Schemas["BlockOut"];
+export type PlannerBlockCreate = Schemas["BlockCreate"];
+export type PlannerBlockUpdate = Schemas["BlockUpdate"];
+export type PlannerAgentRun = Schemas["AgentRunOut"];
+export type PlannerRoutine = Schemas["RoutineOut"];
+export type PlannerRoutineUpdate = Schemas["RoutineUpdate"];
+export type PlannerHabit = Schemas["HabitOut"];
+export type PlannerHabitCreate = Schemas["HabitCreate"];
+export type PlannerHabitUpdate = Schemas["HabitUpdate"];
+export type PlannerHabitDay = Schemas["HabitDay"];
+export type PlannerNote = Schemas["NoteOut"];
+export type PlannerNoteIn = Schemas["NoteIn"];
+export type PlannerRituals = Schemas["Rituals"];
+export type PlannerRitualsOut = Schemas["RitualsOut"];
+export type PlannerRitualRun = Schemas["RitualRunOut"];
+export type PlannerCategory = Schemas["BlockOut"]["category"];
+export type PlannerHabitIcon = Schemas["HabitOut"]["icon"];
 export type RecurrenceIn = Schemas["RecurrenceIn"];
 export type RecurrenceOut = Schemas["RecurrenceOut"];
 
@@ -213,3 +234,21 @@ export type ChessGameDetail = Schemas["ChessGameDetail"];
 export type ChessMistakeOut = Schemas["ChessMistakeOut"];
 export type ChessPlyEval = Schemas["ChessPlyEval"];
 export type ChessLineOut = Schemas["ChessLineOut"];
+
+// Chess teacher (#127)
+export type CoachOverviewOut = Schemas["CoachOverviewOut"];
+export type CoachGameOut = Schemas["CoachGameOut"];
+export type CoachMoveOut = Schemas["CoachMoveOut"];
+export type CoachArrow = Schemas["CoachArrow"];
+export type CoachTactic = Schemas["CoachTactic"];
+export type CoachHintOut = Schemas["CoachHintOut"];
+export type CoachPrefsOut = Schemas["CoachPrefsOut"];
+export type CoachPrefsIn = Schemas["CoachPrefsIn"];
+export type CoachStartIn = Schemas["CoachStartIn"];
+export type CoachMoveIn = Schemas["CoachMoveIn"];
+export type CoachAskIn = Schemas["CoachAskIn"];
+export type CoachLevelOut = Schemas["CoachLevelOut"];
+export type MistakeGroupOut = Schemas["MistakeGroupOut"];
+export type MistakePositionOut = Schemas["MistakePositionOut"];
+export type OpeningOut = Schemas["OpeningOut"];
+export type LessonProgressOut = Schemas["LessonProgressOut"];

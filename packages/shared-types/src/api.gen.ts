@@ -855,6 +855,242 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chess/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_chess_coach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description "What to do here?" about a FEN or the final position of a PGN.
+         */
+        post: operations["ask_api_v1_chess_coach_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/lessons/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesson Progress */
+        get: operations["lesson_progress_api_v1_chess_coach_lessons_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/lessons/{lesson_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Lesson Progress */
+        put: operations["put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mistakes */
+        get: operations["mistakes_api_v1_chess_coach_mistakes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Openings */
+        get: operations["openings_api_v1_chess_coach_openings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description A new game with the teacher (an unfinished one is resigned). As Black, the teacher has
+         *     already made the first move.
+         */
+        post: operations["start_api_v1_chess_coach_play_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comment
+         * @description The teacher's words on the owner's move at ``ply``, streamed sentence by sentence and
+         *     stored on the move (a second request replays them without a model call).
+         */
+        post: operations["comment_api_v1_chess_coach_play__game_id__comment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hint */
+        post: operations["hint_api_v1_chess_coach_play__game_id__hint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move
+         * @description The owner's move: judged by the engine (class, arrows, a short comment), then the
+         *     teacher's reply is already on the board.
+         */
+        post: operations["move_api_v1_chess_coach_play__game_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/resign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resign */
+        post: operations["resign_api_v1_chess_coach_play__game_id__resign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/play/{game_id}/takeback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takeback */
+        post: operations["takeback_api_v1_chess_coach_play__game_id__takeback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chess/coach/prefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Prefs */
+        put: operations["put_prefs_api_v1_chess_coach_prefs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chess/games": {
         parameters: {
             query?: never;
@@ -1893,6 +2129,199 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Block */
+        post: operations["create_block_api_v1_planner_blocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/blocks/{block_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a block (a routine's copy is marked skipped instead) */
+        delete: operations["delete_block_api_v1_planner_blocks__block_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Block */
+        patch: operations["update_block_api_v1_planner_blocks__block_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planner/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days of the planner (today by default) */
+        get: operations["get_days_api_v1_planner_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Habits, archived ones too */
+        get: operations["list_habits_api_v1_planner_habits_get"];
+        put?: never;
+        /** Create Habit */
+        post: operations["create_habit_api_v1_planner_habits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/habits/{habit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a habit with its history (archive keeps it) */
+        delete: operations["delete_habit_api_v1_planner_habits__habit_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Habit */
+        patch: operations["update_habit_api_v1_planner_habits__habit_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planner/habits/{habit_id}/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a habit's count for a day (0 clears it) */
+        put: operations["check_habit_api_v1_planner_habits__habit_id__days__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/notes/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The day's plan, review, check-in */
+        put: operations["put_note_api_v1_planner_notes__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/rituals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning plan and evening review */
+        get: operations["get_rituals_route_api_v1_planner_rituals_get"];
+        /** Put Rituals */
+        put: operations["put_rituals_api_v1_planner_rituals_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/rituals/{kind}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the morning or evening message now (a model call) */
+        post: operations["ritual_now_api_v1_planner_rituals__kind__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Routines */
+        get: operations["list_routines_api_v1_planner_routines_get"];
+        put?: never;
+        /** Create Routine */
+        post: operations["create_routine_api_v1_planner_routines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/routines/{routine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop a routine (its untouched copies from today on go too) */
+        delete: operations["delete_routine_api_v1_planner_routines__routine_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Routine */
+        patch: operations["update_routine_api_v1_planner_routines__routine_id__patch"];
         trace?: never;
     };
     "/api/v1/profile": {
@@ -3585,6 +4014,23 @@ export interface components {
              */
             name?: string | null;
         };
+        /**
+         * AgentRunOut
+         * @description A scheduled agent task planned on this day (``/schedules``), read-only on the timeline.
+         */
+        AgentRunOut: {
+            /** Every Hours */
+            every_hours: number | null;
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+        };
         /** AgentRunRequest */
         AgentRunRequest: {
             /**
@@ -3925,6 +4371,96 @@ export interface components {
             offsite: components["schemas"]["OffsiteStatus"];
             /** Same Disk As Data */
             same_disk_as_data: boolean | null;
+        };
+        /** BlockCreate */
+        BlockCreate: {
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Duration Min
+             * @default 60
+             */
+            duration_min?: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Repeat Weekdays */
+            repeat_weekdays?: number[];
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+        };
+        /** BlockOut */
+        BlockOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Done At */
+            done_at: string | null;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /** Routine Id */
+            routine_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "owner" | "chat" | "moloko";
+            /** Start Min */
+            start_min: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "done" | "skipped";
+            /** Title */
+            title: string;
+        };
+        /**
+         * BlockUpdate
+         * @description Only the fields sent change.
+         */
+        BlockUpdate: {
+            /** Category */
+            category?: ("sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other") | null;
+            /** Day */
+            day?: string | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Start Min */
+            start_min?: number | null;
+            /** Status */
+            status?: ("planned" | "done" | "skipped") | null;
+            /** Title */
+            title?: string | null;
         };
         /** Body_transcribe_api_v1_ai_transcribe_post */
         Body_transcribe_api_v1_ai_transcribe_post: {
@@ -4319,6 +4855,208 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** CoachArrow */
+        CoachArrow: {
+            /** From Square */
+            from_square: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "good" | "bad" | "threat" | "idea";
+            /** To Square */
+            to_square: string;
+        };
+        /** CoachAskIn */
+        CoachAskIn: {
+            /** Fen */
+            fen?: string | null;
+            /** Pgn */
+            pgn?: string | null;
+            /**
+             * Question
+             * @default
+             */
+            question?: string;
+        };
+        /** CoachCommentIn */
+        CoachCommentIn: {
+            /** Ply */
+            ply: number;
+            /**
+             * Why
+             * @default false
+             */
+            why?: boolean;
+        };
+        /** CoachGameOut */
+        CoachGameOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fen */
+            fen: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Hints */
+            hints: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Level */
+            level: number;
+            /** Moves */
+            moves: components["schemas"]["CoachMoveOut"][];
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /** My Win */
+            my_win: number | null;
+            /** Result */
+            result: string | null;
+            /** Start Fen */
+            start_fen: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "finished" | "resigned";
+            /** Takebacks */
+            takebacks: number;
+        };
+        /** CoachHintOut */
+        CoachHintOut: {
+            /** From Square */
+            from_square: string;
+            game: components["schemas"]["CoachGameOut"];
+            /** Line */
+            line: string;
+            /** San */
+            san: string;
+            /** To Square */
+            to_square: string;
+            /** Uci */
+            uci: string;
+            /** Win */
+            win: number;
+        };
+        /** CoachLevelOut */
+        CoachLevelOut: {
+            /** Elo */
+            elo: number;
+            /** Level */
+            level: number;
+        };
+        /** CoachMoveIn */
+        CoachMoveIn: {
+            /**
+             * Ply
+             * @description The ply this move is (resending gets 409)
+             */
+            ply: number;
+            /** Uci */
+            uci: string;
+        };
+        /**
+         * CoachMoveOut
+         * @description One ply of a game with the teacher. The verdict fields are set on the owner's moves.
+         */
+        CoachMoveOut: {
+            /**
+             * Arrows
+             * @default []
+             */
+            arrows?: components["schemas"]["CoachArrow"][];
+            /** Best San */
+            best_san?: string | null;
+            /** Best Uci */
+            best_uci?: string | null;
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "me" | "coach";
+            /** Comment */
+            comment?: string | null;
+            /** Comment Kind */
+            comment_kind?: ("model" | "model_cut" | "template") | null;
+            /** Fen After */
+            fen_after: string;
+            /** Ply */
+            ply: number;
+            /** San */
+            san: string;
+            /**
+             * Tactics
+             * @default []
+             */
+            tactics?: components["schemas"]["CoachTactic"][];
+            /** Threat San */
+            threat_san?: string | null;
+            /** Uci */
+            uci: string;
+            /** Verdict */
+            verdict?: ("best" | "good" | "inaccuracy" | "mistake" | "blunder") | null;
+            /** Win After */
+            win_after?: number | null;
+            /** Win Before */
+            win_before?: number | null;
+        };
+        /** CoachOverviewOut */
+        CoachOverviewOut: {
+            /** Available */
+            available: boolean;
+            game: components["schemas"]["CoachGameOut"] | null;
+            /** Levels */
+            levels: components["schemas"]["CoachLevelOut"][];
+            /** Model */
+            model: string | null;
+            prefs: components["schemas"]["CoachPrefsOut"];
+        };
+        /** CoachPrefsIn */
+        CoachPrefsIn: {
+            /** Level */
+            level?: number | null;
+            /** Remember */
+            remember?: boolean | null;
+        };
+        /** CoachPrefsOut */
+        CoachPrefsOut: {
+            /** Level */
+            level: number;
+            /** Remember */
+            remember: boolean;
+        };
+        /** CoachStartIn */
+        CoachStartIn: {
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "white" | "black";
+            /** Level */
+            level: number;
+        };
+        /**
+         * CoachTactic
+         * @description A board fact (fork, pin, skewer, discovered_attack, check, mate, capture, hangs…).
+         */
+        CoachTactic: {
+            /** From Square */
+            from_square: string;
+            /** Kind */
+            kind: string;
+            /** Names */
+            names: string[];
+            /** Targets */
+            targets: string[];
+        };
         /**
          * CodexStatusOut
          * @description Codex with the owner's ChatGPT sign-in (service `codex`).
@@ -4508,6 +5246,37 @@ export interface components {
             day: string;
             /** Tokens */
             tokens: number;
+        };
+        /** DayOut */
+        DayOut: {
+            /** Agent Runs */
+            agent_runs: components["schemas"]["AgentRunOut"][];
+            /** Blocks */
+            blocks: components["schemas"]["BlockOut"][];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Habits */
+            habits: components["schemas"]["HabitDay"][];
+            note: components["schemas"]["NoteOut"];
+        };
+        /** DaysOut */
+        DaysOut: {
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+            /** Habits */
+            habits: components["schemas"]["HabitOut"][];
+            /** Now Min */
+            now_min: number;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** DiskStatus */
         DiskStatus: {
@@ -4793,6 +5562,76 @@ export interface components {
             /** Toolsets */
             toolsets?: string[];
         };
+        /** HabitCheckIn */
+        HabitCheckIn: {
+            /** Count */
+            count: number;
+        };
+        /** HabitCreate */
+        HabitCreate: {
+            /**
+             * Icon
+             * @default other
+             * @enum {string}
+             */
+            icon?: "sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other";
+            /**
+             * Target
+             * @default 1
+             */
+            target?: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * HabitDay
+         * @description A habit as seen on one day: that day's count and the streak up to it.
+         */
+        HabitDay: {
+            /** Count */
+            count: number;
+            /**
+             * Habit Id
+             * Format: uuid
+             */
+            habit_id: string;
+            /** Streak */
+            streak: number;
+        };
+        /** HabitOut */
+        HabitOut: {
+            /** Archived */
+            archived: boolean;
+            /**
+             * Icon
+             * @enum {string}
+             */
+            icon: "sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Target */
+            target: number;
+            /** Title */
+            title: string;
+        };
+        /** HabitUpdate */
+        HabitUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Icon */
+            icon?: ("sleep" | "water" | "sport" | "reading" | "chess" | "tiktok" | "coding" | "meditate" | "walk" | "other") | null;
+            /** Position */
+            position?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Title */
+            title?: string | null;
+        };
         /** HandoffRequest */
         HandoffRequest: {
             /** Content */
@@ -4992,6 +5831,30 @@ export interface components {
             sandbox: components["schemas"]["SandboxStatus"];
             /** Web Search */
             web_search: boolean;
+        };
+        /** LessonProgressIn */
+        LessonProgressIn: {
+            /**
+             * Completed
+             * @default false
+             */
+            completed?: boolean;
+            /** Step */
+            step: number;
+        };
+        /** LessonProgressOut */
+        LessonProgressOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Lesson Id */
+            lesson_id: string;
+            /** Step */
+            step: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** LivenessResponse */
         LivenessResponse: {
@@ -5424,6 +6287,64 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MistakeGroupOut */
+        MistakeGroupOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Positions */
+            positions: components["schemas"]["MistakePositionOut"][];
+        };
+        /** MistakeLineOut */
+        MistakeLineOut: {
+            /** Pv San */
+            pv_san: string[];
+            /** San */
+            san: string;
+            /** Win */
+            win: number | null;
+        };
+        /** MistakePositionOut */
+        MistakePositionOut: {
+            /** Best San */
+            best_san: string;
+            /** Fen */
+            fen: string;
+            /**
+             * Game Id
+             * Format: uuid
+             */
+            game_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["MistakeLineOut"][];
+            /** Opponent */
+            opponent: string;
+            /** Phase */
+            phase: string;
+            /**
+             * Played At
+             * Format: date-time
+             */
+            played_at: string;
+            /** Played San */
+            played_san: string;
+            /** Ply */
+            ply: number;
+            /** Severity */
+            severity: string;
+            /** Tags */
+            tags: string[];
+            /** Win After */
+            win_after: number;
+            /** Win Before */
+            win_before: number;
+        };
         /** ModelCost */
         ModelCost: {
             /** Calls */
@@ -5510,6 +6431,37 @@ export interface components {
             /** Output Price Per Mtok */
             output_price_per_mtok?: number | string | null;
             params?: components["schemas"]["ModelParams"] | null;
+        };
+        /**
+         * NoteIn
+         * @description Only the fields sent change; ``null`` clears energy or mood.
+         */
+        NoteIn: {
+            /** Energy */
+            energy?: number | null;
+            /** Mood */
+            mood?: number | null;
+            /** Plan */
+            plan?: string | null;
+            /** Review */
+            review?: string | null;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Energy */
+            energy?: number | null;
+            /** Mood */
+            mood?: number | null;
+            /**
+             * Plan
+             * @default
+             */
+            plan?: string;
+            /**
+             * Review
+             * @default
+             */
+            review?: string;
         };
         /** ObservationOut */
         ObservationOut: {
@@ -5642,6 +6594,22 @@ export interface components {
             last_copy?: components["schemas"]["OffsiteCopy"] | null;
             /** Repository */
             repository?: string | null;
+        };
+        /** OpeningOut */
+        OpeningOut: {
+            /** Games */
+            games: number;
+            /** Moves */
+            moves: string[];
+            /**
+             * My Color
+             * @enum {string}
+             */
+            my_color: "white" | "black";
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
         };
         /** OutreachOut */
         OutreachOut: {
@@ -6383,6 +7351,112 @@ export interface components {
             status: "queued" | "running" | "completed" | "failed" | "cancelled";
             /** Step */
             step: string;
+        };
+        /** RitualRunOut */
+        RitualRunOut: {
+            /** Message */
+            message: string | null;
+            /** Sent */
+            sent: boolean;
+        };
+        /**
+         * Rituals
+         * @description moloko writes first in the morning (plan) and the evening (review), in the owner's
+         *     time zone, inside the rules of "moloko writes first" (on, not paused, not quiet hours).
+         */
+        Rituals: {
+            /**
+             * Evening
+             * @default true
+             */
+            evening?: boolean;
+            /**
+             * Evening Time
+             * @default 21:30
+             */
+            evening_time?: string;
+            /**
+             * Morning
+             * @default true
+             */
+            morning?: boolean;
+            /**
+             * Morning Time
+             * @default 08:00
+             */
+            morning_time?: string;
+        };
+        /** RitualsOut */
+        RitualsOut: {
+            /** Blocked */
+            blocked: ("server_off" | "outreach_off" | "paused") | null;
+            rituals: components["schemas"]["Rituals"];
+        };
+        /** RoutineCreate */
+        RoutineCreate: {
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /**
+             * Duration Min
+             * @default 60
+             */
+            duration_min?: number;
+            /** Start Min */
+            start_min: number;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
+        };
+        /** RoutineOut */
+        RoutineOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Start Min */
+            start_min: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Title */
+            title: string;
+            /** Weekdays */
+            weekdays: number[];
+        };
+        /**
+         * RoutineUpdate
+         * @description Changes the routine for the days not copied yet; copies already on a day stay.
+         */
+        RoutineUpdate: {
+            /** Active */
+            active?: boolean | null;
+            /** Category */
+            category?: ("sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other") | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Start Min */
+            start_min?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Weekdays */
+            weekdays?: number[] | null;
         };
         /** RunCreate */
         RunCreate: {
@@ -9590,6 +10664,385 @@ export interface operations {
             };
         };
     };
+    overview_api_v1_chess_coach_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachOverviewOut"];
+                };
+            };
+        };
+    };
+    ask_api_v1_chess_coach_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachAskIn"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lesson_progress_api_v1_chess_coach_lessons_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressOut"][];
+                };
+            };
+        };
+    };
+    put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonProgressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mistakes_api_v1_chess_coach_mistakes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakeGroupOut"][];
+                };
+            };
+        };
+    };
+    openings_api_v1_chess_coach_openings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"][];
+                };
+            };
+        };
+    };
+    start_api_v1_chess_coach_play_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    comment_api_v1_chess_coach_play__game_id__comment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachCommentIn"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hint_api_v1_chess_coach_play__game_id__hint_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachHintOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    move_api_v1_chess_coach_play__game_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resign_api_v1_chess_coach_play__game_id__resign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    takeback_api_v1_chess_coach_play__game_id__takeback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_prefs_api_v1_chess_coach_prefs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachPrefsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachPrefsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_games_api_v1_chess_games_get: {
         parameters: {
             query?: {
@@ -11852,6 +13305,524 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_block_api_v1_planner_blocks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_block_api_v1_planner_blocks__block_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_block_api_v1_planner_blocks__block_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_days_api_v1_planner_days_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                count?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaysOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_habits_api_v1_planner_habits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"][];
+                };
+            };
+        };
+    };
+    create_habit_api_v1_planner_habits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_habit_api_v1_planner_habits__habit_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_habit_api_v1_planner_habits__habit_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_habit_api_v1_planner_habits__habit_id__days__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habit_id: string;
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitDay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_note_api_v1_planner_notes__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_rituals_route_api_v1_planner_rituals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualsOut"];
+                };
+            };
+        };
+    };
+    put_rituals_api_v1_planner_rituals_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rituals"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ritual_now_api_v1_planner_rituals__kind__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "morning" | "evening";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RitualRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_routines_api_v1_planner_routines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"][];
+                };
+            };
+        };
+    };
+    create_routine_api_v1_planner_routines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_routine_api_v1_planner_routines__routine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_routine_api_v1_planner_routines__routine_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineOut"];
                 };
             };
             /** @description Validation Error */

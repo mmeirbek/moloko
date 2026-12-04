@@ -19,6 +19,7 @@ from app.api.v1 import (
     auth,
     chats,
     chess,
+    chess_coach,
     claude_code,
     codex,
     coding,
@@ -34,6 +35,7 @@ from app.api.v1 import (
     outreach,
     passkeys,
     personas,
+    planner,
     profile,
     projects,
     providers,
@@ -68,6 +70,7 @@ protected.include_router(events.router)
 protected.include_router(system.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
+protected.include_router(planner.router)
 protected.include_router(memories.router)
 protected.include_router(memory_used.router)
 protected.include_router(episodes.router)
@@ -84,6 +87,7 @@ protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
 protected.include_router(chess.router)
+protected.include_router(chess_coach.router)
 protected.include_router(ai_services.router)
 protected.include_router(search.router)
 protected.include_router(videos.router)

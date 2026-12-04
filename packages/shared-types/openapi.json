@@ -943,6 +943,43 @@
         "title": "AgentRestore",
         "type": "object"
       },
+      "AgentRunOut": {
+        "description": "A scheduled agent task planned on this day (``/schedules``), read-only on the timeline.",
+        "properties": {
+          "every_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every Hours"
+          },
+          "schedule_id": {
+            "format": "uuid",
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "start_min": {
+            "title": "Start Min",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schedule_id",
+          "title",
+          "start_min",
+          "every_hours"
+        ],
+        "title": "AgentRunOut",
+        "type": "object"
+      },
       "AgentRunRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2059,6 +2096,294 @@
         "title": "BackupsStatus",
         "type": "object"
       },
+      "BlockCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "other",
+            "enum": [
+              "sleep",
+              "morning",
+              "focus",
+              "coding",
+              "chess",
+              "tiktok",
+              "sport",
+              "meal",
+              "rest",
+              "social",
+              "errand",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "duration_min": {
+            "default": 60,
+            "maximum": 960.0,
+            "minimum": 5.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "repeat_weekdays": {
+            "items": {
+              "maximum": 7.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 7,
+            "title": "Repeat Weekdays",
+            "type": "array"
+          },
+          "start_min": {
+            "maximum": 1435.0,
+            "minimum": 0.0,
+            "title": "Start Min",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "start_min",
+          "title"
+        ],
+        "title": "BlockCreate",
+        "type": "object"
+      },
+      "BlockOut": {
+        "properties": {
+          "category": {
+            "enum": [
+              "sleep",
+              "morning",
+              "focus",
+              "coding",
+              "chess",
+              "tiktok",
+              "sport",
+              "meal",
+              "rest",
+              "social",
+              "errand",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "routine_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routine Id"
+          },
+          "source": {
+            "enum": [
+              "owner",
+              "chat",
+              "moloko"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "start_min": {
+            "title": "Start Min",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "done",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "start_min",
+          "duration_min",
+          "title",
+          "category",
+          "note",
+          "status",
+          "source",
+          "routine_id",
+          "done_at"
+        ],
+        "title": "BlockOut",
+        "type": "object"
+      },
+      "BlockUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sleep",
+                  "morning",
+                  "focus",
+                  "coding",
+                  "chess",
+                  "tiktok",
+                  "sport",
+                  "meal",
+                  "rest",
+                  "social",
+                  "errand",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "maximum": 960.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "start_min": {
+            "anyOf": [
+              {
+                "maximum": 1435.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Min"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "planned",
+                  "done",
+                  "skipped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "BlockUpdate",
+        "type": "object"
+      },
       "Body_transcribe_api_v1_ai_transcribe_post": {
         "properties": {
           "audio": {
@@ -3161,6 +3486,596 @@
         "title": "ClaudeCodeStatusOut",
         "type": "object"
       },
+      "CoachArrow": {
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "good",
+              "bad",
+              "threat",
+              "idea"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "to_square": {
+            "title": "To Square",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_square",
+          "to_square",
+          "kind"
+        ],
+        "title": "CoachArrow",
+        "type": "object"
+      },
+      "CoachAskIn": {
+        "additionalProperties": false,
+        "properties": {
+          "fen": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fen"
+          },
+          "pgn": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pgn"
+          },
+          "question": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "title": "CoachAskIn",
+        "type": "object"
+      },
+      "CoachCommentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ply": {
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Ply",
+            "type": "integer"
+          },
+          "why": {
+            "default": false,
+            "title": "Why",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ply"
+        ],
+        "title": "CoachCommentIn",
+        "type": "object"
+      },
+      "CoachGameOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "hints": {
+            "title": "Hints",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/CoachMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "my_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Win"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "start_fen": {
+            "title": "Start Fen",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "finished",
+              "resigned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "takebacks": {
+            "title": "Takebacks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "my_color",
+          "start_fen",
+          "fen",
+          "status",
+          "result",
+          "moves",
+          "my_win",
+          "hints",
+          "takebacks",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "CoachGameOut",
+        "type": "object"
+      },
+      "CoachHintOut": {
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "game": {
+            "$ref": "#/components/schemas/CoachGameOut"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "to_square": {
+            "title": "To Square",
+            "type": "string"
+          },
+          "uci": {
+            "title": "Uci",
+            "type": "string"
+          },
+          "win": {
+            "title": "Win",
+            "type": "number"
+          }
+        },
+        "required": [
+          "uci",
+          "san",
+          "from_square",
+          "to_square",
+          "line",
+          "win",
+          "game"
+        ],
+        "title": "CoachHintOut",
+        "type": "object"
+      },
+      "CoachLevelOut": {
+        "properties": {
+          "elo": {
+            "title": "Elo",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "elo"
+        ],
+        "title": "CoachLevelOut",
+        "type": "object"
+      },
+      "CoachMoveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ply": {
+            "description": "The ply this move is (resending gets 409)",
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Ply",
+            "type": "integer"
+          },
+          "uci": {
+            "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$",
+            "title": "Uci",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uci",
+          "ply"
+        ],
+        "title": "CoachMoveIn",
+        "type": "object"
+      },
+      "CoachMoveOut": {
+        "description": "One ply of a game with the teacher. The verdict fields are set on the owner's moves.",
+        "properties": {
+          "arrows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoachArrow"
+            },
+            "title": "Arrows",
+            "type": "array"
+          },
+          "best_san": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best San"
+          },
+          "best_uci": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Uci"
+          },
+          "by": {
+            "enum": [
+              "me",
+              "coach"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "comment_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "model",
+                  "model_cut",
+                  "template"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Kind"
+          },
+          "fen_after": {
+            "title": "Fen After",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "tactics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoachTactic"
+            },
+            "title": "Tactics",
+            "type": "array"
+          },
+          "threat_san": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threat San"
+          },
+          "uci": {
+            "title": "Uci",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "best",
+                  "good",
+                  "inaccuracy",
+                  "mistake",
+                  "blunder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "win_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win After"
+          },
+          "win_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Before"
+          }
+        },
+        "required": [
+          "ply",
+          "uci",
+          "san",
+          "by",
+          "fen_after"
+        ],
+        "title": "CoachMoveOut",
+        "type": "object"
+      },
+      "CoachOverviewOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachGameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/CoachLevelOut"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prefs": {
+            "$ref": "#/components/schemas/CoachPrefsOut"
+          }
+        },
+        "required": [
+          "available",
+          "model",
+          "levels",
+          "prefs",
+          "game"
+        ],
+        "title": "CoachOverviewOut",
+        "type": "object"
+      },
+      "CoachPrefsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "remember": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remember"
+          }
+        },
+        "title": "CoachPrefsIn",
+        "type": "object"
+      },
+      "CoachPrefsOut": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "remember": {
+            "title": "Remember",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "remember"
+        ],
+        "title": "CoachPrefsOut",
+        "type": "object"
+      },
+      "CoachStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "level": {
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "color"
+        ],
+        "title": "CoachStartIn",
+        "type": "object"
+      },
+      "CoachTactic": {
+        "description": "A board fact (fork, pin, skewer, discovered_attack, check, mate, capture, hangs…).",
+        "properties": {
+          "from_square": {
+            "title": "From Square",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "from_square",
+          "targets",
+          "names"
+        ],
+        "title": "CoachTactic",
+        "type": "object"
+      },
       "CodexStatusOut": {
         "description": "Codex with the owner's ChatGPT sign-in (service `codex`).",
         "properties": {
@@ -3612,6 +4527,88 @@
           "tokens"
         ],
         "title": "DayCost",
+        "type": "object"
+      },
+      "DayOut": {
+        "properties": {
+          "agent_runs": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunOut"
+            },
+            "title": "Agent Runs",
+            "type": "array"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockOut"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/HabitDay"
+            },
+            "title": "Habits",
+            "type": "array"
+          },
+          "note": {
+            "$ref": "#/components/schemas/NoteOut"
+          }
+        },
+        "required": [
+          "day",
+          "blocks",
+          "agent_runs",
+          "habits",
+          "note"
+        ],
+        "title": "DayOut",
+        "type": "object"
+      },
+      "DaysOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/HabitOut"
+            },
+            "title": "Habits",
+            "type": "array"
+          },
+          "now_min": {
+            "title": "Now Min",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "now_min",
+          "timezone",
+          "habits",
+          "days"
+        ],
+        "title": "DaysOut",
         "type": "object"
       },
       "DiskStatus": {
@@ -4404,6 +5401,218 @@
         "title": "GitHubMcpCreate",
         "type": "object"
       },
+      "HabitCheckIn": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "HabitCheckIn",
+        "type": "object"
+      },
+      "HabitCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "icon": {
+            "default": "other",
+            "enum": [
+              "sleep",
+              "water",
+              "sport",
+              "reading",
+              "chess",
+              "tiktok",
+              "coding",
+              "meditate",
+              "walk",
+              "other"
+            ],
+            "title": "Icon",
+            "type": "string"
+          },
+          "target": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Target",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "HabitCreate",
+        "type": "object"
+      },
+      "HabitDay": {
+        "description": "A habit as seen on one day: that day's count and the streak up to it.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "habit_id",
+          "count",
+          "streak"
+        ],
+        "title": "HabitDay",
+        "type": "object"
+      },
+      "HabitOut": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "icon": {
+            "enum": [
+              "sleep",
+              "water",
+              "sport",
+              "reading",
+              "chess",
+              "tiktok",
+              "coding",
+              "meditate",
+              "walk",
+              "other"
+            ],
+            "title": "Icon",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "icon",
+          "target",
+          "position",
+          "archived"
+        ],
+        "title": "HabitOut",
+        "type": "object"
+      },
+      "HabitUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sleep",
+                  "water",
+                  "sport",
+                  "reading",
+                  "chess",
+                  "tiktok",
+                  "coding",
+                  "meditate",
+                  "walk",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "HabitUpdate",
+        "type": "object"
+      },
       "HandoffRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4931,6 +6140,64 @@
           "github"
         ],
         "title": "IntegrationsStatus",
+        "type": "object"
+      },
+      "LessonProgressIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "default": false,
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "step": {
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "title": "LessonProgressIn",
+        "type": "object"
+      },
+      "LessonProgressOut": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "lesson_id": {
+            "title": "Lesson Id",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "step",
+          "completed_at",
+          "updated_at"
+        ],
+        "title": "LessonProgressOut",
         "type": "object"
       },
       "LivenessResponse": {
@@ -6117,6 +7384,152 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "MistakeGroupOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/MistakePositionOut"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "positions"
+        ],
+        "title": "MistakeGroupOut",
+        "type": "object"
+      },
+      "MistakeLineOut": {
+        "properties": {
+          "pv_san": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pv San",
+            "type": "array"
+          },
+          "san": {
+            "title": "San",
+            "type": "string"
+          },
+          "win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win"
+          }
+        },
+        "required": [
+          "san",
+          "pv_san",
+          "win"
+        ],
+        "title": "MistakeLineOut",
+        "type": "object"
+      },
+      "MistakePositionOut": {
+        "properties": {
+          "best_san": {
+            "title": "Best San",
+            "type": "string"
+          },
+          "fen": {
+            "title": "Fen",
+            "type": "string"
+          },
+          "game_id": {
+            "format": "uuid",
+            "title": "Game Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MistakeLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "opponent": {
+            "title": "Opponent",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "played_san": {
+            "title": "Played San",
+            "type": "string"
+          },
+          "ply": {
+            "title": "Ply",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "win_after": {
+            "title": "Win After",
+            "type": "number"
+          },
+          "win_before": {
+            "title": "Win Before",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "game_id",
+          "fen",
+          "ply",
+          "played_san",
+          "best_san",
+          "severity",
+          "phase",
+          "tags",
+          "win_before",
+          "win_after",
+          "lines",
+          "opponent",
+          "played_at"
+        ],
+        "title": "MistakePositionOut",
+        "type": "object"
+      },
       "ModelCost": {
         "properties": {
           "calls": {
@@ -6424,6 +7837,102 @@
           }
         },
         "title": "ModelUpdate",
+        "type": "object"
+      },
+      "NoteIn": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; ``null`` clears energy or mood.",
+        "properties": {
+          "energy": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          }
+        },
+        "title": "NoteIn",
+        "type": "object"
+      },
+      "NoteOut": {
+        "properties": {
+          "energy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood"
+          },
+          "plan": {
+            "default": "",
+            "title": "Plan",
+            "type": "string"
+          },
+          "review": {
+            "default": "",
+            "title": "Review",
+            "type": "string"
+          }
+        },
+        "title": "NoteOut",
         "type": "object"
       },
       "ObservationOut": {
@@ -6901,6 +8410,46 @@
           "enabled"
         ],
         "title": "OffsiteStatus",
+        "type": "object"
+      },
+      "OpeningOut": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "my_color": {
+            "enum": [
+              "white",
+              "black"
+            ],
+            "title": "My Color",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "my_color",
+          "games",
+          "score",
+          "moves"
+        ],
+        "title": "OpeningOut",
         "type": "object"
       },
       "OutreachOut": {
@@ -8879,6 +10428,319 @@
           "finished_at"
         ],
         "title": "RenderOut",
+        "type": "object"
+      },
+      "RitualRunOut": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent",
+          "message"
+        ],
+        "title": "RitualRunOut",
+        "type": "object"
+      },
+      "Rituals": {
+        "additionalProperties": false,
+        "description": "moloko writes first in the morning (plan) and the evening (review), in the owner's\ntime zone, inside the rules of \"moloko writes first\" (on, not paused, not quiet hours).",
+        "properties": {
+          "evening": {
+            "default": true,
+            "title": "Evening",
+            "type": "boolean"
+          },
+          "evening_time": {
+            "default": "21:30",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Evening Time",
+            "type": "string"
+          },
+          "morning": {
+            "default": true,
+            "title": "Morning",
+            "type": "boolean"
+          },
+          "morning_time": {
+            "default": "08:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Morning Time",
+            "type": "string"
+          }
+        },
+        "title": "Rituals",
+        "type": "object"
+      },
+      "RitualsOut": {
+        "properties": {
+          "blocked": {
+            "anyOf": [
+              {
+                "enum": [
+                  "server_off",
+                  "outreach_off",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "rituals": {
+            "$ref": "#/components/schemas/Rituals"
+          }
+        },
+        "required": [
+          "rituals",
+          "blocked"
+        ],
+        "title": "RitualsOut",
+        "type": "object"
+      },
+      "RoutineCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "default": "other",
+            "enum": [
+              "sleep",
+              "morning",
+              "focus",
+              "coding",
+              "chess",
+              "tiktok",
+              "sport",
+              "meal",
+              "rest",
+              "social",
+              "errand",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "duration_min": {
+            "default": 60,
+            "maximum": 960.0,
+            "minimum": 5.0,
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "start_min": {
+            "maximum": 1435.0,
+            "minimum": 0.0,
+            "title": "Start Min",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "maximum": 7.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "start_min",
+          "weekdays"
+        ],
+        "title": "RoutineCreate",
+        "type": "object"
+      },
+      "RoutineOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "category": {
+            "enum": [
+              "sleep",
+              "morning",
+              "focus",
+              "coding",
+              "chess",
+              "tiktok",
+              "sport",
+              "meal",
+              "rest",
+              "social",
+              "errand",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "start_min": {
+            "title": "Start Min",
+            "type": "integer"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "start_min",
+          "duration_min",
+          "weekdays",
+          "active",
+          "starts_on"
+        ],
+        "title": "RoutineOut",
+        "type": "object"
+      },
+      "RoutineUpdate": {
+        "additionalProperties": false,
+        "description": "Changes the routine for the days not copied yet; copies already on a day stay.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sleep",
+                  "morning",
+                  "focus",
+                  "coding",
+                  "chess",
+                  "tiktok",
+                  "sport",
+                  "meal",
+                  "rest",
+                  "social",
+                  "errand",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "maximum": 960.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "start_min": {
+            "anyOf": [
+              {
+                "maximum": 1435.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Min"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 7.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxItems": 7,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekdays"
+          }
+        },
+        "title": "RoutineUpdate",
         "type": "object"
       },
       "RunCreate": {
@@ -15228,6 +17090,519 @@
         ]
       }
     },
+    "/api/v1/chess/coach": {
+      "get": {
+        "operationId": "overview_api_v1_chess_coach_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/ask": {
+      "post": {
+        "description": "\"What to do here?\" about a FEN or the final position of a PGN.",
+        "operationId": "ask_api_v1_chess_coach_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachAskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ask Api V1 Chess Coach Ask Post"
+                }
+              },
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/lessons/progress": {
+      "get": {
+        "operationId": "lesson_progress_api_v1_chess_coach_lessons_progress_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LessonProgressOut"
+                  },
+                  "title": "Response Lesson Progress Api V1 Chess Coach Lessons Progress Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lesson Progress",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/lessons/{lesson_id}/progress": {
+      "put": {
+        "operationId": "put_lesson_progress_api_v1_chess_coach_lessons__lesson_id__progress_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_:-]{0,63}$",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonProgressIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Lesson Progress",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/mistakes": {
+      "get": {
+        "operationId": "mistakes_api_v1_chess_coach_mistakes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MistakeGroupOut"
+                  },
+                  "title": "Response Mistakes Api V1 Chess Coach Mistakes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mistakes",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/openings": {
+      "get": {
+        "operationId": "openings_api_v1_chess_coach_openings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpeningOut"
+                  },
+                  "title": "Response Openings Api V1 Chess Coach Openings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Openings",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play": {
+      "post": {
+        "description": "A new game with the teacher (an unfinished one is resigned). As Black, the teacher has\nalready made the first move.",
+        "operationId": "start_api_v1_chess_coach_play_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/comment": {
+      "post": {
+        "description": "The teacher's words on the owner's move at ``ply``, streamed sentence by sentence and\nstored on the move (a second request replays them without a model call).",
+        "operationId": "comment_api_v1_chess_coach_play__game_id__comment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachCommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Comment Api V1 Chess Coach Play  Game Id  Comment Post"
+                }
+              },
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events: facts (arrows, lines), delta (one checked sentence), done {kind: model | model_cut | template, removed} or error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comment",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/hint": {
+      "post": {
+        "operationId": "hint_api_v1_chess_coach_play__game_id__hint_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachHintOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hint",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/move": {
+      "post": {
+        "description": "The owner's move: judged by the engine (class, arrows, a short comment), then the\nteacher's reply is already on the board.",
+        "operationId": "move_api_v1_chess_coach_play__game_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/resign": {
+      "post": {
+        "operationId": "resign_api_v1_chess_coach_play__game_id__resign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resign",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/play/{game_id}/takeback": {
+      "post": {
+        "operationId": "takeback_api_v1_chess_coach_play__game_id__takeback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Takeback",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
+    "/api/v1/chess/coach/prefs": {
+      "put": {
+        "operationId": "put_prefs_api_v1_chess_coach_prefs_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachPrefsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachPrefsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Prefs",
+        "tags": [
+          "chess"
+        ]
+      }
+    },
     "/api/v1/chess/games": {
       "get": {
         "operationId": "list_games_api_v1_chess_games_get",
@@ -18564,6 +20939,720 @@
         "summary": "Bring moloko's text back",
         "tags": [
           "chat"
+        ]
+      }
+    },
+    "/api/v1/planner/blocks": {
+      "post": {
+        "operationId": "create_block_api_v1_planner_blocks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Block",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/blocks/{block_id}": {
+      "delete": {
+        "operationId": "delete_block_api_v1_planner_blocks__block_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "block_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Block Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a block (a routine's copy is marked skipped instead)",
+        "tags": [
+          "planner"
+        ]
+      },
+      "patch": {
+        "operationId": "update_block_api_v1_planner_blocks__block_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "block_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Block Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Block",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/days": {
+      "get": {
+        "operationId": "get_days_api_v1_planner_days_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 14,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Days of the planner (today by default)",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/habits": {
+      "get": {
+        "operationId": "list_habits_api_v1_planner_habits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HabitOut"
+                  },
+                  "title": "Response List Habits Api V1 Planner Habits Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Habits, archived ones too",
+        "tags": [
+          "planner"
+        ]
+      },
+      "post": {
+        "operationId": "create_habit_api_v1_planner_habits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Habit",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/habits/{habit_id}": {
+      "delete": {
+        "operationId": "delete_habit_api_v1_planner_habits__habit_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a habit with its history (archive keeps it)",
+        "tags": [
+          "planner"
+        ]
+      },
+      "patch": {
+        "operationId": "update_habit_api_v1_planner_habits__habit_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Habit",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/habits/{habit_id}/days/{day}": {
+      "put": {
+        "operationId": "check_habit_api_v1_planner_habits__habit_id__days__day__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set a habit's count for a day (0 clears it)",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/notes/{day}": {
+      "put": {
+        "operationId": "put_note_api_v1_planner_notes__day__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The day's plan, review, check-in",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/rituals": {
+      "get": {
+        "operationId": "get_rituals_route_api_v1_planner_rituals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RitualsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Morning plan and evening review",
+        "tags": [
+          "planner"
+        ]
+      },
+      "put": {
+        "operationId": "put_rituals_api_v1_planner_rituals_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rituals"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RitualsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Rituals",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/rituals/{kind}/now": {
+      "post": {
+        "operationId": "ritual_now_api_v1_planner_rituals__kind__now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "morning",
+                "evening"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RitualRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send the morning or evening message now (a model call)",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/routines": {
+      "get": {
+        "operationId": "list_routines_api_v1_planner_routines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoutineOut"
+                  },
+                  "title": "Response List Routines Api V1 Planner Routines Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Routines",
+        "tags": [
+          "planner"
+        ]
+      },
+      "post": {
+        "operationId": "create_routine_api_v1_planner_routines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Routine",
+        "tags": [
+          "planner"
+        ]
+      }
+    },
+    "/api/v1/planner/routines/{routine_id}": {
+      "delete": {
+        "operationId": "delete_routine_api_v1_planner_routines__routine_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routine_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Routine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop a routine (its untouched copies from today on go too)",
+        "tags": [
+          "planner"
+        ]
+      },
+      "patch": {
+        "operationId": "update_routine_api_v1_planner_routines__routine_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routine_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Routine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Routine",
+        "tags": [
+          "planner"
         ]
       }
     },

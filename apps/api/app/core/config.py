@@ -479,6 +479,16 @@ class Settings(BaseSettings):
     chess_review_model: str = ""
     chess_lichess_url: str = "https://lichess.org"
     chess_chesscom_url: str = "https://api.chess.com"
+    # The teacher (#127): a model explains the engine's lines while the owner plays or asks.
+    # CHESS_COACH_MODEL: one of your enabled models by name; empty = CHESS_REVIEW_MODEL, then
+    # CHAT_SUMMARY_MODEL, then your default. Without a usable model the teacher uses templates.
+    chess_coach_enabled: bool = True
+    chess_coach_model: str = ""
+    # Engine budgets: a move in a game with the teacher (the most any level may search), and
+    # "what to do here?" (MultiPV 3). Nodes, not time: the laptop's load does not change them.
+    chess_coach_nodes: int = Field(300_000, ge=10_000, le=5_000_000)
+    chess_coach_ask_nodes: int = Field(1_000_000, ge=10_000, le=10_000_000)
+    chess_coach_max_tokens: int = Field(450, ge=100, le=2000)
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)

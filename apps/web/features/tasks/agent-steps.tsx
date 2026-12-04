@@ -2,170 +2,27 @@
 
 import type { EventOut, ToolCallOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
-import { Check, ChevronDown, ChevronRight, FileText, ListChecks, Loader2, MessageSquare, Search, ShieldAlert, Terminal, X } from "@/components/icons";
+import { ChevronDown, ChevronRight } from "@/components/icons";
 import { Thinking } from "@/components/ui/thinking";
 import { MarkdownBody } from "@/features/chat/markdown";
-import { shortText } from "@/lib/notifications/text";
-import { taskEvents, taskKeys } from "@/lib/api/agents";
+import { taskEvents, taskKeys, taskTurns } from "@/lib/api/agents";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
 import { cn } from "@/lib/utils";
 
-import { commandKind, commandOutcome, commandProgram, GROUPABLE } from "./step-words";
+import { boxOutput, buildItems, CHECKS, FAILED, firstLine, outputPreview, RUNNING, segmentItems, stepLabel, toolName, turnSeconds, type StepItem, type StepSegment } from "./step-items";
+import { Dot, StatusLine, StepBox, StepLine } from "./step-line";
+import { commandOutcome } from "./step-words";
+
+export { groupReads, outputPreview, stepLabel } from "./step-items";
 
 /**
- * What the agent did, step by step — like Claude Code: every step is one short line (what it
- * thought, which tool it used and on what), a click opens everything (the full text, the exact
- * arguments, the whole output). While the task runs, the last line says what it is doing now.
+ * What the agent did, in the conversation — drawn after Claude Code's transcript (#130): a dot
+ * per step, «**Терминал** Тесты» on one line, the IN/OUT box under it, model turns and «working»
+ * as grey status lines. Finished work folds into «N шагов»; running work stays open and live.
  */
-
-type Item =
-  | { kind: "thought"; id: string; step: number; text: string }
-  | { kind: "tool"; id: string; step: number; call: ToolCallOut }
-  /** Several finished reads in a row, as one line («Прочитал 3 файла: …»). */
-  | { kind: "group"; id: string; tool: string; calls: ToolCallOut[] }
-  | { kind: "owner"; id: string; text: string }
-  /** A step an agent CLI took (Codex or Claude Code, with its own tools in its container). */
-  | { kind: "codex"; id: string; cli: "codex" | "claudeCode"; what: string; title: string; detail: string; ok: boolean; exitCode: number | null }
-  | {
-      kind: "plan";
-      id: string;
-      mode: string;
-      summary: string;
-      parts: { title: string; agent: string }[];
-      /** Sprint 18: a coding plan's spec. */
-      spec?: { goal: string; acceptance: string[]; out_of_scope: string[] };
-    };
-
-const CODEX_KINDS = ["command", "files", "search", "tool", "error"] as const;
-type CodexKind = (typeof CODEX_KINDS)[number];
-const codexKind = (what: string): CodexKind => (CODEX_KINDS as readonly string[]).includes(what) ? (what as CodexKind) : "tool";
-
-/** The Orchestrator's planning reply is JSON — shown as its plan instead of raw text. */
-/** A plan event's spec (Sprint 18), or undefined. */
-function specOf(value: unknown): { goal: string; acceptance: string[]; out_of_scope: string[] } | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const v = value as Record<string, unknown>;
-  const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
-  return { goal: String(v.goal ?? ""), acceptance: list(v.acceptance), out_of_scope: list(v.out_of_scope) };
-}
-
-const PLAN_JSON = /^\s*(```(json)?\s*)?\{[\s\S]*"mode"\s*:/;
-
-const RUNNING = new Set(["running", "pending"]);
-/** Commands whose result is «worked or not» (tests, build, install, checks). */
-const CHECKS = new Set(["cmd_tests", "cmd_browserTests", "cmd_build", "cmd_install", "cmd_lint", "cmd_typecheck"]);
-const FAILED = new Set(["failed", "denied", "rejected", "expired", "unknown"]);
-
-/** `tasks.agentSteps.tools.<key>` and its params: what a tool call does, in a few words. */
-export function stepLabel(tool: string, args: Record<string, unknown>): { key: string; params: Record<string, string> } {
-  const s = (k: string, max = 70) => shortText(String(args[k] ?? ""), max);
-  const file = (k: string) => shortText(String(args[k] ?? "").split("/").pop() ?? "", 60) || "?";
-  const host = (k: string) => {
-    try {
-      return new URL(String(args[k] ?? "")).hostname;
-    } catch {
-      return s(k, 50);
-    }
-  };
-  switch (tool) {
-    case "fs_read":
-    case "fs_delete":
-      return { key: tool, params: { file: file("path") } };
-    case "fs_write":
-      return { key: args.mode === "append" ? "fs_append" : "fs_write", params: { file: file("path") } };
-    case "fs_list":
-      return { key: tool, params: { path: s("path", 60) || "." } };
-    case "fs_move":
-      return { key: tool, params: { file: file("source"), to: s("destination", 60) } };
-    case "terminal_run": {
-      // What the command is for, not the command (it is one click away).
-      const command = String(args.command ?? "");
-      return { key: `cmd_${commandKind(command)}`, params: { program: commandProgram(command) } };
-    }
-    case "github_checkout":
-      return { key: tool, params: { repo: s("repo", 50) } };
-    case "github_commit_files":
-      return { key: tool, params: { repo: s("repo", 50), branch: s("branch", 40) } };
-    case "github_read_file":
-    case "github_write_file":
-      return { key: tool, params: { file: file("path"), repo: s("repo", 50) } };
-    case "github_list_dir":
-      return { key: tool, params: { path: s("path", 50) || "/", repo: s("repo", 50) } };
-    case "github_create_branch":
-      return { key: tool, params: { branch: s("branch", 40), repo: s("repo", 50) } };
-    case "github_list_issues":
-    case "github_list_commits":
-    case "github_create_pull_request":
-      return { key: tool, params: { repo: s("repo", 50) } };
-    case "github_get_issue":
-      return { key: tool, params: { number: s("number", 10), repo: s("repo", 50) } };
-    case "web_search":
-    case "knowledge_search":
-    case "work_search":
-      return { key: tool, params: { query: s("query") } };
-    case "web_fetch":
-    case "browser_screenshot":
-      return { key: tool, params: { host: host("url") } };
-    case "memory_save":
-      return { key: tool, params: { title: s("title") } };
-    case "agent_ask":
-    case "agent_tell":
-      return { key: tool, params: { agent: s("agent", 40) } };
-    case "github_list_repos":
-    case "agents_list":
-    case "work_read":
-      return { key: tool, params: {} };
-    default:
-      return { key: "other", params: { tool: tool.replaceAll("_", " ") } };
-  }
-}
-
-function firstLine(text: string | null | undefined, max = 110): string {
-  const line = (text ?? "").split("\n").find((l) => l.trim()) ?? "";
-  return shortText(line, max);
-}
-
-/** Merge finished reads of one kind in a row into one line; the step running now stays its
- *  own line, so it can say what the agent does at this moment. Pure: tested. */
-export function groupReads<T extends { kind: string }>(items: T[], callOf: (item: T) => ToolCallOut | null): (T | { kind: "group"; id: string; tool: string; calls: ToolCallOut[] })[] {
-  const out: (T | { kind: "group"; id: string; tool: string; calls: ToolCallOut[] })[] = [];
-  let run: ToolCallOut[] = [];
-  let first: T | null = null;
-  const flush = () => {
-    if (run.length > 1) out.push({ kind: "group", id: `group:${run[0]!.id}`, tool: run[0]!.tool_name, calls: run });
-    else if (first) out.push(first);
-    run = [];
-    first = null;
-  };
-  for (const item of items) {
-    const call = callOf(item);
-    const groupable = call && GROUPABLE.has(call.tool_name) && !RUNNING.has(call.status) && !FAILED.has(call.status) && !call.is_error;
-    if (groupable && run.length > 0 && run[0]!.tool_name === call.tool_name) {
-      run.push(call);
-      continue;
-    }
-    flush();
-    if (groupable) {
-      run = [call];
-      first = item;
-    } else out.push(item);
-  }
-  flush();
-  return out;
-}
-
-/** What came out, in one line: for a command its first output line («exit code 0» only when
- *  it printed nothing), otherwise the first line of the result. */
-export function outputPreview(tool: string, result: string | null | undefined): string {
-  if (tool !== "terminal_run" || !result) return firstLine(result);
-  const lines = result.split("\n");
-  const status = lines[0] ?? "";
-  const out = lines.slice(1).find((l) => l.trim() && !/^--- (stdout|stderr) ---$/.test(l.trim()));
-  return out ? firstLine(out) : firstLine(status);
-}
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -177,76 +34,305 @@ function useNow(active: boolean): number {
   return now;
 }
 
-function StepRow({
-  icon,
-  title,
-  preview,
-  open,
-  onToggle,
-  tone,
-  children,
-  testId,
-  live = false,
-}: {
-  live?: boolean;
-  icon: React.ReactNode;
-  title: string;
-  preview?: string;
-  open: boolean;
-  onToggle: () => void;
-  tone?: string;
-  children?: React.ReactNode;
-  testId?: string;
-}) {
-  const expandable = Boolean(children);
+/** Steps whose output is the file or the page rather than what the agent did: their box waits
+ *  behind a tap on the line. The rest show their box at once. */
+const QUIET = new Set([
+  "fs_read",
+  "fs_list",
+  "github_read_file",
+  "github_list_dir",
+  "github_list_issues",
+  "github_list_commits",
+  "github_list_repos",
+  "github_get_issue",
+  "web_search",
+  "web_fetch",
+  "knowledge_search",
+  "work_search",
+  "work_read",
+  "agents_list",
+  "browser_screenshot",
+]);
+
+function callInput(call: ToolCallOut): string {
+  const a = call.args as Record<string, unknown>;
+  if (call.tool_name === "terminal_run" && typeof a.command === "string") return a.command;
+  if ((call.tool_name === "fs_write" || call.tool_name === "github_write_file") && typeof a.content === "string") return a.content;
+  if ((call.tool_name === "agent_ask" || call.tool_name === "agent_tell") && typeof a.message === "string") return a.message;
+  return JSON.stringify(a, null, 2);
+}
+
+type Phrase = (key: string, params: Record<string, string>) => string;
+
+/** The short title after the bold label: the file, the place, the query — as Claude Code shows. */
+function callTitle(call: ToolCallOut, phrase: Phrase): string {
+  const label = stepLabel(call.tool_name, call.args);
+  if (call.tool_name === "terminal_run") return phrase(`cmd.${label.key}`, label.params);
+  if (call.tool_name.startsWith("github_") || label.key === "other") return phrase(`done.${label.key}`, label.params);
+  const p = label.params;
+  return p.file ?? p.path ?? p.query ?? p.host ?? p.title ?? p.agent ?? phrase(`done.${label.key}`, p);
+}
+
+/** The agent's own words between actions, in full like a line of the chat; a long one folds. */
+function TextLine({ text }: { text: string }) {
+  const t = useTranslations("tasks.timeline");
+  const [all, setAll] = useState(false);
+  const long = text.length > 420 || text.split("\n").length > 6;
   return (
-    <li className="flex flex-col" data-testid={testId}>
-      <button
-        type="button"
-        onClick={expandable ? onToggle : undefined}
-        aria-expanded={expandable ? open : undefined}
-        className={cn(
-          "flex min-h-9 w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-          expandable && "hover:bg-accent/60",
-        )}
-      >
-        <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center", tone)} aria-hidden>
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          {/* the step running now: a light runs over its words (it has not frozen) */}
-          <span className={cn("block break-words", live && "thinking-shimmer")}>{title}</span>
-          {preview && !open && <span className="block truncate text-xs text-muted-foreground">⎿ {preview}</span>}
-        </span>
-        {expandable && (
-          <span className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden>
-            {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          </span>
-        )}
-      </button>
-      {open && children && <div className="ml-8 flex flex-col gap-2 pr-2 pb-2 text-sm">{children}</div>}
+    <li className="relative pb-3 pl-6" data-testid="step-thought">
+      <Dot tone="text" />
+      <div className={cn("text-sm leading-relaxed", long && !all && "line-clamp-4")}>
+        <MarkdownBody text={text} />
+      </div>
+      {long && (
+        <button type="button" className="relative hit-area text-xs text-muted-foreground hover:text-foreground" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? t("less") : t("more")}
+        </button>
+      )}
     </li>
   );
 }
 
-export function AgentSteps({
-  taskId,
-  status,
-  events: given,
-  result,
-  bare = false,
+/** How each kind of item is drawn. */
+function useLine(now: number) {
+  const t = useTranslations("tasks.agentSteps");
+  const tl = useTranslations("tasks.timeline");
+  const tt = useTranslations("tasks.turns");
+  const tStatus = useTranslations("tools.calls.status");
+  const format = useFormatter();
+  const phrase: Phrase = (key, params) => (t.has(key as "title") ? t(key as "title", params) : key);
+
+  /** A command's result in words: tests passed / failed, or success / the error code. */
+  const commandSuffix = (out: string | null, key: string): string => {
+    const o = commandOutcome(out);
+    if (o.failed !== undefined || o.passed !== undefined) {
+      return o.failed ? t("testsFailed", { failed: o.failed, passed: o.passed ?? 0 }) : t("testsPassed", { passed: o.passed ?? 0 });
+    }
+    if (o.code === null || !CHECKS.has(key)) return "";
+    return o.code === 0 ? t("succeeded") : t("failedCode", { code: o.code });
+  };
+
+  return function draw(item: StepItem): ReactNode {
+    switch (item.kind) {
+      case "owner":
+        // The owner's note in the middle of the work: their bubble, on the right as in the chat.
+        return (
+          <li key={item.id} className="flex justify-end py-2">
+            <p className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap break-words" aria-label={t("ownerLabel")} data-testid="owner-note">
+              {item.text}
+            </p>
+          </li>
+        );
+      case "thought":
+        return <TextLine key={item.id} text={item.text} />;
+      case "turn": {
+        const turn = item.turn;
+        const seconds = turnSeconds(turn);
+        const tokens = Number(turn.usage?.input_tokens ?? 0) + Number(turn.usage?.output_tokens ?? 0);
+        const failed = turn.status === "failed";
+        const words = [
+          seconds != null ? tl("thoughtFor", { seconds: format.number(seconds) }) : tl("thought"),
+          turn.model,
+          tokens > 0 ? tt("tokens", { count: format.number(tokens) }) : null,
+          turn.cost_usd ? `$${format.number(turn.cost_usd, { maximumFractionDigits: 4 })}` : null,
+          failed ? (turn.error_code ?? tt("status.failed")) : turn.status === "interrupted" ? tt("status.interrupted") : null,
+        ];
+        const input = turn.input
+          .map((m) => String(m.text ?? ""))
+          .filter((x) => x.trim())
+          .join("\n\n");
+        return (
+          <StatusLine key={item.id} tone={failed ? "failed" : "quiet"} hidden={<StepBox input={input} output={turn.output} />} testId="step-turn">
+            {words.filter(Boolean).join(" · ")}
+          </StatusLine>
+        );
+      }
+      case "plan": {
+        const lines = item.parts.map((p) => (p.agent ? `${p.title} → ${p.agent}` : p.title));
+        if (item.spec) {
+          lines.push("", t("specGoal", { goal: item.spec.goal }), t("specAcceptance"), ...item.spec.acceptance.map((a, i) => `${i + 1}. ${a}`));
+          if (item.spec.out_of_scope.length > 0) lines.push(t("specOut", { items: item.spec.out_of_scope.join("; ") }));
+        }
+        return (
+          <StepLine
+            key={item.id}
+            tone="done"
+            label={tl("plan")}
+            title={item.mode === "direct" ? t("planDirect") : firstLine(item.summary, 80) || undefined}
+            suffix={item.parts.length > 0 ? tl("parts", { count: item.parts.length }) : undefined}
+            box={lines.length > 0 ? <StepBox input={lines.join("\n")} /> : undefined}
+            testId="step-plan"
+          />
+        );
+      }
+      case "codex": {
+        const title = firstLine(item.title, 160);
+        return (
+          <StepLine
+            key={item.id}
+            tone={item.ok ? "done" : "failed"}
+            label={item.cli === "claudeCode" ? "Claude Code" : "Codex"}
+            title={title}
+            suffix={item.what === "command" && item.exitCode !== null && item.exitCode !== 0 ? t("failedCode", { code: item.exitCode }) : undefined}
+            box={<StepBox input={item.title.trim() !== title ? item.title : null} output={item.detail} failed={!item.ok} />}
+            testId="step-codex"
+          />
+        );
+      }
+      case "group": {
+        const names = [...new Set(item.calls.map((call) => callTitle(call, phrase)).filter(Boolean))];
+        const list = item.calls
+          .map((call) => {
+            const preview = outputPreview(call.tool_name, call.result);
+            return preview ? `${callTitle(call, phrase)}  ⎿ ${preview}` : callTitle(call, phrase);
+          })
+          .join("\n");
+        return (
+          <StepLine
+            key={item.id}
+            tone="done"
+            label={tl(`tool.${toolName(item.tool)}` as "tool.other")}
+            title={names.join(", ")}
+            suffix={tl("times", { count: item.calls.length })}
+            hidden={<StepBox output={list} />}
+            testId="step-group"
+          />
+        );
+      }
+      case "tool": {
+        const c = item.call;
+        const label = stepLabel(c.tool_name, c.args);
+        const command = c.tool_name === "terminal_run";
+        const live = RUNNING.has(c.status);
+        const failed = FAILED.has(c.status) || c.is_error;
+        const waiting = c.status === "awaiting_approval" || c.status === "awaiting_agent";
+        const seconds = live && c.started_at ? Math.max(0, Math.round((now - Date.parse(c.started_at)) / 1000)) : null;
+        const suffix = live
+          ? t("runningFor", { seconds: seconds ?? 0 })
+          : waiting
+            ? tStatus(c.status as "awaiting_approval")
+            : command
+              ? commandSuffix(c.result, label.key) || (failed ? tl("error") : "")
+              : failed
+                ? c.decision_reason && c.decision !== "allow"
+                  ? firstLine(c.decision_reason, 60)
+                  : tl("error")
+                : "";
+        const quiet = QUIET.has(c.tool_name) && !failed && !waiting;
+        const box = <StepBox input={quiet ? null : callInput(c)} output={boxOutput(c.tool_name, c.result)} failed={failed} />;
+        return (
+          <StepLine
+            key={item.id}
+            tone={live ? "live" : waiting ? "waiting" : failed ? "failed" : "done"}
+            label={tl(`tool.${toolName(c.tool_name)}` as "tool.other")}
+            title={callTitle(c, phrase)}
+            suffix={suffix || undefined}
+            live={live}
+            box={quiet ? undefined : box}
+            hidden={quiet && c.result ? box : undefined}
+            testId="step-tool"
+          />
+        );
+      }
+    }
+  };
+}
+
+/** «12 шагов · 1 мин · 1 ошибка» — a finished stretch of work, folded; a tap opens it. */
+function SegmentFold({ segment, children }: { segment: StepSegment & { kind: "steps" }; children: ReactNode }) {
+  const t = useTranslations("tasks.timeline");
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const words = [
+    t("steps", { count: segment.steps }),
+    segment.seconds >= 60 ? t("minutes", { count: Math.round(segment.seconds / 60) }) : segment.seconds > 0 ? t("seconds", { count: segment.seconds }) : null,
+    segment.failed > 0 ? t("errors", { count: segment.failed }) : null,
+  ].filter(Boolean);
+  return (
+    <li className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="relative hit-area inline-flex min-h-8 items-center gap-2 self-start rounded-md py-1 pr-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        data-testid="steps-fold"
+      >
+        <span aria-hidden className="flex w-[18px] justify-center">
+          <span className={cn("size-[7px] rounded-full", segment.failed > 0 ? "bg-destructive" : "bg-grass")} />
+        </span>
+        <span>{words.join(" · ")}</span>
+        {open ? <ChevronDown className="size-3.5" aria-hidden /> : <ChevronRight className="size-3.5" aria-hidden />}
+      </button>
+      {open && (
+        <ol id={id} className="mt-1 flex flex-col">
+          {children}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+/** The timeline for an already-built list (also a part's steps). `extra` (the Orchestrator's
+ *  parts) goes at the end of the last stretch; `extraCount` is how many steps it adds. */
+export function StepTimeline({
+  items,
+  running,
+  queued,
+  since,
+  extra,
+  extraCount = 0,
+  unfolded = false,
 }: {
-  taskId: string;
-  status: string;
-  /** The task's events when the caller has them already (otherwise fetched here). */
-  events?: EventOut[];
-  /** The final answer is shown below on its own: not repeated as a step. */
-  result?: string | null;
-  /** In the task chat: just the lines, no card and no heading. */
-  bare?: boolean;
+  items: StepItem[];
+  running: boolean;
+  queued?: boolean;
+  since?: string;
+  extra?: ReactNode;
+  extraCount?: number;
+  /** Never fold (a part's steps, opened from its line). */
+  unfolded?: boolean;
 }) {
   const t = useTranslations("tasks.agentSteps");
-  const tStatus = useTranslations("tools.calls.status");
+  const now = useNow(running);
+  const line = useLine(now);
+  const segments = segmentItems(items);
+  const busyTool = items.some((i) => i.kind === "tool" && RUNNING.has(i.call.status));
+  const waiting = items.some((i) => i.kind === "tool" && (i.call.status === "awaiting_approval" || i.call.status === "awaiting_agent"));
+  const lastSteps = segments.findLastIndex((s) => s.kind === "steps");
+
+  return (
+    <ol aria-label={t("title")} className="flex flex-col" data-testid="agent-steps">
+      {segments.map((segment, i) => {
+        if (segment.kind === "owner") return line(segment.item);
+        const withExtra = i === lastSteps;
+        const body = (
+          <>
+            {segment.items.map(line)}
+            {withExtra && extra}
+          </>
+        );
+        const steps = segment.steps + (withExtra ? extraCount : 0);
+        // Running work (or work waiting for the owner) stays open and live; finished work folds.
+        if (unfolded || running || waiting || steps < 2) return <Fragment key={segment.id}>{body}</Fragment>;
+        return (
+          <SegmentFold key={segment.id} segment={{ ...segment, steps }}>
+            {body}
+          </SegmentFold>
+        );
+      })}
+      {lastSteps < 0 && extra}
+      {running && !busyTool && !waiting && (
+        <StatusLine tone="live" testId="step-live">
+          <Thinking phases={queued ? [t("queued")] : [t("thinking"), t("pondering"), t("stillThinking")]} every={8} since={since} className="text-xs text-sky" />
+        </StatusLine>
+      )}
+    </ol>
+  );
+}
+
+/** The task's events, tool calls and turns, as the timeline's lines. */
+export function useStepItems(taskId: string, status: string, given?: EventOut[], result?: string | null) {
   const calls = useQuery({
     queryKey: [...toolingKeys.taskCalls(taskId), status],
     queryFn: ({ signal }) => taskToolCalls(taskId, signal),
@@ -256,287 +342,34 @@ export function AgentSteps({
     queryFn: ({ signal }) => taskEvents(taskId, signal),
     enabled: given === undefined,
   });
+  const turns = useQuery({ queryKey: [...taskKeys.turns(taskId), status], queryFn: ({ signal }) => taskTurns(taskId, signal) });
   const events = given ?? fetched.data;
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [allOpen, setAllOpen] = useState(false);
+  const items = useMemo(() => buildItems({ events, calls: calls.data, turns: turns.data, result }), [calls.data, events, turns.data, result]);
+  return { items, since: events?.at(-1)?.timestamp };
+}
+
+/** A task's process in the conversation: its steps, then `extra` (its parts). */
+export function AgentSteps({
+  taskId,
+  status,
+  events,
+  result,
+  extra,
+  extraCount,
+  unfolded,
+}: {
+  taskId: string;
+  status: string;
+  /** The task's events when the caller has them already (otherwise fetched here). */
+  events?: EventOut[];
+  /** The final answer is shown below on its own: not repeated as a step. */
+  result?: string | null;
+  extra?: ReactNode;
+  extraCount?: number;
+  unfolded?: boolean;
+}) {
+  const { items, since } = useStepItems(taskId, status, events, result);
   const running = status === "running" || status === "queued";
-
-  const items = useMemo<Item[]>(() => {
-    const out: Item[] = [];
-    const byStep = new Map<number, ToolCallOut[]>();
-    for (const c of calls.data ?? []) byStep.set(c.step, [...(byStep.get(c.step) ?? []), c]);
-    const placed = new Set<string>();
-    for (const e of events ?? []) {
-      const p = e.payload as Record<string, unknown>;
-      if (e.type === "agent.message" && p.kind === "plan") {
-        const parts = Array.isArray(p.subtasks) ? (p.subtasks as { title?: string; agent?: string }[]) : [];
-        out.push({
-          kind: "plan",
-          id: e.id,
-          mode: String(p.mode ?? ""),
-          summary: String(p.summary ?? ""),
-          parts: parts.map((s) => ({ title: String(s.title ?? ""), agent: String(s.agent ?? "") })),
-          spec: specOf(p.spec),
-        });
-      } else if (e.type === "agent.message" && p.kind === undefined && typeof p.step === "number") {
-        const text = String(p.text ?? "").trim();
-        const isAnswer = Boolean(result && text === result.trim());
-        if (text && !isAnswer && !PLAN_JSON.test(text)) out.push({ kind: "thought", id: e.id, step: p.step, text });
-        for (const c of byStep.get(p.step) ?? []) {
-          out.push({ kind: "tool", id: c.id, step: c.step, call: c });
-          placed.add(c.id);
-        }
-      } else if (e.type === "task.owner_message") {
-        out.push({ kind: "owner", id: e.id, text: String(p.text ?? "") });
-      } else if (e.type === "agent.codex_step") {
-        out.push({
-          kind: "codex",
-          id: e.id,
-          cli: p.runtime === "claude_code" ? "claudeCode" : "codex",
-          what: String(p.kind ?? ""),
-          title: String(p.title ?? ""),
-          detail: String(p.detail ?? ""),
-          ok: p.ok !== false,
-          exitCode: typeof p.exit_code === "number" ? p.exit_code : null,
-        });
-      }
-    }
-    // calls whose step event is not loaded yet (e.g. the history is still on its way)
-    for (const c of calls.data ?? []) if (!placed.has(c.id)) out.push({ kind: "tool", id: c.id, step: c.step, call: c });
-    return groupReads(out, (i) => (i.kind === "tool" ? i.call : null)) as Item[];
-  }, [calls.data, events, result]);
-
-  /** A command's result in words: tests passed / failed, or success / the error code. */
-  const commandPreview = (out: string | null, key: string): string => {
-    const o = commandOutcome(out);
-    if (o.failed !== undefined || o.passed !== undefined) {
-      return o.failed ? t("testsFailed", { failed: o.failed, passed: o.passed ?? 0 }) : t("testsPassed", { passed: o.passed ?? 0 });
-    }
-    if (o.code === null || !CHECKS.has(key)) return "";
-    if (o.code === 0) return t("succeeded");
-    const line = outputPreview("terminal_run", out);
-    return t("failedCode", { code: o.code }) + (line && !line.startsWith("exit code") ? `: ${line}` : "");
-  };
-  const busyTool = items.find((i) => i.kind === "tool" && RUNNING.has(i.call.status));
-  const now = useNow(running);
-  const isOpen = (id: string) => allOpen || Boolean(open[id]);
-  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !isOpen(id) }));
-
-  if (items.length === 0 && !running) return null;
-  return (
-    <section
-      aria-labelledby={bare ? undefined : "agent-steps-title"}
-      aria-label={bare ? t("title") : undefined}
-      className={bare ? undefined : "bg-card pixel-frame"}
-      data-testid="agent-steps"
-    >
-      <div className={cn("flex items-center justify-between gap-2", bare ? "hidden" : "border-b px-3 py-2")}>
-        <h2 id="agent-steps-title" className="font-medium">
-          {t("title")}
-          {items.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">{items.length}</span>}
-        </h2>
-        {items.length > 0 && (
-          <button
-            type="button"
-            className="text-xs text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              setAllOpen((v) => !v);
-              setOpen({});
-            }}
-          >
-            {allOpen ? t("collapseAll") : t("expandAll")}
-          </button>
-        )}
-      </div>
-      <ol className="flex flex-col py-1">
-        {items.map((item) => {
-          if (item.kind === "owner")
-            // The owner's message in the task's chat: whole, on the right like in the chat.
-            return (
-              <li key={item.id} className="flex justify-end py-1.5">
-                <p
-                  className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-sm whitespace-pre-wrap break-words"
-                  aria-label={t("ownerLabel")}
-                  data-testid="owner-note"
-                >
-                  {item.text}
-                </p>
-              </li>
-            );
-          if (item.kind === "plan")
-            return (
-              <StepRow
-                key={item.id}
-                icon={<ListChecks className="size-3.5" />}
-                tone="text-sky"
-                title={
-                  item.mode === "direct"
-                    ? t("planDirect")
-                    : t("plan", { count: item.parts.length, summary: shortText(item.summary, 80) })
-                }
-                open={isOpen(item.id)}
-                onToggle={() => toggle(item.id)}
-                testId="step-plan"
-              >
-                {item.parts.length > 0 ? (
-                  <ul className="flex flex-col gap-0.5">
-                    {item.parts.map((part, i) => (
-                      <li key={i}>
-                        {part.title}
-                        {part.agent && <span className="text-muted-foreground"> → {part.agent}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {item.spec && (
-                  <div className="mt-2 flex flex-col gap-1 border-l pl-3" data-testid="plan-spec">
-                    <p className="font-medium">{t("specGoal", { goal: item.spec.goal })}</p>
-                    <p className="text-muted-foreground">{t("specAcceptance")}</p>
-                    <ol className="list-decimal pl-5">
-                      {item.spec.acceptance.map((a, i) => (
-                        <li key={i}>{a}</li>
-                      ))}
-                    </ol>
-                    {item.spec.out_of_scope.length > 0 && (
-                      <p className="text-muted-foreground">{t("specOut", { items: item.spec.out_of_scope.join("; ") })}</p>
-                    )}
-                  </div>
-                )}
-              </StepRow>
-            );
-          if (item.kind === "codex")
-            return (
-              <StepRow
-                key={item.id}
-                icon={item.what === "files" ? <FileText className="size-3.5" /> : item.what === "search" ? <Search className="size-3.5" /> : <Terminal className="size-3.5" />}
-                tone={item.ok ? undefined : "text-destructive"}
-                title={t(`${item.cli}.${codexKind(item.what)}`, { what: firstLine(item.title, 140) })}
-                preview={item.what === "command" && item.exitCode !== null && item.exitCode !== 0 ? t("failedCode", { code: item.exitCode }) : undefined}
-                open={isOpen(item.id)}
-                onToggle={() => toggle(item.id)}
-                testId="step-codex"
-              >
-                {item.detail ? <pre className="max-h-64 overflow-auto bg-muted p-2 font-mono text-xs whitespace-pre-wrap">{item.detail}</pre> : null}
-              </StepRow>
-            );
-          if (item.kind === "thought")
-            // The agent's short report between actions (what it did, what it does next): said
-            // in full, like a line in a chat; only a long one folds.
-            return (
-              <StepRow
-                key={item.id}
-                icon={<MessageSquare className="size-3.5" />}
-                tone="text-sky"
-                title={firstLine(item.text, 280)}
-                open={isOpen(item.id)}
-                onToggle={() => toggle(item.id)}
-                testId="step-thought"
-              >
-                {item.text.length > 280 || item.text.trim().includes("\n") ? <MarkdownBody text={item.text} /> : null}
-              </StepRow>
-            );
-          if (item.kind === "group") {
-            const names = item.calls.map((call) => {
-              const p = stepLabel(call.tool_name, call.args).params;
-              return p.file ?? p.path ?? p.host ?? p.query ?? "";
-            });
-            const list = [...new Set(names.filter(Boolean))];
-            return (
-              <StepRow
-                key={item.id}
-                icon={<Check className="size-3.5" />}
-                tone="text-grass"
-                title={t(`group.${item.tool}` as "group.fs_read", {
-                  count: item.calls.length,
-                  list: list.slice(0, 3).join(", ") + (list.length > 3 ? "…" : ""),
-                })}
-                open={isOpen(item.id)}
-                onToggle={() => toggle(item.id)}
-                testId="step-group"
-              >
-                <ul className="flex flex-col gap-0.5 text-xs">
-                  {item.calls.map((call) => {
-                    const l = stepLabel(call.tool_name, call.args);
-                    return (
-                      <li key={call.id}>
-                        {t(`done.${l.key}` as "done.other", l.params as { tool: string })}
-                        {outputPreview(call.tool_name, call.result) && (
-                          <span className="text-muted-foreground"> ⎿ {outputPreview(call.tool_name, call.result)}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </StepRow>
-            );
-          }
-          const c = item.call;
-          const label = stepLabel(c.tool_name, c.args);
-          const command = c.tool_name === "terminal_run";
-          const live = RUNNING.has(c.status);
-          const failed = FAILED.has(c.status) || c.is_error;
-          const waiting = c.status === "awaiting_approval" || c.status === "awaiting_agent";
-          const seconds = live && c.started_at ? Math.max(0, Math.round((now - Date.parse(c.started_at)) / 1000)) : null;
-          const icon = live ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : waiting ? (
-            <ShieldAlert className="size-3.5" />
-          ) : failed ? (
-            <X className="size-3.5" />
-          ) : (
-            <Check className="size-3.5" />
-          );
-          const preview = live
-            ? t("runningFor", { seconds: seconds ?? 0 })
-            : waiting
-              ? tStatus(c.status as "awaiting_approval")
-              : (command ? commandPreview(c.result, label.key) : "") ||
-                outputPreview(c.tool_name, c.result) ||
-                (c.decision_reason && c.decision !== "allow" ? c.decision_reason : undefined);
-          // Commands are named by what they are for («Тесты», «Сборка проекта»); other steps say
-          // what the agent does now, or did.
-          const titleKey = command ? `cmd.${label.key}` : live || waiting || failed ? `tools.${label.key}` : `done.${label.key}`;
-          return (
-            <StepRow
-              key={item.id}
-              icon={icon}
-              tone={live ? "text-sky" : waiting ? "text-amber-600" : failed ? "text-destructive" : "text-grass"}
-              title={t(titleKey as "tools.other", label.params as { tool: string })}
-              live={live}
-              preview={preview}
-              open={isOpen(item.id)}
-              onToggle={() => toggle(item.id)}
-              testId="step-tool"
-            >
-              <p className="text-xs text-muted-foreground">
-                <span className="font-mono">{c.tool_name}</span> · {tStatus.has(c.status as "succeeded") ? tStatus(c.status as "succeeded") : c.status}
-                {c.duration_ms !== null && ` · ${(c.duration_ms / 1000).toFixed(1)} ${t("seconds")}`}
-              </p>
-              <div>
-                <p className="mb-1 text-xs text-muted-foreground">{t("args")}</p>
-                <pre className="max-h-64 overflow-auto bg-muted p-2 text-xs whitespace-pre-wrap break-all">
-                  {JSON.stringify(c.args, null, 2)}
-                </pre>
-              </div>
-              {c.result && (
-                <div>
-                  <p className="mb-1 text-xs text-muted-foreground">{t("output")}</p>
-                  <pre className="max-h-96 overflow-auto bg-muted p-2 text-xs whitespace-pre-wrap break-all">{c.result}</pre>
-                </div>
-              )}
-            </StepRow>
-          );
-        })}
-        {running && !busyTool && (
-          <li className="flex items-center gap-2 px-2 py-1.5 text-sm text-sky" data-testid="step-live">
-            <Thinking
-              phases={status === "queued" ? [t("queued")] : [t("thinking"), t("pondering"), t("stillThinking")]}
-              every={8}
-              since={events?.at(-1)?.timestamp}
-            />
-          </li>
-        )}
-      </ol>
-    </section>
-  );
+  if (items.length === 0 && !running && !extra) return null;
+  return <StepTimeline items={items} running={running} queued={status === "queued"} since={since} extra={extra} extraCount={extraCount} unfolded={unfolded} />;
 }

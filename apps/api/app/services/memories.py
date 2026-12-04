@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -128,7 +129,13 @@ class MemoryService:
         )
 
     async def _audit(
-        self, action: str, user_id: uuid.UUID, memory: Memory, **details: object
+        self,
+        action: str,
+        user_id: uuid.UUID,
+        memory: Memory,
+        *,
+        actor: Literal["user", "system"] = "user",
+        **details: object,
     ) -> None:
         """The audit row and the event (other devices refresh memory), in the caller's
         transaction. Never the content: memory can hold personal details."""
@@ -141,8 +148,8 @@ class MemoryService:
         await self.audit.record(
             action,
             "success",
-            actor_type="user",
-            actor_id=user_id,
+            actor_type=actor,
+            actor_id=user_id if actor == "user" else None,
             user_id=user_id,
             resource_type="memory",
             resource_id=str(memory.id),
@@ -172,6 +179,60 @@ class MemoryService:
         self.db.add(self._revision(memory, "user"))
         await self._audit("memory.created", user_id, memory)
         await bus.commit(self.db)
+        return memory
+
+    async def keep_note(
+        self, user_id: uuid.UUID, *, project: str, title: str, content: str | None
+    ) -> Memory | None:
+        """A shared ``project`` note moloko keeps up to date itself (the chess teacher's weak
+        spots, #127): one current note per project and title, ``created_by="system"``. New text
+        is a new revision; ``None`` closes the note (``valid_to``). The owner edits or deletes
+        it like any memory. In the caller's transaction (not committed)."""
+        memory = (
+            await self.db.execute(
+                select(Memory)
+                .where(
+                    Memory.user_id == user_id,
+                    Memory.agent_id.is_(None),
+                    Memory.memory_type == MemoryType.PROJECT.value,
+                    Memory.project == project,
+                    Memory.title == title,
+                    Memory.created_by == "system",
+                    Memory.valid_to.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if content is None:
+            if memory is not None:
+                memory.valid_to = datetime.now(UTC)
+                memory.updated_at = datetime.now(UTC)
+                await self._audit("memory.closed", user_id, memory, actor="system")
+            return None
+        content = self._check_content(content[: self.settings.memory_entry_max_chars])
+        if memory is None:
+            memory = Memory(
+                user_id=user_id,
+                agent_id=None,
+                memory_type=MemoryType.PROJECT.value,
+                project=project,
+                title=title,
+                content=content,
+                revision=1,
+                created_by="system",
+            )
+            self.db.add(memory)
+            await self.db.flush()
+            self.db.add(self._revision(memory, "system"))
+            await self._audit("memory.created", user_id, memory, actor="system")
+        elif memory.content != content:
+            memory.content = content
+            memory.revision += 1
+            memory.updated_at = datetime.now(UTC)
+            self.db.add(self._revision(memory, "system"))
+            await self._audit(
+                "memory.updated", user_id, memory, actor="system", changed=["content"]
+            )
         return memory
 
     async def update(self, user_id: uuid.UUID, memory_id: uuid.UUID, data: MemoryUpdate) -> Memory:

@@ -10,12 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function ChessPage() {
+export default async function ChessPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const t = await getTranslations("pages.chess");
+  const { tab } = await searchParams;
   return (
     <Page>
       <PageHeader title={t("title")} description={t("description")} />
-      <ChessView />
+      <ChessView initialTab={typeof tab === "string" ? tab : undefined} />
     </Page>
   );
 }

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.events import bus
+from app.ide.skills import skill_guides
 from app.memory.context import build_owner_context
 from app.models.provider import ModelConfig, Provider
 from app.models.video import VideoProject
@@ -53,6 +54,20 @@ INSTRUCTIONS = (
     '{"hook": "...", "scenes": [{"say": "...", "on_screen": "...", '
     '"visual_query": "..."}]}'
 )
+
+
+# The owner's how-tos the writer follows (built in, the owner may edit or switch them off).
+WRITER_SKILLS = ("video-hooks", "video-script-structures")
+
+
+def instructions(guides: str) -> str:
+    if not guides:
+        return INSTRUCTIONS
+    return (
+        INSTRUCTIONS
+        + "\n\nFollow these how-tos where they fit; the rules above win when they disagree.\n\n"
+        + guides
+    )
 
 
 class ScriptFailed(AppError):
@@ -139,9 +154,10 @@ async def write_script(
     target = await script_target(db, gateway, settings, user_id)
     await ledger.ensure_within_budget(db, user_id, target)
     owner = (await build_owner_context(db, user_id, settings)).text
+    guides = await skill_guides(db, user_id, WRITER_SKILLS)
     request = ChatRequest(
         model=target.model,
-        system=INSTRUCTIONS,
+        system=instructions(guides),
         messages=(ChatMessage(role="user", content=render_input(project, owner)),),
         max_tokens=2000,
     )

@@ -1,7 +1,7 @@
 """Projects and favourites (#128): the owner's projects, a chat's or task's project, a star.
 
-Revision ID: 0046_projects
-Revises: 0045_video
+Revision ID: 0048_projects
+Revises: 0047_chess_coach
 Create Date: 2026-12-04 03:00:00+00:00
 """
 
@@ -10,8 +10,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0046_projects"
-down_revision: str | Sequence[str] | None = "0045_video"
+revision: str = "0048_projects"
+down_revision: str | Sequence[str] | None = "0047_chess_coach"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
