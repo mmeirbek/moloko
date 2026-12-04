@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { outputPreview, stepLabel } from "./agent-steps";
+import { outputPreview, stepLabel } from "./step-items";
 
 describe("agent steps", () => {
   it("says in a few words what each tool call does", () => {
