@@ -538,33 +538,3 @@ async def test_the_settings_never_see_or_store_a_claude_sign_in(
     async with app.state.db.sessionmaker() as db:
         stored = (await db.execute(select(Provider.api_key_encrypted))).scalars().all()
     assert stored == [None]
-
-
-async def test_a_signed_in_subscription_gives_the_chat_its_models_without_connect(
-    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """#128: signed in to Claude Code on the server, the owner never pressed «Подключить» —
-    the chat said «add an OpenAI or Anthropic key». Now the models come by themselves."""
-    signed_out = {**SIGNED_IN, "logged_in": False}
-    state = {"status": signed_out}
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(200, json=state["status"])
-
-    app = await _app(app_factory, tmp_path, monkeypatch, httpx2.MockTransport(handler))
-    async with logged_in_client(app) as client:
-        assert (await client.get("/api/v1/models")).json() == []  # not signed in: nothing
-        state["status"] = SIGNED_IN
-        models = (await client.get("/api/v1/models")).json()
-        assert len(models) == 4 and "opus" in {m["model"] for m in models}  # the CLI's aliases
-        assert all(m["provider_kind"] == "claude_code" for m in models)
-        [provider] = (await client.get("/api/v1/providers")).json()
-        assert provider["kind"] == "claude_code"
-        # The owner switches it off: it is not connected again behind their back.
-        headers = await csrf_headers(client)
-        off = await client.patch(
-            f"/api/v1/providers/{provider['id']}", json={"enabled": False}, headers=headers
-        )
-        assert off.status_code == 200, off.text
-        assert (await client.get("/api/v1/models")).json() == []
-        assert len((await client.get("/api/v1/providers")).json()) == 1

@@ -17,13 +17,15 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useChatTitle } from "@/features/chat/chat-title";
 import { MoveDialog } from "@/features/projects/move-dialog";
 import { chatKeys, deleteChat } from "@/lib/api/chat";
-import { chatHref, taskHref } from "@/lib/links";
+import { taskHref } from "@/lib/routes";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
 import { RowMenu } from "./row-menu";
 import { useWork } from "./use-work";
 import { byDate, workState, type WaitReason, type WorkItem, type WorkState } from "./work-list-model";
+
+const chatPath = (id: string) => `/chat/${id}`;
 
 export { useWaitingCount } from "./use-work";
 
@@ -263,10 +265,10 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
     mutationFn: deleteChat,
     onSuccess: (_, id) => {
       void queryClient.invalidateQueries({ queryKey: chatKeys.list });
-      if (pathname === chatHref(id)) router.push("/chat/new");
+      if (pathname === chatPath(id)) router.push("/chat/new");
     },
   });
-  const href = chatHref(chat.id);
+  const href = chatPath(chat.id);
   const current = pathname === href;
   const title = chatTitle(chat.title);
   return (

@@ -350,7 +350,7 @@
     "removeAttachment": "Remove \"{name}\"",
     "pages": "{count, plural, one {# page} other {# pages}}",
     "emptyHint": "The answer is written as you watch and saved on the server — you can close the tab.",
-    "noModelsHint": "Connect Claude Code or Codex (subscription sign-in) or add an API key in Settings — it takes a minute.",
+    "noModelsHint": "Sign in with your Claude or ChatGPT subscription, add a free model or your own API key — all in Settings → AI.",
     "placeholderAgents": "Describe the job for the agents…",
     "agentsModeHint": "The Orchestrator splits the job into steps for agents. For bigger work.",
     "messages": "Messages",

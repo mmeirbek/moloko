@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, ChessKnight, Clapperboard, Settings, type IconComponent } from "@/components/icons";
+import { Building2, CalendarDays, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
 
 type LabelKey =
   | "chat"
@@ -41,8 +41,11 @@ const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Setti
 /** The phone's bottom bar has the office next to «Работа» and «Новое». */
 export const OFFICE = AGENT_OFFICE;
 
-// The places, on top of the sidebar under «Новое» and «Поиск», like ChatGPT's; below them the
-// owner's chats and tasks fill the rest (features/work). On the phone: tiles of the «Работа»
-// sheet. The schedule is its own section again since 2026-12-04 (owner: «надо отделить его
-// от офиса для агентов»), #128; integrations, theme and language are sections of the settings.
+/** Next to «Новое» at the top of the sidebar. */
+export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Search };
+
+// The places, right under «Новое», «Поиск» and «Проекты» (owner, 2026-12-04, #123); below them
+// the owner's chats and tasks fill the rest (features/work). On the phone: tiles of the
+// «Работа» sheet. The schedule is its own section again (#128, owner: «надо отделить его от
+// офиса для агентов»); integrations, theme and language are sections of the settings.
 export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, VIDEOS, SETTINGS];

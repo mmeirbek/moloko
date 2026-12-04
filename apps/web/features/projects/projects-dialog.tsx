@@ -27,7 +27,9 @@ import {
   taskPage,
   updateProject,
 } from "@/lib/api/projects";
-import { chatHref, taskHref } from "@/lib/links";
+import { taskHref } from "@/lib/routes";
+
+const chatPath = (id: string) => `/chat/${id}`;
 
 /**
  * «Проекты», like ChatGPT's and Claude's: the owner's projects — most of them gathered by
@@ -207,7 +209,7 @@ function ProjectView({
   });
   const error = rename.error ?? merge.error ?? remove.error;
   const items = [
-    ...(chats.data?.items ?? []).map((c) => ({ key: `c:${c.id}`, href: chatHref(c.id), title: chatTitle(c.title), task: false })),
+    ...(chats.data?.items ?? []).map((c) => ({ key: `c:${c.id}`, href: chatPath(c.id), title: chatTitle(c.title), task: false })),
     ...(tasks.data?.items ?? [])
       .filter((x) => !x.parent_task_id && typeof x.extra?.conversation_id !== "string")
       .map((x) => ({ key: `t:${x.id}`, href: taskHref(x.id), title: x.title, task: true })),
