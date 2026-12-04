@@ -14,6 +14,7 @@ import { useTaskError } from "@/features/tasks/task-error";
 import { MicButton } from "@/features/voice/mic-button";
 import { agentKeys, continueTask, listAgentTasks, messageTaskAgent, retryTask, taskKeys } from "@/lib/api/agents";
 import { useRealtimeStore } from "@/lib/realtime/store";
+import { taskHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /** Task statuses that mean "not finished yet". */
@@ -110,7 +111,7 @@ export function ContinueTask({ task, navigate = true }: { task: TaskLike; naviga
   const done = (created: TaskOut) => {
     void queryClient.invalidateQueries({ queryKey: taskKeys.all });
     void queryClient.invalidateQueries({ queryKey: agentKeys.all });
-    if (navigate) router.push(`/tasks/${created.id}`);
+    if (navigate) router.push(taskHref(created));
   };
   const go = useMutation({ mutationFn: () => continueTask(task.id, instruction.trim()), onSuccess: done });
   const over = useMutation({ mutationFn: () => retryTask(task.id), onSuccess: done });
@@ -179,7 +180,7 @@ export function AgentTaskControl({ agentId, currentTaskId }: { agentId: string; 
     <section className="flex flex-col gap-1.5 border border-dashed p-2 text-xs" data-testid="stopped-task">
       <p>
         {t("lastStopped")}{" "}
-        <Link href={`/tasks/${liveLatest.id}`} className="font-medium underline-offset-2 hover:underline">
+        <Link href={taskHref(liveLatest)} className="font-medium underline-offset-2 hover:underline">
           {liveLatest.title}
         </Link>
         {liveLatest.status === "failed" && <span className="text-muted-foreground"> · {taskError(liveLatest)}</span>}

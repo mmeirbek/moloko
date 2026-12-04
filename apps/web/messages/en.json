@@ -481,7 +481,29 @@
     },
     "placeholderShort": "Ask moloko",
     "more": "More: files, agents, model",
-    "attachShort": "Attach files"
+    "attachShort": "Attach files",
+    "panel": {
+      "title": "Details",
+      "show": "Show panel",
+      "hide": "Hide panel",
+      "close": "Close",
+      "agentsTask": "Agents' work from this chat — open the task",
+      "who": "Who answers",
+      "role": "Role",
+      "roleDefault": "default",
+      "model": "Model",
+      "answered": "Answered by",
+      "memory": "Memory",
+      "learnOn": "This chat teaches moloko's memory: new things about you are remembered.",
+      "learnOff": "This chat does not teach memory: new things about you are not remembered.",
+      "summarized": "Earlier messages ({count}) are condensed into a summary.",
+      "spend": "Spend",
+      "messages": "Messages",
+      "tokens": "Tokens",
+      "cost": "Cost",
+      "memoryUsed": "The latest answer used from memory: {parts}.",
+      "project": "Project"
+    }
   },
   "settings": {
     "providers": {
@@ -694,28 +716,6 @@
     "subtasks": "Subtasks",
     "history": "History",
     "unknownOutcome": "The server restarted while an operation with side effects was running. Its outcome is unknown, so it was not repeated automatically. Check the result, then resume or cancel the task.",
-    "ev": {
-      "agentStatus": "Agent: {status}",
-      "created": "Task created",
-      "taskStatus": "Task: {status}",
-      "completed": "Task completed",
-      "failed": "Task failed",
-      "cancelled": "Task cancelled",
-      "started": "Agent started",
-      "step": "Step {step} done",
-      "tool": "Tool {tool}: {status, select, running {running} succeeded {done} failed {failed} denied {denied} rejected {rejected} expired {approval expired} unknown {outcome unknown} other {{status}}}",
-      "plan": "The Orchestrator made a plan",
-      "agentMessage": "Message between agents",
-      "agentDone": "The agent finished the task",
-      "agentFailed": "The agent failed",
-      "approvalRequired": "Approval needed: {tool}",
-      "approvalResolved": "Approval decision: {status, select, approved {approved} rejected {rejected} expired {expired} cancelled {cancelled} other {{status}}}",
-      "scheduled": "Started by its schedule",
-      "scheduledNow": "Started by hand from its schedule",
-      "ownerMessage": "You wrote to the agent: “{text}”",
-      "ownerMessageRead": "The agent read your message",
-      "agentCreated": "The Orchestrator created the agent “{name}” — none fitted"
-    },
     "emptyHint": "Press the cow “Task” button and describe what you need — the Orchestrator splits the work into steps.",
     "emptyFiltered": "Nothing found. Try another filter or search.",
     "agentBudgetExceeded": "The agent's monthly budget is used up — the task was stopped.",
@@ -748,14 +748,10 @@
     },
     "agentSteps": {
       "title": "The agent's steps",
-      "expandAll": "Expand all",
-      "collapseAll": "Collapse all",
       "ownerLabel": "Your message",
       "runningFor": "running for {seconds} s",
       "thinking": "Thinking about the next step",
       "queued": "Queued — starts soon",
-      "args": "What it passed to the tool",
-      "output": "What came out",
       "seconds": "s",
       "tools": {
         "fs_read": "Reads the file {file}",
@@ -916,13 +912,17 @@
       "where": "Where they work",
       "workspace": "The task's folder",
       "sandbox": "{count, plural, one {# command in the sandbox} other {# commands in the sandbox}}",
-      "log": "Event log",
-      "logShow": "Show all events ({count})",
-      "answer": "answer",
       "earlier": "earlier in this chat",
-      "openAttempt": "open",
+      "changes": "Changes",
+      "waiting": "Waiting for you ({count})",
+      "modelLabel": "Model",
+      "costLabel": "Cost",
+      "openChat": "Open the chat this task came from",
       "turns": "Turns",
-      "changes": "Changes"
+      "turnsCount": "{count, plural, one {# model turn} other {# model turns}}",
+      "turnsFailed": "{count} failed",
+      "turnsInterrupted": "{count} interrupted",
+      "showApproval": "show"
     },
     "composer": {
       "send": "Send",
@@ -958,7 +958,15 @@
       "uploading": "Uploading…",
       "removeFile": "Remove the file",
       "filesNote": "Files in the task's folder: {paths}",
-      "voiceNote": "Voice message (recording: {path}):"
+      "voiceNote": "Voice message (recording: {path}):",
+      "continueAsIs": "Continue as it was",
+      "short": {
+        "message": "Message the agent",
+        "continue": "What next?",
+        "reply": "Reply to the agent",
+        "orchestrator": "Message the task",
+        "inLine": "Message the agent"
+      }
     },
     "outcome": {
       "title": "What came out",
@@ -980,13 +988,7 @@
       "settingsSwitch": "Wait for my approval of the plan before any code (skipped with full access for all agents)"
     },
     "turns": {
-      "none": "No turns yet.",
-      "number": "Turn {n}",
       "tokens": "{count} tok.",
-      "seconds": "{s} s",
-      "input": "Got",
-      "actions": "Did",
-      "output": "Answered",
       "status": {
         "running": "running",
         "completed": "done",
@@ -1012,6 +1014,45 @@
       "binary": "A binary file: no text diff.",
       "binaryShort": "binary",
       "truncated": "The diff was cut: the file is too big."
+    },
+    "timeline": {
+      "thought": "Thought",
+      "thoughtFor": "Thought for {seconds}s",
+      "plan": "Plan",
+      "in": "IN",
+      "out": "OUT",
+      "inHint": "What the step got",
+      "outHint": "What came out",
+      "more": "Show all",
+      "less": "Show less",
+      "error": "error",
+      "tool": {
+        "terminal_run": "Terminal",
+        "fs_read": "Read",
+        "fs_write": "Write",
+        "fs_list": "List",
+        "fs_move": "Move",
+        "fs_delete": "Delete",
+        "github": "GitHub",
+        "web_search": "Search",
+        "web_fetch": "Fetch",
+        "browser_screenshot": "Browser",
+        "knowledge_search": "Memory",
+        "memory_save": "Memory",
+        "work_search": "Work history",
+        "work_read": "Work history",
+        "agent_ask": "Agent",
+        "agent_tell": "Agent",
+        "agents_list": "Office",
+        "other": "Tool"
+      },
+      "parts": "{count, plural, one {# part} other {# parts}}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "minutes": "{count} min",
+      "seconds": "{count} s",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "openBox": "Show in full"
     }
   },
   "agents": {

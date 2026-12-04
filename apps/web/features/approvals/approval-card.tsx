@@ -71,6 +71,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
     <article
       className={cn("flex flex-col gap-3 bg-card p-4 pixel-frame", pending && "[--frame-color:var(--color-amber-400)]")}
       data-approval-id={approval.id}
+      tabIndex={-1}
       aria-label={t("label", { action: summary })}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
