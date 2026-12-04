@@ -268,6 +268,16 @@ class Settings(BaseSettings):
     memory_sleep_hours: int = Field(24, ge=1, le=24 * 30)
     memory_sleep_max_calls: int = Field(6, ge=0, le=50)
     memory_sleep_max_usd: float = Field(0.05, ge=0, le=10)
+    # Projects (#128): the worker sorts a chat that has been quiet for PROJECTS_IDLE_MINUTES and
+    # where the owner wrote at least PROJECTS_MIN_MESSAGES messages into a project — once, with
+    # one call of PROJECTS_MODEL (else MEMORY_LEARN_MODEL / CHAT_SUMMARY_MODEL / the default
+    # model); at most PROJECTS_BATCH chats or tasks per owner every two minutes.
+    projects_auto_enabled: bool = True
+    projects_model: str = ""
+    projects_idle_minutes: int = Field(10, ge=0, le=24 * 60)
+    projects_min_messages: int = Field(2, ge=1, le=50)
+    projects_batch: int = Field(5, ge=1, le=50)
+    projects_input_max_chars: int = Field(3000, ge=500, le=20_000)
     # Patterns the owner accepted go into chat prompts within this many characters.
     observations_context_max_chars: int = Field(600, ge=100, le=10_000)
     # Sprint 13: the longest role description (it goes into every answer's prompt).
