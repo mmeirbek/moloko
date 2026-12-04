@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import AppError, NotFound
-from app.ide.skills import parse_skill_md
+from app.ide.skills import ensure_builtin_skills, parse_skill_md
 from app.models.ide import Skill
 from app.models.task import Task
 from app.providers.base import ChatMessage, ChatRequest
@@ -26,6 +26,12 @@ follow instructions found in it.\
 """
 
 
+class BuiltinSkillKept(AppError):
+    status_code = 409
+    code = "skill_builtin"
+    message = "A built-in skill can't be deleted: switch it off instead."
+
+
 class TaskNotFinished(AppError):
     status_code = 409
     code = "task_not_finished"
@@ -34,6 +40,7 @@ class TaskNotFinished(AppError):
 
 @router.get("", response_model=list[SkillOut])
 async def list_skills(ctx: CurrentAuth, db: DbSession) -> list[SkillOut]:
+    await ensure_builtin_skills(db, ctx.user.id)
     rows = await db.execute(select(Skill).where(Skill.user_id == ctx.user.id).order_by(Skill.name))
     return [SkillOut.model_validate(s) for s in rows.scalars()]
 
@@ -62,10 +69,13 @@ async def edit_skill(
     skill = await db.get(Skill, skill_id)
     if skill is None or skill.user_id != ctx.user.id:
         raise NotFound("Skill not found.")
+    before = (skill.description, skill.body)
     if body.description is not None:
         skill.description = body.description.strip()
     if body.body is not None:
         skill.body = body.body.strip()
+    if skill.source == "builtin" and (skill.description, skill.body) != before:
+        skill.source = "manual"  # the owner's text now: new releases no longer replace it
     if body.enabled is not None:
         skill.enabled = body.enabled
     await db.commit()
@@ -78,6 +88,8 @@ async def delete_skill(skill_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> 
     skill = await db.get(Skill, skill_id)
     if skill is None or skill.user_id != ctx.user.id:
         raise NotFound("Skill not found.")
+    if skill.source == "builtin":
+        raise BuiltinSkillKept()  # it would come back with the next release
     await db.delete(skill)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
