@@ -32,9 +32,10 @@ New here? Install first: [getting-started.md](getting-started.md).
   changed in memory.
 - When a request is real work, moloko hands it to its agents; their work shows right under your
   message on the same timeline as in a task, and their answer comes into the chat.
-- **The panel on the right** (the button in the top corner; a sheet on the phone): who answers in
-  this chat (role, model), whether it teaches moloko's memory, how many messages and what they
-  cost — and the task you handed to the agents from this chat (its state, approvals, changes).
+- **The panel on the right** (the button at the right of the chat's header; a sheet on the phone):
+  who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
+  answer used from it, how many messages and what they cost — and the task you handed to the
+  agents from this chat (its state, approvals, changes).
 - **Voice mode from a new chat:** the round sound-wave button opens voice mode right away, like
   ChatGPT; the conversation is saved as a new chat.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
@@ -286,14 +287,16 @@ Coming next: view stats and a learning loop, automatic posting, music.
 - **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
   budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
   **debugger**.
-- **A task opens as a chat**: your request on the right, the agent's answer on the left with its
-  work on a thin timeline, like Claude Code — «Думал 2 с», «**Терминал** Тесты · 1 упал», the
-  agent's short reports — each line folded; tap it for **IN** (the command or arguments) and
-  **OUT** (the result; long output is clipped, *Показать всё* opens it). Approvals wait right
-  there. The message box is the chat's own: write to the agent while it works, stop it, continue
-  or reply after; export the answer as Markdown or PDF.
-- **The panel on the right** (desktop: the button in the top corner; phone: a sheet): the task's
-  goal, state, model, tokens and cost, what waits for you, plan, agents, workspace — no steps.
+- **A task opens as a chat** — the same header, conversation and message box: your request on the
+  right, the agent's answer on the left with its work in between, drawn like Claude Code: a dot per
+  step, «**Терминал** Тесты · 1 упал», and under it a small box with **IN** (the command, what it
+  wrote) and **OUT** (what came out) — three lines until you tap it. When the work is done it folds
+  into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
+  the chat's own: write to the agent while it works, stop it, continue or reply after; export the
+  answer as Markdown or PDF.
+- **The panel on the right** (desktop: the button in the header; phone: a sheet): the task's goal,
+  state, model, tokens and cost, its turns in one line, what waits for you, plan, agents,
+  workspace — no steps.
   Under *Изменения* a snapshot of the task's folder after each turn that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
   the folder back to that snapshot (only while no agent works in it); the state before is kept as
   a snapshot too, so going back can be undone. Ignored files (`.gitignore`, `node_modules`,
