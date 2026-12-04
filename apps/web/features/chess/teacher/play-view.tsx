@@ -88,11 +88,15 @@ function NewGame({ overview, onStarted }: { overview: CoachOverviewOut; onStarte
 
 function MoveList({ moves, selected, onPick }: { moves: CoachMoveOut[]; selected: number | null; onPick: (ply: number) => void }) {
   const t = useTranslations("chess.teacher.verdict");
-  const end = useRef<HTMLLIElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [moves.length]);
+  const list = useRef<HTMLOListElement>(null);
+  // Keep the newest move in view inside the list only, never scroll the page.
+  useEffect(() => {
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [moves.length]);
   if (moves.length === 0) return null;
   return (
-    <ol className="flex max-h-28 flex-wrap content-start gap-x-1 gap-y-0.5 overflow-y-auto font-mono text-sm" data-testid="teacher-moves">
+    <ol ref={list} className="flex max-h-28 flex-wrap content-start gap-x-1 gap-y-0.5 overflow-y-auto font-mono text-sm" data-testid="teacher-moves">
       {moves.map((m) => (
         <li key={m.ply}>
           <button
@@ -112,7 +116,6 @@ function MoveList({ moves, selected, onPick }: { moves: CoachMoveOut[]; selected
           </button>
         </li>
       ))}
-      <li ref={end} aria-hidden />
     </ol>
   );
 }
@@ -250,9 +253,11 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
               ? t(`over.${game.status as "finished" | "resigned"}`, { result: game.result ?? "" })
               : pendingFen || move.isPending
                 ? t("thinking")
-                : myTurn
-                  ? t("yourMove")
-                  : t("waiting")}
+                : review
+                  ? t("reviewing")
+                  : myTurn
+                    ? t("yourMove")
+                    : t("waiting")}
           </p>
           {error != null && <p className="text-sm text-red-600 dark:text-red-400">{toMessage(error).message}</p>}
           {answer.key.startsWith("plan") ? (

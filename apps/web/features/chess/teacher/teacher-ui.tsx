@@ -66,7 +66,7 @@ export function ChancesBar({ win }: { win: number | null | undefined }) {
       >
         <div className="h-full bg-zinc-100" style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-24 shrink-0 text-right">{t("chances", { win: Math.round(pct) })}</span>
+      <span className="shrink-0 whitespace-nowrap text-right">{t("chances", { win: Math.round(pct) })}</span>
     </div>
   );
 }

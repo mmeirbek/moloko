@@ -140,7 +140,7 @@ export function AskView() {
                 <ol className="flex flex-col gap-1 border-t pt-2 text-sm" data-testid="engine-lines">
                   {lines.map((l, i) => (
                     <li key={l.uci} className="flex gap-2">
-                      <span className={i === 0 ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-sky-700 dark:text-sky-400"}>{Math.round(l.win)} %</span>
+                      <span className={i === 0 ? "shrink-0 whitespace-nowrap font-semibold text-emerald-700 dark:text-emerald-400" : "shrink-0 whitespace-nowrap text-sky-700 dark:text-sky-400"}>{Math.round(l.win)} %</span>
                       <span className="font-mono">{l.line}</span>
                     </li>
                   ))}
