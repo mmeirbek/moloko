@@ -42,6 +42,7 @@ from app.memory.context import RECORDS_HEADER, fence_record
 from app.memory.learn import learning_enabled
 from app.models.chat import Conversation, Message
 from app.models.memory import Memory, MemoryOp, MemoryRevision
+from app.planner import chat_tools as planner_tools
 from app.providers.base import ToolCall, ToolSpec
 from app.providers.gateway import ModelGateway
 from app.services.audit import AuditService
@@ -130,7 +131,12 @@ SPECS: dict[str, ToolSpec] = {
 
 
 def instruction(writes: bool) -> str:
-    return INSTRUCTION_SEARCH + (INSTRUCTION_WRITE if writes else "")
+    return (
+        INSTRUCTION_SEARCH
+        + (INSTRUCTION_WRITE if writes else "")
+        + "\n\n"
+        + planner_tools.INSTRUCTION
+    )
 
 
 async def writes_allowed(db: AsyncSession, settings: Settings, conv: Conversation) -> bool:
@@ -153,9 +159,9 @@ class ChatMemory:
     op_ids: list[uuid.UUID] = field(default_factory=list)  # memory_ops rows
 
     def tools(self) -> tuple[ToolSpec, ...]:
-        if not self.writes_offered:
-            return (SPECS[SEARCH],)
-        return tuple(SPECS.values())
+        """Memory tools, and the day planner's (planner/chat_tools.py) riding along."""
+        memory = (SPECS[SEARCH],) if not self.writes_offered else tuple(SPECS.values())
+        return memory + planner_tools.SPECS
 
 
 @dataclass(frozen=True)
@@ -238,9 +244,22 @@ async def run(
             return await _search(sessionmaker, gateway, settings, mem, call.arguments)
         if call.name in WRITE_OPS:
             return await _write(sessionmaker, settings, mem, WRITE_OPS[call.name], call.arguments)
+        if call.name in planner_tools.NAMES:
+            return await _planner(sessionmaker, mem, call)
         raise Refused(f"Unknown tool {call.name[:60]!r}.")
     except Refused as exc:
         return Outcome(f"Refused: {exc}", is_error=True)
+
+
+async def _planner(
+    sessionmaker: async_sessionmaker[AsyncSession], mem: ChatMemory, call: ToolCall
+) -> Outcome:
+    """The day planner's tools: its own rules (the quote must come from the message answered)."""
+    async with sessionmaker() as db:
+        owner = await db.get(Message, mem.owner_message_id)
+        words = owner.content if owner is not None and owner.user_id == mem.user_id else ""
+    result = await planner_tools.run(sessionmaker, mem.user_id, mem.conversation_id, words, call)
+    return Outcome(result.content, is_error=result.is_error)
 
 
 # --- writing -----------------------------------------------------------------------------
