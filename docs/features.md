@@ -244,8 +244,32 @@ moloko reviews the games you play on **lichess** and **chess.com**:
 - Agents can read your games and reviews, ask the engine about a position or game, see your
   recurring weaknesses and import new games (tools in the *Chess* group).
 
+### The teacher
+
+The Chess page has three more tabs, made for the phone as much as the laptop:
+
+- **Play** — a game against the teacher. Pick a strength from 1 (≈700) to 8 (full Stockfish) and
+  a colour. After each of your moves the teacher shows its verdict (best, good, inaccuracy,
+  mistake, blunder — measured by the engine) and, for a mistake, says why in two or three
+  sentences while the board shows your move in red, the reply you missed in orange and, one tap
+  later, the better move in green. *Hint* first points at a piece, then shows the move; *What's
+  the plan?* explains the position; *Take back* and *Retry* undo your move; a game survives a
+  page reload.
+- **Lessons** — step-by-step lessons on the board: tactics (fork, pin, skewer, discovered
+  attack), endgame basics (mate with the queen, opposition, the rule of the square) and openings
+  (principles, Scholar's mate, London, Sicilian). Lessons from **your own games** appear once
+  games are analysed: positions where you went wrong (find the better move) and the openings you
+  play most. Progress is saved. *Remember my weak spots* keeps a note «Шахматы: мои слабые места»
+  in Memory (project «шахматы»), updated after each game with the teacher.
+- **Ask** — move pieces on the board or paste a FEN or PGN and ask «что здесь делать?».
+
+The teacher talks Russian. Every move it names is checked against the engine's lines — a sentence
+with a made-up move is never shown — and without a model it still answers from the engine alone.
+One cheap model call per comment or question, counted in Costs (`CHESS_COACH_MODEL` picks the
+model). The service must be on for Play and Ask; lessons work without it.
+
 Coming next: daily training on positions from your own games, puzzles for your weak motifs,
-chess in moloko's memory and messages, the opening report and playing against the engine.
+chess in moloko's chat and messages, and voice for the teacher.
 
 ## 🎬 Videos (TikTok / YouTube Shorts)
 

@@ -4,7 +4,7 @@ import type { ChessGameOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
@@ -12,6 +12,13 @@ import { chessKeys, getChess, listChessGames, type ChessGameFilter } from "@/lib
 import { cn } from "@/lib/utils";
 
 import { ChessAccountsCard } from "./accounts-card";
+import { AskView } from "./teacher/ask-view";
+import { LessonsView } from "./teacher/lessons-view";
+import { PlayView } from "./teacher/play-view";
+
+const TABS = ["games", "play", "lessons", "ask"] as const;
+type Tab = (typeof TABS)[number];
+const asTab = (value: string | undefined): Tab => (TABS as readonly string[]).includes(value ?? "") ? (value as Tab) : "games";
 
 const SPEEDS = ["bullet", "blitz", "rapid", "classical", "correspondence"] as const;
 const RESULTS = ["win", "loss", "draw"] as const;
@@ -132,8 +139,8 @@ function GameList() {
   );
 }
 
-/** /chess: usernames, the analysis queue, the games. */
-export function ChessView() {
+/** The «Партии» tab: usernames, the analysis queue, the games. */
+function GamesView() {
   const t = useTranslations("chess");
   const overview = useQuery({ queryKey: chessKeys.overview, queryFn: ({ signal }) => getChess(signal) });
   if (overview.isPending) return <LoadingState />;
@@ -160,6 +167,76 @@ export function ChessView() {
         </p>
       )}
       <GameList />
+    </div>
+  );
+}
+
+function ServiceOff() {
+  const t = useTranslations("chess");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("off.title")}</CardTitle>
+        <CardDescription>{t("teacher.off")}</CardDescription>
+      </CardHeader>
+    </Card>
+  );
+}
+
+/** /chess: the games and the teacher (play, lessons, ask), one tab at a time (`?tab=`). */
+export function ChessView({ initialTab }: { initialTab?: string }) {
+  const t = useTranslations("chess.tabs");
+  const [tab, setTab] = useState<Tab>(asTab(initialTab));
+  const overview = useQuery({ queryKey: chessKeys.overview, queryFn: ({ signal }) => getChess(signal) });
+
+  function pick(next: Tab) {
+    setTab(next);
+    window.history.replaceState(null, "", next === "games" ? "/chess" : `/chess?tab=${next}`);
+    document.getElementById(`chess-tab-${next}`)?.focus();
+  }
+
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    const i = TABS.indexOf(tab);
+    if (e.key === "ArrowRight") pick(TABS[(i + 1) % TABS.length] ?? "games");
+    else if (e.key === "ArrowLeft") pick(TABS[(i + TABS.length - 1) % TABS.length] ?? "games");
+  }
+
+  const needsService = tab === "play" || tab === "ask";
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label={t("label")} className="-mx-1 flex gap-1 overflow-x-auto border-b px-1" onKeyDown={onKey}>
+        {TABS.map((name) => (
+          <button
+            key={name}
+            role="tab"
+            type="button"
+            id={`chess-tab-${name}`}
+            aria-selected={tab === name}
+            aria-controls={`chess-panel-${name}`}
+            tabIndex={tab === name ? 0 : -1}
+            onClick={() => pick(name)}
+            data-testid={`chess-tab-${name}`}
+            className={cn(
+              "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm",
+              tab === name ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`chess-panel-${tab}`} aria-labelledby={`chess-tab-${tab}`}>
+        {tab === "games" && <GamesView />}
+        {needsService && overview.data && !overview.data.available ? (
+          <ServiceOff />
+        ) : (
+          <>
+            {tab === "play" && <PlayView />}
+            {tab === "ask" && <AskView />}
+          </>
+        )}
+        {tab === "lessons" && <LessonsView />}
+      </div>
     </div>
   );
 }

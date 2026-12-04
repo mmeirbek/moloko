@@ -5,13 +5,16 @@
 //   GET  /health                              → {status, engines}
 //   POST /v1/pgn/parse {pgn}                  → headers + plies with FENs and facts
 //   POST /v1/eval {fens[], multipv, nodes | movetime_ms} → engine lines per position
+//   POST /v1/facts {items: [{fen, uci?}]}     → tactical facts of a move, or of a position
+//   POST /v1/play {fen, nodes, skill? | elo?} → the engine's move at a chosen strength
 //
 // Scores are from White's point of view (cp = centipawns, mate = moves; + is good for White).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 
 import { parsePgn, position, RulesError, sanLine } from "./rules.ts";
-import { Engine, EnginePool } from "./uci.ts";
+import { moveFacts, positionFacts } from "./tactics.ts";
+import { Engine, EnginePool, type Strength } from "./uci.ts";
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const num = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
@@ -22,6 +25,7 @@ const MAX_BODY = 1_000_000;
 const MAX_POSITIONS = num("CHESS_MAX_POSITIONS", 700);
 const MAX_NODES = num("CHESS_MAX_NODES", 20_000_000);
 const MAX_MOVETIME_MS = num("CHESS_MAX_MOVETIME_MS", 5_000);
+const MAX_FACTS = 20;
 const TIMEOUT_MS = num("CHESS_REQUEST_TIMEOUT_SECONDS", 300) * 1000;
 
 const engines = Array.from(
@@ -119,6 +123,41 @@ async function evaluate(body: Record<string, unknown>): Promise<unknown> {
   });
 }
 
+function facts(body: Record<string, unknown>): unknown {
+  const items = body.items;
+  if (!Array.isArray(items) || items.length === 0 || items.length > MAX_FACTS) {
+    throw new HttpError(400, `items: 1 to ${MAX_FACTS} {fen, uci?} objects`);
+  }
+  return {
+    items: items.map((item: unknown) => {
+      const { fen, uci } = (item ?? {}) as { fen?: unknown; uci?: unknown };
+      if (typeof fen !== "string") throw new HttpError(400, "items[].fen: a FEN string");
+      if (uci == null) return { position: positionFacts(fen) };
+      if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) throw new HttpError(400, "items[].uci: a UCI move");
+      return { move: moveFacts(fen, uci) };
+    }),
+  };
+}
+
+/** The engine's move for play: weaker by `Skill Level` or `UCI_Elo`, always within `nodes`. */
+async function play(body: Record<string, unknown>): Promise<unknown> {
+  if (typeof body.fen !== "string") throw new HttpError(400, "fen: a FEN string");
+  const info = position(body.fen);
+  if (info.over) throw new HttpError(422, "the game is over in this position");
+  const nodes = Math.min(MAX_NODES, Math.max(1000, Math.trunc(Number(body.nodes ?? 200_000))));
+  const strength: Strength = {};
+  if (body.elo != null) strength.elo = Math.min(3190, Math.max(1320, Math.trunc(Number(body.elo))));
+  else if (body.skill != null) strength.skill = Math.min(20, Math.max(0, Math.trunc(Number(body.skill))));
+  const deadline = Date.now() + TIMEOUT_MS;
+  return pool.use(async (engine) => {
+    const found = await engine.search(info.fen, 1, { nodes }, deadline, strength);
+    const uci = found.bestmove;
+    if (!uci || uci === "(none)") throw new HttpError(422, "no legal move");
+    const move = moveFacts(info.fen, uci);
+    return { uci: move.uci, san: move.san, fen_after: move.fen_after, over: move.over };
+  });
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const path = (req.url ?? "/").split("?")[0];
   if (req.method === "GET" && path === "/health") {
@@ -130,6 +169,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const body = await readJson(req);
     if (typeof body.pgn !== "string" || !body.pgn.trim()) throw new HttpError(400, "pgn: a PGN string");
     send(res, 200, parsePgn(body.pgn));
+    return;
+  }
+  if (req.method === "POST" && path === "/v1/facts") {
+    send(res, 200, facts(await readJson(req)));
+    return;
+  }
+  if (req.method === "POST" && path === "/v1/play") {
+    send(res, 200, await play(await readJson(req)));
     return;
   }
   if (req.method === "POST" && path === "/v1/eval") {

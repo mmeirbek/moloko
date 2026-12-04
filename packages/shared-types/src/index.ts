@@ -229,3 +229,21 @@ export type ChessGameDetail = Schemas["ChessGameDetail"];
 export type ChessMistakeOut = Schemas["ChessMistakeOut"];
 export type ChessPlyEval = Schemas["ChessPlyEval"];
 export type ChessLineOut = Schemas["ChessLineOut"];
+
+// Chess teacher (#127)
+export type CoachOverviewOut = Schemas["CoachOverviewOut"];
+export type CoachGameOut = Schemas["CoachGameOut"];
+export type CoachMoveOut = Schemas["CoachMoveOut"];
+export type CoachArrow = Schemas["CoachArrow"];
+export type CoachTactic = Schemas["CoachTactic"];
+export type CoachHintOut = Schemas["CoachHintOut"];
+export type CoachPrefsOut = Schemas["CoachPrefsOut"];
+export type CoachPrefsIn = Schemas["CoachPrefsIn"];
+export type CoachStartIn = Schemas["CoachStartIn"];
+export type CoachMoveIn = Schemas["CoachMoveIn"];
+export type CoachAskIn = Schemas["CoachAskIn"];
+export type CoachLevelOut = Schemas["CoachLevelOut"];
+export type MistakeGroupOut = Schemas["MistakeGroupOut"];
+export type MistakePositionOut = Schemas["MistakePositionOut"];
+export type OpeningOut = Schemas["OpeningOut"];
+export type LessonProgressOut = Schemas["LessonProgressOut"];

@@ -19,6 +19,7 @@ from app.api.v1 import (
     auth,
     chats,
     chess,
+    chess_coach,
     claude_code,
     codex,
     coding,
@@ -84,6 +85,7 @@ protected.include_router(skills.router)
 protected.include_router(push.router)
 protected.include_router(costs.router)
 protected.include_router(chess.router)
+protected.include_router(chess_coach.router)
 protected.include_router(ai_services.router)
 protected.include_router(search.router)
 protected.include_router(videos.router)

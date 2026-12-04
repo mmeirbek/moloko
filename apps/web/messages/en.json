@@ -281,7 +281,7 @@
     },
     "chess": {
       "title": "Chess",
-      "description": "Games from lichess and chess.com: Stockfish finds the mistakes, moloko briefly explains the key ones.",
+      "description": "Games from lichess and chess.com analysed by Stockfish, games with the teacher, lessons and questions about a position.",
       "game": "Game"
     },
     "videos": {
@@ -2627,6 +2627,183 @@
     "openOn": {
       "lichess": "Open on lichess",
       "chesscom": "Open on chess.com"
+    },
+    "tabs": {
+      "label": "Chess sections",
+      "games": "Games",
+      "play": "Play",
+      "lessons": "Lessons",
+      "ask": "Ask"
+    },
+    "teacher": {
+      "name": "Teacher",
+      "thinking": "The teacher is looking at the position…",
+      "writing": "writing…",
+      "chances": "Your chances {win} %",
+      "off": "The teacher needs the chess service with Stockfish: add COMPOSE_PROFILES=chess and CHESS_URL=http://chess:8097 to .env and restart moloko (docs/deployment.md). Lessons work without it.",
+      "source": {
+        "model": "Explained by a model; every move in the text was checked against the engine's lines.",
+        "model_cut": "Explained by a model; {count, plural, one {# sentence with a move outside the engine's lines was removed} other {# sentences with moves outside the engine's lines were removed}}.",
+        "template": "No model: the verdict and moves come from the engine."
+      },
+      "verdict": {
+        "best": "Best move",
+        "good": "Good move",
+        "inaccuracy": "Inaccuracy",
+        "mistake": "Mistake",
+        "blunder": "Blunder"
+      },
+      "board": {
+        "promote": "Promote the pawn to",
+        "cancel": "Cancel",
+        "piece": {
+          "q": "Queen",
+          "r": "Rook",
+          "b": "Bishop",
+          "n": "Knight"
+        }
+      },
+      "play": {
+        "newTitle": "A game with the teacher",
+        "newDescription": "The teacher plays at the strength you pick, judges every move of yours with Stockfish and explains mistakes. Hints and takebacks are allowed.",
+        "level": "Teacher's strength (approximate rating)",
+        "color": "You play",
+        "colors": {
+          "white": "White",
+          "black": "Black",
+          "random": "random"
+        },
+        "noModel": "No model is connected: the teacher will speak briefly, from a template. Moves and evaluations still come from the engine.",
+        "start": "Start the game",
+        "starting": "Setting up the pieces…",
+        "thinking": "The teacher is thinking…",
+        "yourMove": "Your move.",
+        "waiting": "The teacher's move.",
+        "reviewing": "Reviewing the move — the game waits.",
+        "over": {
+          "finished": "Game over: {result}.",
+          "resigned": "You resigned: {result}."
+        },
+        "helloWhite": "Hi! You play White, go ahead. I'll watch every move and tell you when something goes wrong.",
+        "helloBlack": "Hi! You play Black, I've made my move. I'll watch every move and tell you when something goes wrong.",
+        "why": "Why?",
+        "retry": "Retry",
+        "hint": "Hint",
+        "showMove": "Show the move",
+        "hint1": "Look at the piece on {square}.",
+        "hint2": "The engine plays {san}: {line}.",
+        "plan": "What's the plan?",
+        "planTitle": "The plan here",
+        "planQuestion": "What is my plan here and what should I look at?",
+        "takeback": "Take back",
+        "flip": "Flip the board",
+        "resign": "Resign",
+        "resignConfirm": "Resign this game?",
+        "again": "New game",
+        "boardAfter": "The board after your move.",
+        "boardAfterBad": "The board after your move: red is your move, orange the opponent's answer you missed.",
+        "boardBefore": "The board before your move: green is the stronger move.",
+        "showBest": "Best move: {san}",
+        "showThreat": "The opponent's threat",
+        "review": "Show on the board",
+        "continue": "Continue the game"
+      },
+      "lessons": {
+        "sections": {
+          "mine": "From my games",
+          "tactics": "Tactics",
+          "endgame": "Endgame",
+          "opening": "Openings"
+        },
+        "remember": "Remember my weak spots",
+        "rememberHint": "After a game with the teacher moloko updates the note “Шахматы: мои слабые места” in memory (project «шахматы»). You can see and edit it in Memory.",
+        "mineEmpty": "Lessons from your mistakes and openings appear here once games from lichess or chess.com are imported and analysed (the Games tab).",
+        "new": "New",
+        "done": "Done",
+        "stepOf": "Step {step} of {total}",
+        "back": "Lessons",
+        "yourMove": "Your move on the board.",
+        "notThat": "Not that one.",
+        "next": "Next",
+        "previous": "Back",
+        "finish": "Done",
+        "show": "Show",
+        "skip": "Skip",
+        "ask": "Ask the teacher",
+        "askedTitle": "The teacher on this position",
+        "askQuestion": "We are doing the lesson “{title}”. Explain what matters in this position.",
+        "restart": "Start the lesson again",
+        "mine": {
+          "title": "My mistakes: {name}",
+          "summary": "{count, plural, one {# mistake} other {# mistakes}} in analysed games",
+          "intro": "These are positions from your games where the engine found a mistake ({name}, {count} in all). In each, find a stronger move than the one you played.",
+          "task": "Game against {opponent}, {date}. You played {move}, your chances fell from {before} to {after} %. Find a better move.",
+          "hint": "Start with the piece on {square}.",
+          "success": "Yes! The engine plays {best} too.",
+          "line": "The engine's line continues.",
+          "openingTitle": "My opening: {name}",
+          "openingSummary": "{games} games as {color}, {score} % of points",
+          "openingEnd": "This is how your games in “{name}” usually start: {games} games, {score} % of points. Tap “Ask the teacher” to go through the plan."
+        },
+        "items": {
+          "tactics-fork": {
+            "title": "Fork",
+            "summary": "One piece attacks two at once."
+          },
+          "tactics-pin": {
+            "title": "Pin",
+            "summary": "A piece cannot move: the king is behind it."
+          },
+          "tactics-skewer": {
+            "title": "Skewer",
+            "summary": "The valuable piece moves away and exposes the one behind."
+          },
+          "tactics-discovered": {
+            "title": "Discovered attack",
+            "summary": "One piece moves, another strikes."
+          },
+          "endgame-queen-mate": {
+            "title": "Mate with the queen",
+            "summary": "King and queen against a king; beware of stalemate."
+          },
+          "endgame-opposition": {
+            "title": "Opposition",
+            "summary": "A king in front of its pawn walks it to promotion."
+          },
+          "endgame-square": {
+            "title": "The rule of the square",
+            "summary": "Will the king catch the passed pawn?"
+          },
+          "opening-principles": {
+            "title": "Opening principles",
+            "summary": "Centre, development, castling — in the Italian Game."
+          },
+          "opening-scholars-mate": {
+            "title": "Scholar's mate and the defence",
+            "summary": "The trap on f7 and how not to fall for it."
+          },
+          "opening-london": {
+            "title": "London System",
+            "summary": "A simple set-up for White against anything."
+          },
+          "opening-sicilian": {
+            "title": "Sicilian Defence",
+            "summary": "Black's fighting answer to 1. e4."
+          }
+        }
+      },
+      "ask": {
+        "intro": "Move the pieces on the board (for both sides) or paste a FEN or PGN, then ask the teacher. The evaluation and moves come from Stockfish; the teacher explains.",
+        "pasteLabel": "FEN or PGN",
+        "pastePlaceholder": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\nor 1. e4 e5 2. Nf3 Nc6",
+        "load": "Put on the board",
+        "pasteError": "That does not look like a FEN or a PGN with legal moves.",
+        "questionLabel": "Question for the teacher",
+        "questionPlaceholder": "What should I do here?",
+        "ask": "Ask",
+        "flip": "Flip",
+        "reset": "Start position"
+      }
     }
   },
   "helpPrefs": {
