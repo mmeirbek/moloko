@@ -84,9 +84,11 @@ test("agent steps: a live line while it works, then one short line per step that
   await expect(write).toBeVisible({ timeout: 60_000 });
   await expect.poll(async () => (await api<{ task: Task }>(request, "GET", `/tasks/${started.task.id}`)).task.status, { timeout: 60_000 }).toBe("completed");
   await expect(steps.getByTestId("step-live")).toHaveCount(0);
+  // Claude Code's box: IN — what the tool got, OUT — what came out.
   await write.getByRole("button").click();
-  await expect(write.getByText("Что передал инструменту")).toBeVisible();
-  await expect(write.locator("pre").first()).toContainText("notes/plan.md");
+  const box = write.getByTestId("step-box");
+  await expect(box).toContainText("IN");
+  await expect(box.locator("pre").first()).toContainText("notes/plan.md");
   expect(errors).toEqual([]);
 });
 

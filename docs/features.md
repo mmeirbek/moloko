@@ -30,7 +30,13 @@ New here? Install first: [getting-started.md](getting-started.md).
   *Не упоминай* (moloko still knows it but does not bring it up by itself; turn it back on in
   Settings → Memory), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
-- When a request is real work, moloko hands it to its agents and the chat shows the task.
+- When a request is real work, moloko hands it to its agents; their work shows right under your
+  message on the same timeline as in a task, and their answer comes into the chat.
+- **The panel on the right** (the button in the top corner; a sheet on the phone): who answers in
+  this chat (role, model), whether it teaches moloko's memory, how many messages and what they
+  cost — and the task you handed to the agents from this chat (its state, approvals, changes).
+- **Voice mode from a new chat:** the round sound-wave button opens voice mode right away, like
+  ChatGPT; the conversation is saved as a new chat.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
   message box with its send button stays above the keyboard, fields never zoom the page, and
@@ -273,18 +279,22 @@ Coming next: view stats and a learning loop, automatic posting, music.
 
 ## 🤖 Agents and tasks
 
-**Where:** the sidebar (your work list), *Agent Office*, task pages.
+**Where:** the sidebar (your work list), *Agent Office*; a task opens like a chat.
 
 - The **Orchestrator** decides: answer directly, or split the task into parts for your agents and
   merge the results.
 - **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
   budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
   **debugger**.
-- Every task page shows the plan, each agent's steps and tool calls, files and the result; export as
-  Markdown or PDF.
-- **Turns and changes** (task page → *Детали* on the phone): every turn the agent took, with its
-  tokens, cost and time; and under *Изменения* a snapshot of the task's folder after each turn
-  that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
+- **A task opens as a chat**: your request on the right, the agent's answer on the left with its
+  work on a thin timeline, like Claude Code — «Думал 2 с», «**Терминал** Тесты · 1 упал», the
+  agent's short reports — each line folded; tap it for **IN** (the command or arguments) and
+  **OUT** (the result; long output is clipped, *Показать всё* opens it). Approvals wait right
+  there. The message box is the chat's own: write to the agent while it works, stop it, continue
+  or reply after; export the answer as Markdown or PDF.
+- **The panel on the right** (desktop: the button in the top corner; phone: a sheet): the task's
+  goal, state, model, tokens and cost, what waits for you, plan, agents, workspace — no steps.
+  Under *Изменения* a snapshot of the task's folder after each turn that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
   the folder back to that snapshot (only while no agent works in it); the state before is kept as
   a snapshot too, so going back can be undone. Ignored files (`.gitignore`, `node_modules`,
   virtual environments) are not in snapshots and are never touched.
@@ -292,8 +302,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
   *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Each step shows on the task
-  page; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
+  folder, with full access there: commands, file edits, web search. Each step shows in the task's
+  chat; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
   once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
