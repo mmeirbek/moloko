@@ -1980,6 +1980,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects, newest activity first */
+        get: operations["list_projects_api_v1_projects_get"];
+        put?: never;
+        /** Create Project */
+        post: operations["create_project_api_v1_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/items/{kind}/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Star a chat or task, or move it to a project */
+        patch: operations["place_item_api_v1_projects_items__kind___item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Project
+         * @description Its chats and tasks stay, without a project.
+         */
+        delete: operations["delete_project_api_v1_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename or describe */
+        patch: operations["update_project_api_v1_projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge into another */
+        post: operations["merge_project_api_v1_projects__project_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers": {
         parameters: {
             query?: never;
@@ -4312,6 +4385,16 @@ export interface components {
             /** Persona Id */
             persona_id?: string | null;
             /**
+             * Project Id
+             * @description The chat's project (#128)
+             */
+            project_id?: string | null;
+            /**
+             * Starred At
+             * @description In the favourites since
+             */
+            starred_at?: string | null;
+            /**
              * Summary Messages
              * @default 0
              */
@@ -5830,6 +5913,33 @@ export interface components {
              */
             voice?: string | null;
         };
+        /** PlacementOut */
+        PlacementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "task";
+            /** Project Id */
+            project_id: string | null;
+            /** Starred At */
+            starred_at: string | null;
+        };
+        /**
+         * PlacementUpdate
+         * @description Star a chat or task, or move it to a project (null = no project).
+         */
+        PlacementUpdate: {
+            /** Project Id */
+            project_id?: string | null;
+            /** Starred */
+            starred?: boolean | null;
+        };
         /** PlanDecision */
         PlanDecision: {
             /**
@@ -5962,72 +6072,14 @@ export interface components {
              */
             display_name?: string | null;
         };
-        /** ProjectCreate */
-        ProjectCreate: {
+        /** ProjectMerge */
+        ProjectMerge: {
             /**
-             * Idea
-             * @default
-             */
-            idea?: string;
-            /**
-             * Language
-             * @default ru
-             */
-            language?: string;
-            /** Planned For */
-            planned_for?: string | null;
-            /** Title */
-            title: string;
-        };
-        /** ProjectOut */
-        ProjectOut: {
-            /** Assets */
-            assets: components["schemas"]["AssetOut"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Estimated Seconds */
-            estimated_seconds: number;
-            /** Hook */
-            hook: string;
-            /**
-             * Id
+             * Into
              * Format: uuid
+             * @description The project that keeps the chats; this one is removed
              */
-            id: string;
-            /** Idea */
-            idea: string;
-            /** Language */
-            language: string;
-            latest_render: components["schemas"]["RenderOut"] | null;
-            /** Notes */
-            notes: string;
-            /** Planned For */
-            planned_for: string | null;
-            /** Posts */
-            posts: components["schemas"]["PostOut"][];
-            /** Scenes */
-            scenes: components["schemas"]["Scene"][];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "idea" | "scripted" | "ready" | "posted" | "archived";
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            voice: components["schemas"]["AssetOut"] | null;
-            /**
-             * Voice Mode
-             * @enum {string}
-             */
-            voice_mode: "own" | "tts" | "none";
+            into: string;
         };
         /**
          * ProjectSummary
@@ -6059,33 +6111,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /**
-         * ProjectUpdate
-         * @description Only the fields sent change; ``scenes`` replaces the whole script.
-         */
-        ProjectUpdate: {
-            /**
-             * Clear Planned For
-             * @default false
-             */
-            clear_planned_for?: boolean;
-            /** Hook */
-            hook?: string | null;
-            /** Idea */
-            idea?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Planned For */
-            planned_for?: string | null;
-            /** Scenes */
-            scenes?: components["schemas"]["Scene"][] | null;
-            /** Status */
-            status?: ("idea" | "scripted" | "ready" | "posted" | "archived") | null;
-            /** Title */
-            title?: string | null;
-            /** Voice Mode */
-            voice_mode?: ("own" | "tts" | "none") | null;
         };
         /** ProviderCreate */
         ProviderCreate: {
@@ -7093,6 +7118,8 @@ export interface components {
             priority: number;
             /** Progress */
             progress: number;
+            /** Project Id */
+            project_id?: string | null;
             /** Requested By Agent Id */
             requested_by_agent_id?: string | null;
             /** Result */
@@ -7101,6 +7128,8 @@ export interface components {
             retry_of_id: string | null;
             /** Run Id */
             run_id: string | null;
+            /** Starred At */
+            starred_at?: string | null;
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -7557,6 +7586,156 @@ export interface components {
             name: string;
             /** Task Id */
             task_id: string | null;
+        };
+        /** ProjectCreate */
+        app__schemas__projects__ProjectCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Name */
+            name: string;
+        };
+        /** ProjectOut */
+        app__schemas__projects__ProjectOut: {
+            /**
+             * Chats
+             * @description How many chats are in it
+             * @default 0
+             */
+            chats?: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description "moloko" (sorted by itself) or "owner"
+             */
+            created_by: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Tasks
+             * @description How many top-level tasks are in it
+             * @default 0
+             */
+            tasks?: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ProjectUpdate */
+        app__schemas__projects__ProjectUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** ProjectCreate */
+        app__schemas__videos__ProjectCreate: {
+            /**
+             * Idea
+             * @default
+             */
+            idea?: string;
+            /**
+             * Language
+             * @default ru
+             */
+            language?: string;
+            /** Planned For */
+            planned_for?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ProjectOut */
+        app__schemas__videos__ProjectOut: {
+            /** Assets */
+            assets: components["schemas"]["AssetOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Estimated Seconds */
+            estimated_seconds: number;
+            /** Hook */
+            hook: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Idea */
+            idea: string;
+            /** Language */
+            language: string;
+            latest_render: components["schemas"]["RenderOut"] | null;
+            /** Notes */
+            notes: string;
+            /** Planned For */
+            planned_for: string | null;
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
+            /** Scenes */
+            scenes: components["schemas"]["Scene"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "idea" | "scripted" | "ready" | "posted" | "archived";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            voice: components["schemas"]["AssetOut"] | null;
+            /**
+             * Voice Mode
+             * @enum {string}
+             */
+            voice_mode: "own" | "tts" | "none";
+        };
+        /**
+         * ProjectUpdate
+         * @description Only the fields sent change; ``scenes`` replaces the whole script.
+         */
+        app__schemas__videos__ProjectUpdate: {
+            /**
+             * Clear Planned For
+             * @default false
+             */
+            clear_planned_for?: boolean;
+            /** Hook */
+            hook?: string | null;
+            /** Idea */
+            idea?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Planned For */
+            planned_for?: string | null;
+            /** Scenes */
+            scenes?: components["schemas"]["Scene"][] | null;
+            /** Status */
+            status?: ("idea" | "scripted" | "ready" | "posted" | "archived") | null;
+            /** Title */
+            title?: string | null;
+            /** Voice Mode */
+            voice_mode?: ("own" | "tts" | "none") | null;
         };
     };
     responses: never;
@@ -8929,6 +9108,9 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                /** @description Only the favourites */
+                starred?: boolean;
+                project_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -11824,6 +12006,194 @@ export interface operations {
             };
         };
     };
+    list_projects_api_v1_projects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"][];
+                };
+            };
+        };
+    };
+    create_project_api_v1_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__schemas__projects__ProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    place_item_api_v1_projects_items__kind___item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "chat" | "task";
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlacementUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_project_api_v1_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_project_api_v1_projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__schemas__projects__ProjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    merge_project_api_v1_projects__project_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_providers_api_v1_providers_get: {
         parameters: {
             query?: never;
@@ -12761,6 +13131,9 @@ export interface operations {
                 include_subtasks?: boolean;
                 limit?: number;
                 cursor?: string | null;
+                /** @description Only the favourites */
+                starred?: boolean;
+                project_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -13717,7 +14090,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectCreate"];
+                "application/json": components["schemas"]["app__schemas__videos__ProjectCreate"];
             };
         };
         responses: {
@@ -13727,7 +14100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectOut"];
+                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -13758,7 +14131,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectOut"];
+                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -13812,7 +14185,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectUpdate"];
+                "application/json": components["schemas"]["app__schemas__videos__ProjectUpdate"];
             };
         };
         responses: {
@@ -13822,7 +14195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectOut"];
+                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -13960,7 +14333,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectOut"];
+                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
                 };
             };
             /** @description Validation Error */
