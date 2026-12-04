@@ -18,7 +18,7 @@ def _name(value: str | None) -> str | None:
     return name
 
 
-class ProjectOut(BaseModel):
+class WorkProjectOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -31,7 +31,7 @@ class ProjectOut(BaseModel):
     updated_at: datetime
 
 
-class ProjectCreate(BaseModel):
+class WorkProjectCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=100)
@@ -40,7 +40,7 @@ class ProjectCreate(BaseModel):
     _clean = field_validator("name")(_name)
 
 
-class ProjectUpdate(BaseModel):
+class WorkProjectUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
@@ -49,7 +49,7 @@ class ProjectUpdate(BaseModel):
     _clean = field_validator("name")(_name)
 
 
-class ProjectMerge(BaseModel):
+class WorkProjectMerge(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     into: uuid.UUID = Field(description="The project that keeps the chats; this one is removed")

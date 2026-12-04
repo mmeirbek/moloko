@@ -19,7 +19,7 @@ from app.models.chat import Conversation
 from app.models.memory import Memory
 from app.models.project import Project
 from app.models.task import Task
-from app.schemas.projects import ItemKind, PlacementOut, PlacementUpdate, ProjectOut
+from app.schemas.projects import ItemKind, PlacementOut, PlacementUpdate, WorkProjectOut
 from app.services.audit import AuditService
 
 By = Literal["moloko", "owner"]
@@ -48,7 +48,7 @@ class ProjectService:
         )
         return rows.scalars().first()
 
-    async def list_projects(self, user_id: uuid.UUID) -> list[ProjectOut]:
+    async def list_projects(self, user_id: uuid.UUID) -> list[WorkProjectOut]:
         chats = (
             select(Conversation.project_id, func.count().label("n"))
             .where(Conversation.user_id == user_id, Conversation.project_id.is_not(None))
@@ -73,11 +73,11 @@ class ProjectService:
             .order_by(Project.updated_at.desc(), Project.id)
         )
         return [
-            ProjectOut.model_validate(p).model_copy(update={"chats": c, "tasks": t})
+            WorkProjectOut.model_validate(p).model_copy(update={"chats": c, "tasks": t})
             for p, c, t in rows.all()
         ]
 
-    async def out(self, user_id: uuid.UUID, project_id: uuid.UUID) -> ProjectOut:
+    async def out(self, user_id: uuid.UUID, project_id: uuid.UUID) -> WorkProjectOut:
         for p in await self.list_projects(user_id):
             if p.id == project_id:
                 return p

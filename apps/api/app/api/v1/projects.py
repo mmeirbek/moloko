@@ -11,33 +11,35 @@ from app.schemas.projects import (
     ItemKind,
     PlacementOut,
     PlacementUpdate,
-    ProjectCreate,
-    ProjectMerge,
-    ProjectOut,
-    ProjectUpdate,
+    WorkProjectCreate,
+    WorkProjectMerge,
+    WorkProjectOut,
+    WorkProjectUpdate,
 )
 from app.services.projects import ProjectService
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
-@router.get("", response_model=list[ProjectOut], summary="Projects, newest activity first")
-async def list_projects(ctx: CurrentAuth, db: DbSession) -> list[ProjectOut]:
+@router.get("", response_model=list[WorkProjectOut], summary="Projects, newest activity first")
+async def list_projects(ctx: CurrentAuth, db: DbSession) -> list[WorkProjectOut]:
     return await ProjectService(db).list_projects(ctx.user.id)
 
 
-@router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
-async def create_project(body: ProjectCreate, ctx: CurrentAuth, db: DbSession) -> ProjectOut:
+@router.post("", response_model=WorkProjectOut, status_code=status.HTTP_201_CREATED)
+async def create_project(
+    body: WorkProjectCreate, ctx: CurrentAuth, db: DbSession
+) -> WorkProjectOut:
     service = ProjectService(db)
     project = await service.create(ctx.user.id, body.name, body.description)
     await db.commit()
     return await service.out(ctx.user.id, project.id)
 
 
-@router.patch("/{project_id}", response_model=ProjectOut, summary="Rename or describe")
+@router.patch("/{project_id}", response_model=WorkProjectOut, summary="Rename or describe")
 async def update_project(
-    project_id: uuid.UUID, body: ProjectUpdate, ctx: CurrentAuth, db: DbSession
-) -> ProjectOut:
+    project_id: uuid.UUID, body: WorkProjectUpdate, ctx: CurrentAuth, db: DbSession
+) -> WorkProjectOut:
     service = ProjectService(db)
     await service.update(ctx.user.id, project_id, body.name, body.description)
     await db.commit()
@@ -52,10 +54,10 @@ async def delete_project(project_id: uuid.UUID, ctx: CurrentAuth, db: DbSession)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{project_id}/merge", response_model=ProjectOut, summary="Merge into another")
+@router.post("/{project_id}/merge", response_model=WorkProjectOut, summary="Merge into another")
 async def merge_project(
-    project_id: uuid.UUID, body: ProjectMerge, ctx: CurrentAuth, db: DbSession
-) -> ProjectOut:
+    project_id: uuid.UUID, body: WorkProjectMerge, ctx: CurrentAuth, db: DbSession
+) -> WorkProjectOut:
     service = ProjectService(db)
     target = await service.merge(ctx.user.id, project_id, body.into)
     await db.commit()

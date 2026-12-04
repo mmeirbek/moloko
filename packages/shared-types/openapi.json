@@ -7899,20 +7899,181 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
-      "ProjectMerge": {
+      "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
-          "into": {
-            "description": "The project that keeps the chats; this one is removed",
-            "format": "uuid",
-            "title": "Into",
+          "idea": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Idea",
+            "type": "string"
+          },
+          "language": {
+            "default": "ru",
+            "pattern": "^[a-z]{2}$",
+            "title": "Language",
+            "type": "string"
+          },
+          "planned_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned For"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
             "type": "string"
           }
         },
         "required": [
-          "into"
+          "title"
         ],
-        "title": "ProjectMerge",
+        "title": "ProjectCreate",
+        "type": "object"
+      },
+      "ProjectOut": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetOut"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "estimated_seconds": {
+            "title": "Estimated Seconds",
+            "type": "number"
+          },
+          "hook": {
+            "title": "Hook",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idea": {
+            "title": "Idea",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "latest_render": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenderOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "planned_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned For"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/Scene"
+            },
+            "title": "Scenes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "idea",
+              "scripted",
+              "ready",
+              "posted",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voice_mode": {
+            "enum": [
+              "own",
+              "tts",
+              "none"
+            ],
+            "title": "Voice Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "language",
+          "idea",
+          "hook",
+          "scenes",
+          "voice_mode",
+          "voice",
+          "planned_for",
+          "notes",
+          "created_at",
+          "updated_at",
+          "latest_render",
+          "assets",
+          "posts",
+          "estimated_seconds"
+        ],
+        "title": "ProjectOut",
         "type": "object"
       },
       "ProjectSummary": {
@@ -8001,6 +8162,128 @@
           "render_status"
         ],
         "title": "ProjectSummary",
+        "type": "object"
+      },
+      "ProjectUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; ``scenes`` replaces the whole script.",
+        "properties": {
+          "clear_planned_for": {
+            "default": false,
+            "title": "Clear Planned For",
+            "type": "boolean"
+          },
+          "hook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hook"
+          },
+          "idea": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idea"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "planned_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned For"
+          },
+          "scenes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Scene"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenes"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "idea",
+                  "scripted",
+                  "ready",
+                  "posted",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "voice_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "own",
+                  "tts",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mode"
+          }
+        },
+        "title": "ProjectUpdate",
         "type": "object"
       },
       "ProviderCreate": {
@@ -11936,6 +12219,130 @@
         "title": "UserOut",
         "type": "object"
       },
+      "WorkProjectCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "WorkProjectCreate",
+        "type": "object"
+      },
+      "WorkProjectMerge": {
+        "additionalProperties": false,
+        "properties": {
+          "into": {
+            "description": "The project that keeps the chats; this one is removed",
+            "format": "uuid",
+            "title": "Into",
+            "type": "string"
+          }
+        },
+        "required": [
+          "into"
+        ],
+        "title": "WorkProjectMerge",
+        "type": "object"
+      },
+      "WorkProjectOut": {
+        "properties": {
+          "chats": {
+            "default": 0,
+            "description": "How many chats are in it",
+            "title": "Chats",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "\"moloko\" (sorted by itself) or \"owner\"",
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tasks": {
+            "default": 0,
+            "description": "How many top-level tasks are in it",
+            "title": "Tasks",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkProjectOut",
+        "type": "object"
+      },
+      "WorkProjectUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "WorkProjectUpdate",
+        "type": "object"
+      },
       "WorkspaceCreate": {
         "additionalProperties": false,
         "properties": {
@@ -12068,413 +12475,6 @@
           "cleaned_at"
         ],
         "title": "WorkspaceOut",
-        "type": "object"
-      },
-      "app__schemas__projects__ProjectCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "description": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Description",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "ProjectCreate",
-        "type": "object"
-      },
-      "app__schemas__projects__ProjectOut": {
-        "properties": {
-          "chats": {
-            "default": 0,
-            "description": "How many chats are in it",
-            "title": "Chats",
-            "type": "integer"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "description": "\"moloko\" (sorted by itself) or \"owner\"",
-            "title": "Created By",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "tasks": {
-            "default": 0,
-            "description": "How many top-level tasks are in it",
-            "title": "Tasks",
-            "type": "integer"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "description",
-          "created_by",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "ProjectOut",
-        "type": "object"
-      },
-      "app__schemas__projects__ProjectUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          }
-        },
-        "title": "ProjectUpdate",
-        "type": "object"
-      },
-      "app__schemas__videos__ProjectCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "idea": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Idea",
-            "type": "string"
-          },
-          "language": {
-            "default": "ru",
-            "pattern": "^[a-z]{2}$",
-            "title": "Language",
-            "type": "string"
-          },
-          "planned_for": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned For"
-          },
-          "title": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "ProjectCreate",
-        "type": "object"
-      },
-      "app__schemas__videos__ProjectOut": {
-        "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetOut"
-            },
-            "title": "Assets",
-            "type": "array"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "estimated_seconds": {
-            "title": "Estimated Seconds",
-            "type": "number"
-          },
-          "hook": {
-            "title": "Hook",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "idea": {
-            "title": "Idea",
-            "type": "string"
-          },
-          "language": {
-            "title": "Language",
-            "type": "string"
-          },
-          "latest_render": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RenderOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "planned_for": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned For"
-          },
-          "posts": {
-            "items": {
-              "$ref": "#/components/schemas/PostOut"
-            },
-            "title": "Posts",
-            "type": "array"
-          },
-          "scenes": {
-            "items": {
-              "$ref": "#/components/schemas/Scene"
-            },
-            "title": "Scenes",
-            "type": "array"
-          },
-          "status": {
-            "enum": [
-              "idea",
-              "scripted",
-              "ready",
-              "posted",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "voice": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AssetOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "voice_mode": {
-            "enum": [
-              "own",
-              "tts",
-              "none"
-            ],
-            "title": "Voice Mode",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "status",
-          "language",
-          "idea",
-          "hook",
-          "scenes",
-          "voice_mode",
-          "voice",
-          "planned_for",
-          "notes",
-          "created_at",
-          "updated_at",
-          "latest_render",
-          "assets",
-          "posts",
-          "estimated_seconds"
-        ],
-        "title": "ProjectOut",
-        "type": "object"
-      },
-      "app__schemas__videos__ProjectUpdate": {
-        "additionalProperties": false,
-        "description": "Only the fields sent change; ``scenes`` replaces the whole script.",
-        "properties": {
-          "clear_planned_for": {
-            "default": false,
-            "title": "Clear Planned For",
-            "type": "boolean"
-          },
-          "hook": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hook"
-          },
-          "idea": {
-            "anyOf": [
-              {
-                "maxLength": 4000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Idea"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "maxLength": 4000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          },
-          "planned_for": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned For"
-          },
-          "scenes": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/Scene"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scenes"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "idea",
-                  "scripted",
-                  "ready",
-                  "posted",
-                  "archived"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "voice_mode": {
-            "anyOf": [
-              {
-                "enum": [
-                  "own",
-                  "tts",
-                  "none"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Voice Mode"
-          }
-        },
-        "title": "ProjectUpdate",
         "type": "object"
       }
     }
@@ -18768,7 +18768,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/app__schemas__projects__ProjectOut"
+                    "$ref": "#/components/schemas/WorkProjectOut"
                   },
                   "title": "Response List Projects Api V1 Projects Get",
                   "type": "array"
@@ -18789,7 +18789,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__projects__ProjectCreate"
+                "$ref": "#/components/schemas/WorkProjectCreate"
               }
             }
           },
@@ -18800,7 +18800,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__projects__ProjectOut"
+                  "$ref": "#/components/schemas/WorkProjectOut"
                 }
               }
             },
@@ -18943,7 +18943,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__projects__ProjectUpdate"
+                "$ref": "#/components/schemas/WorkProjectUpdate"
               }
             }
           },
@@ -18954,7 +18954,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__projects__ProjectOut"
+                  "$ref": "#/components/schemas/WorkProjectOut"
                 }
               }
             },
@@ -18996,7 +18996,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectMerge"
+                "$ref": "#/components/schemas/WorkProjectMerge"
               }
             }
           },
@@ -19007,7 +19007,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__projects__ProjectOut"
+                  "$ref": "#/components/schemas/WorkProjectOut"
                 }
               }
             },
@@ -21829,7 +21829,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__videos__ProjectCreate"
+                "$ref": "#/components/schemas/ProjectCreate"
               }
             }
           },
@@ -21840,7 +21840,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__videos__ProjectOut"
+                  "$ref": "#/components/schemas/ProjectOut"
                 }
               }
             },
@@ -21917,7 +21917,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__videos__ProjectOut"
+                  "$ref": "#/components/schemas/ProjectOut"
                 }
               }
             },
@@ -21957,7 +21957,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__videos__ProjectUpdate"
+                "$ref": "#/components/schemas/ProjectUpdate"
               }
             }
           },
@@ -21968,7 +21968,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__videos__ProjectOut"
+                  "$ref": "#/components/schemas/ProjectOut"
                 }
               }
             },
@@ -22184,7 +22184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__videos__ProjectOut"
+                  "$ref": "#/components/schemas/ProjectOut"
                 }
               }
             },

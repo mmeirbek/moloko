@@ -6072,14 +6072,72 @@ export interface components {
              */
             display_name?: string | null;
         };
-        /** ProjectMerge */
-        ProjectMerge: {
+        /** ProjectCreate */
+        ProjectCreate: {
             /**
-             * Into
-             * Format: uuid
-             * @description The project that keeps the chats; this one is removed
+             * Idea
+             * @default
              */
-            into: string;
+            idea?: string;
+            /**
+             * Language
+             * @default ru
+             */
+            language?: string;
+            /** Planned For */
+            planned_for?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /** Assets */
+            assets: components["schemas"]["AssetOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Estimated Seconds */
+            estimated_seconds: number;
+            /** Hook */
+            hook: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Idea */
+            idea: string;
+            /** Language */
+            language: string;
+            latest_render: components["schemas"]["RenderOut"] | null;
+            /** Notes */
+            notes: string;
+            /** Planned For */
+            planned_for: string | null;
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
+            /** Scenes */
+            scenes: components["schemas"]["Scene"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "idea" | "scripted" | "ready" | "posted" | "archived";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            voice: components["schemas"]["AssetOut"] | null;
+            /**
+             * Voice Mode
+             * @enum {string}
+             */
+            voice_mode: "own" | "tts" | "none";
         };
         /**
          * ProjectSummary
@@ -6111,6 +6169,33 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ProjectUpdate
+         * @description Only the fields sent change; ``scenes`` replaces the whole script.
+         */
+        ProjectUpdate: {
+            /**
+             * Clear Planned For
+             * @default false
+             */
+            clear_planned_for?: boolean;
+            /** Hook */
+            hook?: string | null;
+            /** Idea */
+            idea?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Planned For */
+            planned_for?: string | null;
+            /** Scenes */
+            scenes?: components["schemas"]["Scene"][] | null;
+            /** Status */
+            status?: ("idea" | "scripted" | "ready" | "posted" | "archived") | null;
+            /** Title */
+            title?: string | null;
+            /** Voice Mode */
+            voice_mode?: ("own" | "tts" | "none") | null;
         };
         /** ProviderCreate */
         ProviderCreate: {
@@ -7533,6 +7618,71 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** WorkProjectCreate */
+        WorkProjectCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Name */
+            name: string;
+        };
+        /** WorkProjectMerge */
+        WorkProjectMerge: {
+            /**
+             * Into
+             * Format: uuid
+             * @description The project that keeps the chats; this one is removed
+             */
+            into: string;
+        };
+        /** WorkProjectOut */
+        WorkProjectOut: {
+            /**
+             * Chats
+             * @description How many chats are in it
+             * @default 0
+             */
+            chats?: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description "moloko" (sorted by itself) or "owner"
+             */
+            created_by: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Tasks
+             * @description How many top-level tasks are in it
+             * @default 0
+             */
+            tasks?: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** WorkProjectUpdate */
+        WorkProjectUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** WorkspaceCreate */
         WorkspaceCreate: {
             /** Name */
@@ -7586,156 +7736,6 @@ export interface components {
             name: string;
             /** Task Id */
             task_id: string | null;
-        };
-        /** ProjectCreate */
-        app__schemas__projects__ProjectCreate: {
-            /**
-             * Description
-             * @default
-             */
-            description?: string;
-            /** Name */
-            name: string;
-        };
-        /** ProjectOut */
-        app__schemas__projects__ProjectOut: {
-            /**
-             * Chats
-             * @description How many chats are in it
-             * @default 0
-             */
-            chats?: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Created By
-             * @description "moloko" (sorted by itself) or "owner"
-             */
-            created_by: string;
-            /** Description */
-            description: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * Tasks
-             * @description How many top-level tasks are in it
-             * @default 0
-             */
-            tasks?: number;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** ProjectUpdate */
-        app__schemas__projects__ProjectUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Name */
-            name?: string | null;
-        };
-        /** ProjectCreate */
-        app__schemas__videos__ProjectCreate: {
-            /**
-             * Idea
-             * @default
-             */
-            idea?: string;
-            /**
-             * Language
-             * @default ru
-             */
-            language?: string;
-            /** Planned For */
-            planned_for?: string | null;
-            /** Title */
-            title: string;
-        };
-        /** ProjectOut */
-        app__schemas__videos__ProjectOut: {
-            /** Assets */
-            assets: components["schemas"]["AssetOut"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Estimated Seconds */
-            estimated_seconds: number;
-            /** Hook */
-            hook: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Idea */
-            idea: string;
-            /** Language */
-            language: string;
-            latest_render: components["schemas"]["RenderOut"] | null;
-            /** Notes */
-            notes: string;
-            /** Planned For */
-            planned_for: string | null;
-            /** Posts */
-            posts: components["schemas"]["PostOut"][];
-            /** Scenes */
-            scenes: components["schemas"]["Scene"][];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "idea" | "scripted" | "ready" | "posted" | "archived";
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            voice: components["schemas"]["AssetOut"] | null;
-            /**
-             * Voice Mode
-             * @enum {string}
-             */
-            voice_mode: "own" | "tts" | "none";
-        };
-        /**
-         * ProjectUpdate
-         * @description Only the fields sent change; ``scenes`` replaces the whole script.
-         */
-        app__schemas__videos__ProjectUpdate: {
-            /**
-             * Clear Planned For
-             * @default false
-             */
-            clear_planned_for?: boolean;
-            /** Hook */
-            hook?: string | null;
-            /** Idea */
-            idea?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Planned For */
-            planned_for?: string | null;
-            /** Scenes */
-            scenes?: components["schemas"]["Scene"][] | null;
-            /** Status */
-            status?: ("idea" | "scripted" | "ready" | "posted" | "archived") | null;
-            /** Title */
-            title?: string | null;
-            /** Voice Mode */
-            voice_mode?: ("own" | "tts" | "none") | null;
         };
     };
     responses: never;
@@ -12021,7 +12021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"][];
+                    "application/json": components["schemas"]["WorkProjectOut"][];
                 };
             };
         };
@@ -12035,7 +12035,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__projects__ProjectCreate"];
+                "application/json": components["schemas"]["WorkProjectCreate"];
             };
         };
         responses: {
@@ -12045,7 +12045,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                    "application/json": components["schemas"]["WorkProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -12135,7 +12135,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__projects__ProjectUpdate"];
+                "application/json": components["schemas"]["WorkProjectUpdate"];
             };
         };
         responses: {
@@ -12145,7 +12145,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                    "application/json": components["schemas"]["WorkProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -12170,7 +12170,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectMerge"];
+                "application/json": components["schemas"]["WorkProjectMerge"];
             };
         };
         responses: {
@@ -12180,7 +12180,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__projects__ProjectOut"];
+                    "application/json": components["schemas"]["WorkProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -14090,7 +14090,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__videos__ProjectCreate"];
+                "application/json": components["schemas"]["ProjectCreate"];
             };
         };
         responses: {
@@ -14100,7 +14100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
+                    "application/json": components["schemas"]["ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -14131,7 +14131,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
+                    "application/json": components["schemas"]["ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -14185,7 +14185,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__videos__ProjectUpdate"];
+                "application/json": components["schemas"]["ProjectUpdate"];
             };
         };
         responses: {
@@ -14195,7 +14195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
+                    "application/json": components["schemas"]["ProjectOut"];
                 };
             };
             /** @description Validation Error */
@@ -14333,7 +14333,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__schemas__videos__ProjectOut"];
+                    "application/json": components["schemas"]["ProjectOut"];
                 };
             };
             /** @description Validation Error */
