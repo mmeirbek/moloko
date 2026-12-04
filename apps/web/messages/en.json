@@ -183,7 +183,8 @@
     "video_script_failed": "The model did not return a usable script. Try again or write it yourself.",
     "video_stock_failed": "Stock videos are not available right now.",
     "video_too_many_scenes": "Too many scenes.",
-    "video_scene_too_long": "A scene's text is too long."
+    "video_scene_too_long": "A scene's text is too long.",
+    "skill_builtin": "A built-in skill can't be deleted: switch it off instead."
   },
   "preferences": {
     "theme": "Theme",
@@ -2530,7 +2531,8 @@
     "source": {
       "manual": "yours",
       "import": "imported",
-      "task": "from a task"
+      "task": "from a task",
+      "builtin": "built-in"
     }
   },
   "chess": {
@@ -2856,6 +2858,44 @@
       "markPosted": "Mark",
       "link": "link",
       "removePost": "Remove the mark"
+    },
+    "studio": {
+      "title": "How the video is made",
+      "progress": "Video render",
+      "storyboard": "Storyboard",
+      "finding": "finding a shot…",
+      "stages": {
+        "script": "Script",
+        "voice": "Voice",
+        "words": "Captions",
+        "stock": "Footage",
+        "render": "Edit",
+        "done": "Ready"
+      },
+      "states": {
+        "waiting": "waiting",
+        "active": "in progress",
+        "done": "done",
+        "failed": "failed",
+        "skipped": "skipped"
+      },
+      "picture": {
+        "ready": "shot ready",
+        "searching": "finding a shot",
+        "waiting": "a shot will be found",
+        "plain": "colour background"
+      },
+      "now": {
+        "idle": "Script → voice → “Render video”. moloko does the rest.",
+        "writing": "moloko is writing the script in your style…",
+        "queued": "Queued — it starts when the server is free.",
+        "voice": "Preparing the voice: trimming silence, levelling…",
+        "words": "Listening to the recording and timing captions word by word…",
+        "stock": "Finding footage: {have} of {want}",
+        "render": "Editing: ffmpeg is putting together 1080×1920 with captions…",
+        "failed": "Stopped at the “{stage}” stage",
+        "completed": "The video is ready — see below."
+      }
     }
   }
 }

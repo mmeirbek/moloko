@@ -87,3 +87,83 @@ export function fromLocalInput(value: string): string | null {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+/** The studio's visible pipeline: what the owner sees happen, in order. */
+export const STAGES = ["script", "voice", "words", "stock", "render", "done"] as const;
+export type Stage = (typeof STAGES)[number];
+export type StageState = "waiting" | "active" | "done" | "failed" | "skipped";
+
+export interface PipelineInput {
+  scenes: number;
+  writing: boolean;
+  voiceMode: string;
+  hasVoice: boolean;
+  render: { status: string; step?: string | null } | null | undefined;
+}
+
+/** Each stage's state, only from what the API says (the render row is the truth). */
+export function stageStates(input: PipelineInput): Record<Stage, StageState> {
+  const out = Object.fromEntries(STAGES.map((s) => [s, "waiting"])) as Record<Stage, StageState>;
+  out.script = input.writing ? "active" : input.scenes > 0 ? "done" : "waiting";
+  const voiceSkipped = input.voiceMode === "none";
+  const render = input.render;
+  if (render?.status === "completed") {
+    for (const s of STAGES) if (s !== "script") out[s] = "done";
+    if (voiceSkipped) out.voice = "skipped";
+    return out;
+  }
+  if (render && (render.status === "running" || render.status === "failed")) {
+    const at = render.step && RENDER_STEPS.includes(render.step as RenderStep) ? (render.step as RenderStep) : null;
+    // a failed render from before steps were kept: the montage is the safest guess
+    const current = at ?? (render.status === "failed" ? "render" : "voice");
+    const index = RENDER_STEPS.indexOf(current);
+    RENDER_STEPS.forEach((s, i) => {
+      out[s] = i < index ? "done" : i === index ? (render.status === "failed" ? "failed" : "active") : "waiting";
+    });
+    if (voiceSkipped && out.voice === "done") out.voice = "skipped";
+    return out;
+  }
+  // idle (no render, queued, cancelled): what is ready before the montage
+  out.voice = voiceSkipped ? "skipped" : input.hasVoice ? "done" : "waiting";
+  return out;
+}
+
+/** 0…1 for the progress bar: finished render steps, plus the share of scenes that already
+ *  have their picture while clips are being found. ffmpeg reports no progress of its own. */
+export function renderProgress(
+  render: { status: string; step?: string | null } | null | undefined,
+  scenesWithPicture: number,
+  scenesWanting: number,
+): number {
+  if (!render) return 0;
+  if (render.status === "completed") return 1;
+  if (render.status !== "running") return 0;
+  const index = Math.max(0, RENDER_STEPS.indexOf((render.step ?? "voice") as RenderStep));
+  const within = render.step === "stock" && scenesWanting > 0 ? Math.min(1, scenesWithPicture / scenesWanting) : 0;
+  return (index + within) / RENDER_STEPS.length;
+}
+
+export type ScenePicture = "ready" | "searching" | "waiting" | "plain";
+
+/** One scene card: its picture is there, is being found right now, will be found, or the
+ *  scene renders on a colour background. */
+export function scenePicture(
+  scene: Pick<VideoScene, "asset_id" | "visual_query">,
+  hasAsset: boolean,
+  stockOn: boolean,
+  renderStep: string | null,
+): ScenePicture {
+  if (scene.asset_id && hasAsset) return "ready";
+  if (!stockOn || !(scene.visual_query ?? "").trim()) return "plain";
+  if (renderStep === "stock") return "searching";
+  return renderStep === "voice" || renderStep === "words" ? "waiting" : "plain";
+}
+
+/** The owner's unsaved scenes, plus the pictures the server put on scenes that had none (a
+ *  render saves each found clip at once). Nothing the owner typed is replaced. */
+export function withFoundPictures(local: VideoScene[], server: VideoScene[]): VideoScene[] {
+  return local.map((scene, i) => {
+    const found = server[i]?.asset_id;
+    return !scene.asset_id && found ? { ...scene, asset_id: found } : scene;
+  });
+}

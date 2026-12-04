@@ -1,0 +1,138 @@
+/*
+ * Video studio (#129): the pipeline, the scene cards and the reveal of the finished video.
+ * Only transform, opacity and filter animate (the compositor does it, cheap on a phone), and
+ * only while something is in progress — like a spinner. With reduced motion everything is
+ * still and the state shows by colour and text.
+ */
+
+/* A placeholder that is on its way: a soft tinted gradient with a light passing over it. */
+.studio-placeholder {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--sky) 22%, transparent), transparent 60%),
+    radial-gradient(120% 80% at 100% 100%, color-mix(in srgb, var(--grass) 16%, transparent), transparent 60%),
+    var(--muted);
+}
+.studio-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--card) 70%, transparent) 50%,
+    transparent 80%
+  );
+}
+
+/* The current stage: a ring that breathes out from its dot. */
+.studio-ring::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid var(--sky);
+  opacity: 0;
+}
+
+/* The bar while ffmpeg works: it gives no percentage, so a light runs along, honestly. */
+.studio-running::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 55%, transparent), transparent);
+}
+
+@keyframes studio-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes studio-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes studio-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes studio-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+    filter: blur(14px) saturate(0.4);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0) saturate(1.15);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes studio-glow {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes studio-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-sheen::after {
+    animation: studio-sheen 1.8s ease-in-out infinite;
+  }
+  .studio-ring::before {
+    animation: studio-ring 1.6s ease-out infinite;
+  }
+  .studio-running::after {
+    animation: studio-sheen 1.4s linear infinite;
+  }
+  .studio-pop {
+    animation: studio-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .studio-rise {
+    animation: studio-rise 0.35s ease-out both;
+  }
+  .studio-reveal {
+    animation: studio-reveal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .studio-reveal-glow {
+    animation: studio-glow 1.6s ease-out 0.2s both;
+  }
+  .studio-bar {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

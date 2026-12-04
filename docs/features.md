@@ -267,7 +267,9 @@ post yourself:
   the voice. The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
-- **Render** runs on your server, one video at a time, with progress on the page. The result
+- **Render** runs on your server, one video at a time. The page shows the stages — Script →
+  Voice → Captions → Footage → Edit → Ready — with the current one live, a storyboard whose scene
+  cards fill in as their footage is found, and the stage where a failed render stopped. The result
   plays in the page with the TikTok safe zone shown; *Share* opens the iPhone share sheet
   (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a sound in the
   TikTok app.
@@ -346,6 +348,15 @@ gave all agents full access).
 Reusable how-tos in the [SKILL.md](https://agentskills.io) format: a name, one line on when to use
 it, the steps. Agents see the list and read a skill before that kind of work. Add your own, import
 one you trust, or press **Save as a skill** on a finished task — moloko drafts it, you review it.
+
+moloko ships **built-in skills** too (marked *built-in*): twelve `video-*` how-tos in Russian on
+making short videos — hooks, script structures, retention, captions and the safe zone, voice,
+b-roll and stock licences, sounds, publishing, platform rules and monetization, analytics, niche
+ideas. The «Видеопродюсер» agent and the script writer use them. They update with moloko until you
+edit one (then it is yours); a built-in skill can be switched off but not deleted. Agents that run
+on Codex or Claude Code get the enabled skills as files in their workspace (`.moloko/skills/`) when
+they are allowed `skill_read`. An agent made from a template earlier keeps its old tool list: give
+it *List skills* and *Read a skill* in its settings.
 
 ## ⏰ Schedules
 

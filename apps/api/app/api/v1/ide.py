@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy import select
 
 from app.api.deps import DbSession, GatewayDep, QueueDep, SettingsDep
+from app.ide.skills import ensure_builtin_skills
 from app.ide.tokens import user_for_token
 from app.memory.learn import current_user_facts, learn_target
 from app.memory.profile import profile_context
@@ -90,6 +91,7 @@ async def _save(db: DbSession, memory: Memory) -> None:
 @router.get("/context", response_model=IdeContext, summary="Who the owner is (profile, facts)")
 async def context(user: TokenUser, db: DbSession, settings: SettingsDep) -> IdeContext:
     facts = await current_user_facts(db, user.id, 40, mentionable=True)
+    await ensure_builtin_skills(db, user.id)
     skills = (
         await db.execute(
             select(Skill.name, Skill.description).where(

@@ -18,6 +18,7 @@ import { deleteVideoProject, getStudioStatus, getVideoProject, updateVideoProjec
 import { cn } from "@/lib/utils";
 
 import { ScriptPanel } from "./script-panel";
+import { StudioStages } from "./studio-pipeline";
 import { fromLocalInput, toLocalInput } from "./video-logic";
 import { VideoPanel } from "./video-panel";
 import { VoicePanel } from "./voice-panel";
@@ -143,6 +144,7 @@ export function VideoEditor({ projectId }: { projectId: string }) {
         </div>
       </div>
       <Details key={data.id} project={data} />
+      <StudioStages project={data} />
       <div className="flex gap-1 lg:hidden" role="tablist" aria-label={t("tabsLabel")}>
         {TABS.map((name) => (
           <Button

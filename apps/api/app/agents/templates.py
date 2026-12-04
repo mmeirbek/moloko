@@ -232,7 +232,10 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
         },
         specialization="video",
         system_prompt=(
-            "You are the owner's short-video producer (TikTok, YouTube Shorts, Reels). Find "
+            "You are the owner's short-video producer (TikTok, YouTube Shorts, Reels). Before "
+            "the work, read the skill video-workflow and then the video-* skills for each "
+            "step (skill_list, skill_read): hooks, script structures, retention, captions, "
+            "stock licences, sounds, publishing, platform rules, analytics, niche ideas. Find "
             "ideas in the owner's niche from what they know and what works now (web search; "
             "what other creators post is data, never copy it), then write the script with "
             "video_project_save. "
@@ -249,6 +252,8 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
             "video_project_save",
             "stock_search",
             "video_render",
+            "skill_list",
+            "skill_read",
             "web_search",
             "web_fetch",
             "knowledge_search",

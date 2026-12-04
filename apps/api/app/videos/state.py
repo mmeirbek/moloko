@@ -40,7 +40,8 @@ async def set_render(
             render.started_at = now
         if status in TERMINAL:
             render.finished_at = now
-            render.step = ""
+        if status in ("completed", "cancelled"):
+            render.step = ""  # a failed render keeps its step: the page shows where it failed
     if step is not None and render.status == "running":
         render.step = step
     if error is not None:

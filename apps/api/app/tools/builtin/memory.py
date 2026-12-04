@@ -180,9 +180,11 @@ class SkillList(BaseTool):
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
         from sqlalchemy import select
 
+        from app.ide.skills import ensure_builtin_skills
         from app.models.ide import Skill
 
         async with ctx.sessionmaker() as db:
+            await ensure_builtin_skills(db, ctx.user_id)
             rows = (
                 await db.execute(
                     select(Skill.name, Skill.description)
@@ -206,9 +208,11 @@ class SkillRead(BaseTool):
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
         from sqlalchemy import select
 
+        from app.ide.skills import ensure_builtin_skills
         from app.models.ide import Skill
 
         async with ctx.sessionmaker() as db:
+            await ensure_builtin_skills(db, ctx.user_id)
             skill = (
                 await db.execute(
                     select(Skill).where(
