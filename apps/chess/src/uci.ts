@@ -42,6 +42,12 @@ export interface SearchLimit {
   movetimeMs?: number;
 }
 
+/** A weaker engine for play (#127): Stockfish's `Skill Level` (0–20) or `UCI_Elo`. */
+export interface Strength {
+  skill?: number;
+  elo?: number;
+}
+
 export interface SearchResult {
   lines: InfoLine[]; // by multipv rank, best first
   bestmove: string | null;
@@ -59,6 +65,7 @@ export class Engine {
   private waiters: Array<{ test: (line: string) => boolean; resolve: (line: string) => void }> = [];
   private listener: ((line: string) => void) | null = null;
   private multipv = 1;
+  private strength = "full";
   private readonly options: EngineOptions;
 
   constructor(options: EngineOptions) {
@@ -87,6 +94,7 @@ export class Engine {
     const proc = spawn(this.options.path, [], { stdio: ["pipe", "pipe", "pipe"] });
     this.proc = proc;
     this.multipv = 1;
+    this.strength = "full";
     proc.on("exit", () => {
       if (this.proc === proc) this.proc = null;
     });
@@ -126,9 +134,26 @@ export class Engine {
     await this.ready();
   }
 
+  /** Full strength unless `strength` asks otherwise; analysis never inherits a weak setting. */
+  private setStrength(strength: Strength | undefined): void {
+    const key = strength?.elo ? `elo:${strength.elo}` : strength?.skill != null ? `skill:${strength.skill}` : "full";
+    if (key === this.strength) return;
+    this.send(`setoption name UCI_LimitStrength value ${strength?.elo ? "true" : "false"}`);
+    if (strength?.elo) this.send(`setoption name UCI_Elo value ${strength.elo}`);
+    this.send(`setoption name Skill Level value ${strength?.skill ?? 20}`);
+    this.strength = key;
+  }
+
   /** Search one position. `deadline` is absolute (ms since epoch): past it the search is stopped. */
-  async search(fen: string, multipv: number, limit: SearchLimit, deadline: number): Promise<SearchResult> {
+  async search(
+    fen: string,
+    multipv: number,
+    limit: SearchLimit,
+    deadline: number,
+    strength?: Strength,
+  ): Promise<SearchResult> {
     if (!this.proc) await this.start();
+    this.setStrength(strength);
     if (multipv !== this.multipv) {
       this.send(`setoption name MultiPV value ${multipv}`);
       this.multipv = multipv;
