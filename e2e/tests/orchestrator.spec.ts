@@ -23,7 +23,9 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await expect(parts.filter({ hasText: "Researcher" })).toHaveCount(2);
   await expect(parts.filter({ hasText: "Analyst" })).toHaveCount(1);
   await expect(page.getByText(/^Final answer combining/)).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByTestId("step-plan")).toContainText("частей: 3"); // the plan, as a step
+  // Finished work folds into «N шагов»; a tap opens it — the plan is its first step.
+  await page.getByTestId("steps-fold").first().click();
+  await expect(page.getByTestId("step-plan")).toContainText("3 части");
   // The task as a chat: the request on top, the details in the chat's right panel (open on a computer).
   await expect(page.getByTestId("task-request")).toContainText("Compare three laptops");
   const bar = page.getByTestId("task-sidebar");

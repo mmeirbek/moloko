@@ -80,15 +80,15 @@ test("agent steps: a live line while it works, then one short line per step that
   await page.goto(`/tasks/${started.task.id}`);
   const steps = page.getByTestId("agent-steps");
   await expect(steps.getByTestId("step-live")).toBeVisible(); // «Думает над следующим шагом…» / «В очереди»
-  const write = steps.getByTestId("step-tool").filter({ hasText: /Запис(ывает|ал) файл plan\.md/ });
+  const write = steps.getByTestId("step-tool").filter({ hasText: "plan.md" }); // «Запись plan.md»
   await expect(write).toBeVisible({ timeout: 60_000 });
   await expect.poll(async () => (await api<{ task: Task }>(request, "GET", `/tasks/${started.task.id}`)).task.status, { timeout: 60_000 }).toBe("completed");
   await expect(steps.getByTestId("step-live")).toHaveCount(0);
-  // Claude Code's box: IN — what the tool got, OUT — what came out.
-  await write.getByRole("button").click();
+  // Claude Code's box under the line: IN — what the tool got, OUT — what came out.
   const box = write.getByTestId("step-box");
   await expect(box).toContainText("IN");
-  await expect(box.locator("pre").first()).toContainText("notes/plan.md");
+  await expect(box).toContainText("line two");
+  await expect(box).toContainText("OUT");
   expect(errors).toEqual([]);
 });
 
