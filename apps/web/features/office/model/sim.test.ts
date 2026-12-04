@@ -21,13 +21,27 @@ describe("the office simulation", () => {
     expect(d.pose).toBe("sit");
   });
 
-  it("an agent keeps its desk; a new one takes the next free desk", () => {
+  it("work sends an agent to a free desk it keeps until it has nothing to do", () => {
     const sim = new OfficeSim(LAYOUTS.tall);
-    sim.sync([agent("a", "idle"), agent("b", "idle")]);
-    const a = sim.deskOf("a");
-    sim.sync([agent("b", "idle"), agent("a", "working"), agent("c", "working")]);
-    expect(sim.deskOf("a")).toBe(a);
+    sim.sync([agent("a", "idle"), agent("b", "working")]);
+    expect(sim.deskOf("a")).toBeUndefined(); // idle: strolls, no desk
+    const b = sim.deskOf("b");
+    sim.sync([agent("a", "working"), agent("b", "needsOwner"), agent("c", "working")]);
+    expect(sim.deskOf("b")).toBe(b); // waiting for the owner keeps the desk
     expect(new Set([sim.deskOf("a"), sim.deskOf("b"), sim.deskOf("c")]).size).toBe(3);
+    sim.sync([agent("a", "idle"), agent("b", "working"), agent("c", "done")]);
+    expect(sim.deskOf("a")).toBeUndefined();
+    expect(sim.deskOf("c")).toBeUndefined();
+  });
+
+  it("picks a random free desk, not always the first one", () => {
+    const desks = new Set<number | undefined>();
+    for (let i = 0; i < 12; i++) {
+      const sim = new OfficeSim(LAYOUTS.wide);
+      sim.sync([agent(`agent-${i}`, "working")]);
+      desks.add(sim.deskOf(`agent-${i}`));
+    }
+    expect(desks.size).toBeGreaterThan(2);
   });
 
   it("walks tile by tile to the owner's desk when it needs the owner, and lines up in order", () => {

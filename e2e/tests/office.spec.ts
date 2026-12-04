@@ -30,8 +30,10 @@ test("pixel office: real agents, status after reload, inspector, pause freezes, 
 
   await card.getByPlaceholder("Дайте задачу…").fill("Pause test [[mock:sleep:8]]");
   await card.getByRole("button", { name: "Запустить" }).click();
-  await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.status === "working");
-  await page.getByRole("button", { name: new RegExp(agent.name) }).last().click();
+  // at its desk: a tap on the character opens its panel (a tap in the roster opens its settings)
+  const typing = await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "type", 20_000);
+  const atDesk = typing.find((a) => a.id === agent.id)!;
+  await page.mouse.click(box.x + atDesk.x, box.y + atDesk.y);
   await inspector.getByRole("button", { name: "Пауза" }).click();
   await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.state === "paused");
   await inspector.getByRole("button", { name: "Продолжить" }).click();

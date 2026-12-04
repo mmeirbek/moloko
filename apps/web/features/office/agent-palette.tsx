@@ -3,6 +3,7 @@
 import type { AgentOut, AgentTemplateOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 
 import {
   Bot,
@@ -160,11 +161,18 @@ export function AgentPalette({
           <h2 className="font-pixel text-lg">{t("title")}</h2>
           <p className="text-xs text-muted-foreground">{t("hint")}</p>
         </div>
-        {onClose && (
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t("close")}>
-            <X />
+        <div className="flex shrink-0 items-center gap-1">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/office/agents/new" data-testid="new-agent-own">
+              <Plus /> {t("own_new")}
+            </Link>
           </Button>
-        )}
+          {onClose && (
+            <Button size="icon" variant="ghost" onClick={onClose} aria-label={t("close")}>
+              <X />
+            </Button>
+          )}
+        </div>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map(({ item, title, hint, icon: Icon, archived: old, own, testId }) => (

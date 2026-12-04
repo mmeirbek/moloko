@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Plus, Send, Settings2 } from "@/components/icons";
+import { Send, Settings2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -104,13 +104,6 @@ export function AgentsPanel({ types }: { types?: string[] }) {
   const shown = (agents.data ?? []).filter((a) => !types || types.includes(a.agent_type));
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button asChild>
-          <Link href="/office/agents/new">
-            <Plus /> {t("new")}
-          </Link>
-        </Button>
-      </div>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((a) => (
           <AgentCard key={a.id} agent={a} />
