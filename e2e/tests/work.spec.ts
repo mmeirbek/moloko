@@ -35,8 +35,8 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   });
   await expect(page.getByText("[[agents]]")).toHaveCount(0); // the chat's marker answer is never shown
   await expect(page.getByText(/Direct answer|Final answer/).first()).toBeVisible({ timeout: 90_000 });
-  // The chat stands for that work in «Недавние» (no second entry for its task).
-  await expect(page.getByTestId("work-recent").getByTestId("work-chat").filter({ hasText: "Почини форму входа" })).toBeVisible();
+  // The chat stands for that work under «Сегодня» (no second entry for its task).
+  await expect(page.getByTestId("work-today").getByTestId("work-chat").filter({ hasText: "Почини форму входа" })).toBeVisible();
   await expect(page.getByTestId("work-list").getByTestId("work-task").filter({ hasText: "Почини форму входа" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -61,5 +61,28 @@ test("a task for a busy agent waits in line and starts by itself", async ({ page
   await expect(box.getByRole("status")).toContainText("прочитает, как только возьмёт задачу", { timeout: 15_000 });
   await expect(page.getByTestId("owner-note").filter({ hasText: "Файлы в рабочей папке задачи: inbox/brief.txt" })).toBeVisible();
   await expect(page.getByTestId("task-result")).toContainText("Echo:", { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});
+
+test("favourites and projects: star a chat from its menu, move it to a project, find it there", async ({ page, request }) => {
+  const errors = watchErrors(page);
+  const title = unique("Звёздный чат");
+  const chat = await api<{ id: string }>(request, "POST", "/chats", { title });
+  const project = unique("Проект");
+  await page.goto(`/chat/${chat.id}`);
+  const row = page.getByTestId("work-list").getByTestId("work-chat").filter({ hasText: title });
+  await row.hover();
+  await page.getByRole("button", { name: `Действия: ${title}` }).click();
+  await page.getByTestId("row-menu-star").click();
+  await expect(page.getByTestId("work-starred").getByText(title)).toBeVisible();
+  // The chat's own header: its project.
+  await page.getByTestId("chat-project").click();
+  const move = page.getByTestId("move-dialog");
+  await move.getByPlaceholder("Название проекта").fill(project);
+  await move.getByRole("button", { name: "Создать" }).click();
+  await expect(page.getByTestId("chat-project")).toContainText(project);
+  await page.getByTestId("projects-open").click();
+  await page.getByTestId("projects-dialog").getByTestId("project-row").filter({ hasText: project }).click();
+  await expect(page.getByTestId("project-view").getByText(title)).toBeVisible();
   expect(errors).toEqual([]);
 });
