@@ -207,6 +207,35 @@ list are copied into the image at `/licenses/stockfish/` (`Copying.txt`, `AUTHOR
 the Stockfish developers. The image is built on the owner's machine and not distributed; anyone
 who distributes it must also offer Stockfish's corresponding source (the tag `sf_19` above).
 
+## Piper — speech synthesis (GPL-3.0-or-later), a separate program
+
+The `tts-ru` container image (`infrastructure/docker/tts-piper.Dockerfile`) installs the
+`piper-tts` 1.9.0 package from PyPI (https://github.com/OHF-Voice/piper1-gpl, with its bundled
+espeak-ng, GPL-3.0-or-later), unmodified, and runs its own HTTP server
+(`python -m piper_tts.http_server`) as a separate process inside the container. moloko's wrapper
+(`apps/tts-piper`) talks to it over HTTP on 127.0.0.1 and neither copies, imports nor links any
+of its code (an aggregate under GPL-3.0 §5). Its licence is in the image at
+`/app/.venv/lib/python3.12/site-packages/piper_tts-1.9.0.dist-info/licenses/`. Copyright the
+Piper authors (Michael Hansen and contributors). The image is built on the owner's machine and
+not distributed; anyone who distributes it must also offer Piper's corresponding source (the
+`piper-tts` 1.9.0 sdist on PyPI or the tag in the repository above).
+
+## Piper voices (rhasspy/piper-voices)
+
+Five voice models from https://huggingface.co/rhasspy/piper-voices (commit `9642c3d`) are
+downloaded at image build time (`apps/tts-piper/voices.lock`, SHA-256 checked); they are not in
+this repository. Each voice's `MODEL_CARD` is copied next to it in the image (`/voices/`).
+- `ru_RU-denis-medium`, `ru_RU-dmitri-medium` — datasets CC0 (https://github.com/OHF-Voice/voice-datasets);
+  dmitri is fine-tuned from the hifi_tts_92 base (Hi-Fi TTS, CC BY 4.0: credit "Hi-Fi TTS,
+  Bakhturina et al., 2021" when it is published).
+- `ru_RU-irina-medium` — dataset from RHVoice, licence **unknown** per its model card; private use only.
+- `en_US-norman-medium`, `en_US-ljspeech-medium` — public domain recordings (LibriVox; LJ Speech).
+
+## lameenc (LGPL-3.0-or-later)
+
+Used as a PyPI package (1.9.0, bundles LAME) in the `tts-ru` image to encode MP3; not copied or
+modified. Licence text ships with the package.
+
 ## chess.js (BSD-2-Clause)
 
 Used as an npm package (1.4.0) by the `chess` service and the web app; not copied.

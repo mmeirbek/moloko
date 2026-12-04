@@ -86,10 +86,14 @@ x-backend-env: &backend-env
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
   # Voice: the local Whisper service (`stt`), else the OpenAI provider.
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
-  # Speech output (Sprint 15): the optional local Kokoro service (`tts`, profile "tts"),
-  # else the OpenAI provider, else the browser's voice. Empty = no local service.
+  # Speech output (Sprint 15): the optional local service — Kokoro (`tts`, profile "tts") or
+  # Piper with Russian (`tts-ru`, profile "tts-ru", TTS_LOCAL_MODEL=piper) — else the OpenAI
+  # provider, else the browser's voice. Empty TTS_URL = no local service.
   TTS_URL: ${TTS_URL-}
+  TTS_LOCAL_MODEL: ${TTS_LOCAL_MODEL:-kokoro}
   TTS_LOCAL_VOICE: ${TTS_LOCAL_VOICE:-af_heart}
+  TTS_LOCAL_LANGUAGES: ${TTS_LOCAL_LANGUAGES-}  # empty = the engine's own languages
+  TTS_LOCAL_ROLE_VOICE: ${TTS_LOCAL_ROLE_VOICE-}  # empty = on for Piper, off for Kokoro
   TTS_PROVIDER_MODEL: ${TTS_PROVIDER_MODEL:-gpt-4o-mini-tts}
   TTS_PROVIDER_VOICE: ${TTS_PROVIDER_VOICE:-coral}
   TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
@@ -464,7 +468,8 @@ services:
   # Speech output (Sprint 15, optional): Kokoro-FastAPI (Apache-2.0) on the CPU with an
   # OpenAI-compatible /v1/audio/speech. Internal network only, no port. Turn it on with
   # COMPOSE_PROFILES=tts and TTS_URL=http://tts:8880 in .env (install.sh --tts does both).
-  # Kokoro has no Russian: Russian text is read by the provider or the device instead.
+  # Kokoro has no Russian: Russian text is read by the provider or the device instead
+  # (or by the Piper service below, profile tts-ru).
   tts:
     image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
     profiles: ["tts"]
@@ -480,6 +485,49 @@ services:
       timeout: 6s
       retries: 5
       start_period: 120s
+    logging: *logging
+
+  # Russian speech output (#117, optional): Piper (piper-tts, GPL-3.0, run unmodified as its own
+  # process) on the CPU behind the same OpenAI-compatible /v1/audio/speech as Kokoro
+  # (apps/tts-piper). Russian voice for Cyrillic sentences, English voice for Latin-only ones;
+  # the role's voice (coral, onyx…) picks a female or male voice. Voices are baked into the
+  # image (voices.lock, SHA-256 checked). Internal network only, no port, no internet.
+  # Turn it on with COMPOSE_PROFILES=tts-ru, TTS_URL=http://tts-ru:8890,
+  # TTS_LOCAL_MODEL=piper, TTS_LOCAL_VOICE=auto, TTS_LOCAL_LANGUAGES=ru,en and
+  # TTS_LOCAL_ROLE_VOICE=true in .env (docs/deployment.md). It replaces Kokoro in TTS_URL;
+  # the `tts` service stays available for whoever prefers Kokoro's English.
+  tts-ru:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/tts-piper.Dockerfile
+    image: moloko-tts-piper:local
+    profiles: ["tts-ru"]
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    environment:
+      PIPER_RU_MALE: ${PIPER_RU_MALE:-ru_RU-denis-medium}
+      PIPER_RU_FEMALE: ${PIPER_RU_FEMALE:-ru_RU-irina-medium}
+      PIPER_EN_MALE: ${PIPER_EN_MALE:-en_US-norman-medium}
+      PIPER_EN_FEMALE: ${PIPER_EN_FEMALE:-en_US-ljspeech-medium}
+      PIPER_DEFAULT_GENDER: ${PIPER_DEFAULT_GENDER:-male}
+      PIPER_SPEED: ${PIPER_SPEED:-1.0}
+      PIPER_SENTENCE_SILENCE: ${PIPER_SENTENCE_SILENCE:-0.15}
+      PIPER_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    cpus: ${TTS_RU_CPUS:-4}  # of 12 threads; a 1–2 sentence reply takes ~0.4–0.9 s on 4
+    mem_limit: ${TTS_RU_MEMORY:-1g}  # five voices loaded: ~630 MB
+    networks: [internal]
+    healthcheck:
+      # 200 only once Piper is up and every voice is loaded (503 before).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8890/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 60s
     logging: *logging
 
   # Video rendering (#68, optional): ffmpeg behind a small API (apps/render). Internal network

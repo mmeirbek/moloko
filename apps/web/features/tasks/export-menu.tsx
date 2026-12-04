@@ -28,7 +28,7 @@ export function ExportMenu({ taskId, title }: { taskId: string; title: string })
     try {
       const draft = await draftSkillFromTask(taskId);
       window.sessionStorage.setItem(SKILL_DRAFT_KEY, draft.markdown);
-      router.push("/integrations#skills");
+      router.push("/settings/integrations#skills");
     } catch (e) {
       setError(toMessage(e).message);
     } finally {

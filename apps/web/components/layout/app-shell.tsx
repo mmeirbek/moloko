@@ -17,8 +17,8 @@ import { Notifier } from "@/features/notifications/notifier";
 import { MilkGlass } from "@/features/mascot/milk-glass";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
 import { LocaleSwitcher } from "@/features/preferences/locale-switcher";
-import { StyleSwitcher } from "@/features/preferences/style-switcher";
-import { ThemeSwitcher, ThemeToggle } from "@/features/preferences/theme-toggle";
+import { ThemeToggle } from "@/features/preferences/theme-toggle";
+import { ShortWorkList } from "@/features/work/short-work-list";
 import { useWaitingCount, WorkList } from "@/features/work/work-list";
 import { authKeys, getMe, logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
@@ -159,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="hidden flex-1 sidebar-collapsed:block" />
         <nav aria-label={t("nav.label")} className="flex shrink-0 flex-col gap-0.5 border-t px-2 py-2 sidebar-collapsed:items-center">
           {SECTIONS.map((item) => (
-            <SidebarLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+            <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
           ))}
         </nav>
         <div className="flex shrink-0 flex-col gap-3 border-t p-3 sidebar-collapsed:items-center sidebar-collapsed:px-2">
@@ -226,58 +226,45 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span>{t("work.new")}</span>
           </Link>
-          <TabLink item={OFFICE} active={isActive(pathname, OFFICE.href)} />
+          <TabLink item={OFFICE} active={isActive(pathname, OFFICE.match ?? OFFICE.href)} />
         </nav>
       </div>
     </div>
     <Dialog open={work} onClose={() => setWork(false)} variant="sheet" labelledBy="work-title" data-testid="work-sheet">
-      <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto px-4 pb-4">
+      <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto px-4 pb-4">
         {/* Stays on top while the list scrolls; the sheet closes with its button, not only the strip above. */}
         <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-2">
           <p id="work-title" className="font-pixel text-lg">
             {t("work.open")}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <ConnectionStatus />
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/chat/new" onClick={() => setWork(false)} aria-label={t("work.newLabel")} title={t("work.newLabel")} data-testid="work-sheet-new">
+                <SquarePen />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/search" onClick={() => setWork(false)} aria-label={t("work.searchLabel")} title={t("work.searchLabel")} data-testid="work-sheet-search">
+                <Search />
+              </Link>
+            </Button>
             <Button variant="ghost" size="icon" onClick={() => setWork(false)} aria-label={t("common.close")} data-testid="work-sheet-close">
               <X />
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Button asChild>
-            <Link href="/chat/new" onClick={() => setWork(false)}>
-              <SquarePen /> {t("work.new")}
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/search" onClick={() => setWork(false)}>
-              <Search /> {t("work.search")}
-            </Link>
-          </Button>
-        </div>
-        <WorkList onNavigate={() => setWork(false)} />
-        <nav aria-label={t("work.more")} className="flex flex-col gap-1 border-t pt-3">
+        <ShortWorkList onNavigate={() => setWork(false)} />
+        {/* The places as small tiles; what used to be here too now lives inside them. */}
+        <nav aria-label={t("work.more")} className="grid grid-cols-3 gap-2 border-t pt-3" data-testid="work-sections">
           {SECTIONS.map((item) => (
-            <SheetLink key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={() => setWork(false)} />
+            <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
           ))}
-        </nav>
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">{t("preferences.theme")}</p>
-          <ThemeSwitcher />
-          <p className="pt-1 text-xs font-medium text-muted-foreground">{t("preferences.styles.label")}</p>
-          <StyleSwitcher />
-          <p className="pt-1 text-xs font-medium text-muted-foreground">{t("preferences.language")}</p>
-          <LocaleSwitcher wide />
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t pt-3">
-          <p className="truncate text-sm text-muted-foreground" title={user.username}>
-            {t("auth.signedInAs", { name: displayName })}
+          <p className="col-span-2 flex flex-col justify-center gap-1 px-1 text-xs text-muted-foreground" data-testid="work-moved">
+            <span>{t("work.moved.schedules")}</span>
+            <span>{t("work.moved.settings")}</span>
           </p>
-          <Button variant="outline" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            <LogOut /> {t("auth.logout")}
-          </Button>
-        </div>
+        </nav>
       </div>
     </Dialog>
     <Notifier />
@@ -373,7 +360,7 @@ function WorkTab({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   );
 }
 
-function SheetLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
+function SheetTile({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
   return (
@@ -381,16 +368,14 @@ function SheetLink({ item, active, onNavigate }: { item: NavItem; active: boolea
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
+      title={t(`hints.${item.labelKey}`)}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors",
-        active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors",
+        active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
       )}
     >
-      <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-medium">{t(item.labelKey)}</span>
-        <span className="truncate text-xs text-muted-foreground">{t(`hints.${item.labelKey}`)}</span>
-      </span>
+      <Icon className={cn("size-5 shrink-0", active ? "" : "text-muted-foreground")} aria-hidden />
+      <span className="w-full truncate text-xs font-medium">{t(item.tileLabelKey ?? item.labelKey)}</span>
     </Link>
   );
 }

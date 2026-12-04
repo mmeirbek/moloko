@@ -55,7 +55,7 @@ export function hitHref(hit: SearchHitOut): string {
       if (hit.agent_id) return `/office/agents/${hit.agent_id}?tab=messages`;
       return hit.task_id ? `/tasks/${hit.task_id}` : "/office";
     default:
-      return "/integrations";
+      return "/settings/integrations";
   }
 }
 

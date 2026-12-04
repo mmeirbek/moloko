@@ -73,3 +73,24 @@ export function groupWork(
   groups.recent = groups.recent.sort(newest).slice(0, RECENT_MAX);
   return groups;
 }
+
+/** What a row of the short list says about itself: nothing for recent work. */
+export type WorkState = "waiting" | "failed" | "active";
+
+export const SHORT_MAX = 6;
+
+/**
+ * The phone's «Работа» sheet: one short list instead of three groups — what waits for the
+ * owner first, then what runs, then recent; each row carries its state as a badge. Pure: tested.
+ */
+export function shortWork(groups: WorkGroups, max: number = SHORT_MAX): { item: WorkItem; state?: WorkState }[] {
+  const rows = [
+    ...groups.waiting.map((item) => ({
+      item,
+      state: (item.kind === "task" && item.reason === "failed" ? "failed" : "waiting") as WorkState,
+    })),
+    ...groups.active.map((item) => ({ item, state: "active" as WorkState })),
+    ...groups.recent.map((item) => ({ item })),
+  ];
+  return rows.slice(0, max);
+}

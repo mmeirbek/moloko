@@ -14,6 +14,7 @@
 #   --stt MODEL          speech model: auto | small | medium | large-v3-turbo (default: auto)
 #   --tailscale          also open moloko to your Tailscale network (needs sudo)
 #   --tts                also install local speech output (Kokoro, ~3 GB; no Russian voice)
+#   --tts-ru             also install local speech output with Russian (Piper, ~1.1 GB)
 #   --no-browser         skip the agents' browser image (faster first install)
 #   --yes                no questions: create the owner later yourself
 set -euo pipefail
@@ -24,6 +25,7 @@ REF="${MOLOKO_REF:-main}"
 STT="auto"
 TAILSCALE=0
 TTS=0
+TTS_RU=0
 NO_BROWSER=0
 ASSUME_YES=0
 
@@ -34,9 +36,10 @@ while [[ $# -gt 0 ]]; do
     --stt) STT="$2"; shift 2 ;;
     --tailscale) TAILSCALE=1; shift ;;
     --tts) TTS=1; shift ;;
+    --tts-ru) TTS_RU=1; shift ;;
     --no-browser) NO_BROWSER=1; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,20p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "install.sh: unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -118,9 +121,15 @@ if [[ "$first_install" == "1" || "$STT" != "auto" ]]; then
   echo "Speech model: $model (memory limit $mem, $threads threads). Change it later: --stt <model>"
 fi
 
-if [[ "$TTS" == "1" ]]; then
+if [[ "$TTS_RU" == "1" ]]; then
+  set_env COMPOSE_PROFILES tts-ru
+  set_env TTS_URL http://tts-ru:8890
+  set_env TTS_LOCAL_MODEL piper
+  echo "Speech output: local Piper service on (Russian and English voices)."
+elif [[ "$TTS" == "1" ]]; then
   set_env COMPOSE_PROFILES tts
   set_env TTS_URL http://tts:8880
+  set_env TTS_LOCAL_MODEL kokoro
   echo "Speech output: local Kokoro service on (English and other languages; Russian uses your provider or the device's voice)."
 fi
 

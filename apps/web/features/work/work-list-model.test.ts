@@ -1,7 +1,7 @@
 import type { ApprovalOut, ConversationOut, TaskOut } from "@moloko/shared-types";
 import { describe, expect, it } from "vitest";
 
-import { groupWork, RECENT_MAX } from "./work-list-model";
+import { groupWork, RECENT_MAX, shortWork } from "./work-list-model";
 
 const now = Date.parse("2026-11-03T12:00:00Z");
 const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
@@ -73,5 +73,30 @@ describe("the owner's work list", () => {
   it("keeps the recent list short", () => {
     const chats = Array.from({ length: RECENT_MAX + 5 }, (_, i) => chat(`c${i}`, i));
     expect(groupWork([], chats, [], now).recent).toHaveLength(RECENT_MAX);
+  });
+});
+
+describe("the short list of the phone's «Работа» sheet", () => {
+  const groups = groupWork(
+    [
+      task("asks", "waiting_approval"),
+      task("broke", "failed", { completed_at: hoursAgo(3) }),
+      task("runs", "running"),
+      task("done", "completed", { result: "Готово.", completed_at: hoursAgo(4) }),
+    ],
+    [chat("a", 1), chat("b", 2), chat("c", 3), chat("d", 5)],
+    [],
+    now,
+  );
+
+  it("is one list: waiting, then running, then recent, each with its badge", () => {
+    const rows = shortWork(groups, 20);
+    expect(ids(rows.map((r) => r.item))).toEqual(["asks", "broke", "runs", "chat:a", "chat:b", "chat:c", "done", "chat:d"]);
+    expect(rows.map((r) => r.state)).toEqual(["waiting", "failed", "active", undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it("stays short", () => {
+    expect(shortWork(groups)).toHaveLength(6);
+    expect(shortWork(groups, 2).map((r) => r.state)).toEqual(["waiting", "failed"]);
   });
 });

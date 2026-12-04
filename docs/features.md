@@ -32,6 +32,17 @@ New here? Install first: [getting-started.md](getting-started.md).
   changed in memory.
 - When a request is real work, moloko hands it to its agents and the chat shows the task.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
+- **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
+  message box with its send button stays above the keyboard, fields never zoom the page, and
+  dialogs open as sheets from the bottom.
+- **«Работа» on the phone** (the left button of the bottom bar) is one compact sheet: *New* and
+  *Search* as icons in its header; one short list of your work — what waits for you (badge
+  *ждёт тебя*, or *сломалось*), what runs (*в работе*), then recent chats and tasks — with *All
+  tasks →*; and the places as small tiles: Office, Chess, Videos, Settings. The schedule is a tab
+  of the office; integrations, theme and language live in Settings (*Integrations*,
+  *Appearance*); sign out is in Settings → System. The computer's sidebar lists the same four
+  places.
+
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, *Отдать агентам*, the model, and in an open chat the role and
   memory), the text, the microphone for dictation and a round sound-wave button that opens voice
@@ -72,9 +83,12 @@ better-fitting role in one short line.
   shows the feeling of what moloko says as a colour: grey by default (calm), yellow joy, light blue
   fear or worry, red anger, violet sadness, orange surprise, green care; colours flow into each
   other. Settings → AI (this device): the orb on/off (off: the simple circle) and the colours on/off.
-- **Which voice:** the local Kokoro service if installed (`install.sh --tts`; English and several
-  other languages), otherwise your OpenAI provider in the role's voice, otherwise your device's own
-  voice.
+- **Which voice:** the local speech service if installed, otherwise your OpenAI provider in the
+  role's voice, otherwise your device's own voice. Local service, one of: **Piper with Russian**
+  (`install.sh --tts-ru`, docs/deployment.md §8g) — Russian sentences in a Russian voice,
+  Latin-only sentences in an English one, a female or male voice after the role's voice (coral,
+  nova… / onyx, echo…), a 1–2 sentence reply ready in about half a second on the server's CPU; or
+  **Kokoro** (`install.sh --tts`; English and several other languages, no Russian).
 
 ## 🧠 Memory
 
@@ -314,7 +328,7 @@ gave all agents full access).
 
 ## 🧩 Skills
 
-**Where:** Integrations → *Skills*.
+**Where:** Settings → Integrations → *Skills*.
 
 Reusable how-tos in the [SKILL.md](https://agentskills.io) format: a name, one line on when to use
 it, the steps. Agents see the list and read a skill before that kind of work. Add your own, import
@@ -322,7 +336,7 @@ one you trust, or press **Save as a skill** on a finished task — moloko drafts
 
 ## ⏰ Schedules
 
-**Where:** the sidebar → *Schedule*.
+**Where:** *Agent Office* → the *Schedule* tab (`/office/schedules`; the old `/schedules` still opens it).
 
 Tasks that agents run on their own: every day at 9, every Monday, the first of the month… Missed
 runs (server off) run once when it is back.
@@ -368,7 +382,7 @@ big.
 
 ## 🧑‍💻 Your IDE
 
-**Where:** Integrations → *IDE and coding agents*.
+**Where:** Settings → Integrations → *IDE and coding agents*.
 
 1. Create a token for the computer you code on (shown once).
 2. Run the `claude mcp add moloko …` command shown there (other clients: a stdio MCP server with the
@@ -381,7 +395,7 @@ hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md]
 
 ## 🔌 Tools and integrations
 
-**Where:** *Integrations*.
+**Where:** Settings → *Integrations* (`/settings/integrations`; the old `/integrations` still opens it).
 
 GitHub (read, branch, commit, pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
