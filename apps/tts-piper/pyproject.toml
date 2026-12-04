@@ -1,0 +1,48 @@
+[project]
+name = "moloko-tts-piper"
+version = "0.1.0"
+description = "moloko local speech output: Piper voices (Russian + English) behind an OpenAI-compatible API"
+requires-python = ">=3.12,<3.13"
+# piper-tts (GPL-3.0-or-later) runs as its own process (its HTTP server on localhost inside
+# the container); this package never imports it — it only talks to it over HTTP.
+dependencies = [
+    "fastapi==0.162.0",
+    "httpx2==2.16.0",
+    "lameenc==1.9.0",
+    "piper-tts[http]==1.9.0",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "BLE", "RUF", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["RUF001"]  # Russian test sentences
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["lameenc"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

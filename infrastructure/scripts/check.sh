@@ -14,6 +14,9 @@ infrastructure/scripts/test-api.sh
 echo "=== speech-to-text service ==="
 infrastructure/scripts/test-stt.sh
 
+echo "=== Russian speech output service ==="
+infrastructure/scripts/test-tts-piper.sh
+
 echo "=== render service ==="
 infrastructure/scripts/test-render.sh
 

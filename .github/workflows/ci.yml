@@ -69,6 +69,19 @@ jobs:
       - name: STT checks
         run: infrastructure/scripts/test-stt.sh
 
+  tts-piper:
+    name: Russian speech output service (lint, types, tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/0.11.32/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: tts-piper checks
+        run: infrastructure/scripts/test-tts-piper.sh
+
   render:
     name: Render service (lint, types, tests with a tiny ffmpeg render)
     runs-on: ubuntu-24.04
@@ -136,6 +149,9 @@ jobs:
           docker build -f infrastructure/docker/codex.Dockerfile -t moloko-codex:ci .
           docker build -f infrastructure/docker/claude-code.Dockerfile -t moloko-claude-code:ci .
           docker build -f infrastructure/docker/chess.Dockerfile -t moloko-chess:ci .
+          docker build -f infrastructure/docker/tts-piper.Dockerfile -t moloko-tts-piper:ci .
+      - name: Russian speech image reads Russian and English aloud (no network, read-only)
+        run: infrastructure/scripts/smoke-tts-piper.sh moloko-tts-piper:ci
       - name: Chess image answers with Stockfish (no network, read-only)
         run: infrastructure/scripts/smoke-chess.sh moloko-chess:ci
       - name: Codex image runs the pinned Codex CLI and its service (as uid 10001, no network)

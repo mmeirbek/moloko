@@ -1,0 +1,20 @@
+# Piper voices baked into the tts-piper image (apps/tts-piper; `python -m tts_piper fetch`).
+# Source: https://huggingface.co/rhasspy/piper-voices at a fixed commit; every file is checked
+# against its SHA-256 and the build fails on any mismatch.
+#
+# Licences (from each voice's MODEL_CARD, copied into the image next to the voice):
+#   ru_RU-denis-medium     dataset CC0 (OHF-Voice/voice-datasets), base model rdh (CC0)      → OK for monetized videos
+#   ru_RU-dmitri-medium    dataset CC0 (OHF-Voice/voice-datasets), base hifi_tts_92 (Hi-Fi TTS, CC BY 4.0) → OK, credit Hi-Fi TTS
+#   ru_RU-irina-medium     dataset RHVoice "License: Unknown", base lessac (research licence) → private use only, NOT for monetized videos
+#   en_US-ljspeech-medium  LJ Speech, public domain, trained from scratch                    → OK for monetized videos
+#   en_US-norman-medium    LibriVox recordings, public domain, trained from scratch           → OK for monetized videos
+# Not baked: ru_RU-ruslan-medium (RUSLAN corpus, CC BY-NC-SA 4.0 — no commercial use).
+#
+# revision <commit>
+# <voice id> <folder in the repository> <sha256 of .onnx> <sha256 of .onnx.json> <sha256 of MODEL_CARD>
+revision 9642c3d66c983be64ac78d7c95eaa30aee17f638
+ru_RU-denis-medium ru/ru_RU/denis/medium 879bc365cb14d1380e3f5ed6044162ccf54c99f6161871569b7f830aec3ce841 5891b94580ae739a8cdc5d17591db6800333f85164d13599aca893883d99b9eb 917110d5056810771fd3daea2644bbadf1341816b7631f2043b33be245903432
+ru_RU-dmitri-medium ru/ru_RU/dmitri/medium 9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a c3741c9c1558fc38e902fd80d39155c32a7d019d7d17e3a43eac66b7bd3fbe09 4da875aca6642bd96f0327705e874cbbcc44bc1790ee1d08b3fc0eb266523e5d
+ru_RU-irina-medium ru/ru_RU/irina/medium 8ff38212d23da300bbe3705c645e6e5b9475f0bfde01558eb17813e22acaaaaa c2ec28bb38e2b59e93b959b3e40348c1afebbd272f30fed5d41205d08e98a9d7 f4fc2deb0e8c6219f29202b8dd06c9638c5ffd50ad5c6b2c90cf1aa59d507593
+en_US-ljspeech-medium en/en_US/ljspeech/medium 6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22 141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860 fbee1529c89d36b3fe76d7e9f3f832dce17f44900a52d76a9bda735654766b4d
+en_US-norman-medium en/en_US/norman/medium b9739443232a80a59c7d18810dd856899bf16a7964725f5ab81ea49b1351cb71 6c2db7f558a4a8deb9fe822583c1c5105f6c4e834dd0f9de8ad17a888ee9fe1d 60eaf4d10009d1bd4a1aa555d337dae00f60421d72fee415b9139a021e7cb5d0
