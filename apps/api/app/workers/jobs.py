@@ -181,6 +181,15 @@ async def memory_sleep(ctx: dict[str, Any]) -> None:
         logger.info("memory_sleep_ran", extra={"count": done})
 
 
+async def projects_sort(ctx: dict[str, Any]) -> None:
+    """Every two minutes: moloko sorts chats that went quiet into projects (#128)."""
+    from app.services.project_sorter import sort_due
+
+    done = await sort_due(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+    if done:
+        logger.info("projects_sorted_chats", extra={"count": done})
+
+
 async def outreach(ctx: dict[str, Any]) -> None:
     """Every minute: moloko's heartbeats and morning digests that are due (Sprint 14)."""
     from app.outreach.engine import run_due

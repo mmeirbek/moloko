@@ -1385,6 +1385,19 @@ every choice below is the agent's and open to change.
   (`system_settings` key `planner`) so the outreach settings schema stays as it is.
 - Agents' schedules (`/schedules`) are unchanged; the timeline only shows their runs of that day.
 
+## Navigation: one list, favourites, projects (issue #128, 2026-12-04)
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-04 | **One scrollable list** of chats and tasks instead of three groups and «Все задачи». *Ждут вас* and *В работе* stay on top (they must never be lost), then *Избранное*, then the rest by local date. Chats and tasks come from their own paged endpoints and are merged in the browser; only rows newer than both lists' loaded edge are shown, so a later page never slides in above what is on screen. | Owner's request: like ChatGPT/Claude. No new "work feed" endpoint: the two lists already page by cursor. |
+| 2026-12-04 | **Sections on top of the sidebar** (Office, Schedule, Chess, Videos, Settings) under *New*, *Search*, *Projects*; the RU/EN switch left the footer for a settings icon (language stays in Settings → Appearance). The schedule is its own section again at `/schedules` (`/office/schedules` redirects). | Owner's reference: moloko's own sidebar with the sections moved up; «надо отделить его от офиса для агентов». |
+| 2026-12-04 | **A chat or task has one project** (`project_id` on `conversations` and `tasks`, `projects` table) and a star (`starred_at`), not a link table. A task started from a chat follows the chat. | ChatGPT and Claude put a chat in one project; a link table would add joins and no behaviour. |
+| 2026-12-04 | **Project name = `memories.project`.** Renaming or merging a project rewrites the memories' project name; moloko offers the names memory already uses to the model, so memory and projects agree. Deleting a project keeps the memories. | One vocabulary for the owner's projects. |
+| 2026-12-04 | **moloko sorts by itself in the worker** (`projects_sort`, every 2 min): a chat quiet for `PROJECTS_IDLE_MINUTES` with at least `PROJECTS_MIN_MESSAGES` owner messages is looked at **once** — one short call of `PROJECTS_MODEL` (→ `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → default). The answer is an existing project, a new project with the numbers of other recent unsorted chats about the same thing (a new project needs two chats), or nothing. Chats with learning switched off are not read. Budget checked first, the cost goes to the ledger as `memory`; with paid keys off and only paid models, it is skipped. Existing chats of the last 30 days are sorted after the migration. | No embeddings: moloko has them only with an OpenAI-type key, and the owner's only provider is the Claude Code subscription. Once per chat keeps the cost to one ~1–2k-token call per chat and makes the owner's manual move final. |
+| 2026-12-04 | **A subscription signed in on the server connects itself** — taken from #124 (`services/subscriptions.py`, merged into this branch). The chat's notice and the first-steps card read one hook (`usePickerModels`). | Root cause of «ИИ-модель ещё не подключена» with Claude Code signed in: the sign-in alone never added models — that took a separate «Подключить» in Settings. |
+| 2026-12-04 | **Task links go through `taskHref()` in `lib/routes.ts`** (#131's helper) in the new code. | The task page became a view of the chat; links change in one place. |
+| 2026-12-04 | **The star and the project sit in #131's header slot** (`ChatFrame`'s `actions`, `features/chat/chat-actions.tsx`) for chats and tasks alike; the right panel's *Project* section shows the chat's project when it has one. Without a project only the folder icon shows on phones. | One place for them on both screens, as #131 planned; the header is narrow on phones. |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

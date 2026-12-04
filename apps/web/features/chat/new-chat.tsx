@@ -8,7 +8,7 @@ import {
   type AppendMessage,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { GettingStarted } from "@/features/onboarding/getting-started";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
-import { chatKeys, createChat, deleteChat, listPickerModels, modelKeys, sendMessage } from "@/lib/api/chat";
+import { chatKeys, createChat, deleteChat, sendMessage } from "@/lib/api/chat";
 import { handOff } from "@/lib/api/runs";
 
 import { useComposerAttachments } from "./attachments";
@@ -25,6 +25,7 @@ import { ModelPicker, modelLabel } from "./model-picker";
 import { sharedDraft } from "./shared-draft";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
+import { usePickerModels } from "./use-models";
 import { ChatWelcome } from "./welcome";
 
 const NO_MESSAGES: ThreadMessageLike[] = [];
@@ -63,7 +64,7 @@ export function NewChat() {
   const toMessage = useErrorMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
+  const { models, noModels } = usePickerModels();
   const [model, setModel] = useState<string | null>(null);
   const [agentsMode, setAgentsMode] = useState(false);
   const agentTask = useAgentTask();
@@ -179,7 +180,6 @@ export function NewChat() {
     onNew: async (message: AppendMessage) => void submit(message),
   });
 
-  const noModels = models.data !== undefined && models.data.length === 0;
   const shownError = error;
 
   return (

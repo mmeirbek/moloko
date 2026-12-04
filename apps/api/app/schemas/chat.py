@@ -23,6 +23,8 @@ class ConversationOut(BaseModel):
     summary_messages: int = 0
     learn_memory: bool = True
     persona_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = Field(default=None, description="The chat's project (#128)")
+    starred_at: datetime | None = Field(default=None, description="In the favourites since")
 
 
 class ConversationSummaryOut(BaseModel):

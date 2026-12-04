@@ -240,9 +240,19 @@ class ChatService:
             raise ModelUnavailable("The selected model does not exist.")
 
     async def list_conversations(
-        self, user_id: uuid.UUID, *, limit: int, cursor: str | None
+        self,
+        user_id: uuid.UUID,
+        *,
+        limit: int,
+        cursor: str | None,
+        starred: bool = False,
+        project_id: uuid.UUID | None = None,
     ) -> tuple[list[Conversation], str | None]:
         query = select(Conversation).where(Conversation.user_id == user_id)
+        if starred:
+            query = query.where(Conversation.starred_at.is_not(None))
+        if project_id is not None:
+            query = query.where(Conversation.project_id == project_id)
         if cursor:
             at, cid = decode_cursor(cursor)
             query = query.where(

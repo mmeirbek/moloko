@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
+import { ChatActions } from "@/features/chat/chat-actions";
 import { ChatFrame } from "@/features/chat/chat-frame";
 import { MarkdownBody } from "@/features/chat/markdown";
 import { ReadAloudButton } from "@/features/chat/read-aloud-button";
@@ -227,6 +228,8 @@ export function TaskChat({ taskId }: { taskId: string }) {
       kind="task"
       title={task.title}
       meta={<Progress status={task.status} progress={task.progress} />}
+      // The star and the project from the task as listed (a live copy may be older).
+      actions={<ChatActions item={{ kind: "task", id: task.id }} title={task.title} starredAt={detail.data?.task.starred_at} projectId={detail.data?.task.project_id} />}
       panelTitle={tChat("details")}
       panel={<TaskPanel task={task} run={run} subtasks={subtasks} inTask />}
       badge={waiting.length > 0}

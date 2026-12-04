@@ -113,6 +113,12 @@ import {
   Utensils as LucideUtensils,
   Volume2 as LucideVolume2,
   WifiOff as LucideWifiOff,
+  Ellipsis as LucideEllipsis,
+  FolderInput as LucideFolderInput,
+  FolderOpen as LucideFolderOpen,
+  Folders as LucideFolders,
+  Star as LucideStar,
+  StarOff as LucideStarOff,
   X as LucideX,
   Zap as LucideZap,
 } from "lucide-react";
@@ -239,5 +245,11 @@ export const Users = icon(LucideUsers, "Users");
 export const Utensils = icon(LucideUtensils, "Utensils");
 export const Volume2 = icon(LucideVolume2, "Volume2");
 export const WifiOff = icon(LucideWifiOff, "WifiOff");
+export const Ellipsis = icon(LucideEllipsis, "Ellipsis");
+export const FolderInput = icon(LucideFolderInput, "FolderInput");
+export const FolderOpen = icon(LucideFolderOpen, "FolderOpen");
+export const Folders = icon(LucideFolders, "Folders");
+export const Star = icon(LucideStar, "Star");
+export const StarOff = icon(LucideStarOff, "StarOff");
 export const X = icon(LucideX, "X");
 export const Zap = icon(LucideZap, "Zap");

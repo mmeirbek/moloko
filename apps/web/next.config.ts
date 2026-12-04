@@ -25,8 +25,9 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/office/subagents", destination: "/office/agents", permanent: false },
-      // Nested 2026-12-04: the schedule is a tab of the office, integrations a section of the settings.
-      { source: "/schedules", destination: "/office/schedules", permanent: false },
+      // Integrations are a section of the settings; the schedule, a tab of the office for a day,
+      // is its own section again (#128).
+      { source: "/office/schedules", destination: "/schedules", permanent: false },
       { source: "/integrations", destination: "/settings/integrations", permanent: false },
     ];
   },

@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The owner's day planner (#126); the agents' scheduled tasks are its "Agents" tab. The old
- * /schedules redirects here (the menu entry moves with the navigation work). */
+/** The owner's day planner (#126), its own section again (#128); the agents' scheduled tasks
+ * are its "Agents" tab. The old /office/schedules redirects here. */
 export default async function SchedulesPage() {
   const t = await getTranslations("pages.schedules");
   return (

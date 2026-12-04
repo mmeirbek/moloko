@@ -8,7 +8,7 @@ import { StyleSwitcher } from "@/features/preferences/style-switcher";
 import { ThemeSwitcher } from "@/features/preferences/theme-toggle";
 import { MobileAppServer } from "@/features/shell/mobile-app-server";
 
-/** Theme and language in words (the sidebar has compact versions of the same switches). */
+/** Theme and language in words (the sidebar keeps only a compact theme switch; the language lives here). */
 export function AppearanceSection() {
   const t = useTranslations("preferences");
   return (

@@ -59,9 +59,13 @@ async def list_tasks(
     include_subtasks: bool = False,
     limit: int = Query(50, ge=1, le=200),
     cursor: str | None = None,
+    starred: bool = Query(False, description="Only the favourites"),
+    project_id: uuid.UUID | None = None,  # only this project's
 ) -> Page[TaskOut]:
     rows, next_cursor = await TaskService(db, queue).list_tasks(
         ctx.user.id,
+        starred=starred,
+        project_id=project_id,
         status=status_filter,
         q=q,
         agent_id=agent_id,

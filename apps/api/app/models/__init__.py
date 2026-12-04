@@ -17,6 +17,7 @@ from app.models.passkey import WebAuthnCredential
 from app.models.persona import Persona
 from app.models.planner import DayBlock, DayNote, DayRoutine, Habit, HabitCheck
 from app.models.profile import ProfileBlock, ProfileBlockRevision
+from app.models.project import Project
 from app.models.provider import ModelConfig, Provider
 from app.models.schedule import Schedule
 from app.models.search import SearchChunk
@@ -79,6 +80,7 @@ __all__ = [
     "Persona",
     "ProfileBlock",
     "ProfileBlockRevision",
+    "Project",
     "Provider",
     "PushSubscription",
     "SavedAgentTemplate",

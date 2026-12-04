@@ -86,8 +86,14 @@ class TaskService:
         include_subtasks: bool,
         limit: int,
         cursor: str | None,
+        starred: bool = False,
+        project_id: uuid.UUID | None = None,
     ) -> tuple[list[Task], str | None]:
         query = select(Task).where(Task.user_id == user_id)
+        if starred:
+            query = query.where(Task.starred_at.is_not(None))
+        if project_id is not None:
+            query = query.where(Task.project_id == project_id)
         if status != "all":
             query = query.where(Task.status.in_(_FILTERS[status]))
         if q:

@@ -26,7 +26,7 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { autoReadEnabled, readAloud } from "@/features/voice/read-aloud";
-import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
+import { chatKeys, getChat, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
@@ -43,7 +43,9 @@ import { ChatPanel } from "./chat-panel";
 import { citable } from "./memory-used";
 import { MemoryUsedPanel } from "./memory-used-panel";
 import { ReadAloudButton } from "./read-aloud-button";
+import { ChatActions, ChatProject } from "./chat-actions";
 import { useChatTitle } from "./chat-title";
+import { usePickerModels } from "./use-models";
 import { Composer } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
 import { ModelPicker, modelLabel } from "./model-picker";
@@ -243,7 +245,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const chatTitle = useChatTitle();
   const chat = useQuery({ queryKey: chatKeys.detail(chatId), queryFn: ({ signal }) => getChat(chatId, signal) });
   useDocumentTitle(chat.data ? chatTitle(chat.data.title) : null);
-  const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
+  const { models, noModels } = usePickerModels();
   const [modelOverride, setModelOverride] = useState<string | null | undefined>(undefined);
   const [agentsMode, setAgentsMode] = useState(false);
   const agentTask = useAgentTask();
@@ -427,7 +429,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
     onCancel: thread.cancel,
   });
 
-  const noModels = models.data !== undefined && models.data.length === 0;
   const error = thread.sendError ?? handoffError ?? modelError;
   const sendError = error ? toMessage(error) : null;
   const loadFailed = Boolean(thread.loadError) && thread.messages.length === 0;
@@ -443,7 +444,16 @@ export function ChatThread({ chatId }: { chatId: string }) {
               kind="chat"
               title={chat.data ? chatTitle(chat.data.title) : ""}
               panelTitle={t("panel.title")}
-              panel={<ChatPanel chat={chat.data} messages={thread.messages} persona={persona} model={answeringModel} />}
+              actions={chat.data && <ChatActions item={{ kind: "chat", id: chat.data.id }} title={chatTitle(chat.data.title)} starredAt={chat.data.starred_at} projectId={chat.data.project_id} />}
+              panel={
+                <ChatPanel
+                  chat={chat.data}
+                  messages={thread.messages}
+                  persona={persona}
+                  model={answeringModel}
+                  project={chat.data?.project_id ? <ChatProject projectId={chat.data.project_id} /> : undefined}
+                />
+              }
             >
             <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...(agentsMode ? {} : files.dropProps)}>
               {files.dropOverlay}

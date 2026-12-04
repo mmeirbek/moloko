@@ -18,6 +18,11 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 **Where:** the sidebar → *New*, or any chat in the list.
 
+The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Office, Schedule, Chess,
+Videos, Settings), then your chats and tasks in one list (below). At the bottom, one line: a dot
+for the live connection and your name, then a gear (Settings), the theme switch and sign-out.
+The language is chosen in Settings → Appearance.
+
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
   Claude subscription).
@@ -42,13 +47,18 @@ New here? Install first: [getting-started.md](getting-started.md).
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
   message box with its send button stays above the keyboard, fields never zoom the page, and
   dialogs open as sheets from the bottom.
-- **«Работа» on the phone** (the left button of the bottom bar) is one compact sheet: *New* and
-  *Search* as icons in its header; one short list of your work — what waits for you (badge
-  *ждёт тебя*, or *сломалось*), what runs (*в работе*), then recent chats and tasks — with *All
-  tasks →*; and the places as small tiles: Office, Chess, Videos, Settings. The schedule is a tab
-  of the office; integrations, theme and language live in Settings (*Integrations*,
-  *Appearance*); sign out is in Settings → System. The computer's sidebar lists the same four
-  places.
+- **The list on a computer**, like ChatGPT's: under the places, **one scrollable list** of your chats
+  and tasks: what waits for you (badge *ждёт тебя* / *сломалось*) and what runs (*в работе*) stay
+  on top, then **Избранное** (starred), then the rest by date (*Сегодня / Вчера / 7 дней /
+  30 дней / Раньше*); more loads as you scroll. A row's **⋯** menu: star, move to a project,
+  delete.
+- **«Работа» on the phone** (the left button of the bottom bar) is the same in a sheet: *New* and
+  *Search* in its header, the places as five tiles, *Projects*, then the same list.
+- **Projects**: moloko gathers your chats into projects by itself — a chat about a project it
+  already knows goes into it; when two or more chats are about the same new thing, it makes a new
+  project. Open *Projects* to see them (*собрал moloko* marks its own), rename, merge, delete
+  (the chats stay) or make one yourself; move a chat from its ⋯ menu or from the folder button at
+  the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, *Отдать агентам*, the model, and in an open chat the role and
@@ -336,7 +346,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in
   once on the server, then «Check» and «Connect»; the card shows signed in / expired / error and
-  has «Sign out»).
+  has «Sign out»). While you have no usable model at all, a subscription you are signed in to on
+  the server is connected by itself — its models simply appear, no «Connect» needed (a provider
+  or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
+  truly no model: no subscription sign-in, no free model, no API key.
 
 ## 📐 Coding tasks: spec first
 
@@ -384,7 +397,7 @@ it *List skills* and *Read a skill* in its settings.
 
 ## ⏰ Schedules
 
-**Where:** *Schedule* (`/office/schedules`; the old `/schedules` opens it too). Three tabs:
+**Where:** *Schedule* in the sidebar, its own section (`/schedules`; the old `/office/schedules` opens it too). Three tabs:
 
 - **Day** — your day as a timeline from wake-up to bed, in your time zone: blocks with a colour
   and icon by kind (code, chess, TikTok, sport, sleep…), free time between them with a button to

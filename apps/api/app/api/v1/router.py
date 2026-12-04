@@ -37,6 +37,7 @@ from app.api.v1 import (
     personas,
     planner,
     profile,
+    projects,
     providers,
     push,
     runs,
@@ -77,6 +78,7 @@ protected.include_router(profile.router)
 protected.include_router(help.router)
 protected.include_router(memory_sleep.router)
 protected.include_router(personas.router)
+protected.include_router(projects.router)
 protected.include_router(outreach.router)
 protected.include_router(speech.router)
 protected.include_router(coding.router)

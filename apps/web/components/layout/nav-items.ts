@@ -1,4 +1,4 @@
-import { Building2, ChessKnight, Clapperboard, Settings, type IconComponent } from "@/components/icons";
+import { Building2, CalendarDays, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
 
 type LabelKey =
   | "chat"
@@ -20,7 +20,7 @@ export interface NavItem {
   shortLabelKey?: "agentOfficeShort";
   /** Name on a tile of the phone's «Работа» sheet. */
   tileLabelKey?: "officeShort";
-  /** Highlighted on every page under this path (the office's tabs), not only on `href`. */
+  /** Highlighted on every page under this path, not only on `href`. */
   match?: string;
   icon: IconComponent;
 }
@@ -35,15 +35,17 @@ const AGENT_OFFICE: NavItem = {
   match: "/office",
   icon: Building2,
 };
+const SCHEDULES: NavItem = { href: "/schedules", labelKey: "schedules", icon: CalendarDays };
 const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Settings };
 
 /** The phone's bottom bar has the office next to «Работа» and «Новое». */
 export const OFFICE = AGENT_OFFICE;
 
-// The owner's work — tasks and chats together, grouped «ждут вас · в работе · недавние» — is
-// the sidebar's list (features/work); these are the other places, at its bottom (owner's
-// decision 2026-11-03, like Claude's sidebar). Approvals are where they belong: in their task
-// and in «Ждут вас»; search is next to «Новое». Nested since 2026-12-04 (owner's «Сетка +
-// вложенность»): the schedule is a tab of the office (/office/schedules), integrations and the
-// theme/language switches are sections of the settings.
-export const SECTIONS: NavItem[] = [AGENT_OFFICE, CHESS, VIDEOS, SETTINGS];
+/** Next to «Новое» at the top of the sidebar. */
+export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Search };
+
+// The places, right under «Новое», «Поиск» and «Проекты» (owner, 2026-12-04, #123); below them
+// the owner's chats and tasks fill the rest (features/work). On the phone: tiles of the
+// «Работа» sheet. The schedule is its own section again (#128, owner: «надо отделить его от
+// офиса для агентов»); integrations, theme and language are sections of the settings.
+export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, VIDEOS, SETTINGS];

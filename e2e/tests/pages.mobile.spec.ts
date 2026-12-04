@@ -62,7 +62,7 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
     "/office/agents",
     `/office/agents/${agent.id}`,
     "/office/agents/new",
-    "/office/schedules",
+    "/schedules",
     "/search",
     "/settings",
     "/settings/ai",

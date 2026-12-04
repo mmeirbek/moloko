@@ -270,7 +270,7 @@ export function TaskPanel({
           )}
         </dl>
         {scheduleId && (
-          <Link href={`/office/schedules#schedule-${scheduleId}`} className="inline-flex items-center gap-1.5 text-xs underline">
+          <Link href={`/schedules#schedule-${scheduleId}`} className="inline-flex items-center gap-1.5 text-xs underline">
             <CalendarDays className="size-3" aria-hidden /> {tSchedules("fromSchedule")}
           </Link>
         )}
