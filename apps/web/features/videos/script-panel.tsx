@@ -19,8 +19,9 @@ import {
   videoKeys,
   writeVideoScript,
 } from "@/lib/api/videos";
+import { cn } from "@/lib/utils";
 
-import { emptyScene, estimateSeconds, moveScene } from "./video-logic";
+import { emptyScene, estimateSeconds, moveScene, withFoundPictures } from "./video-logic";
 
 const textareaClass = "w-full bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
 const fieldClass = "text-base md:text-sm";
@@ -124,7 +125,9 @@ function SceneCard({
   onRemove,
   onFile,
   onStockPicked,
+  fresh,
 }: {
+  fresh: boolean;
   index: number;
   count: number;
   scene: VideoScene;
@@ -142,7 +145,11 @@ function SceneCard({
   const file = useRef<HTMLInputElement>(null);
   const [stock, setStock] = useState(false);
   return (
-    <li className="flex flex-col gap-2 bg-card p-3 pixel-frame" data-testid="scene">
+    <li
+      className={cn("flex flex-col gap-2 bg-card p-3 pixel-frame", fresh && "studio-rise")}
+      style={fresh ? { animationDelay: `${index * 80}ms` } : undefined}
+      data-testid="scene"
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">{t("scene", { n: index + 1 })}</p>
         <div className="flex">
@@ -240,6 +247,24 @@ function SceneCard({
   );
 }
 
+/** While moloko writes: scene cards on their way, shimmering (they resolve into the script). */
+function WritingPlaceholder() {
+  return (
+    <ol className="flex flex-col gap-2" aria-hidden data-testid="script-placeholder">
+      {[0, 1, 2, 3].map((i) => (
+        <li key={i} className="studio-placeholder studio-sheen flex gap-3 rounded-xl p-3" style={{ opacity: 1 - i * 0.18 }}>
+          <span className="aspect-[9/16] w-12 shrink-0 rounded-md bg-card/60" />
+          <span className="flex flex-1 flex-col gap-2 pt-1">
+            <span className="h-3 w-1/3 rounded bg-card/70" />
+            <span className="h-2.5 w-11/12 rounded bg-card/60" />
+            <span className="h-2.5 w-3/4 rounded bg-card/60" />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** «Сценарий»: the hook and the scene cards (what to say, big text, what is shown). */
 export function ScriptPanel({ project, status }: { project: VideoProjectOut; status: VideoStudioStatus | undefined }) {
   const t = useTranslations("videos.script");
@@ -250,11 +275,19 @@ export function ScriptPanel({ project, status }: { project: VideoProjectOut; sta
   const [base, setBase] = useState(saved);
   const [hook, setHook] = useState(project.hook);
   const [scenes, setScenes] = useState<VideoScene[]>(project.scenes);
-  // The server's script changed (moloko wrote it, another device saved): take it over.
+  // bumped when moloko wrote a new script: its scene cards rise in one after another
+  const [generation, setGeneration] = useState(0);
+  // The server's script changed (moloko wrote it, another device saved): take it over —
+  // unless the owner is editing; then only the pictures a render just found are taken.
   if (saved !== base) {
+    const editing = base !== "" && JSON.stringify([hook, scenes]) !== base;
     setBase(saved);
-    setHook(project.hook);
-    setScenes(project.scenes);
+    if (editing) {
+      setScenes(withFoundPictures(scenes, project.scenes));
+    } else {
+      setHook(project.hook);
+      setScenes(project.scenes);
+    }
   }
   const dirty = JSON.stringify([hook, scenes]) !== saved;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: videoKeys.project(project.id) });
@@ -263,8 +296,12 @@ export function ScriptPanel({ project, status }: { project: VideoProjectOut; sta
     onSuccess: (out) => queryClient.setQueryData(videoKeys.project(project.id), out),
   });
   const write = useMutation({
+    mutationKey: videoKeys.write(project.id),
     mutationFn: () => writeVideoScript(project.id),
-    onSuccess: (out) => queryClient.setQueryData(videoKeys.project(project.id), out),
+    onSuccess: (out) => {
+      queryClient.setQueryData(videoKeys.project(project.id), out);
+      setGeneration((g) => g + 1);
+    },
   });
   const upload = useMutation({
     mutationFn: async ({ index, file }: { index: number; file: File }) => {
@@ -297,15 +334,17 @@ export function ScriptPanel({ project, status }: { project: VideoProjectOut; sta
         </Button>
       </div>
       {write.isPending && <p className="text-sm text-muted-foreground">{t("writing")}</p>}
+      {write.isPending && <WritingPlaceholder />}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-hook`}>{t("hook")}</Label>
         <Input id={`${uid}-hook`} value={hook} maxLength={200} onChange={(e) => setHook(e.target.value)} className={fieldClass} />
         <p className="text-xs text-muted-foreground">{t("hookHint")}</p>
       </div>
-      <ol className="flex flex-col gap-2">
+      <ol key={generation} className={cn("flex flex-col gap-2", write.isPending && "hidden")}>
         {scenes.map((scene, i) => (
           <SceneCard
             key={i}
+            fresh={generation > 0}
             index={i}
             count={scenes.length}
             scene={scene}

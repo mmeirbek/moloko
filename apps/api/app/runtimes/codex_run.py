@@ -23,6 +23,7 @@ from app.runtimes.cli_run import (
     peek_notes,
     record_usage,
     save_state,
+    skills_section,
     take_notes,
 )
 from app.services.workspaces import workspace_for_task
@@ -98,7 +99,7 @@ async def run_with_codex(
     thread_id: str | None = (setup.run.state or {}).get("codex_thread_id")
     steps = setup.steps
     final = ""
-    text: str = codex_prompt(system, prompt)
+    text: str = codex_prompt(system + await skills_section(ctx, setup, workspace.id), prompt)
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)

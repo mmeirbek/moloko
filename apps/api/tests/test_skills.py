@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI
 
@@ -45,14 +47,15 @@ async def test_skills_import_edit_and_agent_tools(app: FastAPI, owner: User) -> 
             headers=await csrf_headers(client),
         )
         assert resp.json()["id"] == skill["id"] and resp.json()["source"] == "import"
-        assert len((await client.get("/api/v1/skills")).json()) == 1
+        names = [s["name"] for s in (await client.get("/api/v1/skills")).json()]
+        assert names.count("deploy") == 1
 
     class Ctx:
         user_id = owner.id
         sessionmaker = app.state.db.sessionmaker
 
     listed = await SkillList().run(Ctx(), {})  # type: ignore[arg-type]
-    assert listed.text == "- deploy: Ship it"
+    assert "- deploy: Ship it" in listed.text.splitlines()
     read = await SkillRead().run(Ctx(), {"name": "deploy"})  # type: ignore[arg-type]
     assert "Run install.sh" in read.text
     missing = await SkillRead().run(Ctx(), {"name": "nope"})  # type: ignore[arg-type]
@@ -69,4 +72,58 @@ async def test_skills_import_edit_and_agent_tools(app: FastAPI, owner: User) -> 
             f"/api/v1/skills/draft-from-task/{owner.id}", headers=await csrf_headers(client)
         )
         assert task.status_code == 404
-    assert (await SkillList().run(Ctx(), {})).text == "No skills saved yet."  # type: ignore[arg-type]
+    assert "deploy" not in (await SkillList().run(Ctx(), {})).text  # type: ignore[arg-type]
+
+
+async def test_built_in_skills_follow_releases_until_the_owner_edits_them(
+    app: FastAPI, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.ide import skills as catalog
+
+    shipped = {s.name for s in catalog.builtin_skills()}
+    assert {"video-workflow", "video-hooks", "video-platform-rules"} <= shipped
+    async with logged_in_client(app) as client:
+        listed = {s["name"]: s for s in (await client.get("/api/v1/skills")).json()}
+        assert shipped <= set(listed) and listed["video-hooks"]["source"] == "builtin"
+        hooks, rules = listed["video-hooks"], listed["video-platform-rules"]
+        headers = await csrf_headers(client)
+        # The owner edits one (it becomes theirs) and switches another off.
+        resp = await client.patch(
+            f"/api/v1/skills/{hooks['id']}", json={"body": "Мой хук."}, headers=headers
+        )
+        assert resp.json()["source"] == "manual"
+        await client.patch(
+            f"/api/v1/skills/{rules['id']}", json={"enabled": False}, headers=headers
+        )
+        # A built-in one cannot be deleted (it would come back): switch it off instead.
+        resp = await client.delete(f"/api/v1/skills/{rules['id']}", headers=headers)
+        assert resp.status_code == 409 and resp.json()["error"]["code"] == "skill_builtin"
+
+    # A new release changes every shipped text.
+    new = tuple(
+        catalog.BuiltinSkill(s.name, s.description, s.body + "\nv2", s.ref + "x")
+        for s in catalog.builtin_skills()
+    )
+    monkeypatch.setattr(catalog, "builtin_skills", lambda: new)
+    async with logged_in_client(app) as client:
+        listed = {s["name"]: s for s in (await client.get("/api/v1/skills")).json()}
+    assert listed["video-hooks"]["body"] == "Мой хук."  # the owner's edit stays
+    assert listed["video-platform-rules"]["body"].endswith("v2")  # updated…
+    assert listed["video-platform-rules"]["enabled"] is False  # …and still off
+    assert len([n for n in listed if n == "video-hooks"]) == 1
+
+
+def test_skill_files_for_agent_clis(tmp_path: Path) -> None:
+    from app.ide.skills import write_skill_files
+
+    (tmp_path / ".git" / "info").mkdir(parents=True)
+    (tmp_path / ".moloko" / "skills").mkdir(parents=True)
+    (tmp_path / ".moloko" / "skills" / "old.md").write_text("switched off since")
+    section = write_skill_files(tmp_path, [("video-hooks", "Хуки", "Первые 3 секунды.")])
+    files = sorted(p.name for p in (tmp_path / ".moloko" / "skills").iterdir())
+    assert files == ["video-hooks.md"]
+    assert "Первые 3 секунды." in (tmp_path / ".moloko/skills/video-hooks.md").read_text()
+    assert ".moloko/skills/video-hooks.md — Хуки" in section
+    assert "/.moloko/" in (tmp_path / ".git/info/exclude").read_text().splitlines()
+    assert write_skill_files(tmp_path, []) == ""
+    assert not list((tmp_path / ".moloko" / "skills").iterdir())

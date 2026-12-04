@@ -29,7 +29,7 @@ function SkillItem({ skill }: { skill: SkillOut }) {
         <div className="min-w-0">
           <p className="font-medium">
             <code>{skill.name}</code>
-            <span className="ml-2 text-xs text-muted-foreground">{t(`source.${skill.source as "manual" | "import" | "task"}`)}</span>
+            <span className="ml-2 text-xs text-muted-foreground">{t(`source.${skill.source as "manual" | "import" | "task" | "builtin"}`)}</span>
           </p>
           <p className="text-sm text-muted-foreground">{skill.description}</p>
         </div>
@@ -38,17 +38,20 @@ function SkillItem({ skill }: { skill: SkillOut }) {
             <input type="checkbox" checked={skill.enabled} disabled={toggle.isPending} onChange={() => toggle.mutate()} />
             {t("enabled")}
           </label>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t("delete")}
-            onClick={async () => {
-              if (await confirm({ title: t("deleteConfirm", { name: skill.name }), confirmLabel: t("delete"), destructive: true }))
-                remove.mutate();
-            }}
-          >
-            <Trash2 />
-          </Button>
+          {/* a built-in skill is switched off, not deleted: it would come back with the next release */}
+          {skill.source !== "builtin" && (
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t("delete")}
+              onClick={async () => {
+                if (await confirm({ title: t("deleteConfirm", { name: skill.name }), confirmLabel: t("delete"), destructive: true }))
+                  remove.mutate();
+              }}
+            >
+              <Trash2 />
+            </Button>
+          )}
         </div>
       </div>
       <details>

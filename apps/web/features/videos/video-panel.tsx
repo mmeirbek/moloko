@@ -18,8 +18,10 @@ import {
   startVideoRender,
   videoKeys,
 } from "@/lib/api/videos";
+import { cn } from "@/lib/utils";
 
-import { canShareFile, RENDER_STEPS, stepNumber, videoFileName } from "./video-logic";
+import { SceneStrip } from "./studio-pipeline";
+import { canShareFile, videoFileName } from "./video-logic";
 
 const PLATFORMS = ["tiktok", "youtube", "instagram"] as const;
 
@@ -156,7 +158,6 @@ function Posts({ project, renderId }: { project: VideoProjectOut; renderId: stri
 /** «Видео»: render, watch at 9:16, share to TikTok / save, mark where it was posted. */
 export function VideoPanel({ project, status }: { project: VideoProjectOut; status: VideoStudioStatus | undefined }) {
   const t = useTranslations("videos.video");
-  const tr = useTranslations("videos.render");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const [zone, setZone] = useState(false);
@@ -167,24 +168,25 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
   const active = render?.status === "queued" || render?.status === "running";
   const output = render?.status === "completed" ? render.output_asset_id : null;
   const renderOn = status?.render ?? true;
+  // The finished video is revealed with a flourish only when it finishes while the page is
+  // open, not on every visit.
+  const [seen, setSeen] = useState(render?.status);
+  const [revealed, setRevealed] = useState(false);
+  if (render?.status !== seen) {
+    setSeen(render?.status);
+    setRevealed(render?.status === "completed" && (seen === "running" || seen === "queued"));
+  }
 
   return (
     <section className="flex flex-col gap-3" aria-label={t("title")}>
       {!renderOn && <p className="text-sm text-muted-foreground">{t("renderOff")}</p>}
+      {project.scenes.length > 0 && (active || !output) && (
+        <SceneStrip project={project} stockOn={!!status?.stock_providers.length} />
+      )}
       {active && render && (
-        <div className="flex flex-col gap-2 bg-card p-3 pixel-frame" aria-live="polite" data-testid="render-progress">
-          <p className="flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin" />
-            {render.status === "queued"
-              ? tr("status.queued")
-              : tr("step", {
-                  n: stepNumber(render.step),
-                  total: RENDER_STEPS.length,
-                  name: tr(`steps.${(render.step || "voice") as (typeof RENDER_STEPS)[number]}`),
-                })}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2" data-testid="render-progress">
           <p className="text-xs text-muted-foreground">{t("takesMinutes")}</p>
-          <Button size="sm" variant="ghost" className="self-start" onClick={() => cancel.mutate(render.id)}>
+          <Button size="sm" variant="ghost" onClick={() => cancel.mutate(render.id)}>
             <X /> {t("cancel")}
           </Button>
         </div>
@@ -196,18 +198,26 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
       )}
       {output && (
         <div className="flex flex-col items-center gap-2">
-          <div className="relative aspect-[9/16] h-[60vh] max-h-[640px] max-w-full overflow-hidden rounded-lg bg-black">
-            <video
-              key={output}
-              src={mediaUrl(output)}
-              poster={render?.poster_asset_id ? mediaUrl(render.poster_asset_id) : undefined}
-              controls
-              playsInline
-              preload="metadata"
-              className="size-full"
-              data-testid="video-player"
-            />
-            {zone && <SafeZone />}
+          <div className={cn("relative", revealed && "studio-reveal")} data-testid="video-reveal" data-revealed={revealed}>
+            {revealed && (
+              <div
+                className="studio-reveal-glow pointer-events-none absolute -inset-2 rounded-2xl bg-[conic-gradient(from_180deg,var(--color-sky),var(--color-grass),var(--color-primary),var(--color-sky))] opacity-0 blur-lg"
+                aria-hidden
+              />
+            )}
+            <div className="relative aspect-[9/16] h-[60vh] max-h-[640px] max-w-full overflow-hidden rounded-lg bg-black">
+              <video
+                key={output}
+                src={mediaUrl(output)}
+                poster={render?.poster_asset_id ? mediaUrl(render.poster_asset_id) : undefined}
+                controls
+                playsInline
+                preload="metadata"
+                className="size-full"
+                data-testid="video-player"
+              />
+              {zone && <SafeZone />}
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" checked={zone} onChange={(e) => setZone(e.target.checked)} />

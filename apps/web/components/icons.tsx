@@ -71,6 +71,7 @@ import {
   OctagonX as LucideOctagonX,
   PanelLeftClose as LucidePanelLeftClose,
   PanelLeftOpen as LucidePanelLeftOpen,
+  PanelRight as LucidePanelRight,
   Paperclip as LucidePaperclip,
   Pause as LucidePause,
   Pencil as LucidePencil,
@@ -191,6 +192,7 @@ export const OctagonAlert = icon(LucideOctagonAlert, "OctagonAlert");
 export const OctagonX = icon(LucideOctagonX, "OctagonX");
 export const PanelLeftClose = icon(LucidePanelLeftClose, "PanelLeftClose");
 export const PanelLeftOpen = icon(LucidePanelLeftOpen, "PanelLeftOpen");
+export const PanelRight = icon(LucidePanelRight, "PanelRight");
 export const Paperclip = icon(LucidePaperclip, "Paperclip");
 export const Pause = icon(LucidePause, "Pause");
 export const Pencil = icon(LucidePencil, "Pencil");

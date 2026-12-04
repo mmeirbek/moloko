@@ -23,8 +23,10 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await expect(parts.filter({ hasText: "Researcher" })).toHaveCount(2);
   await expect(parts.filter({ hasText: "Analyst" })).toHaveCount(1);
   await expect(page.getByText(/^Final answer combining/)).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByTestId("step-plan")).toContainText("частей: 3"); // the plan, as a step
-  // The task as a chat: the request on top, the details in the right bar.
+  // Finished work folds into «N шагов»; a tap opens it — the plan is its first step.
+  await page.getByTestId("steps-fold").first().click();
+  await expect(page.getByTestId("step-plan")).toContainText("3 части");
+  // The task as a chat: the request on top, the details in the chat's right panel (open on a computer).
   await expect(page.getByTestId("task-request")).toContainText("Compare three laptops");
   const bar = page.getByTestId("task-sidebar");
   await expect(bar.getByTestId("task-goal")).toContainText("Compare three laptops");
@@ -32,6 +34,12 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await expect(bar.getByTestId("task-agents")).toContainText("Orchestrator");
   await expect(bar.getByTestId("task-agents")).toContainText("части: Part 1, Part 3"); // Researcher
   await expect(bar.getByTestId("task-agents")).toContainText("часть: Part 2"); // Analyst
+  // The panel folds away and comes back (the steps stay in the conversation).
+  await page.getByTestId("chat-panel-toggle").click();
+  await expect(bar).toBeHidden();
+  await expect(page.getByTestId("step-plan")).toBeVisible();
+  await page.getByTestId("chat-panel-toggle").click();
+  await expect(bar).toBeVisible();
   // No temporary subagents: the agents it needed are ordinary agents of the office.
   const agents = await api<{ name: string; agent_type: string; archived_at: string | null }[]>(request, "GET", "/agents");
   expect(agents.some((a) => a.agent_type === "subagent")).toBe(false);
