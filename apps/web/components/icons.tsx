@@ -9,6 +9,7 @@ import {
   ArrowLeft as LucideArrowLeft,
   ArrowRight as LucideArrowRight,
   ArrowUp as LucideArrowUp,
+  ArrowUpDown as LucideArrowUpDown,
   AudioLines as LucideAudioLines,
   Ban as LucideBan,
   Bell as LucideBell,
@@ -29,6 +30,7 @@ import {
   Eye as LucideEye,
   EyeOff as LucideEyeOff,
   File as LucideFile,
+  Flag as LucideFlag,
   FileDown as LucideFileDown,
   FileText as LucideFileText,
   Folder as LucideFolder,
@@ -38,6 +40,7 @@ import {
   Info as LucideInfo,
   KeyRound as LucideKeyRound,
   Languages as LucideLanguages,
+  Lightbulb as LucideLightbulb,
   Link2 as LucideLink2,
   ListChecks as LucideListChecks,
   Loader2 as LucideLoader2,
@@ -81,6 +84,7 @@ import {
   ThumbsDown as LucideThumbsDown,
   ThumbsUp as LucideThumbsUp,
   Trash2 as LucideTrash2,
+  Undo2 as LucideUndo2,
   UserPlus as LucideUserPlus,
   Volume2 as LucideVolume2,
   WifiOff as LucideWifiOff,
@@ -105,6 +109,7 @@ export const ArrowDown = icon(LucideArrowDown, "ArrowDown");
 export const ArrowLeft = icon(LucideArrowLeft, "ArrowLeft");
 export const ArrowRight = icon(LucideArrowRight, "ArrowRight");
 export const ArrowUp = icon(LucideArrowUp, "ArrowUp");
+export const ArrowUpDown = icon(LucideArrowUpDown, "ArrowUpDown");
 export const AudioLines = icon(LucideAudioLines, "AudioLines");
 export const Ban = icon(LucideBan, "Ban");
 export const Bell = icon(LucideBell, "Bell");
@@ -125,6 +130,7 @@ export const ExternalLink = icon(LucideExternalLink, "ExternalLink");
 export const Eye = icon(LucideEye, "Eye");
 export const EyeOff = icon(LucideEyeOff, "EyeOff");
 export const File = icon(LucideFile, "File");
+export const Flag = icon(LucideFlag, "Flag");
 export const FileDown = icon(LucideFileDown, "FileDown");
 export const FileText = icon(LucideFileText, "FileText");
 export const Folder = icon(LucideFolder, "Folder");
@@ -134,6 +140,7 @@ export const History = icon(LucideHistory, "History");
 export const Info = icon(LucideInfo, "Info");
 export const KeyRound = icon(LucideKeyRound, "KeyRound");
 export const Languages = icon(LucideLanguages, "Languages");
+export const Lightbulb = icon(LucideLightbulb, "Lightbulb");
 export const Link2 = icon(LucideLink2, "Link2");
 export const ListChecks = icon(LucideListChecks, "ListChecks");
 export const Loader2 = icon(LucideLoader2, "Loader2");
@@ -177,6 +184,7 @@ export const Terminal = icon(LucideTerminal, "Terminal");
 export const ThumbsDown = icon(LucideThumbsDown, "ThumbsDown");
 export const ThumbsUp = icon(LucideThumbsUp, "ThumbsUp");
 export const Trash2 = icon(LucideTrash2, "Trash2");
+export const Undo2 = icon(LucideUndo2, "Undo2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
 export const Volume2 = icon(LucideVolume2, "Volume2");
 export const WifiOff = icon(LucideWifiOff, "WifiOff");
