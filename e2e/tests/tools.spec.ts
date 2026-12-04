@@ -9,7 +9,7 @@ test("tools: every action is approved once, runs in the sandbox, is visible and 
   for (const a of await api<{ id: string }[]>(request, "GET", "/approvals?status=pending")) {
     await api(request, "POST", `/approvals/${a.id}/cancel-task`);
   }
-  await page.goto("/integrations");
+  await page.goto("/settings/integrations");
   await expect(page.getByText("Песочница работает.")).toBeVisible();
   await expect(page.locator("[data-tool=fs_write]").getByText("Записать файл")).toBeVisible();
 

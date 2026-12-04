@@ -27,7 +27,7 @@ export function useWaitingCount(): number {
   return useWork().waiting.length;
 }
 
-function useWork() {
+export function useWork() {
   const tasks = useQuery({ queryKey: taskKeys.list("all", ""), queryFn: ({ signal }) => listTasks("all", "", signal) });
   const chats = useQuery({ queryKey: chatKeys.list, queryFn: ({ signal }) => listChats(signal) });
   const live = useRealtimeStore((s) => s.tasks);
@@ -111,7 +111,7 @@ export function WorkList({ onNavigate, className }: { onNavigate?: () => void; c
   );
 }
 
-const key = (item: WorkItem) => (item.kind === "task" ? `t:${item.task.id}` : `c:${item.chat.id}`);
+export const key = (item: WorkItem) => (item.kind === "task" ? `t:${item.task.id}` : `c:${item.chat.id}`);
 
 function Group({
   title,
@@ -150,7 +150,7 @@ function Row({ item, onNavigate }: { item: WorkItem; onNavigate?: () => void }) 
   );
 }
 
-function TaskIcon({ status, reason }: { status: string; reason?: WaitReason }) {
+export function TaskIcon({ status, reason }: { status: string; reason?: WaitReason }) {
   if (reason === "approval") return <ShieldAlert className="size-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />;
   if (reason === "question") return <MessageSquare className="size-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />;
   if (status === "failed") return <AlertTriangle className="size-3 shrink-0 text-destructive" aria-hidden />;
@@ -202,7 +202,7 @@ function TaskRow({ task, reason, onNavigate }: { task: TaskOut; reason?: WaitRea
   );
 }
 
-function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () => void }) {
+export function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () => void }) {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
   const confirm = useConfirm();
@@ -231,7 +231,7 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
         aria-current={current ? "page" : undefined}
         title={`${title} · ${when}`}
         data-testid="work-chat"
-        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 pointer-coarse:py-2.5"
+        className="flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-2.5"
       >
         <MessageSquare className={cn("size-4 shrink-0", current ? "" : "text-muted-foreground")} aria-hidden />
         <span className="truncate text-sm">{title}</span>

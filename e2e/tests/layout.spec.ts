@@ -41,7 +41,7 @@ test("sidebar: drag to resize, keys, fold into the rail, remembered after reload
 
 test("wide screen: reading pages sit in the middle, not against the left edge", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  for (const path of ["/tasks", "/settings", "/integrations"]) {
+  for (const path of ["/tasks", "/settings", "/settings/integrations"]) {
     await page.goto(path);
     const main = (await page.locator("main").boundingBox())!;
     const column = (await page.getByTestId("page").boundingBox())!;

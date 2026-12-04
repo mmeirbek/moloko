@@ -22,6 +22,13 @@ import { PasskeysCard } from "@/features/settings/passkeys-card";
 import { ProvidersSection } from "@/features/settings/providers-section";
 import { isSection, SECTIONS, type SectionId } from "@/features/settings/sections";
 import { SessionLifetimeCard } from "@/features/settings/session-lifetime";
+import { GitHubSection } from "@/features/integrations/github-section";
+import { IdeSection } from "@/features/integrations/ide-section";
+import { McpSection } from "@/features/integrations/mcp-section";
+import { SandboxSection } from "@/features/integrations/sandbox-section";
+import { SkillsSection } from "@/features/integrations/skills-section";
+import { ToolsSection } from "@/features/integrations/tools-section";
+import { WorkspacesSection } from "@/features/integrations/workspaces-section";
 import { KillSwitchCard } from "@/features/system/kill-switch";
 import { AccountCard, SystemStatus } from "@/features/system/system-status";
 
@@ -59,6 +66,18 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <HelpSection />
       <PersonasSection />
       <MemorySection />
+    </>
+  ),
+  // Was its own page (/integrations redirects here): what the owner connects first, housekeeping after it.
+  integrations: () => (
+    <>
+      <GitHubSection />
+      <McpSection />
+      <IdeSection />
+      <SkillsSection />
+      <ToolsSection />
+      <SandboxSection />
+      <WorkspacesSection />
     </>
   ),
   appearance: () => (
