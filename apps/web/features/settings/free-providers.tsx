@@ -124,7 +124,7 @@ function Platform({ platform, connected }: { platform: FreeProviderOut; connecte
 export function FreeProvidersCard({ providers }: { providers: ProviderOut[] | undefined }) {
   const t = useTranslations("settings.freeProviders");
   const catalog = useQuery({ queryKey: providerKeys.free, queryFn: ({ signal }) => freeCatalog(signal) });
-  if (!catalog.data) return null;
+  if (!Array.isArray(catalog.data)) return null;
   const has = (p: FreeProviderOut) => (providers ?? []).some((x) => (x.base_url ?? "").startsWith(prefixOf(p)));
   return (
     <Card data-testid="free-providers">

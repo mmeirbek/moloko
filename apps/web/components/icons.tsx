@@ -20,6 +20,7 @@ import {
   Bed as LucideBed,
   Bell as LucideBell,
   BookOpen as LucideBookOpen,
+  BookUser as LucideBookUser,
   Bot as LucideBot,
   Brain as LucideBrain,
   Building2 as LucideBuilding2,
@@ -152,6 +153,7 @@ export const BatteryMedium = icon(LucideBatteryMedium, "BatteryMedium");
 export const Bed = icon(LucideBed, "Bed");
 export const Bell = icon(LucideBell, "Bell");
 export const BookOpen = icon(LucideBookOpen, "BookOpen");
+export const BookUser = icon(LucideBookUser, "BookUser");
 export const Bot = icon(LucideBot, "Bot");
 export const Brain = icon(LucideBrain, "Brain");
 export const Building2 = icon(LucideBuilding2, "Building2");

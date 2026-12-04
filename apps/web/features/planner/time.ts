@@ -146,6 +146,19 @@ export function timelineRows(blocks: PlannerBlock[], runs: PlannerAgentRun[], no
   return rows.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
 }
 
+/**
+ * Whether a block's end time is written under its start. Not when the next time on the left comes
+ * sooner than half an hour after it: an agent run inside the block (11:30 above 09:15) would break
+ * the time order, and 13:15 right above 13:30 is only clutter.
+ */
+export function showsEnd(rows: Row[], index: number): boolean {
+  const row = rows[index];
+  if (row?.kind !== "block" || row.block.duration_min < 45) return false;
+  const end = row.block.start_min + row.block.duration_min;
+  const next = rows.slice(index + 1).find((r) => r.kind !== "gap");
+  return !next || next.at >= end + MIN_GAP;
+}
+
 /** The pill's height: longer blocks are taller, within reason (Structured's look). */
 export function pillHeight(duration: number): number {
   return Math.round(Math.max(44, Math.min(132, 30 + duration * 0.55)));

@@ -24,7 +24,7 @@ const officeFont = localFont({
 
 export const metadata: Metadata = {
   title: { default: "moloko", template: "%s · moloko" },
-  description: "moloko — personal AI office",
+  description: "moloko — личный помощник",
   robots: { index: false, follow: false },
   icons: {
     icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],

@@ -3,7 +3,7 @@
 import type { ChessGameDetail, ChessMistakeOut, ChessPlyEval } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "@/components/icons";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { ChessBoardView } from "./board";
 import { fenAt, moveNumber, replay, squaresOf, type Replay } from "./chess-logic";
+import { openingName } from "./openings";
 
 const TAGS = ["hung_piece", "missed_mate", "missed_win_material", "allowed_tactic", "time_trouble"] as const;
 const isTag = (tag: string): tag is (typeof TAGS)[number] => (TAGS as readonly string[]).includes(tag);
@@ -145,6 +146,7 @@ function Moment({ mistake, active, onShow }: { mistake: ChessMistakeOut; active:
 
 function Header({ game }: { game: ChessGameDetail }) {
   const t = useTranslations("chess");
+  const locale = useLocale();
   const format = useFormatter();
   return (
     <div className="flex flex-col gap-1">
@@ -160,7 +162,7 @@ function Header({ game }: { game: ChessGameDetail }) {
           t(`result.${game.my_result}`),
           format.dateTime(new Date(game.played_at), { dateStyle: "medium", timeStyle: "short" }),
           game.time_control,
-          [game.eco, game.opening].filter(Boolean).join(" "),
+          [game.eco, openingName(game.opening, locale)].filter(Boolean).join(" "),
         ]
           .filter(Boolean)
           .join(" · ")}

@@ -131,7 +131,7 @@ export function MemoryUsedPanel({
               <span className="min-w-0 break-words">{t("searched", { queries: searches.map((s) => `«${s.title}»`).join(", ") })}</span>
             </p>
           )}
-          <Link href="/settings/agents#memory" className="self-start px-1 underline-offset-2 hover:underline">
+          <Link href="/settings/memory#memory" className="self-start px-1 underline-offset-2 hover:underline">
             {t("settings")}
           </Link>
         </div>
@@ -167,7 +167,7 @@ function ProfileBlocks({ keys }: { keys: string[] }) {
         {keys.map((key) => {
           const label = `${key}.title` as Parameters<typeof tp>[0];
           return (
-            <Link key={key} href="/settings/agents#profile" className="bg-background px-1.5 py-0.5 hover:underline pixel-frame">
+            <Link key={key} href="/settings/memory#profile" className="bg-background px-1.5 py-0.5 hover:underline pixel-frame">
               {tp.has(label) ? tp(label) : key}
             </Link>
           );

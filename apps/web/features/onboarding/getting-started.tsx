@@ -32,7 +32,8 @@ type StepKey = "model" | "chat" | "task" | "agent";
 
 /**
  * "Where do I start?" — four first steps, each ticked from real server data (not from clicks),
- * with the action that does it. Disappears when all are done or when the owner hides it.
+ * with the action that does it. Only on an empty moloko: gone with the first chat or task, or once
+ * the owner hides it (remembered per device: there is no per-owner settings store for the UI).
  */
 export function GettingStarted({ className }: { className?: string }) {
   const t = useTranslations("start");
@@ -46,6 +47,8 @@ export function GettingStarted({ className }: { className?: string }) {
 
   if (storedHidden || hiddenNow) return null;
   if (!models.data || !chats.data || !tasks.data || !agents.data) return null; // no flicker while loading
+  // The owner has started: the checklist is for an empty moloko only (owner, 2026-12-05).
+  if (chats.data.items.length > 0 || tasks.data.items.length > 0) return null;
 
   const done: Record<StepKey, boolean> = {
     model: !noModels,

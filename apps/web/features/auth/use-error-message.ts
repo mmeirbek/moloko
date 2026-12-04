@@ -25,6 +25,7 @@ const KNOWN = new Set([
   "redis_unavailable",
   "no_model_configured",
   "model_unavailable",
+  "provider_disabled",
   "generation_in_progress",
   "encryption_unavailable",
   "provider_kind_unavailable",
@@ -92,7 +93,9 @@ export function useErrorMessage() {
     if (error instanceof ApiError) {
       const code = error.code as KnownCode;
       const message = KNOWN.has(code)
-        ? t(code)
+        ? code === "provider_disabled"
+          ? t(code, { name: disabledProvider(error)?.name ?? "" })
+          : t(code)
         : error.status >= 500
           ? t("server_error")
           : t("generic");
@@ -100,4 +103,12 @@ export function useErrorMessage() {
     }
     return { message: t("generic"), errorId: null };
   };
+}
+
+/** The provider a `provider_disabled` error names: turning it on is the fix. */
+export function disabledProvider(error: unknown): { id: string; name: string } | null {
+  if (!(error instanceof ApiError) || error.code !== "provider_disabled") return null;
+  const details = error.details as { provider_id?: unknown; provider_name?: unknown } | null | undefined;
+  if (typeof details?.provider_id !== "string" || typeof details.provider_name !== "string") return null;
+  return { id: details.provider_id, name: details.provider_name };
 }

@@ -7,6 +7,7 @@ import { summarizeDetails } from "@/features/settings/audit-log";
 import { parentOf } from "@/features/workspaces/file-browser";
 import { pendingApprovals, useRealtimeStore } from "@/lib/realtime/store";
 
+import { consequencesText } from "./approval-text";
 import { minutesLeft } from "./time-left";
 
 const approval = (id: string, status: string, created: string) =>
@@ -144,5 +145,16 @@ describe("localized approval texts", () => {
     expect(standingWhat(t, "terminal_run", ["packages:npm"])).toBe("terminal_run_packages(npm)");
     expect(standingWhat(t, "terminal_run", ["npm", "node"])).toBe("terminal_run(npm, node)");
     expect(standingWhat(t, "github_commit_files", ["me/app"])).toBe("github_commit_files(me/app)");
+  });
+});
+
+describe("approval consequences", () => {
+  it("prefers the backend's text for this call over the generic one", () => {
+    const push = { consequences: "A commit is pushed to github.com/owner/repo." };
+    expect(consequencesText(push, "Команда может изменить файлы.")).toBe(push.consequences);
+  });
+  it("falls back to the generic text only when the backend gave none", () => {
+    expect(consequencesText({ consequences: "  " }, "Команда может изменить файлы.")).toBe("Команда может изменить файлы.");
+    expect(consequencesText({ consequences: "" }, null)).toBe("");
   });
 });

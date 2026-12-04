@@ -49,3 +49,5 @@ export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Sear
 // «Работа» sheet. The schedule is its own section again (#128, owner: «надо отделить его от
 // офиса для агентов»); integrations, theme and language are sections of the settings.
 export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, VIDEOS, SETTINGS];
+/** The desktop sidebar has the settings once, as the gear next to the owner's name. */
+export const SIDEBAR_SECTIONS: NavItem[] = SECTIONS.filter((s) => s !== SETTINGS);

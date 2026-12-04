@@ -25,7 +25,7 @@ export function MascotSection() {
           <MilkBottle percent={60} size={24} />
         </div>
         <div className="flex flex-col gap-3 text-sm">
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={prefs.seasonal}
@@ -34,7 +34,7 @@ export function MascotSection() {
             />
             {t("seasonal")}
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={prefs.sound}

@@ -4,12 +4,13 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "moloko",
     short_name: "moloko",
-    description: "moloko — personal AI office",
+    description: "moloko — личный помощник",
     start_url: "/chat",
     scope: "/",
     display: "standalone",
-    background_color: "#fbf8ef",
-    theme_color: "#fbf8ef",
+    // The light page's background (app/layout.tsx viewport): no band of another colour at the top.
+    background_color: "#faf9f7",
+    theme_color: "#faf9f7",
     lang: "ru",
     // Android: "Share" → moloko opens a new chat with the shared text (features/chat/shared-draft.ts).
     share_target: {

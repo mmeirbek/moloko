@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useId, useSyncExternalStore, type ReactNode } from "react";
 
-import { PanelRight } from "@/components/icons";
+import { PanelRight, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -101,7 +101,6 @@ export function ChatFrame({
   meta,
   actions,
   panel,
-  panelTitle,
   children,
   badge,
 }: {
@@ -113,12 +112,13 @@ export function ChatFrame({
   /** Before the panel's button: the chat's star and project (#128). */
   actions?: ReactNode;
   panel: ReactNode;
-  panelTitle: string;
   children: ReactNode;
   /** A dot on the button: something in the panel waits for the owner (an approval). */
   badge?: boolean;
 }) {
   const t = useTranslations("chat.panel");
+  // One name for the chat's and the task's panel (owner, 2026-12-05).
+  const panelTitle = t("title");
   const state = usePanel(kind);
   const titleId = useId();
   const panelId = useId();
@@ -168,8 +168,8 @@ export function ChatFrame({
             <h2 id={titleId} className="pt-3 text-base font-semibold">
               {panelTitle}
             </h2>
-            <Button type="button" variant="ghost" size="sm" onClick={state.closeSheet}>
-              {t("close")}
+            <Button type="button" variant="ghost" size="icon" onClick={state.closeSheet} aria-label={t("close")} data-testid="chat-panel-close">
+              <X />
             </Button>
           </div>
           <div className="overflow-y-auto px-3 pb-4" data-testid="chat-panel">

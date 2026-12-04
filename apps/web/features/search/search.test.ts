@@ -12,7 +12,7 @@ describe("search hits", () => {
     expect(hitHref({ ...base, source_type: "memory", agent_id: "a1" })).toBe("/office/agents/a1");
     expect(hitHref({ ...base, source_type: "memory" })).toBe("/settings");
     expect(hitHref({ ...base, source_type: "file", workspace_id: "w" })).toBe("/settings/integrations");
-    expect(hitHref({ ...base, source_type: "episode" })).toBe("/settings/agents#episodes");
+    expect(hitHref({ ...base, source_type: "episode" })).toBe("/settings/memory#episodes");
   });
 
   it("link work history to the task, the agent's messages and the chat", () => {

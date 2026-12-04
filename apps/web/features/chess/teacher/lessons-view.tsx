@@ -2,7 +2,7 @@
 
 import type { MistakeGroupOut, OpeningOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Check } from "@/components/icons";
@@ -21,6 +21,7 @@ import { moveNumber } from "../chess-logic";
 import type { Lesson, LessonCategory } from "./lesson-engine";
 import { LessonPlayer } from "./lesson-player";
 import { LESSONS } from "./lessons";
+import { openingName } from "../openings";
 import { mistakeLessons, openingLessons } from "./mine-lessons";
 
 const SECTIONS: LessonCategory[] = ["mine", "tactics", "endgame", "opening"];
@@ -30,6 +31,7 @@ function useMineLessons(groups: MistakeGroupOut[] | undefined, openings: Opening
   const t = useTranslations("chess.teacher.lessons.mine");
   const tc = useTranslations("chess");
   const format = useFormatter();
+  const locale = useLocale();
   return useMemo(() => {
     const groupName = (g: MistakeGroupOut) =>
       TAGS.has(g.key) ? tc(`tags.${g.key}` as "tags.hung_piece") : tc(`phase.${g.key.replace("phase_", "")}` as "phase.opening");
@@ -50,12 +52,12 @@ function useMineLessons(groups: MistakeGroupOut[] | undefined, openings: Opening
       line: () => t("line"),
     });
     const mine = openingLessons(openings ?? [], {
-      title: (o) => t("openingTitle", { name: o.name }),
+      title: (o) => t("openingTitle", { name: openingName(o.name, locale) }),
       summary: (o) => t("openingSummary", { games: o.games, score: o.score, color: tc(`color.${o.my_color}`) }),
-      end: (o) => t("openingEnd", { name: o.name, games: o.games, score: o.score }),
+      end: (o) => t("openingEnd", { name: openingName(o.name, locale), games: o.games, score: o.score }),
     });
     return [...mistakes, ...mine];
-  }, [groups, openings, t, tc, format]);
+  }, [groups, openings, t, tc, format, locale]);
 }
 
 /** «Уроки»: built-in lessons and lessons from the owner's own games. */

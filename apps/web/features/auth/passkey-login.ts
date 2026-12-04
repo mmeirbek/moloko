@@ -41,7 +41,9 @@ const REFRESH_MARGIN_S = 20;
  *    renewed before its single-use challenge expires;
  *  - the button aborts that prompt and opens the device's dialog (Face ID / Touch ID) with
  *    the already fetched options, so the call stays inside the click (Safari needs that);
- *  - after a failed sign-in a fresh prompt is armed again (the old challenge is used up).
+ *  - after a failed sign-in a fresh prompt is armed again (the old challenge is used up);
+ *  - errors are shown only for what the owner did (the button, a passkey picked in autofill),
+ *    never for the automatic autofill prompt the page arms by itself.
  */
 export class PasskeyLogin {
   private stopped = false;
@@ -123,9 +125,9 @@ export class PasskeyLogin {
     let credential: Credential;
     try {
       credential = await this.deps.get(value.options, { conditional: true, signal: controller.signal });
-    } catch (error) {
-      // Aborted by us (button, renewal) or refused by the browser: the timer renews it.
-      if (!controller.signal.aborted && !this.stopped && !quiet(error)) this.set({ error });
+    } catch {
+      // Aborted by us (button, renewal) or refused by the browser: the timer renews it. Never an
+      // error on screen: the owner did not ask for anything yet (only the button shows errors).
       return;
     }
     this.latest = null; // this challenge is being used now

@@ -16,6 +16,7 @@ import { EmptyState } from "@/features/mascot/empty-state";
 import { costKeys, getCosts, updateBudget } from "@/lib/api/costs";
 import { listAllModels, providerKeys, updateModel } from "@/lib/api/providers";
 import { cn } from "@/lib/utils";
+import { CardBoundary } from "@/features/settings/card-boundary";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 
 import { budgetLevel, fillDays, tokens, usd } from "./format";
@@ -68,7 +69,9 @@ export function CostsView() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <SpentTile data={data} locale={locale} isThisMonth={isThisMonth} />
+        <CardBoundary>
+          <SpentTile data={data} locale={locale} isThisMonth={isThisMonth} />
+        </CardBoundary>
         <Tile title={t("tokens")} value={tokens(data.input_tokens + data.output_tokens, locale)}>
           {t("tokensSplit", { input: tokens(data.input_tokens, locale), output: tokens(data.output_tokens, locale) })}
         </Tile>
@@ -77,7 +80,9 @@ export function CostsView() {
         </Tile>
       </div>
 
-      <DailyChart data={data} locale={locale} />
+      <CardBoundary>
+        <DailyChart data={data} locale={locale} />
+      </CardBoundary>
 
       {data.calls === 0 ? (
         <EmptyState title={t("empty")} hint={t("emptyHint")} mood="sleep" className="border border-dashed" />
@@ -85,7 +90,7 @@ export function CostsView() {
         <div className="grid gap-4 lg:grid-cols-2">
           <BreakdownTable
             title={t("byAgent")}
-            rows={data.by_agent.map((r) => ({
+            rows={(data.by_agent ?? []).map((r) => ({
               key: `${r.agent_id ?? r.source}-${r.name}`,
               name: r.source === "chat" ? t("chat") : r.name,
               href: r.agent_id && r.source !== "chat" ? `/office/agents/${r.agent_id}` : undefined,
@@ -107,7 +112,7 @@ export function CostsView() {
           />
           <BreakdownTable
             title={t("byModel")}
-            rows={data.by_model.map((r) => ({
+            rows={(data.by_model ?? []).map((r) => ({
               key: `${r.provider_kind}-${r.model}`,
               name: r.model,
               hint: r.unpriced_calls ? t("noPrice") : (r.provider_kind ?? undefined),
@@ -120,8 +125,12 @@ export function CostsView() {
         </div>
       )}
 
-      <BudgetCard data={data} />
-      <PricesCard />
+      <CardBoundary>
+        <BudgetCard data={data} />
+      </CardBoundary>
+      <CardBoundary>
+        <PricesCard />
+      </CardBoundary>
     </div>
   );
 }
@@ -206,8 +215,8 @@ function SpentTile({ data, locale, isThisMonth }: { data: CostSummary; locale: s
 function DailyChart({ data, locale }: { data: CostSummary; locale: string }) {
   const t = useTranslations("costs");
   const format = useFormatter();
-  const days = fillDays(data.month, data.by_day);
-  const tokensByDay = new Map(data.by_day.map((d) => [d.day, d.tokens]));
+  const days = fillDays(data.month, data.by_day ?? []);
+  const tokensByDay = new Map((data.by_day ?? []).map((d) => [d.day, d.tokens]));
   const max = Math.max(...days.map((d) => d.cost), 0);
   const [hover, setHover] = useState<number | null>(null);
   const W = 640;

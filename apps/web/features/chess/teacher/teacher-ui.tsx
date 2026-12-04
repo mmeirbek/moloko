@@ -80,6 +80,7 @@ export function TeacherBubble({
   error,
   children,
   testId = "teacher-bubble",
+  id,
 }: {
   title?: ReactNode;
   sentences: string[];
@@ -88,12 +89,14 @@ export function TeacherBubble({
   error?: unknown;
   children?: ReactNode;
   testId?: string;
+  id?: string;
 }) {
   const t = useTranslations("chess.teacher");
   const toMessage = useErrorMessage();
   return (
     <section
-      className="flex flex-col gap-2 rounded-xl bg-card p-3 pixel-frame"
+      id={id}
+      className="flex scroll-mt-4 flex-col gap-2 rounded-xl bg-card p-3 pixel-frame"
       aria-live="polite"
       aria-busy={streaming}
       data-testid={testId}

@@ -17,7 +17,7 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   }
   // The first screen is the message box.
   await page.goto("/");
-  await expect(page.getByPlaceholder(/Спросите или поручите работу/)).toBeVisible();
+  await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
   // «Работа»: the sections as tiles, «Проекты», then the chats and tasks in one list.
   await page.getByTestId("work-tab").click();
   const sheet = page.getByTestId("work-sheet");
@@ -31,7 +31,6 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   // «Новое» and «Поиск» are icons in the sheet's header; what moved says where.
   await page.getByTestId("work-tab").click();
   await expect(sheet.getByRole("link", { name: "Новый чат" })).toBeVisible();
-  await expect(sheet.getByTestId("work-moved")).toContainText("расписание — отдельный раздел");
   await sheet.getByTestId("work-sections").getByRole("link", { name: "Настройки" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("link", { name: /Интеграции/ }).click();

@@ -76,6 +76,18 @@ describe("passkey sign-in on the login page", () => {
     expect(signedIn).toEqual([ME]);
   });
 
+  it("an autofill prompt the browser refuses shows no error (the owner pressed nothing)", async () => {
+    const get = vi.fn(async () => {
+      throw new PasskeyCeremonyError("failed", "NotAllowedError");
+    });
+    const { flow, states } = setup({ get, conditional: true });
+    flow.start();
+    await tick();
+    expect(get).toHaveBeenCalled();
+    expect(states.every((s) => s.error === null)).toBe(true);
+    flow.stop();
+  });
+
   it("the button aborts the autofill prompt first", async () => {
     const signals: AbortSignal[] = [];
     const get = vi.fn((_o: Record<string, unknown>, { signal }: { signal?: AbortSignal }) => {

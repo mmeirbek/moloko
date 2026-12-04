@@ -308,7 +308,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
       </Section>
 
       <Section title={t("memory")}>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={values.memoryEnabled}
@@ -316,7 +316,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
           />
           {t("memoryEnabled")}
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={values.includeShared}

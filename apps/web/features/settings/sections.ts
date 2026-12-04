@@ -1,15 +1,16 @@
-import { Bell, Bot, Brain, CalendarDays, FileText, Monitor, Plug, Settings2, type IconComponent } from "@/components/icons";
+import { Bell, BookUser, Bot, Brain, CalendarDays, FileText, Monitor, Plug, Settings2, type IconComponent } from "@/components/icons";
 
 /*
  * Settings, like the iPhone's: a short list of sections, each on its own page (owner: the long
  * page with a jump bar on top was pointless and awkward to scroll). In the order a new owner
  * needs them — without an AI provider nothing works.
  */
-export const SECTIONS = ["ai", "notifications", "agents", "integrations", "appearance", "system"] as const;
+export const SECTIONS = ["ai", "memory", "notifications", "agents", "integrations", "appearance", "system"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 export const SECTION_ICONS: Record<SectionId, IconComponent> = {
   ai: Brain,
+  memory: BookUser,
   notifications: Bell,
   agents: Bot,
   integrations: Plug,
@@ -26,7 +27,7 @@ export const EXTRA_PAGES = [
 /** Old addresses (`/settings#ai`, `#memory`) → the section that has it now. */
 export function sectionForHash(hash: string): SectionId | null {
   const id = hash.replace(/^#/, "");
-  if (id === "memory") return "agents";
+  if (id === "profile" || id === "help" || id === "episodes") return "memory";
   return (SECTIONS as readonly string[]).includes(id) ? (id as SectionId) : null;
 }
 

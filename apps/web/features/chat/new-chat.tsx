@@ -13,15 +13,16 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { useErrorMessage } from "@/features/auth/use-error-message";
+import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
 import { GettingStarted } from "@/features/onboarding/getting-started";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import { chatKeys, createChat, deleteChat, sendMessage } from "@/lib/api/chat";
 import { handOff } from "@/lib/api/runs";
 
 import { useComposerAttachments } from "./attachments";
-import { Composer } from "./composer";
+import { Composer, MenuRow } from "./composer";
 import { ModelPicker, modelLabel } from "./model-picker";
+import { TurnOnProvider } from "./provider-off";
 import { sharedDraft } from "./shared-draft";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
@@ -181,6 +182,7 @@ export function NewChat() {
   });
 
   const shownError = error;
+  const offProvider = disabledProvider(shownError);
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
@@ -195,6 +197,7 @@ export function NewChat() {
               className="max-sm:order-2 flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
             >
               <span>{toMessage(shownError).message}</span>
+              {offProvider && <TurnOnProvider size="sm" provider={offProvider} onDone={() => setError(null)} />}
               <button
                 type="button"
                 className="text-xs underline"
@@ -220,6 +223,13 @@ export function NewChat() {
             model={
               models.data && models.data.length > 0 && !agentsMode ? (
                 <ModelPicker models={models.data} value={model} onChange={setModel} />
+              ) : undefined
+            }
+            menu={
+              models.data && models.data.length > 0 && !agentsMode ? (
+                <MenuRow label={t("model")}>
+                  <ModelPicker wide models={models.data} value={model} onChange={setModel} />
+                </MenuRow>
               ) : undefined
             }
           />

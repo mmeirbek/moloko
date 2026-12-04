@@ -52,7 +52,7 @@ function Details({ project }: { project: VideoProjectOut }) {
   const archived = project.status === "archived";
   return (
     <details className="bg-card p-3 pixel-frame">
-      <summary className="cursor-pointer text-sm font-medium">{t("details")}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t("details")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-title`}>{t("titleLabel")}</Label>
@@ -118,7 +118,7 @@ function Details({ project }: { project: VideoProjectOut }) {
   );
 }
 
-/** /videos/[id]: three tabs on a phone, three columns on a wide screen. */
+/** /videos/[id]: on a phone one panel at a time, picked in the stage strip; three columns on a wide screen. */
 export function VideoEditor({ projectId }: { projectId: string }) {
   const t = useTranslations("videos");
   const [tab, setTab] = useState<Tab>("script");
@@ -144,26 +144,18 @@ export function VideoEditor({ projectId }: { projectId: string }) {
         </div>
       </div>
       <Details key={data.id} project={data} />
-      <StudioStages project={data} />
-      <div className="flex gap-1 lg:hidden" role="tablist" aria-label={t("tabsLabel")}>
-        {TABS.map((name) => (
-          <Button
-            key={name}
-            role="tab"
-            aria-selected={tab === name}
-            size="sm"
-            variant={tab === name ? "outline" : "ghost"}
-            className="flex-1"
-            onClick={() => setTab(name)}
-          >
-            {t(`tabs.${name}`)}
-          </Button>
-        ))}
-      </div>
+      <StudioStages
+        project={data}
+        tab={tab}
+        onPick={(next) => {
+          setTab(next);
+          document.getElementById(`video-panel-${next}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }}
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         {TABS.map((name) => (
-          <div key={name} className={cn("flex-col gap-2", tab === name ? "flex" : "hidden", "lg:flex")}>
-            <h2 className="hidden text-sm font-semibold lg:block">{t(`tabs.${name}`)}</h2>
+          <div key={name} id={`video-panel-${name}`} className={cn("scroll-mt-4 flex-col gap-2", tab === name ? "flex" : "hidden", "lg:flex")}>
+            <h2 className="text-sm font-semibold">{t(`tabs.${name}`)}</h2>
             {name === "script" && <ScriptPanel project={data} status={status.data} />}
             {name === "voice" && <VoicePanel project={data} />}
             {name === "video" && <VideoPanel project={data} status={status.data} />}

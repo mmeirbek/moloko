@@ -12,7 +12,7 @@
     "label": "Main navigation",
     "chat": "Chat",
     "agentOffice": "Agent Office",
-    "agentOfficeShort": "Agents",
+    "agentOfficeShort": "Office",
     "tasks": "Tasks",
     "schedules": "Schedule",
     "integrations": "Integrations",
@@ -53,7 +53,7 @@
   },
   "auth": {
     "title": "Sign in",
-    "subtitle": "Your personal AI office",
+    "subtitle": "Your personal assistant",
     "username": "Username",
     "password": "Password",
     "submit": "Sign in",
@@ -183,7 +183,8 @@
     "video_stock_failed": "Stock videos are not available right now.",
     "video_too_many_scenes": "Too many scenes.",
     "video_scene_too_long": "A scene's text is too long.",
-    "skill_builtin": "A built-in skill can't be deleted: switch it off instead."
+    "skill_builtin": "A built-in skill can't be deleted: switch it off instead.",
+    "provider_disabled": "The {name} provider is switched off. Turn it on in Settings → AI."
   },
   "preferences": {
     "theme": "Theme",
@@ -256,13 +257,17 @@
           "title": "AI models",
           "hint": "Connect at least one provider — chat and agents need it."
         },
+        "memory": {
+          "title": "Memory and profile",
+          "hint": "What moloko knows about you: the profile every chat sees, answer rules, facts and events."
+        },
         "notifications": {
           "title": "Notifications",
           "hint": "When and how moloko calls you: approvals, finished and failed tasks."
         },
         "agents": {
           "title": "Agents",
-          "hint": "Full access without approvals, the emergency stop and the shared memory every agent sees."
+          "hint": "Full access without approvals, the emergency stop, the plan check and chat roles."
         },
         "integrations": {
           "title": "Integrations",
@@ -314,7 +319,7 @@
     "allChats": "All chats",
     "deleteChat": "Delete “{title}”",
     "confirmDelete": "Delete this chat and all its messages?",
-    "placeholder": "Ask or hand over work… “@Coder …” makes it that agent's task",
+    "placeholder": "Ask moloko",
     "send": "Send",
     "stop": "Stop",
     "thinking": "Thinking",
@@ -479,7 +484,6 @@
       "observationOff": "no longer used",
       "observationGone": "This observation is gone"
     },
-    "placeholderShort": "Ask moloko",
     "more": "More: files, agents, model",
     "attachShort": "Attach files",
     "panel": {
@@ -503,7 +507,12 @@
       "cost": "Cost",
       "memoryUsed": "The latest answer used from memory: {parts}.",
       "project": "Project"
-    }
+    },
+    "providerOff": "The {name} provider is switched off",
+    "providerOffHint": "Its models are on, but the provider itself is off, so moloko cannot answer.",
+    "providerTurnOn": "Turn on {name}",
+    "providerSettings": "AI settings",
+    "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent."
   },
   "settings": {
     "providers": {
@@ -716,7 +725,7 @@
     "subtasks": "Subtasks",
     "history": "History",
     "unknownOutcome": "The server restarted while an operation with side effects was running. Its outcome is unknown, so it was not repeated automatically. Check the result, then resume or cancel the task.",
-    "emptyHint": "Press the cow “Task” button and describe what you need — the Orchestrator splits the work into steps.",
+    "emptyHint": "Press «New» and describe what needs doing: the Orchestrator splits the work into steps.",
     "emptyFiltered": "Nothing found. Try another filter or search.",
     "agentBudgetExceeded": "The agent's monthly budget is used up — the task was stopped.",
     "openAgent": "Open the agent",
@@ -883,7 +892,6 @@
     },
     "chat": {
       "label": "The task's conversation",
-      "details": "Details",
       "orchestratorLabel": "plans and merges the result",
       "part": "does the part “{title}”",
       "consult": "answers the question “{title}”",
@@ -1201,7 +1209,8 @@
       "delete": "Delete",
       "deleteLabel": "Delete template \"{name}\"",
       "deleteConfirm": "Delete template \"{name}\"?",
-      "deleteHint": "Agents already made from it stay in the office."
+      "deleteHint": "Agents already made from it stay in the office.",
+      "own_new": "Your own agent"
     },
     "confirmStop": "Stop {name} and cancel its task?",
     "saveTemplate": {
@@ -1318,7 +1327,7 @@
     "canvasLabel": "Pixel office with {count} agents",
     "list": "Agents in the office",
     "failed": "The office art did not load. The list below shows the same state.",
-    "emptyAgents": "No agents at their desks yet.",
+    "emptyAgents": "No one at the desks yet. Hire an agent: it comes to the office and waits for a task.",
     "hud": {
       "step": "step {step}",
       "approval": "needs approval"
@@ -1346,7 +1355,6 @@
       "openTask": "Open the task",
       "doingNow": "Now: {what}"
     },
-    "addAgent": "Add agent",
     "dropHere": "Drop — the agent walks into the office",
     "state": {
       "needsOwner": "needs you",
@@ -1361,7 +1369,15 @@
       "waiting": "{count, plural, one {# needs you} other {# need you}}"
     },
     "ownerDesk": "Your desk",
-    "ownerDeskWaiting": "Your desk · {count} waiting"
+    "ownerDeskWaiting": "Your desk · {count} waiting",
+    "newAgent": "New agent",
+    "hire": "Hire an agent",
+    "rosterHint": "Drag an agent onto the map to give it a task.",
+    "rosterItemHint": "Tap for settings; drag onto the map for a task",
+    "dropTitle": "What should {name} do?",
+    "dropPlaceholder": "For example: sort the new issues",
+    "dropAssign": "Assign",
+    "dropNoTask": "No task"
   },
   "memory": {
     "sharedTitle": "Memory",
@@ -1410,7 +1426,9 @@
     "chatLearnOff": "moloko does not learn facts from this chat",
     "mentionOff": "Don't mention",
     "mentionOn": "Mention again",
-    "muted": "not brought up"
+    "muted": "not brought up",
+    "learnSwitchOn": "Learn about me: on",
+    "learnSwitchOff": "Learn about me: off"
   },
   "episodes": {
     "sectionTitle": "Events",
@@ -1483,7 +1501,7 @@
       },
       "terminal_run": {
         "summary": "Run: {command}",
-        "consequences": "The command may create, change or delete files in the task folder (sandbox, no network)."
+        "consequences": "The command may create, change or delete files in the task folder."
       },
       "github_create_branch": {
         "summary": "Create branch {branch} in {repo}",
@@ -1724,7 +1742,15 @@
         "needsToken": "Save a GitHub token in the section above first.",
         "readonly": "Read-only (recommended)",
         "connect": "Connect GitHub MCP",
-        "update": "Update GitHub MCP settings"
+        "update": "Update GitHub MCP settings",
+        "toolsets": {
+          "repos": "Repositories",
+          "issues": "Issues",
+          "pull_requests": "Pull requests",
+          "actions": "Actions",
+          "code_security": "Code security",
+          "notifications": "Notifications"
+        }
       }
     }
   },
@@ -2061,11 +2087,12 @@
     "notices": {
       "interrupted": "The conversation was interrupted: a call, Siri or the screen went off. Tap Continue.",
       "tapToStart": "The browser did not allow sound. Tap Continue.",
-      "micDenied": "No access to the microphone: allow it in the browser settings.",
+      "micDenied": "No access to the microphone: allow it in the browser settings. Meanwhile you can type below.",
       "sttFailed": "Could not recognise the speech. Say it again.",
       "sendFailed": "The message was not sent. Say it again.",
       "answerFailed": "The answer failed — details in the chat.",
-      "handedOff": "This is work for the agents: they are on it, the answer will be in the chat."
+      "handedOff": "This is work for the agents: they are on it, the answer will be in the chat.",
+      "micDeniedIos": "No access to the microphone. Allow it in iPhone Settings → Safari → Microphone. Meanwhile you can type below."
     },
     "timings": "to first word {total} s · speech {stt} · model {model} · voice {voice}",
     "settings": {
@@ -2090,13 +2117,14 @@
     "unmute": "Unmute microphone",
     "muted": "Microphone off",
     "settingsOpen": "Voice mode settings",
-    "settingsClose": "Done"
+    "settingsClose": "Done",
+    "retryMic": "Try again"
   },
   "search": {
     "title": "Search",
     "description": "Agents' memory, files, the agents' work and chats — by meaning, not only by words.",
     "label": "What to find",
-    "placeholder": "For example: how much does milk cost at the farm",
+    "placeholder": "What to find?",
     "go": "Search",
     "filters": "Where to look",
     "types": {
@@ -2119,7 +2147,8 @@
     "role": {
       "user": "you",
       "assistant": "reply"
-    }
+    },
+    "placeholderHint": "For example: how much milk costs at the farm"
   },
   "aiServices": {
     "title": "Voice & search",
@@ -2207,7 +2236,7 @@
     "approvals": "Approvals",
     "empty": "Ask anything — the answer appears here.",
     "label": "Message",
-    "placeholder": "Ask moloko…",
+    "placeholder": "Ask moloko",
     "send": "Send",
     "newChat": "New chat",
     "openFull": "Open full",
@@ -2361,9 +2390,6 @@
     "newLabel": "New chat",
     "searchLabel": "Search chats, tasks and memory",
     "listLabel": "Tasks and chats",
-    "moved": {
-      "settings": "Integrations, theme and language are in Settings; the schedule is its own section"
-    },
     "starred": "Starred",
     "dates": {
       "today": "Today",
@@ -2476,7 +2502,8 @@
     "show": "Show the full text",
     "voice": "Voice for reading aloud",
     "voiceDefault": "Server default",
-    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud."
+    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud.",
+    "role": "Role"
   },
   "outreach": {
     "title": "moloko writes first",
@@ -2703,7 +2730,7 @@
         "helloWhite": "Hi! You play White, go ahead. I'll watch every move and tell you when something goes wrong.",
         "helloBlack": "Hi! You play Black, I've made my move. I'll watch every move and tell you when something goes wrong.",
         "why": "Why?",
-        "retry": "Retry",
+        "retry": "Play another move",
         "hint": "Hint",
         "showMove": "Show the move",
         "hint1": "Look at the piece on {square}.",
@@ -2722,7 +2749,9 @@
         "showBest": "Best move: {san}",
         "showThreat": "The opponent's threat",
         "review": "Show on the board",
-        "continue": "Continue the game"
+        "continue": "Continue the game",
+        "flipShort": "Flip",
+        "onYourTurn": "«Hint» and «What's the plan?» work when it is your move."
       },
       "lessons": {
         "sections": {
@@ -2818,7 +2847,9 @@
         "questionPlaceholder": "What should I do here?",
         "ask": "Ask",
         "flip": "Flip",
-        "reset": "Start position"
+        "reset": "Start position",
+        "chancesWhite": "% — White's chances (White to move)",
+        "chancesBlack": "% — Black's chances (Black to move)"
       }
     }
   },
@@ -2935,7 +2966,6 @@
     "emptyHint": "Start with an idea: moloko writes the script in your style, you record the voice.",
     "emptyArchived": "The archive is empty",
     "renderOff": "Video rendering is not switched on on this server: scripts and voice recording work; «Render» appears once the render service is on (see the install guide).",
-    "tabsLabel": "Project sections",
     "tabs": {
       "script": "Script",
       "voice": "Voice",
@@ -3283,6 +3313,23 @@
     "restoreHabit": "Restore the habit “{title}”",
     "saveFailed": "Could not save. Check the connection and try again.",
     "hourOf": "{what}: hour",
-    "minuteOf": "{what}: minutes"
+    "minuteOf": "{what}: minutes",
+    "scaleN": "{n} of 5 — {name}"
+  },
+  "errorPage": {
+    "error": {
+      "title": "This page did not open",
+      "hint": "Something broke while loading. Try again or go back to the chat."
+    },
+    "notFound": {
+      "title": "There is no such page",
+      "hint": "The link may be old, or the address has a typo."
+    },
+    "card": {
+      "title": "This card did not load",
+      "hint": "The other settings on this page still work."
+    },
+    "retry": "Try again",
+    "toChat": "Open the chat"
   }
 }

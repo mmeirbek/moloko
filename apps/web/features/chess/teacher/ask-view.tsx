@@ -138,6 +138,8 @@ export function AskView() {
             <TeacherBubble sentences={answer.sentences} streaming={answer.streaming} done={answer.done} error={answer.error}>
               {lines.length > 0 && (
                 <ol className="flex flex-col gap-1 border-t pt-2 text-sm" data-testid="engine-lines">
+                  {/* The engine's Win% is for the side to move. */}
+                  <li className="text-xs text-muted-foreground">{t(position.fen.split(" ")[1] === "b" ? "chancesBlack" : "chancesWhite")}</li>
                   {lines.map((l, i) => (
                     <li key={l.uci} className="flex gap-2">
                       <span className={i === 0 ? "shrink-0 whitespace-nowrap font-semibold text-emerald-700 dark:text-emerald-400" : "shrink-0 whitespace-nowrap text-sky-700 dark:text-sky-400"}>{Math.round(l.win)} %</span>

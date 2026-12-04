@@ -1,8 +1,11 @@
-export function PageHeader({ title, description }: { title: string; description?: string }) {
+import { cn } from "@/lib/utils";
+
+/** `descriptionDesktopOnly`: on a phone the description would push the page's main thing (a board) down. */
+export function PageHeader({ title, description, descriptionDesktopOnly }: { title: string; description?: string; descriptionDesktopOnly?: boolean }) {
   return (
-    <div className="mb-6 flex flex-col gap-1">
+    <div className={cn("flex flex-col gap-1", descriptionDesktopOnly ? "mb-3 md:mb-6" : "mb-6")}>
       <h1 className="text-2xl font-semibold">{title}</h1>
-      {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      {description && <p className={cn("text-sm text-muted-foreground", descriptionDesktopOnly && "max-md:hidden")}>{description}</p>}
     </div>
   );
 }

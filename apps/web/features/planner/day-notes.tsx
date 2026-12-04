@@ -37,6 +37,7 @@ function Scale({
   onChange: (v: number | null) => void;
 }) {
   const id = useId();
+  const t = useTranslations("planner");
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span id={id} className="text-xs font-medium text-muted-foreground">
@@ -52,11 +53,11 @@ function Scale({
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={names[i]}
+              aria-label={t("scaleN", { n, name: names[i] ?? "" })}
               title={names[i]}
               onClick={() => onChange(on ? null : n)}
               className={cn(
-                "flex h-10 items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex h-11 items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
@@ -64,6 +65,14 @@ function Scale({
             </button>
           );
         })}
+      </div>
+      {/* The chosen point in words, under its icon; the ends of the scale otherwise. */}
+      <div className="grid grid-cols-5 gap-1 text-[11px] leading-tight text-muted-foreground" aria-hidden>
+        {SCALE.map((n, i) => (
+          <span key={n} className={cn("text-center", value === n && "font-medium text-foreground")}>
+            {value ? (value === n ? names[i] : "") : i === 0 || i === 4 ? names[i] : ""}
+          </span>
+        ))}
       </div>
     </div>
   );

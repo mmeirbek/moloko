@@ -15,7 +15,7 @@ import { approveAlways, resolveApproval } from "@/lib/api/tooling";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
-import { opKey, opParams, reasonKey } from "./approval-text";
+import { consequencesText, opKey, opParams, reasonKey } from "./approval-text";
 import { useStandingWhat } from "./standing-text";
 import { minutesLeft } from "./time-left";
 
@@ -61,7 +61,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
   const params = opParams(approval);
   const op = params ? opKey(approval.tool_name, params) : null;
   const summary = op ? t(`ops.${op}.summary` as "ops.fs_write.summary", params!) : approval.summary;
-  const consequences = op ? t(`ops.${op}.consequences` as "ops.fs_write.consequences") : approval.consequences;
+  const consequences = consequencesText(approval, op ? t(`ops.${op}.consequences` as "ops.fs_write.consequences") : null);
   const why = reasonKey(approval);
   // «Одобрить и больше не спрашивать»: what this agent could then do without asking.
   const alwaysWhat = approval.always ? standingWhat(approval.tool_name, approval.always) : null;
