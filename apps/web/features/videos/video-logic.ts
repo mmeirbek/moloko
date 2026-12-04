@@ -158,3 +158,12 @@ export function scenePicture(
   if (renderStep === "stock") return "searching";
   return renderStep === "voice" || renderStep === "words" ? "waiting" : "plain";
 }
+
+/** The owner's unsaved scenes, plus the pictures the server put on scenes that had none (a
+ *  render saves each found clip at once). Nothing the owner typed is replaced. */
+export function withFoundPictures(local: VideoScene[], server: VideoScene[]): VideoScene[] {
+  return local.map((scene, i) => {
+    const found = server[i]?.asset_id;
+    return !scene.asset_id && found ? { ...scene, asset_id: found } : scene;
+  });
+}

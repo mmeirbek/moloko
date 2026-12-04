@@ -21,7 +21,7 @@ import {
 } from "@/lib/api/videos";
 import { cn } from "@/lib/utils";
 
-import { emptyScene, estimateSeconds, moveScene } from "./video-logic";
+import { emptyScene, estimateSeconds, moveScene, withFoundPictures } from "./video-logic";
 
 const textareaClass = "w-full bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
 const fieldClass = "text-base md:text-sm";
@@ -277,11 +277,17 @@ export function ScriptPanel({ project, status }: { project: VideoProjectOut; sta
   const [scenes, setScenes] = useState<VideoScene[]>(project.scenes);
   // bumped when moloko wrote a new script: its scene cards rise in one after another
   const [generation, setGeneration] = useState(0);
-  // The server's script changed (moloko wrote it, another device saved): take it over.
+  // The server's script changed (moloko wrote it, another device saved): take it over —
+  // unless the owner is editing; then only the pictures a render just found are taken.
   if (saved !== base) {
+    const editing = base !== "" && JSON.stringify([hook, scenes]) !== base;
     setBase(saved);
-    setHook(project.hook);
-    setScenes(project.scenes);
+    if (editing) {
+      setScenes(withFoundPictures(scenes, project.scenes));
+    } else {
+      setHook(project.hook);
+      setScenes(project.scenes);
+    }
   }
   const dirty = JSON.stringify([hook, scenes]) !== saved;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: videoKeys.project(project.id) });

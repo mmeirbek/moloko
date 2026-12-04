@@ -12,6 +12,7 @@ import {
   toLocalInput,
   videoFileName,
   weekPlan,
+  withFoundPictures,
 } from "./video-logic";
 
 const project = (id: string, planned: string | null): VideoProjectSummary => ({
@@ -131,4 +132,19 @@ describe("studio pipeline", () => {
     expect(scenePicture({ ...scene, asset_id: "a" }, true, true, "render")).toBe("ready");
     expect(scenePicture({ asset_id: null, visual_query: "" }, false, true, "stock")).toBe("plain");
   });
+});
+
+it("keeps the owner's unsaved edits when a render finds a picture", () => {
+  const local = [
+    { say: "мой текст", on_screen: "", visual_query: "a", asset_id: null },
+    { say: "два", on_screen: "", visual_query: "b", asset_id: "mine" },
+  ];
+  const server = [
+    { say: "старый", on_screen: "", visual_query: "a", asset_id: "found" },
+    { say: "два", on_screen: "", visual_query: "b", asset_id: "other" },
+  ];
+  expect(withFoundPictures(local, server)).toEqual([
+    { ...local[0], asset_id: "found" },
+    local[1],
+  ]);
 });
