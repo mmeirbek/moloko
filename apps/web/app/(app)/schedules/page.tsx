@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/layout/page-header";
-import { OfficeTabs } from "@/features/office/office-tabs";
 import { SchedulesView } from "@/features/schedules/schedules-view";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,12 +10,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** The schedule lives in the office, next to the agents who run it (the old /schedules redirects here). */
+/** The schedule: its own section again (#128); the old /office/schedules redirects here. */
 export default async function SchedulesPage() {
   const t = await getTranslations("pages.schedules");
   return (
     <Page>
-      <OfficeTabs />
       <PageHeader title={t("title")} description={t("description")} />
       <SchedulesView />
     </Page>
