@@ -255,6 +255,7 @@ export function Composer({
   onVoice,
   onVoiceMode,
   placeholder,
+  placeholderShort,
   sendLabel,
   stopLabel,
   mentions = true,
@@ -280,6 +281,8 @@ export function Composer({
   onVoiceMode?: () => void;
   /** A task's box says what its text does (a note to the agent, a reply, …). */
   placeholder?: string;
+  /** …and in a word or two on a phone's one-line box. */
+  placeholderShort?: string;
   sendLabel?: string;
   stopLabel?: string;
   /** «@Агент …» suggestions (not in a task: its text goes to its own agent). */
@@ -308,7 +311,7 @@ export function Composer({
             rows={1}
             autoFocus
             disabled={disabled}
-            placeholder={placeholder ?? (agents ? t("placeholderAgents") : narrow ? t("placeholderShort") : t("placeholder"))}
+            placeholder={(narrow ? placeholderShort : placeholder) ?? (agents ? t("placeholderAgents") : narrow ? t("placeholderShort") : t("placeholder"))}
             className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6 group-has-data-[testid=mic-recording]/composer:max-sm:hidden"
           />
           <div className="flex flex-wrap items-center gap-1 px-2 pb-2 max-sm:shrink-0 max-sm:flex-nowrap max-sm:p-0">

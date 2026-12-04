@@ -952,7 +952,14 @@
       "removeFile": "Remove the file",
       "filesNote": "Files in the task's folder: {paths}",
       "voiceNote": "Voice message (recording: {path}):",
-      "continueAsIs": "Continue as it was"
+      "continueAsIs": "Continue as it was",
+      "short": {
+        "message": "Message the agent",
+        "continue": "What next?",
+        "reply": "Reply to the agent",
+        "orchestrator": "Message the task",
+        "inLine": "Message the agent"
+      }
     },
     "outcome": {
       "title": "What came out",

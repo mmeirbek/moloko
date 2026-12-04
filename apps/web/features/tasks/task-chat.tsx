@@ -30,7 +30,7 @@ import { usePendingApprovals } from "./tool-calls";
 
 /** Keeps a scrolled container at the bottom while new content arrives — unless the owner
  *  scrolled up to read (then it stays where they are). */
-function useStickToBottom<T extends HTMLElement>() {
+function useStickToBottom<T extends HTMLElement>(ready: boolean) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
@@ -49,7 +49,7 @@ function useStickToBottom<T extends HTMLElement>() {
       observer.disconnect();
       el.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [ready]); // the conversation mounts once the task has loaded
   return ref;
 }
 
@@ -212,7 +212,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
   const mainIsOrchestrator = useRealtimeStore((s) => (task?.agent_id ? s.agents[task.agent_id]?.agent_type === "orchestrator" : false));
   const subtasks = detail.data?.subtasks ?? [];
   const waiting = usePendingApprovals([taskId, ...subtasks.map((s) => s.id)]);
-  const scroller = useStickToBottom<HTMLDivElement>();
+  const scroller = useStickToBottom<HTMLDivElement>(Boolean(task));
 
   if (!task) return detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} /> : <LoadingState />;
   const run = detail.data?.run;
