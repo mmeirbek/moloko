@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, SquarePen, WifiOff, X } from "@/components/icons";
+import { Folders, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, SquarePen, WifiOff, X, type IconComponent } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,9 +16,8 @@ import { PixelCow } from "@/features/mascot/pixel-cow";
 import { Notifier } from "@/features/notifications/notifier";
 import { MilkGlass } from "@/features/mascot/milk-glass";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
-import { LocaleSwitcher } from "@/features/preferences/locale-switcher";
 import { ThemeToggle } from "@/features/preferences/theme-toggle";
-import { ShortWorkList } from "@/features/work/short-work-list";
+import { ProjectsDialog } from "@/features/projects/projects-dialog";
 import { useWaitingCount, WorkList } from "@/features/work/work-list";
 import { authKeys, getMe, logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
@@ -43,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const toMessage = useErrorMessage();
   const [work, setWork] = useState(false);
+  const [projects, setProjects] = useState(false);
   const status = useRealtimeStore((s) => s.status);
   useKeyboard();
 
@@ -134,35 +134,41 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <SidebarToggle />
         </div>
-        <div className="flex shrink-0 flex-col gap-1.5 px-2 pb-2 sidebar-collapsed:items-center">
-          <Button asChild className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
+        {/* Like ChatGPT's sidebar: «Новое», «Поиск», «Проекты», the sections — then the chats fill the rest. */}
+        <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-2 sidebar-collapsed:items-center">
+          <Button asChild className="mb-1 w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
             <Link href="/chat/new" data-testid="new-chat-sidebar" title={`${t("work.new")} · ⌘⇧O / Ctrl+Shift+O`}>
               <SquarePen />
               <span className="sidebar-collapsed:sr-only">{t("work.new")}</span>
             </Link>
           </Button>
-          <Button
-            asChild
-            variant="ghost"
-            className="w-full justify-start gap-2 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
-          >
-            <Link href="/search" title={`${t("work.search")} · ⌘K / Ctrl+K`} aria-current={isActive(pathname, "/search") ? "page" : undefined}>
-              <Search />
-              <span className="sidebar-collapsed:sr-only">{t("work.search")}</span>
-            </Link>
-          </Button>
+          <SidebarEntry
+            icon={Search}
+            label={t("work.search")}
+            title={`${t("work.search")} · ⌘K / Ctrl+K`}
+            href="/search"
+            active={isActive(pathname, "/search")}
+          />
+          <SidebarEntry icon={Folders} label={t("work.projects")} title={t("work.projectsHint")} onClick={() => setProjects(true)} testId="projects-open" />
+          <nav aria-label={t("nav.label")} className="contents" data-testid="sidebar-sections">
+            {SECTIONS.map((item) => (
+              <SidebarEntry
+                key={item.href}
+                icon={item.icon}
+                label={t(`nav.${item.labelKey}`)}
+                title={`${t(`nav.${item.labelKey}`)} — ${t(`nav.hints.${item.labelKey}`)}`}
+                href={item.href}
+                active={isActive(pathname, item.match ?? item.href)}
+              />
+            ))}
+          </nav>
         </div>
-        {/* The owner's work, like Claude's sidebar: what waits for them, what runs, recent chats and tasks. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2 sidebar-collapsed:hidden">
+        {/* The owner's chats and tasks: one scrollable list (favourites, what waits, by date). */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t px-2 py-3 sidebar-collapsed:hidden">
           <WorkList />
         </div>
         <div className="hidden flex-1 sidebar-collapsed:block" />
-        <nav aria-label={t("nav.label")} className="flex shrink-0 flex-col gap-0.5 border-t px-2 py-2 sidebar-collapsed:items-center">
-          {SECTIONS.map((item) => (
-            <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
-          ))}
-        </nav>
-        <div className="flex shrink-0 flex-col gap-3 border-t p-3 sidebar-collapsed:items-center sidebar-collapsed:px-2">
+        <div className="flex shrink-0 flex-col gap-2 border-t p-3 sidebar-collapsed:items-center sidebar-collapsed:px-2">
           <div className="flex items-center justify-between gap-2 sidebar-collapsed:hidden">
             <p className="truncate text-xs text-muted-foreground" title={user.username}>
               {t("auth.signedInAs", { name: displayName })}
@@ -170,7 +176,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ConnectionStatus />
           </div>
           <div className="flex items-center justify-between gap-2 sidebar-collapsed:flex-col">
-            <LocaleSwitcher className="sidebar-collapsed:hidden" />
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/settings" aria-label={t("work.settingsLabel")} title={t("work.settingsLabel")} data-testid="sidebar-settings">
+                <Settings />
+              </Link>
+            </Button>
             <span className="hidden sidebar-collapsed:inline-flex" title={t(`realtime.${status}`)}>
               <ConnectionDot />
               <span className="sr-only">{t(`realtime.${status}`)}</span>
@@ -254,19 +264,32 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </div>
-        <ShortWorkList onNavigate={() => setWork(false)} />
-        {/* The places as small tiles; what used to be here too now lives inside them. */}
-        <nav aria-label={t("work.more")} className="grid grid-cols-3 gap-2 border-t pt-3" data-testid="work-sections">
-          {SECTIONS.map((item) => (
-            <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
-          ))}
-          <p className="col-span-2 flex flex-col justify-center gap-1 px-1 text-xs text-muted-foreground" data-testid="work-moved">
-            <span>{t("work.moved.schedules")}</span>
-            <span>{t("work.moved.settings")}</span>
+        {/* The places as tiles, then «Проекты», then the owner's chats and tasks (#128). */}
+        <nav aria-label={t("work.more")} className="flex flex-col gap-2" data-testid="work-sections">
+          <div className="grid grid-cols-5 gap-1.5">
+            {SECTIONS.map((item) => (
+              <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
+            ))}
+          </div>
+          <p className="px-1 text-xs text-muted-foreground" data-testid="work-moved">
+            {t("work.moved.settings")}
           </p>
         </nav>
+        <Button
+          variant="outline"
+          className="justify-start gap-2"
+          onClick={() => {
+            setWork(false);
+            setProjects(true);
+          }}
+          data-testid="work-sheet-projects"
+        >
+          <Folders /> {t("work.projects")}
+        </Button>
+        <WorkList onNavigate={() => setWork(false)} className="border-t pt-3" />
       </div>
     </Dialog>
+    <ProjectsDialog open={projects} onClose={() => setProjects(false)} />
     <Notifier />
     <RegisterServiceWorker />
     </ConfirmProvider>
@@ -274,22 +297,42 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
-  const t = useTranslations("nav");
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      title={`${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
-      className={cn(
-        "relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-      )}
-    >
+/** A row of the sidebar's top block: a link (a section, search) or a button («Проекты»). */
+function SidebarEntry({
+  icon: Icon,
+  label,
+  title,
+  href,
+  active,
+  onClick,
+  testId,
+}: {
+  icon: IconComponent;
+  label: string;
+  title: string;
+  href?: string;
+  active?: boolean;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  const className = cn(
+    "relative flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
+    active ? "bg-primary text-primary-foreground" : "text-foreground/80 hover:bg-accent hover:text-foreground",
+  );
+  const body = (
+    <>
       <Icon className="size-4 shrink-0" />
-      <span className="flex-1 truncate sidebar-collapsed:sr-only">{t(item.labelKey)}</span>
+      <span className="flex-1 truncate text-left sidebar-collapsed:sr-only">{label}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} aria-current={active ? "page" : undefined} title={title} className={className} data-testid={testId}>
+      {body}
     </Link>
+  ) : (
+    <button type="button" onClick={onClick} title={title} aria-haspopup="dialog" className={className} data-testid={testId}>
+      {body}
+    </button>
   );
 }
 
@@ -370,12 +413,12 @@ function SheetTile({ item, active, onNavigate }: { item: NavItem; active: boolea
       aria-current={active ? "page" : undefined}
       title={t(`hints.${item.labelKey}`)}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors",
+        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-center transition-colors",
         active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
       )}
     >
       <Icon className={cn("size-5 shrink-0", active ? "" : "text-muted-foreground")} aria-hidden />
-      <span className="w-full truncate text-xs font-medium">{t(item.tileLabelKey ?? item.labelKey)}</span>
+      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.tileLabelKey ?? item.labelKey)}</span>
     </Link>
   );
 }

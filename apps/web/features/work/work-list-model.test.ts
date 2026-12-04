@@ -1,7 +1,7 @@
 import type { ApprovalOut, ConversationOut, TaskOut } from "@moloko/shared-types";
 import { describe, expect, it } from "vitest";
 
-import { groupWork, RECENT_MAX, shortWork } from "./work-list-model";
+import { byDate, feedWindow, groupWork, workState } from "./work-list-model";
 
 const now = Date.parse("2026-11-03T12:00:00Z");
 const hoursAgo = (h: number) => new Date(now - h * 3600_000).toISOString();
@@ -70,33 +70,52 @@ describe("the owner's work list", () => {
     expect(ids(groups.recent)).toEqual(["second", "chat:c1"]);
   });
 
-  it("keeps the recent list short", () => {
-    const chats = Array.from({ length: RECENT_MAX + 5 }, (_, i) => chat(`c${i}`, i));
-    expect(groupWork([], chats, [], now).recent).toHaveLength(RECENT_MAX);
+  it("keeps starred work in the favourites, shown once, and waiting work stays on top", () => {
+    const starred = hoursAgo(1);
+    const groups = groupWork(
+      [task("done", "completed", { starred_at: starred }), task("asks", "waiting_approval", { starred_at: starred })],
+      [chat("fav", 400), { ...chat("fav", 400), starred_at: starred } as ConversationOut, chat("plain", 2)].slice(1),
+      [],
+      now,
+    );
+    expect(ids(groups.waiting)).toEqual(["asks"]); // its badge matters more than its star
+    expect(ids(groups.starred)).toEqual(["done", "chat:fav"]);
+    expect(ids(groups.recent)).toEqual(["chat:plain"]);
+    const twice = groupWork([], [chat("same", 1), chat("same", 1)], [], now);
+    expect(ids(twice.recent)).toEqual(["chat:same"]);
   });
 });
 
-describe("the short list of the phone's «Работа» sheet", () => {
-  const groups = groupWork(
-    [
-      task("asks", "waiting_approval"),
-      task("broke", "failed", { completed_at: hoursAgo(3) }),
-      task("runs", "running"),
-      task("done", "completed", { result: "Готово.", completed_at: hoursAgo(4) }),
-    ],
-    [chat("a", 1), chat("b", 2), chat("c", 3), chat("d", 5)],
-    [],
-    now,
-  );
+describe("the list by date", () => {
+  it("splits into today, yesterday, 7 days, 30 days and older", () => {
+    const at = new Date(2026, 10, 20, 15, 0); // local time
+    const item = (d: Date) => ({ kind: "chat", chat: { id: d.toISOString() }, at: d.toISOString() }) as never;
+    const groups = byDate(
+      [new Date(2026, 10, 20, 9), new Date(2026, 10, 19, 23), new Date(2026, 10, 15), new Date(2026, 10, 1), new Date(2026, 5, 1)].map(item),
+      at,
+    );
+    expect(groups.map((g) => [g.bucket, g.items.length])).toEqual([
+      ["today", 1],
+      ["yesterday", 1],
+      ["week", 1],
+      ["month", 1],
+      ["older", 1],
+    ]);
+    expect(byDate([], at)).toEqual([]);
+  });
+});
 
-  it("is one list: waiting, then running, then recent, each with its badge", () => {
-    const rows = shortWork(groups, 20);
-    expect(ids(rows.map((r) => r.item))).toEqual(["asks", "broke", "runs", "chat:a", "chat:b", "chat:c", "done", "chat:d"]);
-    expect(rows.map((r) => r.state)).toEqual(["waiting", "failed", "active", undefined, undefined, undefined, undefined, undefined]);
+describe("chats and tasks page by page", () => {
+  it("shows only what is newer than both edges and asks the list with the newer edge", () => {
+    expect(feedWindow({ oldest: 100, more: true }, { oldest: 50, more: true })).toEqual({ cutoff: 100, next: "chats" });
+    expect(feedWindow({ oldest: 100, more: false }, { oldest: 50, more: true })).toEqual({ cutoff: 50, next: "tasks" });
+    expect(feedWindow({ oldest: 100, more: false }, { oldest: 50, more: false })).toEqual({ cutoff: -Infinity, next: null });
   });
 
-  it("stays short", () => {
-    expect(shortWork(groups)).toHaveLength(6);
-    expect(shortWork(groups, 2).map((r) => r.state)).toEqual(["waiting", "failed"]);
+  it("names the state of a row on the phone", () => {
+    const failed = { kind: "task", task: task("b", "failed"), at: "", reason: "failed" } as const;
+    expect(workState(failed, "waiting")).toBe("failed");
+    expect(workState(failed, "active")).toBe("active");
+    expect(workState(failed, "other")).toBeUndefined();
   });
 });

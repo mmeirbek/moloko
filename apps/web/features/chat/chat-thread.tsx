@@ -29,7 +29,7 @@ import { useConversation } from "@/features/voice/conversation/use-conversation"
 import { VoiceModeScreen } from "@/features/voice/conversation/voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { autoReadEnabled, readAloud, speakingNow, stopSpeaking, subscribeSpeaking } from "@/features/voice/read-aloud";
-import { chatKeys, getChat, listPickerModels, modelKeys, updateChat, uploadAttachment } from "@/lib/api/chat";
+import { chatKeys, getChat, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
@@ -41,7 +41,9 @@ import { useComposerAttachments } from "./attachments";
 import { SummaryNotice } from "./chat-memory";
 import { citable } from "./memory-used";
 import { MemoryUsedPanel } from "./memory-used-panel";
+import { ChatActions } from "./chat-actions";
 import { useChatTitle } from "./chat-title";
+import { usePickerModels } from "./use-models";
 import { Composer } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
 import { ModelPicker, modelLabel } from "./model-picker";
@@ -261,7 +263,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const chatTitle = useChatTitle();
   const chat = useQuery({ queryKey: chatKeys.detail(chatId), queryFn: ({ signal }) => getChat(chatId, signal) });
   useDocumentTitle(chat.data ? chatTitle(chat.data.title) : null);
-  const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
+  const { models, noModels } = usePickerModels();
   const [modelOverride, setModelOverride] = useState<string | null | undefined>(undefined);
   const [agentsMode, setAgentsMode] = useState(false);
   const agentTask = useAgentTask();
@@ -462,7 +464,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
     onCancel: thread.cancel,
   });
 
-  const noModels = models.data !== undefined && models.data.length === 0;
   const error = thread.sendError ?? handoffError ?? modelError;
   const sendError = error ? toMessage(error) : null;
   const loadFailed = Boolean(thread.loadError) && thread.messages.length === 0;
@@ -478,6 +479,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
               {files.dropOverlay}
               {/* The chat's name is in the work list; here only for screen readers (owner: no title line). */}
               <h1 className="sr-only">{chat.data ? chatTitle(chat.data.title) : ""}</h1>
+              {chat.data && <ChatActions chat={chat.data} title={chatTitle(chat.data.title)} />}
               {/* Older messages no longer fit the model's context: they live on as a summary. */}
               {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
 

@@ -84,6 +84,12 @@ import {
   UserPlus as LucideUserPlus,
   Volume2 as LucideVolume2,
   WifiOff as LucideWifiOff,
+  Ellipsis as LucideEllipsis,
+  FolderInput as LucideFolderInput,
+  FolderOpen as LucideFolderOpen,
+  Folders as LucideFolders,
+  Star as LucideStar,
+  StarOff as LucideStarOff,
   X as LucideX,
 } from "lucide-react";
 import { forwardRef, type ComponentType } from "react";
@@ -180,4 +186,10 @@ export const Trash2 = icon(LucideTrash2, "Trash2");
 export const UserPlus = icon(LucideUserPlus, "UserPlus");
 export const Volume2 = icon(LucideVolume2, "Volume2");
 export const WifiOff = icon(LucideWifiOff, "WifiOff");
+export const Ellipsis = icon(LucideEllipsis, "Ellipsis");
+export const FolderInput = icon(LucideFolderInput, "FolderInput");
+export const FolderOpen = icon(LucideFolderOpen, "FolderOpen");
+export const Folders = icon(LucideFolders, "Folders");
+export const Star = icon(LucideStar, "Star");
+export const StarOff = icon(LucideStarOff, "StarOff");
 export const X = icon(LucideX, "X");
