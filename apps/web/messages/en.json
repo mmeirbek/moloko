@@ -2980,6 +2980,8 @@
     "deleteRoutineHint": "Its future copies go; past days and anything you changed stay.",
     "archivedHabits": "Archived habits",
     "restoreHabit": "Restore the habit “{title}”",
-    "saveFailed": "Could not save. Check the connection and try again."
+    "saveFailed": "Could not save. Check the connection and try again.",
+    "hourOf": "{what}: hour",
+    "minuteOf": "{what}: minutes"
   }
 }

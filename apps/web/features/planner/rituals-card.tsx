@@ -4,15 +4,15 @@ import type { PlannerRituals } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useId } from "react";
 
 import { Moon, Send, Sunrise } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { getRituals, plannerKeys, putRituals, ritualNow } from "@/lib/api/planner";
 import { cn } from "@/lib/utils";
+
+import { TimeSelect } from "./time-select";
 
 function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
   return (
@@ -35,7 +35,6 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
 /** moloko writes first: "what's the plan" in the morning, "how did it go" in the evening. */
 export function RitualsCard() {
   const t = useTranslations("planner");
-  const uid = useId();
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: plannerKeys.rituals, queryFn: ({ signal }) => getRituals(signal) });
@@ -82,16 +81,12 @@ export function RitualsCard() {
               <p className="text-sm font-medium">{t(`${kind}Ritual`)}</p>
               <p className="text-xs text-muted-foreground">{t(`${kind}RitualHint`)}</p>
               <div className="mt-2 flex items-center gap-1">
-                <label htmlFor={`${uid}-${kind}`} className="sr-only">
-                  {t("ritualTime", { what: t(`${kind}Ritual`) })}
-                </label>
-                <Input
-                  id={`${uid}-${kind}`}
-                  type="time"
+                <TimeSelect
                   value={time}
+                  step={15}
                   disabled={!on}
-                  onChange={(e) => e.target.value && set({ [timeKey]: e.target.value })}
-                  className="h-9 w-32 text-sm"
+                  label={t("ritualTime", { what: t(`${kind}Ritual`) })}
+                  onChange={(v) => set({ [timeKey]: v })}
                 />
                 <Button size="sm" variant="ghost" disabled={!!blocked || run.isPending} onClick={() => run.mutate(kind)}>
                   <Send /> {t("tryNow")}

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 import { CATEGORIES, CATEGORY_ORDER } from "./categories";
 import { addDays, DAY_MIN, formatDay, guessCategory, hm, isoWeekday, parseHm } from "./time";
+import { TimeSelect } from "./time-select";
 import { useDuration } from "./timeline";
 
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
@@ -67,6 +68,9 @@ function Form({
   const [note, setNote] = useState(block?.note ?? "");
   const [repeat, setRepeat] = useState<number[]>([]);
   const cat = category ?? guessCategory(title);
+  // The day in the app's language (a native date field follows the browser's): two weeks either side.
+  const origin = block?.day ?? ("day" in editing ? editing.day : day);
+  const dayChoices = Array.from({ length: 29 }, (_, i) => addDays(origin, i - 14));
   const startMin = parseHm(start);
   const tooLong = startMin !== null && startMin + minutes > DAY_MIN;
 
@@ -140,12 +144,23 @@ function Form({
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${uid}-start`}>{t("start")}</Label>
-          <Input id={`${uid}-start`} type="time" step={300} value={start} onChange={(e) => setStart(e.target.value)} className="h-11 text-base" required />
+          <span className="text-sm font-medium">{t("start")}</span>
+          <TimeSelect value={start} onChange={setStart} label={t("start")} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-day`}>{t("day")}</Label>
-          <Input id={`${uid}-day`} type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="h-11 text-base" required />
+          <select
+            id={`${uid}-day`}
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            className="h-11 rounded-lg bg-card px-2 text-base pixel-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] sm:text-sm"
+          >
+            {dayChoices.map((d) => (
+              <option key={d} value={d}>
+                {formatDay(d, locale, { weekday: "short", day: "numeric", month: "short" })}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       <fieldset>

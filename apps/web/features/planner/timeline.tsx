@@ -194,7 +194,7 @@ export function Timeline({
   const duration = useDuration();
   const rows = timelineRows(blocks, runs, now);
   return (
-    <ol aria-label={t("timelineLabel")} className="flex flex-col">
+    <ol aria-label={t("timelineLabel")} className="isolate flex flex-col">
       {rows.map((row) => {
         if (row.kind === "block") {
           const b = row.block;
