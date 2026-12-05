@@ -149,19 +149,20 @@ async def test_files_sent_to_a_task_land_in_its_workspace_inbox(
         assert not [p for p in one.parent.iterdir() if p.name.startswith(".upload-")]
 
         await drain(tool_app, tool_app.state.queue)
+        # a finished task takes files for the reply that continues it
         late = await client.post(
             f"/api/v1/tasks/{task_id}/files",
             files={"file": ("late.txt", b"x", "text/plain")},
             headers=headers,
         )
-        assert late.status_code == 409
+        assert late.status_code == 201
         other = await client.post(
             f"/api/v1/tasks/{uuid.uuid4()}/files",
             files={"file": ("x.txt", b"x", "text/plain")},
             headers=headers,
         )
         assert other.status_code == 404
-    assert not ws_file(tool_app, "inbox/late.txt")
+    assert ws_file(tool_app, "inbox/late.txt")
 
 
 def test_a_git_workspace_keeps_the_inbox_out_of_commits(tmp_path: Path) -> None:

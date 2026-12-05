@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Header, Query
 
-from app.api.deps import CurrentAuth, DbSession, QueueDep
+from app.api.deps import CurrentAuth, DbSession, QueueDep, SettingsDep
 from app.core.errors import NotFound
 from app.models.task import Task
 from app.orchestrator.service import (
@@ -37,11 +37,18 @@ async def create_run(
     ctx: CurrentAuth,
     db: DbSession,
     queue: QueueDep,
+    settings: SettingsDep,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> StartedRun:
     async def action() -> StartedRun:
         task, run = await start_orchestrated_run(
-            db, queue, ctx.user.id, title=body.title, description=body.description
+            db,
+            queue,
+            ctx.user.id,
+            title=body.title,
+            description=body.description,
+            attachment_ids=body.attachment_ids,
+            settings=settings,
         )
         return StartedRun(
             task=TaskOut.model_validate(task),

@@ -156,11 +156,12 @@ export const createTask = (body: TaskCreate) => api.request<TaskOut>("/tasks", {
 export const cancelTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/cancel`, { method: "POST" });
 export const retryTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/retry`, { method: "POST" });
 /** A new attempt that starts from where the stopped task stopped (optional instruction from the owner). */
-export const continueTask = (id: string, instruction?: string) =>
-  api.request<TaskOut>(`/tasks/${id}/continue`, { method: "POST", body: { instruction: instruction || null } });
-/** Write to the agent while it works: it reads the message before its next step. */
-export const messageTaskAgent = (id: string, text: string) =>
-  api.request<TaskOut>(`/tasks/${id}/message`, { method: "POST", body: { text } });
+export const continueTask = (id: string, instruction?: string, pictures: string[] = []) =>
+  api.request<TaskOut>(`/tasks/${id}/continue`, { method: "POST", body: { instruction: instruction || null, pictures } });
+/** Write to the agent while it works: it reads the message before its next step. `pictures`:
+ *  photos already sent to the task (their inbox/ paths) that go to its model with the message. */
+export const messageTaskAgent = (id: string, text: string, pictures: string[] = []) =>
+  api.request<TaskOut>(`/tasks/${id}/message`, { method: "POST", body: { text, pictures } });
 /** A file for the task's agents: saved in the task's folder (inbox/); the next message names it. */
 export function uploadTaskFile(id: string, file: File, opts: UploadOptions = {}): Promise<TaskFileOut> {
   const form = new FormData();

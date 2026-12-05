@@ -5755,6 +5755,8 @@ export interface components {
         };
         /** HandoffRequest */
         HandoffRequest: {
+            /** Attachment Ids */
+            attachment_ids?: string[];
             /** Content */
             content: string;
         };
@@ -7588,6 +7590,8 @@ export interface components {
         };
         /** RunCreate */
         RunCreate: {
+            /** Attachment Ids */
+            attachment_ids?: string[];
             /**
              * Description
              * @default
@@ -8335,11 +8339,15 @@ export interface components {
         TaskContinue: {
             /** Instruction */
             instruction?: string | null;
+            /** Pictures */
+            pictures?: string[];
         };
         /** TaskCreate */
         TaskCreate: {
             /** Agent Id */
             agent_id?: string | null;
+            /** Attachment Ids */
+            attachment_ids?: string[];
             /** Deadline */
             deadline?: string | null;
             /**
@@ -8457,6 +8465,8 @@ export interface components {
          * @description A message from the owner to the agent while it works (POST /tasks/{id}/message).
          */
         TaskOwnerMessage: {
+            /** Pictures */
+            pictures?: string[];
             /** Text */
             text: string;
         };

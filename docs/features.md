@@ -372,6 +372,14 @@ Coming next: view stats and a learning loop, automatic posting, music.
   into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
   the chat's own: write to the agent while it works, stop it, continue or reply after; export the
   answer as Markdown or PDF.
+- **Photos for agents.** Every box where you write to an agent takes files like the chat: the
+  clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» in the office
+  and on the agent's page, and the chat with *Отдать агентам* or «@Кодер …» (the chat's files go
+  with the task). The files land in the task's folder (`inbox/`), your message names them, and the
+  photos go to the agent's model itself — whatever model it has (Claude, OpenAI-type, Codex, Claude
+  Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
+  part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
+  paths, and the office's «Поручить» box (a title) takes no files.
 - **The panel on the right** (desktop: the button in the header; phone: a sheet): the task's goal,
   state, model, tokens and cost, its turns in one line, what waits for you, plan, agents,
   workspace — no steps.
@@ -385,7 +393,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
   model and it does its task through that official CLI in its own container, right in the task's
   folder, with full access there: commands, file edits, web search. Files you send to the task
   land in its `inbox/` where the agent opens them (an iPhone photo also gets a JPEG copy there,
-  which the message names, since the CLIs view JPEG, not HEIC). Each step shows in the task's
+  which the message names, since the CLIs view JPEG, not HEIC), and the photos go to the model
+  itself with your message. Each step shows in the task's
   chat; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in

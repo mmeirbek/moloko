@@ -869,8 +869,8 @@ class ChatService:
             ),
             time_box=self.settings.chat_voice_recall_timeout_seconds if voice else None,
         )
-        # Work goes to the agents by itself (not with files: the agents do not see them).
-        hand_off = self.settings.chat_auto_handoff and queue is not None and not files
+        # Work goes to the agents by itself, with the message's files (task_files.py).
+        hand_off = self.settings.chat_auto_handoff and queue is not None
         tools = await memory_tools_for(self.db, self.settings, conv, target)
         now = datetime.now(UTC)
         built = await chat_prompt(
@@ -953,7 +953,14 @@ class ChatService:
             target=target,
             request=request,
             handoff=(
-                Handoff(queue, content, self.settings.chat_title_max_chars) if hand_off else None
+                Handoff(
+                    queue,
+                    content,
+                    self.settings.chat_title_max_chars,
+                    tuple(a.id for a in files),
+                )
+                if hand_off
+                else None
             ),
             memory=memory,
             emotion_tags=emotion_tags,

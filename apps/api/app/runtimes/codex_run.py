@@ -11,6 +11,7 @@ app/tools/runner.py, so its actions are records here (``agent.codex_step``), not
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from app.codex.client import CodexClient
@@ -25,6 +26,7 @@ from app.runtimes.cli_run import (
     save_state,
     skills_section,
     take_notes,
+    turn_pictures,
 )
 from app.services.workspaces import workspace_for_task
 
@@ -90,7 +92,12 @@ def failure(message: str) -> ProviderError:
 
 
 async def run_with_codex(
-    runtime: NativeRuntime, ctx: RunContext, setup: RunSetup, system: str, prompt: str
+    runtime: NativeRuntime,
+    ctx: RunContext,
+    setup: RunSetup,
+    system: str,
+    prompt: str,
+    pictures: Sequence[str] = (),
 ) -> str:
     client = CodexClient(ctx.settings)
     async with ctx.sessionmaker() as db:
@@ -103,13 +110,18 @@ async def run_with_codex(
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)
-        await open_cli_turn(ctx, setup, text)
+        images = await turn_pictures(ctx, workspace.id, pictures)
+        await open_cli_turn(ctx, setup, text, images)
         completed = False
         exit_code: int | None = None
         stderr = ""
         steered_at = 0.0
         async for event in client.run(
-            cwd=str(workspace.id), prompt=text, model=setup.target.model, thread_id=thread_id
+            cwd=str(workspace.id),
+            prompt=text,
+            model=setup.target.model,
+            thread_id=thread_id,
+            images=images,
         ):
             await ctx.control.check()  # pause / stop: leaving the stream ends Codex
             kind = event.get("type")
@@ -148,7 +160,7 @@ async def run_with_codex(
                 stderr.strip().splitlines()[-1] if stderr.strip() else f"Codex exited ({exit_code})"
             )
         # The owner wrote while Codex worked: it goes on in the same thread with the notes.
-        notes = await take_notes(ctx)
+        notes, pictures = await take_notes(ctx)
         if not notes:
             break
         text = notes
