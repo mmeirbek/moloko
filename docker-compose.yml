@@ -474,6 +474,10 @@ services:
     volumes:
       - stt-models:/models:ro
     cpus: ${STT_CPUS:-6}  # of 12 threads on the server; must not exceed the machine
+    # Optional: which CPUs Whisper may use. On a hybrid Intel CPU pin it to the performance
+    # cores (i5-12450H: "0-7", with STT_CPU_THREADS=8) — about 2x faster than letting it
+    # land on the efficiency cores. Empty = any CPU.
+    cpuset: ${STT_CPUSET:-}
     mem_limit: ${STT_MEMORY:-4g}
     networks: [internal]
     healthcheck:
@@ -766,8 +770,9 @@ services:
       start_period: 10s
     logging: *logging
 
-  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + the Stockfish engine as a separate
-  # program (apps/chess). Only the backend and the worker reach it (internal network + a token);
+  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + Stockfish (analysis, the teacher) and
+  # Lc0 with the Maia networks (the human-like opponent), separate programs (apps/chess). Only the
+  # backend and the worker reach it (internal network + a token);
   # no internet, no volumes, no Docker socket. Idle (0 % CPU) between analyses.
   chess:
     build:

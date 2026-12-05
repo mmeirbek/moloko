@@ -20,20 +20,30 @@ from app.chess import analysis, review
 
 @dataclass(frozen=True)
 class Level:
+    """One step of the level picker. With ``maia`` the opponent is Maia (an Lc0 network trained
+    on human games of that rating band, played at one node): it makes the mistakes a human of
+    that rating makes, not Stockfish's random blunders. Without it the opponent is Stockfish."""
+
     level: int
-    elo: int  # what the level is close to (Stockfish's UCI_Elo calibration; 1–2 are guesses)
-    nodes: int
+    elo: int  # what the level is close to (the Maia band, or Stockfish's UCI_Elo calibration)
+    nodes: int  # Stockfish's budget; Maia always plays one node
+    maia: int | None = None
     skill: int | None = None
     uci_elo: int | None = None
 
+    @property
+    def kind(self) -> str:
+        return "human" if self.maia else "engine"
 
+
+# The Maia networks shipped in the chess image (infrastructure/docker/chess.Dockerfile).
 LEVELS: tuple[Level, ...] = (
-    Level(1, 700, 10_000, skill=0),
-    Level(2, 1000, 40_000, skill=3),
-    Level(3, 1350, 300_000, uci_elo=1350),
-    Level(4, 1500, 300_000, uci_elo=1500),
-    Level(5, 1700, 300_000, uci_elo=1700),
-    Level(6, 1900, 300_000, uci_elo=1900),
+    Level(1, 1100, 1, maia=1100),
+    Level(2, 1300, 1, maia=1300),
+    Level(3, 1400, 1, maia=1400),
+    Level(4, 1500, 1, maia=1500),
+    Level(5, 1700, 1, maia=1700),
+    Level(6, 1900, 1, maia=1900),
     Level(7, 2200, 300_000, uci_elo=2200),
     Level(8, 3000, 300_000),
 )

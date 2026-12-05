@@ -1013,7 +1013,7 @@ choice is the agent's and open to change.
   → default), so the owner's Claude Code subscription works when it is the default.
 - **Engine budget:** every level searches at most `CHESS_COACH_NODES` (300k) nodes; levels 1–2
   use `Skill Level` with fewer nodes (their ≈700/≈1000 labels are guesses), 3–7 `UCI_Elo`, 8 full
-  strength. The service resets the strength options before any other search, so analysis never
+  strength. *Superseded 2026-12-05: levels 1–6 are Maia, see «Opponent: Maia» below.* The service resets the strength options before any other search, so analysis never
   plays weak. A move costs three searches; the position after the teacher's reply is evaluated
   once (MultiPV 3) and stored, so hints are free and a takeback restores it without a search.
 - **Honest state:** a game is a row (`chess_coach_sessions`, moves as JSONB with the verdicts and
@@ -1414,6 +1414,14 @@ every choice below is the agent's and open to change.
 | 2026-12-05 | **The phone's video editor has one navigation**: the stage strip; a tap on a stage opens its panel (the separate Script / Voice / Video tabs are gone). | Two navigations for the same three panels. |
 | 2026-12-05 | **Settings appear once in the desktop sidebar**, as the gear next to the owner's name (`SIDEBAR_SECTIONS`); the phone's «Работа» sheet keeps the Settings tile (the phone has no gear). | Owner's review. |
 
+## Chess opponent: Maia (2026-12-05)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-05 | **The opponent in «Играть» is Maia** (CSSLab, Lc0 networks trained on human games of one rating band each), played the way Maia is meant to be used: `go nodes 1`, the network's most likely human move, no search, no temperature (the Maia README recommends none; it varies openings with books, which we do not add). Levels 1–6 = maia-1100, 1300, 1400, 1500, 1700, 1900, shown as «≈1100»…; 7 = Stockfish `UCI_Elo` 2200, 8 = full Stockfish, shown as «Движок». **Stockfish stays the teacher**: verdicts, arrows, `/v1/facts`, the review, hints, plans and the comment on the opponent's move do not change. | Weak Stockfish (`Skill Level`, `UCI_Elo`) plays well and then blunders at random — nothing like a human. Maia makes the mistakes a player of that rating makes (it matches human moves ~50 % of the time), so the owner trains against the mistakes he will meet. |
+| 2026-12-05 | **Lc0 v0.32.1 built from the pinned tag** (commit checked) in a build stage of the chess image: CPU `blas` backend on Eigen, no `-march=native`. Maia weights downloaded from a pinned `CSSLab/maia-chess` commit, each SHA-256 checked; only the six bands the levels use. One Lc0 process in the chess container (own pool, started on the first move), network switched with `setoption WeightsFile`, `NNCacheSize` 1000. | Lc0 publishes no Linux binary. At one node a move is ~6–8 ms warm (≤60 ms for the first move after a network load) on the i5-12450H; Lc0 adds ~50 MB, the container stays at ~590 MB of 768 MB, so the limit is unchanged. A separate pool means a long analysis never delays the opponent's move. |
+| 2026-12-05 | **Maia-2 not used.** One PyTorch model conditioned on rating (MIT), but it needs Python + PyTorch in the chess image (hundreds of MB) and its weights are fetched from Google Drive at run time, with no pinned release to check. Maia-1 through Lc0 is a 1.3 MB file per band and the engine pattern we already have. | Simplest thing that works on this CPU. |
+
 ## Local embedding model for search: `embed` (2026-12-05)
 
 | Date | Decision | Reason |
@@ -1544,6 +1552,9 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | **Chess, part 1 (2026-12-03)** | | | | | |
 | official-stockfish/Stockfish (release binary in the `chess` image, run as a separate program) | sf_19 (sha256 amd64 `9defc0d4…`, arm64 `fe26cfd1…`) | GPL-3.0 (not linked; licence copied into the image) | Chess engine | chess | 2026-12-03 |
 | chess.js | 1.4.0 | BSD-2-Clause | Chess rules, PGN/FEN/SAN (`chess` service and web) | chess | 2026-12-03 |
+| LeelaChessZero/lc0 (built from source in the `chess` image, run as a separate program) | v0.32.1 (commit `fd71a2d9…` checked) | GPL-3.0 (not linked; licence copied into the image) | Runs the Maia networks | chess-maia | 2026-12-05 |
+| CSSLab/maia-chess weights maia-1100/1300/1400/1500/1700/1900 | commit `749204cf…` + SHA-256 each | GPL-3.0 (licence copied into the image) | Human-like opponent | chess-maia | 2026-12-05 |
+| Eigen (Debian `libeigen3-dev`, build only, header-only) | trixie (3.4.0) | MPL-2.0 | Lc0's CPU backend | chess-maia | 2026-12-05 |
 | react-chessboard | 5.12.4 | MIT | The board in the web app | chess | 2026-12-03 |
 | @dnd-kit/core, /modifiers, /utilities, /accessibility (via react-chessboard) | 6.3.1 / 9.0.0 / 3.2.2 / 3.1.1 | MIT | Drag-and-drop under the board | chess | 2026-12-03 |
 | typescript / @types/node (dev, `apps/chess`) | 5.9.3 / 22.20.5 | Apache-2.0 / MIT | Type check of the chess service | chess | 2026-12-03 |

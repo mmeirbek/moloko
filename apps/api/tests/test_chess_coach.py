@@ -121,9 +121,15 @@ class FakeCoachEngine:
         return out
 
     async def play(
-        self, fen: str, *, nodes: int, skill: int | None = None, elo: int | None = None
+        self,
+        fen: str,
+        *,
+        nodes: int,
+        skill: int | None = None,
+        elo: int | None = None,
+        maia: int | None = None,
     ) -> dict[str, Any]:
-        self.calls.append(f"play:{nodes}:{skill}:{elo}")
+        self.calls.append(f"play:{nodes}:{skill}:{elo}:{maia}")
         if fen == AFTER_F3:
             return {"uci": "e7e5", "san": "e5", "fen_after": AFTER_E5, "over": None}
         if fen == START:
@@ -209,7 +215,11 @@ def test_the_gate_lets_through_only_checked_sentences() -> None:
 
 def test_levels_and_plies() -> None:
     assert coach.level_of(0).level == 1 and coach.level_of(99).level == 8
-    assert coach.level_of(4).uci_elo == 1500 and coach.level_of(1).skill == 0
+    # Levels 1-6: Maia, a human of that rating; 7-8: Stockfish.
+    assert [lv.maia for lv in coach.LEVELS[:6]] == [1100, 1300, 1400, 1500, 1700, 1900]
+    assert all(lv.kind == "human" and lv.elo == lv.maia for lv in coach.LEVELS[:6])
+    assert coach.level_of(7).kind == "engine" and coach.level_of(7).uci_elo == 2200
+    assert coach.level_of(8).kind == "engine" and coach.level_of(8).uci_elo is None
     assert coach.next_ply(START) == 1 and coach.next_ply(AFTER_E5) == 3
     assert coach.line_text(2, ["e5", "Nf3", "Nc6"]) == "1...e5 2. Nf3 Nc6"
 
@@ -224,6 +234,8 @@ async def test_a_game_with_the_teacher(chess_app: tuple[FastAPI, FakeCoachEngine
         overview = (await client.get("/api/v1/chess/coach")).json()
         assert overview["available"] is True and overview["model"] is None
         assert overview["game"] is None and len(overview["levels"]) == 8
+        assert overview["levels"][0] == {"level": 1, "elo": 1100, "kind": "human"}
+        assert overview["levels"][6]["kind"] == "engine"
 
         game = (
             await client.post(
@@ -245,8 +257,8 @@ async def test_a_game_with_the_teacher(chess_app: tuple[FastAPI, FakeCoachEngine
         assert {("f2", "f3", "bad"), ("e2", "e4", "good"), ("d8", "h4", "threat")} <= kinds
         assert mine["comment_kind"] == "template" and mine["comment"].startswith("Зевок")
         assert reply["by"] == "coach" and reply["san"] == "e5" and game["fen"] == AFTER_E5
-        # The teacher played at level 4: UCI_Elo 1500 within the node budget.
-        assert "play:300000:None:1500" in engine.calls
+        # The opponent played at level 4: Maia 1500, one node.
+        assert "play:1:None:None:1500" in engine.calls
 
         # Resending the same move (a double tap, a retry) does not play it twice.
         again = await client.post(

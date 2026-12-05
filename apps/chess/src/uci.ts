@@ -1,5 +1,6 @@
-// Stockfish over UCI (stdin/stdout). Stockfish (GPL-3.0) runs as a separate program; this code
-// only speaks its text protocol, nothing of it is copied or linked.
+// UCI engines over stdin/stdout: Stockfish for analysis, Lc0 with a Maia network for the
+// human-like opponent. Both (GPL-3.0) run as separate programs; this code only speaks their text
+// protocol, nothing of them is copied or linked.
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 
@@ -56,7 +57,7 @@ export interface SearchResult {
 export interface EngineOptions {
   path: string;
   threads: number;
-  hashMb: number;
+  hashMb?: number; // Stockfish's hash table; Lc0 has no such option
 }
 
 /** One long-lived engine process; one search at a time (the pool guarantees it). */
@@ -66,6 +67,7 @@ export class Engine {
   private listener: ((line: string) => void) | null = null;
   private multipv = 1;
   private strength = "full";
+  private sent = new Map<string, string>();
   private readonly options: EngineOptions;
 
   constructor(options: EngineOptions) {
@@ -95,6 +97,7 @@ export class Engine {
     this.proc = proc;
     this.multipv = 1;
     this.strength = "full";
+    this.sent = new Map();
     proc.on("exit", () => {
       if (this.proc === proc) this.proc = null;
     });
@@ -110,7 +113,16 @@ export class Engine {
     this.send("uci");
     await this.waitFor((l) => l === "uciok", 10_000);
     this.send(`setoption name Threads value ${this.options.threads}`);
-    this.send(`setoption name Hash value ${this.options.hashMb}`);
+    if (this.options.hashMb) this.send(`setoption name Hash value ${this.options.hashMb}`);
+    await this.ready();
+  }
+
+  /** Set a UCI option (e.g. Lc0's `WeightsFile`) unless it already has this value. */
+  async setOption(name: string, value: string): Promise<void> {
+    if (!this.proc) await this.start();
+    if (this.sent.get(name) === value) return;
+    this.send(`setoption name ${name} value ${value}`);
+    this.sent.set(name, value);
     await this.ready();
   }
 

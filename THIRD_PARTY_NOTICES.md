@@ -254,6 +254,18 @@ list are copied into the image at `/licenses/stockfish/` (`Copying.txt`, `AUTHOR
 the Stockfish developers. The image is built on the owner's machine and not distributed; anyone
 who distributes it must also offer Stockfish's corresponding source (the tag `sf_19` above).
 
+## Lc0 and the Maia networks — the human-like chess opponent (GPL-3.0), a separate program
+
+Lc0 v0.32.1 (https://github.com/LeelaChessZero/lc0, GPL-3.0) is built unmodified from that tag in
+the `chess` image and run as its own process; moloko talks to it over UCI and neither copies nor
+links any of its code. It is compiled with Eigen (MPL-2.0, header-only). The Maia weights
+maia-1100, 1300, 1400, 1500, 1700 and 1900 (https://github.com/CSSLab/maia-chess, commit
+`749204cf`, GPL-3.0; McIlroy-Young, Sen, Kleinberg, Anderson, "Aligning Superhuman AI with Human
+Behavior: Chess as a Model System", KDD 2020) are data files Lc0 loads from `/opt/maia`. Both
+licences are copied into the image (`/licenses/lc0/COPYING`, `/licenses/maia/LICENSE`). The image
+is built on the owner's machine and not distributed; anyone who distributes it must also offer
+the corresponding source (the Lc0 tag and the Maia commit above).
+
 ## Piper — speech synthesis (GPL-3.0-or-later), a separate program
 
 The `tts-ru` container image (`infrastructure/docker/tts-piper.Dockerfile`) installs the

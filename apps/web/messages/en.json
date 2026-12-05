@@ -2712,8 +2712,11 @@
       },
       "play": {
         "newTitle": "A game with the teacher",
-        "newDescription": "The teacher plays at the strength you pick, judges every move of yours with Stockfish and explains mistakes. Hints and takebacks are allowed.",
-        "level": "Teacher's strength (approximate rating)",
+        "newDescription": "The opponent plays like a human of the rating you pick, and the teacher judges every move of yours with Stockfish and explains mistakes. Hints and takebacks are allowed.",
+        "level": "Opponent's strength",
+        "humanHint": "The opponent plays like a human of this rating.",
+        "engine": "Engine",
+        "engineHint": "Engine: Stockfish, stronger than any of the human-like levels.",
         "color": "You play",
         "colors": {
           "white": "White",

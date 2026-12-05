@@ -275,8 +275,9 @@ moloko reviews the games you play on **lichess** and **chess.com**:
 
 The Chess page has three more tabs, made for the phone as much as the laptop:
 
-- **Play** — a game against the teacher. Pick a strength from 1 (≈700) to 8 (full Stockfish) and
-  a colour. After each of your moves the teacher shows its verdict (best, good, inaccuracy,
+- **Play** — a game with the teacher watching. Levels 1–6 are Maia (≈1100 to ≈1900): the
+  opponent plays like a human of that rating and makes a human's mistakes, not an engine's random
+  blunders; 7 and 8 are Stockfish («Движок»). Pick a level and a colour. After each of your moves the teacher shows its verdict (best, good, inaccuracy,
   mistake, blunder — measured by the engine) and, for a mistake, says why in two or three
   sentences while the board shows your move in red, the reply you missed in orange and, one tap
   later, the better move in green. On a phone a one-line chip right under the board («?? Зевок ·

@@ -161,7 +161,7 @@ jobs:
           -c "import onnx_asr, onnxruntime, faster_whisper, stt_server.app; from stt_server.terms import Terms; Terms.load()"
       - name: Russian speech image reads Russian and English aloud (no network, read-only)
         run: infrastructure/scripts/smoke-tts-piper.sh moloko-tts-piper:ci
-      - name: Chess image answers with Stockfish (no network, read-only)
+      - name: Chess image answers with Stockfish and Maia (no network, read-only)
         run: infrastructure/scripts/smoke-chess.sh moloko-chess:ci
       - name: Codex image runs the pinned Codex CLI and its service (as uid 10001, no network)
         run: >-
