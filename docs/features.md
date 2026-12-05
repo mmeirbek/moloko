@@ -512,6 +512,16 @@ hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md]
 GitHub (read, branch, commit, pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
 
+**GitHub sign-in.** Press «Войти через GitHub», copy the code, open github.com/login/device (on
+an iPhone the link opens Safari), paste the code and approve. The card then shows «Подключено как
+@login» with your avatar. moloko asks for `repo` (your repositories, private ones too, read and
+write) and `workflow` (GitHub Actions files). Choose «Все мои репозитории» or list the
+repositories agents may touch. Changes still ask first: choose «Одобрить и больше не спрашивать»
+on a request to let that agent do that action in that repository on its own. «Выйти» makes
+moloko forget the token. A token you create by hand still works («Альтернатива: токен»). The
+first time, register your own OAuth App on GitHub and paste its Client ID
+([deployment](deployment.md#5-инструменты-агентов-песочница-github-mcp)).
+
 ## 💸 Costs
 
 **Where:** Settings → *Costs*.

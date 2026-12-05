@@ -207,6 +207,14 @@ async def telegram_poll(ctx: dict[str, Any]) -> None:
         await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
 
 
+async def github_login(ctx: dict[str, Any]) -> None:
+    """Every 5 seconds: advance «Войти через GitHub» sign-ins waiting for the owner on
+    github.com (each one no faster than GitHub's own interval)."""
+    from app.services.github_login import poll_due
+
+    await poll_due(ctx["db"].sessionmaker, ctx["settings"])
+
+
 async def housekeeping(ctx: dict[str, Any]) -> None:
     """Hourly: delete files of old finished task workspaces (spec 16) and stock clips of
     long-posted videos (#68)."""

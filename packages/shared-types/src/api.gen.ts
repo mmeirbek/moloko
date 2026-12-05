@@ -1576,6 +1576,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/github/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start «Войти через GitHub»: a code to type on github.com/login/device */
+        post: operations["start_github_login_api_v1_integrations_github_device_post"];
+        /** Cancel the sign-in */
+        delete: operations["cancel_github_login_api_v1_integrations_github_device_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/github/oauth-client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the Client ID of the owner's GitHub OAuth App («Войти через GitHub») */
+        put: operations["put_github_oauth_client_api_v1_integrations_github_oauth_client_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/github/test": {
         parameters: {
             query?: never;
@@ -5532,12 +5567,39 @@ export interface components {
              */
             since: string | null;
         };
+        /**
+         * GitHubDeviceLoginOut
+         * @description «Войти через GitHub» in progress or just ended: the code the owner types on GitHub.
+         */
+        GitHubDeviceLoginOut: {
+            /** Error */
+            error?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "denied" | "expired" | "error";
+            /** User Code */
+            user_code: string;
+            /** Verification Uri */
+            verification_uri: string;
+        };
         /** GitHubIntegrationOut */
         GitHubIntegrationOut: {
             /** Allowed Repos */
             allowed_repos: string[];
+            /** Auth Method */
+            auth_method?: ("oauth" | "token") | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
             /** Connected */
             connected: boolean;
+            device?: components["schemas"]["GitHubDeviceLoginOut"] | null;
             /** Enabled */
             enabled: boolean;
             /** Last Checked At */
@@ -5546,6 +5608,10 @@ export interface components {
             last_error: string | null;
             /** Login */
             login: string | null;
+            /** Oauth Client Id */
+            oauth_client_id?: string | null;
+            /** Oauth Client Id Source */
+            oauth_client_id_source?: ("env" | "saved") | null;
             /** Status */
             status: string;
             /** Token Hint */
@@ -5577,6 +5643,11 @@ export interface components {
             readonly?: boolean;
             /** Toolsets */
             toolsets?: string[];
+        };
+        /** GitHubOAuthClientUpdate */
+        GitHubOAuthClientUpdate: {
+            /** Client Id */
+            client_id: string;
         };
         /** HabitCheckIn */
         HabitCheckIn: {
@@ -12036,6 +12107,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GitHubIntegrationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubIntegrationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_github_login_api_v1_integrations_github_device_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubIntegrationOut"];
+                };
+            };
+        };
+    };
+    cancel_github_login_api_v1_integrations_github_device_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubIntegrationOut"];
+                };
+            };
+        };
+    };
+    put_github_oauth_client_api_v1_integrations_github_oauth_client_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubOAuthClientUpdate"];
             };
         };
         responses: {

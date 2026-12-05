@@ -584,6 +584,9 @@ class Settings(BaseSettings):
 
     # The official GitHub MCP server (github/github-mcp-server, hosted by GitHub).
     github_mcp_url: str = "https://api.githubcopilot.com/mcp/"
+    # «Войти через GitHub» (OAuth device flow): the Client ID of the owner's own OAuth App.
+    # Empty = the one saved in Settings → Integrations → GitHub; set here, it overrides that.
+    github_oauth_client_id: str = Field("", max_length=64)
 
     @field_validator("secret_key")
     @classmethod

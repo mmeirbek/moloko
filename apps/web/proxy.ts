@@ -11,7 +11,8 @@ export function buildCsp(nonce: string, host: string | null, dev: boolean): stri
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' blob: data:",
+    // The GitHub account's avatar (Settings → Integrations → GitHub).
+    "img-src 'self' blob: data: https://avatars.githubusercontent.com",
     "font-src 'self'",
     `connect-src 'self'${sockets}`,
     "worker-src 'self'",

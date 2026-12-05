@@ -5307,6 +5307,53 @@
         "title": "FullAccessForAllOut",
         "type": "object"
       },
+      "GitHubDeviceLoginOut": {
+        "description": "«Войти через GitHub» in progress or just ended: the code the owner types on GitHub.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "denied",
+              "expired",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_code": {
+            "title": "User Code",
+            "type": "string"
+          },
+          "verification_uri": {
+            "title": "Verification Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "user_code",
+          "verification_uri",
+          "expires_at"
+        ],
+        "title": "GitHubDeviceLoginOut",
+        "type": "object"
+      },
       "GitHubIntegrationOut": {
         "properties": {
           "allowed_repos": {
@@ -5316,9 +5363,45 @@
             "title": "Allowed Repos",
             "type": "array"
           },
+          "auth_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oauth",
+                  "token"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Method"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
           "connected": {
             "title": "Connected",
             "type": "boolean"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitHubDeviceLoginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "enabled": {
             "title": "Enabled",
@@ -5357,6 +5440,32 @@
               }
             ],
             "title": "Login"
+          },
+          "oauth_client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Client Id"
+          },
+          "oauth_client_id_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "env",
+                  "saved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Client Id Source"
           },
           "status": {
             "title": "Status",
@@ -5459,6 +5568,21 @@
           }
         },
         "title": "GitHubMcpCreate",
+        "type": "object"
+      },
+      "GitHubOAuthClientUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "maxLength": 64,
+            "title": "Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id"
+        ],
+        "title": "GitHubOAuthClientUpdate",
         "type": "object"
       },
       "HabitCheckIn": {
@@ -19181,6 +19305,87 @@
           }
         },
         "summary": "Set token / allowed repositories",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/github/device": {
+      "delete": {
+        "operationId": "cancel_github_login_api_v1_integrations_github_device_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubIntegrationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel the sign-in",
+        "tags": [
+          "integrations"
+        ]
+      },
+      "post": {
+        "operationId": "start_github_login_api_v1_integrations_github_device_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubIntegrationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start «Войти через GitHub»: a code to type on github.com/login/device",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/github/oauth-client": {
+      "put": {
+        "operationId": "put_github_oauth_client_api_v1_integrations_github_oauth_client_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubOAuthClientUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubIntegrationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save the Client ID of the owner's GitHub OAuth App («Войти через GitHub»)",
         "tags": [
           "integrations"
         ]

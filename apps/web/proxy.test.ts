@@ -11,6 +11,8 @@ describe("Content-Security-Policy", () => {
     expect(csp).toContain("connect-src 'self' ws://moloko.tail.ts.net wss://moloko.tail.ts.net");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
+    // only the GitHub avatar beyond our own images
+    expect(csp).toContain("img-src 'self' blob: data: https://avatars.githubusercontent.com;");
   });
 
   it("dev mode adds eval for React's debugging only", () => {

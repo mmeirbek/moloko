@@ -203,11 +203,6 @@ async def download_archive(
         raise GitHubError("GitHub cannot be reached right now.") from None
 
 
-async def whoami(settings: Settings, token: str) -> str:
-    data = await call(settings, token, "GET", "/user")
-    return str(data.get("login", ""))
-
-
 async def default_branch(settings: Settings, token: str, repo: str) -> str:
     data = await call(settings, token, "GET", f"/repos/{repo}")
     return str(data.get("default_branch") or "main")

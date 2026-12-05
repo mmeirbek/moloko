@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Any, Literal
@@ -91,6 +92,16 @@ class ToolCallOut(BaseModel):
     finished_at: datetime | None
 
 
+class GitHubDeviceLoginOut(BaseModel):
+    """«Войти через GitHub» in progress or just ended: the code the owner types on GitHub."""
+
+    status: Literal["pending", "denied", "expired", "error"]
+    user_code: str
+    verification_uri: str
+    expires_at: datetime
+    error: str | None = None
+
+
 class GitHubIntegrationOut(BaseModel):
     connected: bool
     enabled: bool
@@ -100,6 +111,26 @@ class GitHubIntegrationOut(BaseModel):
     status: str
     last_error: str | None
     last_checked_at: datetime | None
+    auth_method: Literal["oauth", "token"] | None = None
+    avatar_url: str | None = None
+    # The OAuth App's Client ID (public, not a secret) and where it comes from.
+    oauth_client_id: str | None = None
+    oauth_client_id_source: Literal["env", "saved"] | None = None
+    device: GitHubDeviceLoginOut | None = None
+
+
+class GitHubOAuthClientUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_id: str = Field(max_length=64)  # "" removes the saved one
+
+    @field_validator("client_id")
+    @classmethod
+    def _client_id(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[A-Za-z0-9._-]{8,64}", value):
+            raise ValueError("This does not look like a GitHub Client ID")
+        return value
 
 
 class GitHubIntegrationUpdate(BaseModel):

@@ -51,6 +51,13 @@ export const getGitHub = (signal?: AbortSignal) =>
 export const putGitHub = (body: GitHubIntegrationUpdate) =>
   api.request<GitHubIntegrationOut>("/integrations/github", { method: "PUT", body });
 export const testGitHub = () => api.request<GitHubIntegrationOut>("/integrations/github/test", { method: "POST" });
+/** «Войти через GitHub» (OAuth device flow): the OAuth App's Client ID, start, cancel. */
+export const putGitHubClientId = (client_id: string) =>
+  api.request<GitHubIntegrationOut>("/integrations/github/oauth-client", { method: "PUT", body: { client_id } });
+export const startGitHubLogin = () =>
+  api.request<GitHubIntegrationOut>("/integrations/github/device", { method: "POST" });
+export const cancelGitHubLogin = () =>
+  api.request<GitHubIntegrationOut>("/integrations/github/device", { method: "DELETE" });
 
 export const listMcpServers = (signal?: AbortSignal) => api.request<McpServerOut[]>("/mcp-servers", { signal });
 export const addMcpServer = (body: McpServerCreate) =>
