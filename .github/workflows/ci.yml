@@ -140,6 +140,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate docker-compose.yml
         run: POSTGRES_PASSWORD=x SECRET_KEY=x docker compose config --quiet
+      - name: Validate the optional embed profile and its scripts
+        # The model itself (~2.3 GB) is not downloaded in CI: infrastructure/scripts/smoke-embed.sh
+        run: |
+          POSTGRES_PASSWORD=x SECRET_KEY=x COMPOSE_PROFILES=embed docker compose config --quiet
+          for f in infrastructure/embed/*.sh infrastructure/scripts/smoke-embed.sh; do bash -n "$f"; done
       - name: Build images
         run: |
           docker build -f infrastructure/docker/api.Dockerfile -t moloko-backend:ci .

@@ -115,6 +115,11 @@ better-fitting role in one short line.
   Latin-only sentences in an English one, a female or male voice after the role's voice (coral,
   nova… / onyx, echo…), a 1–2 sentence reply ready in about half a second on the server's CPU; or
   **Kokoro** (`install.sh --tts`; English and several other languages, no Russian).
+- **Search by meaning** (the search page, moloko's memory search, agents' `knowledge_search`):
+  the local embedding model **bge-m3** on the server if installed (optional service `embed`,
+  docs/deployment.md §8h; free, texts never leave the server, good Russian), otherwise your
+  OpenAI provider, otherwise search by words only. Settings → Голос и поиск says which one
+  works: «Локальная модель (bge-m3) — бесплатно, на сервере».
 
 ## 🧠 Memory
 

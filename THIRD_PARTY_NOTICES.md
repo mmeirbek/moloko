@@ -160,6 +160,19 @@ SOFTWARE.
 Whisper model weights (OpenAI, MIT; CTranslate2 conversions) are downloaded at run time
 by the `stt-models` service and are not part of this repository.
 
+## Hugging Face text-embeddings-inference (Apache-2.0) and BAAI/bge-m3 (MIT)
+
+The optional `embed` and `embed-models` services run the official CPU image
+`ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1` (pinned by digest), unmodified;
+it is pulled from the registry and not part of this repository. Copyright Hugging Face, Inc.
+Licensed under the Apache License, Version 2.0:
+https://github.com/huggingface/text-embeddings-inference/blob/main/LICENSE
+
+The embedding model BAAI/bge-m3 (https://huggingface.co/BAAI/bge-m3, commit `5617a9f`, ONNX
+weights, SHA-256 checked by `infrastructure/embed/download.sh`) is downloaded at run time into
+the `embed-models` volume and is not part of this repository. Copyright Beijing Academy of
+Artificial Intelligence (BAAI). MIT License.
+
 ## Ark Pixel Font
 
 The text and code fonts (`apps/web/app/fonts/ArkPixel12.woff2`, `ArkPixel12Mono.woff2`) are

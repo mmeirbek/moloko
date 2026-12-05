@@ -86,6 +86,13 @@ x-backend-env: &backend-env
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
   # Voice: the local Whisper service (`stt`), else the OpenAI provider.
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
+  # Search by meaning: the local embedding model (`embed`, profile "embed"), else the OpenAI
+  # provider. Empty EMBED_URL = no local model (set http://embed:8300 with the profile).
+  EMBED_URL: ${EMBED_URL-}
+  EMBED_MODEL: ${EMBED_MODEL:-BAAI/bge-m3}
+  EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:-1024}
+  EMBED_TIMEOUT_SECONDS: ${EMBED_TIMEOUT_SECONDS:-300}
+  EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-16}
   # Speech output (Sprint 15): the optional local service — Kokoro (`tts`, profile "tts") or
   # Piper with Russian (`tts-ru`, profile "tts-ru", TTS_LOCAL_MODEL=piper) — else the OpenAI
   # provider, else the browser's voice. Empty TTS_URL = no local service.
@@ -202,6 +209,7 @@ x-backend-env: &backend-env
   EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
   SEARCH_CHUNK_CHARS: ${SEARCH_CHUNK_CHARS:-1200}
   SEARCH_MAX_RESULTS: ${SEARCH_MAX_RESULTS:-8}
+  SEARCH_EMBED_CHUNKS_PER_PASS: ${SEARCH_EMBED_CHUNKS_PER_PASS:-32}
   WORK_INDEX_BATCH: ${WORK_INDEX_BATCH:-100}
   WORK_INDEX_MAX_CHUNKS: ${WORK_INDEX_MAX_CHUNKS:-20}
   # Web Push (notifications while the app is closed) and the official GitHub MCP server
@@ -541,6 +549,71 @@ services:
       start_period: 60s
     logging: *logging
 
+  # Search by meaning without a paid API (optional): Hugging Face text-embeddings-inference
+  # (Apache-2.0, CPU image) serving BAAI/bge-m3 (MIT; multilingual, good Russian, 1024
+  # dimensions) behind an OpenAI-compatible /v1/embeddings. Internal network only — no
+  # internet, no port; the model comes from the embed-models volume (embed-models below).
+  # Turn it on with COMPOSE_PROFILES=embed and EMBED_URL=http://embed:8300 in .env.
+  embed:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+    profiles: ["embed"]
+    entrypoint: ["bash", "/opt/embed/serve.sh"]
+    command: []
+    restart: unless-stopped
+    <<: *hardening
+    read_only: true
+    user: "10001:10001"
+    tmpfs:
+      - /tmp:size=64m  # the router's socket
+    cap_drop: [ALL]
+    environment:
+      EMBED_MODEL: ${EMBED_MODEL:-BAAI/bge-m3}
+      EMBED_MAX_BATCH_TOKENS: ${EMBED_MAX_BATCH_TOKENS:-1024}
+      RAYON_NUM_THREADS: ${EMBED_CPUS:-4}
+      HF_HUB_OFFLINE: "1"  # never tries the internet
+    volumes:
+      - embed-models:/models:ro
+      - ./infrastructure/embed:/opt/embed:ro
+    cpus: ${EMBED_CPUS:-4}  # of 12 threads; a Russian sentence ~0.15 s, a 1200-char chunk ~1.8 s
+    mem_limit: ${EMBED_MEMORY:-4g}  # ~2.5 GB loaded, ~3.4 GB at its peak while warming up
+    networks: [internal]
+    healthcheck:
+      # Healthy = the model answers, or it is still being downloaded (the backend asks /health
+      # itself and uses the provider or words only until the model is ready).
+      test: ["CMD", "bash", "/opt/embed/health.sh"]
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 120s
+    logging: *logging
+
+  # Downloads EMBED_MODEL once (pinned Hugging Face commit, SHA-256 checked) into the
+  # embed-models volume, then exits; later runs see it is there and exit at once. Its own
+  # network is the only one with internet access for this; embed itself has none.
+  embed-models:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1@sha256:65757d88b73e0a897d63716e4069116e90789b3dd7524dab420133f175e3718f
+    profiles: ["embed"]
+    entrypoint: ["bash", "/opt/embed/download.sh"]
+    command: []
+    restart: "no"
+    <<: *hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    environment:
+      EMBED_MODEL: ${EMBED_MODEL:-BAAI/bge-m3}
+    volumes:
+      - embed-models:/models
+      - ./infrastructure/embed:/opt/embed:ro
+    networks: [embed-download]
+    healthcheck:
+      test: ["CMD", "true"]  # a one-off job: deploy.sh must not wait for the download
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
   # Video rendering (#68, optional): ffmpeg behind a small API (apps/render). Internal network
   # only — no internet, no port, no Docker socket; it reads and writes only the media volume.
   # Turn it on with COMPOSE_PROFILES=video and RENDER_URL=http://render:8100 in .env.
@@ -859,6 +932,7 @@ networks:
     name: ${PACKAGES_NETWORK:-moloko_packages}
   offsite: {}  # the backup service's way out (off-site copies); no other service is on it
   stt-download: {}  # only stt-models: fetches the speech model, nothing else lives here
+  embed-download: {}  # only embed-models: fetches the embedding model, nothing else lives here
   codex-rpc:
     internal: true  # backend and worker → codex only
   codex-out: {}  # codex's way out (OpenAI); no other service is on it
@@ -874,6 +948,7 @@ volumes:
   media:
     name: ${MEDIA_VOLUME:-moloko_media}  # video studio (#68); not in the backup yet (owner decides)
   stt-models:  # re-downloadable, not backed up
+  embed-models:  # re-downloadable, not backed up
   codex-home:  # Codex's sign-in and sessions; not backed up (sign in again after a restore)
   claude-code-home:  # Claude Code's sign-in and sessions; not backed up (sign in again)
   postgres-data:

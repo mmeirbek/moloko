@@ -439,6 +439,10 @@ class Settings(BaseSettings):
     # --- Voice input: the local Whisper service first (no key, no cost), else the
     # owner's OpenAI provider. Empty STT_URL = no local service.
     stt_url: str | None = None
+    # --- Semantic search: the local embedding model first (service `embed`, profile `embed`:
+    # text-embeddings-inference serving BAAI/bge-m3 on the CPU; no key, no cost), else the
+    # owner's OpenAI provider. Empty EMBED_URL = no local model.
+    embed_url: str | None = None
     # --- Codex signed in with the owner's ChatGPT account (service `codex`, owner's decision
     # 2026-11-04). Unset CODEX_URL = off. Agents whose model is a Codex model run through it.
     codex_url: str | None = None
@@ -493,6 +497,14 @@ class Settings(BaseSettings):
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
     stt_health_cache_seconds: float = Field(15.0, ge=0, le=600)
+    # Must match the `embed` service's model; its vectors' size (bge-m3: 1024).
+    embed_model: str = Field("BAAI/bge-m3", min_length=1, max_length=100)
+    embed_dimensions: int = Field(1024, ge=64, le=4096)
+    embed_timeout_seconds: float = Field(300.0, gt=0, le=900)
+    embed_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
+    embed_health_cache_seconds: float = Field(15.0, ge=0, le=600)
+    # Texts per request to the local model (the service accepts at most 32).
+    embed_batch_size: int = Field(16, ge=1, le=32)
     # Largest recording accepted, and the provider API's own cap (OpenAI: 25 MB).
     voice_upload_max_bytes: int = Field(200_000_000, ge=10_000, le=2_000_000_000)
     transcription_provider_max_bytes: int = Field(25_000_000, ge=10_000)
@@ -536,6 +548,9 @@ class Settings(BaseSettings):
     search_chunk_chars: int = Field(1200, ge=200, le=8000)
     search_max_results: int = Field(8, ge=1, le=50)
     search_index_batch: int = Field(32, ge=1, le=256)
+    # Chunks embedded per indexing pass (every 30 s): a backfill after switching the model
+    # goes a pass at a time and never holds the worker for long.
+    search_embed_chunks_per_pass: int = Field(32, ge=1, le=10_000)
     # Work history in search (finished tasks, agent↔agent messages, chat messages): how
     # many of them are (re)indexed per pass (a backfill goes newest first, a pass at a
     # time, so the worker never stalls) and how many chunks one of them may take.
@@ -585,6 +600,7 @@ class Settings(BaseSettings):
         "searxng_url",
         "webauthn_rp_id",
         "stt_url",
+        "embed_url",
         "codex_url",
         "codex_service_token",
         "render_url",

@@ -1432,6 +1432,27 @@
             "title": "Embedding Model",
             "type": "string"
           },
+          "local_embed_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Embed Model"
+          },
+          "local_embed_status": {
+            "enum": [
+              "off",
+              "ready",
+              "loading",
+              "unreachable"
+            ],
+            "title": "Local Embed Status",
+            "type": "string"
+          },
           "local_stt_model": {
             "anyOf": [
               {
@@ -1466,6 +1487,32 @@
               }
             ],
             "title": "Provider Id"
+          },
+          "search_engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "provider"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Engine"
+          },
+          "search_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Model"
           },
           "semantic_search": {
             "title": "Semantic Search",
@@ -1516,6 +1563,10 @@
           "voice_model",
           "local_stt_status",
           "local_stt_model",
+          "search_engine",
+          "search_model",
+          "local_embed_status",
+          "local_embed_model",
           "transcription_model",
           "embedding_model",
           "embedding_dimensions",
