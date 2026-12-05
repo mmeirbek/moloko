@@ -257,7 +257,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const [modelError, setModelError] = useState<unknown>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const clearDraft = useCallback(() => setDraft(null), []);
-  const files = useComposerAttachments({ ensureChat: async () => chatId });
+  const files = useComposerAttachments({ upload: (file, opts) => uploadAttachment(chatId, file, opts) });
   const selectedModel = modelOverride !== undefined ? modelOverride : (chat.data?.model_config_id ?? null);
 
   const persona = personas.data?.find((p) => p.id === chat.data?.persona_id);
@@ -281,12 +281,12 @@ export function ChatThread({ chatId }: { chatId: string }) {
     (lastUser.content.length > 400 ||
       lastUser.content.split("\n").filter((l) => /^\s*(\d+[.)]|[-*•])\s/.test(l)).length >= 3);
 
-  async function sendToAgents(text: string): Promise<boolean> {
+  async function sendToAgents(text: string, attachmentIds: string[]): Promise<boolean> {
     if (handingOff) return false;
     setHandoffError(null);
     setHandingOff(true);
     try {
-      await handOff(chatId, text);
+      await handOff(chatId, text, attachmentIds);
       await queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       void queryClient.invalidateQueries({ queryKey: chatKeys.list });
       return true;
@@ -351,21 +351,27 @@ export function ChatThread({ chatId }: { chatId: string }) {
       .trim();
     if (!text) return;
     const mention = agentTask.match(text);
-    if (mention) {
-      // «@Кодер почини…»: that agent's task (its page opens); the chat stays as it was.
-      setHandoffError(null);
-      void agentTask.start(mention).catch((e: unknown) => {
-        setHandoffError(e);
-        setDraft(text);
-      });
-      return;
-    }
-    if (agentsMode) {
-      void sendToAgents(text).then((ok) => !ok && setDraft(text));
-      return;
-    }
     void (async () => {
       const kept = await files.take(); // waits for files still uploading
+      const ids = kept.map((a) => a.id);
+      if (mention) {
+        // «@Кодер почини…»: that agent's task with the files (its page opens); the chat stays as it was.
+        setHandoffError(null);
+        await agentTask.start(mention, ids).catch((e: unknown) => {
+          setHandoffError(e);
+          setDraft(text);
+          files.restore(kept);
+        });
+        return;
+      }
+      if (agentsMode) {
+        // the photos go along: into the task's folder and to the agents' models
+        if (!(await sendToAgents(text, ids))) {
+          setDraft(text);
+          files.restore(kept);
+        }
+        return;
+      }
       const accepted = await thread.send(
         text,
         selectedModel,
@@ -458,7 +464,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                 />
               }
             >
-            <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...(agentsMode ? {} : files.dropProps)}>
+            <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...files.dropProps}>
               {files.dropOverlay}
               {/* Older messages no longer fit the model's context: they live on as a summary. */}
               {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
@@ -550,7 +556,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                       size="sm"
                       variant="outline"
                       disabled={handingOff}
-                      onClick={() => void sendToAgents(lastUser.content)}
+                      onClick={() => void sendToAgents(lastUser.content, (lastUser.attachments ?? []).map((a) => a.id))}
                     >
                       <Network /> {t("handOff")}
                     </Button>
@@ -561,10 +567,10 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   disabled={disabled}
                   agents={agentsMode}
                   onAgentsChange={setAgentsMode}
-                  attach={agentsMode ? undefined : files.button({ disabled })}
-                  onAttach={agentsMode ? undefined : files.pick}
-                  chips={agentsMode ? undefined : files.chips}
-                  onPaste={agentsMode ? undefined : files.onPaste}
+                  attach={files.button({ disabled })}
+                  onAttach={files.pick}
+                  chips={files.chips}
+                  onPaste={files.onPaste}
                   onVoice={agentsMode ? undefined : sendVoice}
                   onVoiceMode={agentsMode || !voice.available ? undefined : voice.open}
                   menu={

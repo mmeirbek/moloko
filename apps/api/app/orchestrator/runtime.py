@@ -40,10 +40,13 @@ from app.runtimes.native import (
     LimitExceeded,
     NativeRuntime,
     RunSetup,
+    note_pictures,
     owner_note,
+    task_pictures,
     task_prompt,
 )
 from app.schemas.chat import MessageOut
+from app.services.task_pictures import refs
 from app.tools.policy import ALWAYS_ALLOWED
 
 
@@ -102,7 +105,7 @@ class OrchestratorRuntime(NativeRuntime):
         await self._budget_gate(ctx)
         request = ChatRequest(
             model=setup.target.model,
-            messages=tuple(transcript),
+            messages=await self._with_pictures(ctx, transcript, {}),
             system=system,
             max_tokens=ctx.settings.agent_max_output_tokens,
         )
@@ -131,6 +134,9 @@ class OrchestratorRuntime(NativeRuntime):
         # A new agent may only get tools the Orchestrator itself may use; every agent has
         # the read-only history tools anyway (not part of the plan).
         tools = tuple(t.name for t in setup.tools if t.name not in ALWAYS_ALLOWED)
+        notes, noted = await self._owner_notes(ctx)
+        # The owner's pictures: the Orchestrator sees them and gives each part those it needs.
+        pictures = [*task_pictures(task), *noted]
         system = planning_system(
             max_subtasks=settings.max_subtasks_per_plan,
             max_active=settings.max_active_parts_per_run,
@@ -138,14 +144,15 @@ class OrchestratorRuntime(NativeRuntime):
             tools=tools,
             agents=tuple((a.name, a.specialization or "", a.description) for a in roster),
             models=tuple(line for line, _ in models.values()),
+            pictures=tuple(pictures),
         )
         system = with_owner_context(system, setup)
         async with ctx.sessionmaker() as db:
             inputs = await inputs_for(db, agent, ctx.run_id)
         prompt = task_prompt(task) + (f"\n\n{inputs}" if inputs else "")
-        if notes := await self._owner_notes(ctx):
+        if notes:
             prompt += f"\n\n{notes}"
-        transcript = [ChatMessage(role="user", content=prompt)]
+        transcript = [ChatMessage(role="user", content=prompt, images=refs(pictures))]
         attempts = 0
         while True:
             result = await self._call(ctx, setup, system, transcript, segment_started)
@@ -303,7 +310,8 @@ class OrchestratorRuntime(NativeRuntime):
             run.phase = "aggregating"
             await bus.commit(db)
         prompt = f"{task_prompt(setup.task)}\n\n{inputs}"
-        if notes := await self._owner_notes(ctx):
+        notes, _ = await self._owner_notes(ctx)  # the parts at work saw their pictures
+        if notes:
             prompt += f"\n\n{notes}"
         transcript = [ChatMessage(role="user", content=prompt)]
         spec = plan.spec.render() if plan.spec is not None else ""
@@ -311,14 +319,16 @@ class OrchestratorRuntime(NativeRuntime):
         result = await self._call(ctx, setup, system, transcript, segment_started)
         await self._complete(ctx, result.text)
 
-    async def _owner_notes(self, ctx: RunContext) -> str:
-        """What the owner wrote to the whole task (the parts at work got it too): read when
-        the Orchestrator plans and when it merges, then the inbox is empty."""
+    async def _owner_notes(self, ctx: RunContext) -> tuple[str, list[str]]:
+        """What the owner wrote to the whole task (the parts at work got it too), and the
+        pictures with it: read when the Orchestrator plans and when it merges, then the
+        inbox is empty."""
         async with ctx.sessionmaker() as db:
             run = await lock_run(db, ctx.run_id)
-            notes = [str(m["text"]) for m in (run.state or {}).get("owner_inbox") or []]
+            inbox = list((run.state or {}).get("owner_inbox") or [])
+            notes = [str(m["text"]) for m in inbox]
             if not notes:
-                return ""
+                return "", []
             run.state = {**(run.state or {}), "owner_inbox": []}
             await bus.emit(
                 db,
@@ -330,7 +340,7 @@ class OrchestratorRuntime(NativeRuntime):
                 payload={"count": len(notes)},
             )
             await bus.commit(db)
-        return owner_note(notes)
+        return owner_note(notes), note_pictures(inbox)
 
     # --- results -----------------------------------------------------------------------------
 

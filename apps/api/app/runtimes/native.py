@@ -44,6 +44,7 @@ from app.providers.base import (
     ChatMessage,
     ChatRequest,
     ChatResult,
+    ImagePart,
     ProviderError,
     ToolCall,
     ToolSpec,
@@ -53,6 +54,7 @@ from app.runtimes import turns
 from app.runtimes.base import RunContext
 from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
+from app.services.task_pictures import refs, with_pictures
 from app.tools.base import AwaitingAgent
 from app.tools.registry import specs_for
 from app.tools.runner import AwaitingApproval, ToolRunner
@@ -114,6 +116,8 @@ def dump_messages(messages: list[ChatMessage]) -> list[dict[str, Any]]:
             ],
             "tool_call_id": m.tool_call_id,
             "is_error": m.is_error,
+            # the owner's pictures by their inbox/ paths, read for each request
+            **({"pictures": [i.ref for i in m.images if i.ref]} if m.images else {}),
         }
         for m in messages
     ]
@@ -130,9 +134,20 @@ def load_messages(raw: list[dict[str, Any]] | None) -> list[ChatMessage]:
             ),
             tool_call_id=item.get("tool_call_id"),
             is_error=bool(item.get("is_error")),
+            images=refs([str(p) for p in item.get("pictures") or []]),
         )
         for item in raw or []
     ]
+
+
+def note_pictures(notes: list[dict[str, Any]]) -> list[str]:
+    """The pictures the owner sent with these notes (inbox/ paths)."""
+    return [str(p) for n in notes for p in n.get("pictures") or []]
+
+
+def task_pictures(task: Task) -> list[str]:
+    """The pictures the owner gave the task itself (from the chat, or with a reply)."""
+    return [str(p) for p in (task.extra or {}).get("pictures") or []]
 
 
 def task_prompt(task: Task) -> str:
@@ -141,6 +156,13 @@ def task_prompt(task: Task) -> str:
     text = f"# Task: {task.title}"
     if task.description.strip():
         text += f"\n\n{task.description.strip()}"
+    files = [str(f) for f in (task.extra or {}).get("files") or []]
+    if files:
+        text += (
+            "\n\nFiles the owner attached, in this task's folder: "
+            + ", ".join(files)
+            + (". The pictures among them are attached as images." if task_pictures(task) else ".")
+        )
     return text + follow_up_prompt(task)
 
 
@@ -234,6 +256,7 @@ def continuation_messages(
     error_message: str | None,
     instruction: str | None,
     unread: list[str] | None = None,
+    pictures: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """The transcript a continued attempt starts from: the old one, minus a last reply that
     was empty or whose tool calls never got results (the agent decides again), plus a note
@@ -248,7 +271,7 @@ def continuation_messages(
     note = continuation_note(status, error_code, error_message, instruction)
     if unread:
         note += "\n\n" + owner_note(unread)
-    transcript.append(ChatMessage(role="user", content=note))
+    transcript.append(ChatMessage(role="user", content=note, images=refs(pictures or [])))
     return dump_messages(transcript)
 
 
@@ -409,13 +432,15 @@ class NativeRuntime:
         setup = await self.setup(ctx)
         system = system_prompt(setup.agent, setup.extra_system, setup.memory, setup.address)
         transcript = load_messages(setup.run.state.get("messages")) or [
-            ChatMessage(role="user", content=await self._first_prompt(ctx, setup))
+            await self._first_prompt(ctx, setup)
         ]
         await self._snapshot(ctx, "start")  # the files as they were before this run's turns
         driver = driver_for(setup.target)
         if driver is not None:  # an agent CLI does the task (runtimes/drivers.py)
+            first = transcript[0]
+            pictures = [i.ref for i in first.images if i.ref]
             async with asyncio.timeout(setup.remaining):
-                final = await driver.run(self, ctx, setup, system, transcript[0].content)
+                final = await driver.run(self, ctx, setup, system, first.content, pictures)
             await self._complete(ctx, final)
             return
         async with asyncio.timeout(setup.remaining):
@@ -433,28 +458,26 @@ class NativeRuntime:
             )
         await self._complete(ctx, final)
 
-    async def _first_prompt(self, ctx: RunContext, setup: RunSetup) -> str:
-        """The task, then unread notes from colleagues (fenced as data). The notes are marked
-        read in the same transaction that checkpoints this first message, so a restart
-        neither loses nor repeats them."""
+    async def _first_prompt(self, ctx: RunContext, setup: RunSetup) -> ChatMessage:
+        """The task with the owner's pictures for it, then unread notes from colleagues
+        (fenced as data). The notes are marked read in the same transaction that checkpoints
+        this first message, so a restart neither loses nor repeats them."""
+        pictures = refs(task_pictures(setup.task))
         prompt = task_prompt(setup.task)
         if not self.reads_inbox:
-            return prompt
+            return ChatMessage(role="user", content=prompt, images=pictures)
         async with ctx.sessionmaker() as db:
             agent = await db.get(Agent, ctx.agent_id)
             task = await db.get(Task, ctx.task_id)
             assert agent is not None and task is not None
             notes = await read_inbox(db, ctx.settings, agent, task)
             if not notes:
-                return prompt
-            prompt = f"{prompt}\n\n{notes}"
+                return ChatMessage(role="user", content=prompt, images=pictures)
+            first = ChatMessage(role="user", content=f"{prompt}\n\n{notes}", images=pictures)
             run = await lock_run(db, ctx.run_id)
-            run.state = {
-                **run.state,
-                "messages": dump_messages([ChatMessage(role="user", content=prompt)]),
-            }
+            run.state = {**run.state, "messages": dump_messages([first])}
             await bus.commit(db)
-        return prompt
+        return first
 
     async def _loop(
         self,
@@ -470,6 +493,7 @@ class NativeRuntime:
         segment_started: float,
     ) -> str:
         cut_offs = 0  # replies in a row that hit the output limit
+        pictures: dict[str, ImagePart | None] = {}  # the owner's pictures, read once a run
         max_tokens = int(target.params.get("max_tokens") or ctx.settings.agent_max_output_tokens)
         while True:
             await ctx.control.check()
@@ -493,7 +517,7 @@ class NativeRuntime:
             )
             request = ChatRequest(
                 model=target.model,
-                messages=tuple(transcript),
+                messages=await self._with_pictures(ctx, transcript, pictures),
                 system=system,
                 max_tokens=max_tokens,
                 tools=tools,
@@ -607,7 +631,11 @@ class NativeRuntime:
             if not inbox:
                 return
             transcript.append(
-                ChatMessage(role="user", content=owner_note([str(m["text"]) for m in inbox]))
+                ChatMessage(
+                    role="user",
+                    content=owner_note([str(m["text"]) for m in inbox]),
+                    images=refs(note_pictures(inbox)),
+                )
             )
             run.state = {
                 **run.state,
@@ -625,6 +653,23 @@ class NativeRuntime:
                 payload={"count": len(inbox)},
             )
             await bus.commit(db)
+
+    async def _with_pictures(
+        self,
+        ctx: RunContext,
+        transcript: list[ChatMessage],
+        cache: dict[str, ImagePart | None],
+    ) -> tuple[ChatMessage, ...]:
+        """The conversation for a request, the owner's pictures read from the task's folder."""
+        if not any(m.images for m in transcript):
+            return tuple(transcript)
+        from app.services.workspaces import workspace_dir, workspace_for_task
+
+        async with ctx.sessionmaker() as db:
+            workspace = await workspace_for_task(db, ctx.settings, ctx.task_id)
+            await db.commit()
+        root = workspace_dir(ctx.settings, workspace.id)
+        return await with_pictures(ctx.settings, root, transcript, cache)
 
     async def _ensure_working(self, ctx: RunContext) -> None:
         async with ctx.sessionmaker() as db:

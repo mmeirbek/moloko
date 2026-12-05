@@ -193,6 +193,7 @@ async def create_subtasks(
                 "specialization": worker.specialization,
                 # the model the Orchestrator picked for this part (runtimes/native.py)
                 **({"model_config_id": spec.model} if spec.model else {}),
+                **({"pictures": spec.pictures} if spec.pictures else {}),
             },
         )
         db.add(task)

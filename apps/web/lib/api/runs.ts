@@ -11,5 +11,6 @@ export const runKeys = {
 export const listRuns = (signal?: AbortSignal) => api.request<RunOut[]>("/runs?limit=20", { signal });
 export const getRunTree = (id: string, signal?: AbortSignal) => api.request<RunTree>(`/runs/${id}`, { signal });
 export const startRun = (body: RunCreate) => api.request<StartedRun>("/runs", { method: "POST", body });
-export const handOff = (chatId: string, content: string) =>
-  api.request<StartedRun>(`/chats/${chatId}/handoff`, { method: "POST", body: { content } });
+/** The message (and the files uploaded for it) to the agents: the photos go to their models too. */
+export const handOff = (chatId: string, content: string, attachmentIds: string[] = []) =>
+  api.request<StartedRun>(`/chats/${chatId}/handoff`, { method: "POST", body: { content, attachment_ids: attachmentIds } });

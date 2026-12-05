@@ -30,18 +30,18 @@ export function useMentionAgents(): MentionAgent[] {
   }, [agents]);
 }
 
-/** «@Кодер почини…» → that agent's task, and its page opens (the task page is its chat). */
+/** «@Кодер почини…» → that agent's task, and its page opens (the task page is its chat). The
+ *  files attached to the message go with it (into the task's folder; photos to its model). */
 export function useAgentTask() {
   const agents = useMentionAgents();
   const router = useRouter();
   const queryClient = useQueryClient();
   return {
     match: (text: string) => parseAgentMention(text, agents),
-    start: async (mention: Mention) => {
+    start: async (mention: Mention, attachmentIds: string[] = []) => {
       const title = taskTitle(mention.text);
-      const task = mention.agent.orchestrator
-        ? (await startRun({ title, description: mention.text })).task
-        : await createTask({ title, description: mention.text, agent_id: mention.agent.id });
+      const body = { title, description: mention.text, attachment_ids: attachmentIds };
+      const task = mention.agent.orchestrator ? (await startRun(body)).task : await createTask({ ...body, agent_id: mention.agent.id });
       void queryClient.invalidateQueries({ queryKey: taskKeys.all });
       router.push(`/tasks/${task.id}`);
     },

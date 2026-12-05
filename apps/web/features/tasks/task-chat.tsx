@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { Check, Copy } from "@/components/icons";
+import { Check, Copy, Paperclip } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { ChatActions } from "@/features/chat/chat-actions";
@@ -55,16 +55,29 @@ function useStickToBottom<T extends HTMLElement>(ready: boolean) {
   return ref;
 }
 
-/** The owner's message, on the right like in the chat. */
-function OwnerBubble({ text, at, testId }: { text: string; at?: string; testId?: string }) {
+/** The owner's message, on the right like in the chat (with the files it brought from the chat). */
+function OwnerBubble({ text, at, testId, files }: { text: string; at?: string; testId?: string; files?: string[] }) {
+  const t = useTranslations("tasks.composer");
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 whitespace-pre-wrap break-words text-foreground" data-testid={testId}>
         {text}
+        {files && files.length > 0 && (
+          <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground">
+            <Paperclip className="mt-0.5 size-3 shrink-0" aria-hidden />
+            {t("filesNote", { paths: files.join(", ") })}
+          </p>
+        )}
       </div>
       {at && <span className="text-xs text-muted-foreground">{at}</span>}
     </div>
   );
+}
+
+/** Files the task itself came with (from the chat): in its folder, named in its request. */
+function taskFiles(task: TaskOut): string[] {
+  const files = task.extra?.files;
+  return Array.isArray(files) ? files.filter((f): f is string => typeof f === "string") : [];
 }
 
 /** The owner's reply this attempt was started with (the task's chat), if any. */
@@ -170,6 +183,7 @@ function EarlierTurns({ taskId, depth }: { taskId: string; depth: number }) {
       {(!before || reply) && (
         <OwnerBubble
           text={reply ?? (prev.description?.trim() || prev.title)}
+          files={reply ? undefined : taskFiles(prev)}
           at={format.dateTime(new Date(prev.created_at), { dateStyle: "short", timeStyle: "short" })}
         />
       )}
@@ -244,6 +258,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
           ) : (
             <OwnerBubble
               text={reply ?? (task.description?.trim() || task.title)}
+              files={reply ? undefined : taskFiles(task)}
               at={format.dateTime(new Date(task.created_at), { dateStyle: "short", timeStyle: "short" })}
               testId="task-request"
             />

@@ -5800,6 +5800,15 @@
       "HandoffRequest": {
         "additionalProperties": false,
         "properties": {
+          "attachment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Attachment Ids",
+            "type": "array"
+          },
           "content": {
             "maxLength": 32000,
             "minLength": 1,
@@ -10950,6 +10959,15 @@
       "RunCreate": {
         "additionalProperties": false,
         "properties": {
+          "attachment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Attachment Ids",
+            "type": "array"
+          },
           "description": {
             "default": "",
             "maxLength": 50000,
@@ -12967,6 +12985,14 @@
               }
             ],
             "title": "Instruction"
+          },
+          "pictures": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Pictures",
+            "type": "array"
           }
         },
         "title": "TaskContinue",
@@ -12986,6 +13012,15 @@
               }
             ],
             "title": "Agent Id"
+          },
+          "attachment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Attachment Ids",
+            "type": "array"
           },
           "deadline": {
             "anyOf": [
@@ -13360,6 +13395,14 @@
         "additionalProperties": false,
         "description": "A message from the owner to the agent while it works (POST /tasks/{id}/message).",
         "properties": {
+          "pictures": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Pictures",
+            "type": "array"
+          },
           "text": {
             "maxLength": 4000,
             "minLength": 1,

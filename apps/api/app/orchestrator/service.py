@@ -10,11 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.engine import agent_payload, lock_task
 from app.agents.state import ACTIVE_TASK, AgentStatus, AgentType, TaskType
+from app.core.config import Settings
 from app.core.errors import NotFound
 from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.agent_message import AgentMessage
-from app.models.chat import Conversation, Message
+from app.models.chat import Attachment, Conversation, Message
 from app.models.task import Task
 from app.orchestrator.scheduler import tree_tasks
 from app.services.audit import AuditService
@@ -85,14 +86,22 @@ async def start_orchestrated_run(
     title: str,
     description: str,
     conversation_id: uuid.UUID | None = None,
+    attachment_ids: list[uuid.UUID] | None = None,
+    settings: Settings | None = None,
 ) -> tuple[Task, AgentRun | None]:
     orchestrator = await ensure_orchestrator(db, user_id)
-    service = TaskService(db, queue)
+    service = TaskService(db, queue, settings)
     from app.schemas.tasks import TaskCreate
 
     task = await service.create(
         user_id,
-        TaskCreate(title=title, description=description, agent_id=orchestrator.id, start=False),
+        TaskCreate(
+            title=title,
+            description=description,
+            agent_id=orchestrator.id,
+            start=False,
+            attachment_ids=attachment_ids or [],
+        ),
     )
     return await service.start(user_id, task.id, conversation_id=conversation_id)
 
@@ -105,10 +114,14 @@ async def hand_off_chat(
     content: str,
     *,
     title_chars: int,
+    attachment_ids: list[uuid.UUID] | None = None,
+    settings: Settings | None = None,
 ) -> tuple[Message, Task, AgentRun | None]:
-    """Chat → agents: the question is saved in the chat, the Orchestrator takes it, and
-    the final answer is posted back into the conversation when the run ends. The run is
-    None while the task waits in line for the Orchestrator (the message links to it then)."""
+    """Chat → agents: the question is saved in the chat (with the files attached to it), the
+    Orchestrator takes it — the files copied into its task's inbox/, the pictures for its
+    model — and the final answer is posted back into the conversation when the run ends. The
+    run is None while the task waits in line for the Orchestrator (the message links to it
+    then)."""
     conv = (
         await db.execute(
             select(Conversation).where(Conversation.id == conversation_id).with_for_update()
@@ -123,6 +136,7 @@ async def hand_off_chat(
     )
     if busy.first() is not None:
         raise GenerationInProgress()
+    files = await _chat_files(db, user_id, conversation_id, attachment_ids or [])
     title = make_title(content, title_chars)
     if conv.title == DEFAULT_TITLE:
         conv.title = title
@@ -130,7 +144,14 @@ async def hand_off_chat(
     conv.last_message_at = now
     await db.commit()
     task, run = await start_orchestrated_run(
-        db, queue, user_id, title=title, description=content, conversation_id=conversation_id
+        db,
+        queue,
+        user_id,
+        title=title,
+        description=content,
+        conversation_id=conversation_id,
+        attachment_ids=[a.id for a in files],
+        settings=settings,
     )
     message = Message(
         conversation_id=conversation_id,
@@ -144,10 +165,39 @@ async def hand_off_chat(
     )
     db.add(message)
     await db.flush()
+    for attachment in files:  # shown with the message in the chat (if not sent before)
+        if attachment.message_id is None:
+            attachment.message_id = message.id
     if run is None:
         await link_when_started(db, task, message.id)
     await db.commit()
     return message, task, run
+
+
+async def _chat_files(
+    db: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID, ids: list[uuid.UUID]
+) -> list[Attachment]:
+    """Files of this chat: uploaded for this message, or sent before with the message that is
+    handed over again («Передать агентам» under a long request)."""
+    if not ids:
+        return []
+    rows = (
+        (
+            await db.execute(
+                select(Attachment).where(
+                    Attachment.id.in_(ids),
+                    Attachment.user_id == user_id,
+                    Attachment.conversation_id == conversation_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if len(rows) != len(set(ids)):
+        raise NotFound("File not found.")
+    order = {i: n for n, i in enumerate(ids)}
+    return sorted(rows, key=lambda a: order[a.id])
 
 
 async def link_when_started(db: AsyncSession, task: Task, message_id: uuid.UUID) -> None:
