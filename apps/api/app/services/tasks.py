@@ -185,6 +185,11 @@ class TaskService:
         )
         self.db.add(task)
         await self.db.flush()
+        if data.attachment_ids:  # before it starts: its first turn sees them
+            from app.services.task_files import copy_chat_files  # task_files → tasks
+
+            settings = self.settings or get_settings()
+            await copy_chat_files(self.db, settings, user_id, task, data.attachment_ids)
         await bus.emit(
             self.db,
             user_id=user_id,
@@ -373,6 +378,11 @@ class TaskService:
         )
         self.db.add(task)
         await self.db.flush()
+        if not after_result and (old.extra or {}).get("files"):
+            # from scratch, but with the files the owner gave it (a fresh folder)
+            from app.services.task_files import copy_task_files  # task_files → tasks
+
+            await copy_task_files(self.db, self.settings or get_settings(), old, task)
         await bus.emit(
             self.db,
             user_id=user_id,
@@ -387,7 +397,11 @@ class TaskService:
         return task
 
     async def continue_from_stop(
-        self, user_id: uuid.UUID, task_id: uuid.UUID, instruction: str | None = None
+        self,
+        user_id: uuid.UUID,
+        task_id: uuid.UUID,
+        instruction: str | None = None,
+        pictures: list[str] | None = None,
     ) -> Task:
         """A finished task → a NEW attempt that starts from the old run's saved progress (its
         conversation with the model, tool results included) instead of from scratch. Failed or
@@ -404,6 +418,8 @@ class TaskService:
         reply = (instruction or "").strip()
         if status == TaskStatus.COMPLETED and not reply:
             raise InvalidTransition("The task is done — write what to do next.")
+        # the owner's photos with the reply: in the same folder the new attempt works in
+        pictures = await self._pictures(old, pictures or [])
         old_run = await self.db.get(AgentRun, old.run_id) if old.run_id else None
         saved = (old_run.state or {}).get("messages") if old_run else None
         task = await self.retry(user_id, task_id, start=False, after_result=True)
@@ -420,10 +436,17 @@ class TaskService:
             answer = (old.result or "")[:limit] if status == TaskStatus.COMPLETED else ""
             turns.append({"answer": answer, "reply": reply[:4000], "after": old.status})
             extra["follow_ups"] = turns[-settings.task_followup_turns :]
+        if pictures:  # a fresh run sees every picture of the task's chat in its first turn
+            extra["pictures"] = [*extra.get("pictures", []), *pictures]
+            extra["files"] = list(dict.fromkeys([*extra.get("files", []), *pictures]))
         if old_run is not None and saved and old.agent_id is not None:
             # it goes on from the old run's conversation (set when the run is created, also
             # after waiting in line for its agent); otherwise a fresh run that knows the chat
-            extra["continuation"] = {"run": str(old_run.id), "instruction": instruction}
+            extra["continuation"] = {
+                "run": str(old_run.id),
+                "instruction": instruction,
+                "pictures": pictures,
+            }
         task.extra = extra
         if "continuation" not in extra:
             if task.agent_id is not None:
@@ -445,7 +468,25 @@ class TaskService:
         task, _ = await self.start(user_id, task.id)
         return task
 
-    async def message_agent(self, user_id: uuid.UUID, task_id: uuid.UUID, text: str) -> Task:
+    async def _pictures(self, task: Task, paths: list[str]) -> list[str]:
+        """The owner's pictures for a message to ``task``, checked against its folder."""
+        if not paths:
+            return []
+        from app.services.task_pictures import picture_paths
+        from app.services.workspaces import workspace_dir, workspace_for_task
+
+        settings = self.settings or get_settings()
+        workspace = await workspace_for_task(self.db, settings, task.id)
+        root = workspace_dir(settings, workspace.id)
+        return picture_paths(root, paths, settings.chat_images_per_request)
+
+    async def message_agent(
+        self,
+        user_id: uuid.UUID,
+        task_id: uuid.UUID,
+        text: str,
+        pictures: list[str] | None = None,
+    ) -> Task:
         """The owner writes to the task at any time before it finishes. The note waits and the
         agent reads it before its next step (also after a pause or an approval); a task still
         waiting in line gets it when it starts. An Orchestrator's task passes it on to the
@@ -457,7 +498,9 @@ class TaskService:
             raise InvalidTransition("The task has finished — continue it instead.")
         if not text.strip():
             raise InvalidTransition("The message is empty.")
-        note = {"text": text, "at": datetime.now(UTC).isoformat()}
+        note: dict[str, Any] = {"text": text, "at": datetime.now(UTC).isoformat()}
+        if checked := await self._pictures(task, pictures or []):
+            note["pictures"] = checked  # the parts share the folder: the same paths
         await deliver_note(self.db, task, note)
         agent = await self.db.get(Agent, task.agent_id) if task.agent_id else None
         if agent is not None and agent.agent_type == AgentType.ORCHESTRATOR.value:
@@ -583,7 +626,10 @@ async def _continue_from(db: AsyncSession, task: Task, run: AgentRun) -> None:
     """A continued attempt (``extra.continuation``, set by continue_from_stop) starts from
     the old run's conversation — set here, before the run is enqueued, also when the task
     waited in line for its agent."""
-    from app.runtimes.native import continuation_messages  # runtime → tasks at import time
+    from app.runtimes.native import (  # runtime → tasks at import time
+        continuation_messages,
+        note_pictures,
+    )
 
     plan = (task.extra or {}).get("continuation")
     if not isinstance(plan, dict) or not plan.get("run"):
@@ -602,6 +648,10 @@ async def _continue_from(db: AsyncSession, task: Task, run: AgentRun) -> None:
             old.error_message,
             plan.get("instruction"),
             [str(m["text"]) for m in old_run.state.get("owner_inbox", [])],
+            [
+                *[str(p) for p in plan.get("pictures") or []],
+                *note_pictures(old_run.state.get("owner_inbox", [])),
+            ],
         ),
         "continued_from_run": str(old_run.id),
     }

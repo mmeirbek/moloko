@@ -83,10 +83,12 @@ async def create_task(
     ctx: CurrentAuth,
     db: DbSession,
     queue: QueueDep,
+    settings: SettingsDep,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> TaskOut:
     async def action() -> TaskOut:
-        return TaskOut.model_validate(await TaskService(db, queue).create(ctx.user.id, body))
+        service = TaskService(db, queue, settings)
+        return TaskOut.model_validate(await service.create(ctx.user.id, body))
 
     return await idempotent(
         db,
@@ -133,10 +135,12 @@ async def retry_task(
     ctx: CurrentAuth,
     db: DbSession,
     queue: QueueDep,
+    settings: SettingsDep,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> TaskOut:
     async def action() -> TaskOut:
-        return TaskOut.model_validate(await TaskService(db, queue).retry(ctx.user.id, task_id))
+        service = TaskService(db, queue, settings)
+        return TaskOut.model_validate(await service.retry(ctx.user.id, task_id))
 
     return await idempotent(
         db,
@@ -166,7 +170,7 @@ async def continue_task(
     async def action() -> TaskOut:
         return TaskOut.model_validate(
             await TaskService(db, queue, settings).continue_from_stop(
-                ctx.user.id, task_id, (body.instruction or "").strip() or None
+                ctx.user.id, task_id, (body.instruction or "").strip() or None, body.pictures
             )
         )
 
@@ -187,10 +191,17 @@ async def continue_task(
     summary="Write to the agent while it works (read before its next step)",
 )
 async def message_task_agent(
-    task_id: uuid.UUID, body: TaskOwnerMessage, ctx: CurrentAuth, db: DbSession, queue: QueueDep
+    task_id: uuid.UUID,
+    body: TaskOwnerMessage,
+    ctx: CurrentAuth,
+    db: DbSession,
+    queue: QueueDep,
+    settings: SettingsDep,
 ) -> TaskOut:
     return TaskOut.model_validate(
-        await TaskService(db, queue).message_agent(ctx.user.id, task_id, body.text.strip())
+        await TaskService(db, queue, settings).message_agent(
+            ctx.user.id, task_id, body.text.strip(), body.pictures
+        )
     )
 
 

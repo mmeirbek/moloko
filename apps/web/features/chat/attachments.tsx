@@ -1,18 +1,20 @@
 "use client";
 
-import type { AttachmentOut } from "@moloko/shared-types";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 
 import { File as FileIcon, FileText, Paperclip, RotateCcw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { uploadAttachment } from "@/lib/api/chat";
+import type { UploadOptions } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 const PARALLEL = 3; // uploads at the same time; the rest wait their turn
 
-type Item = {
+/** What an upload gives back: a chat attachment, or a file sent to a task (its inbox/). */
+type Uploaded = { filename: string; size: number; content_type: string };
+
+type Item<T extends Uploaded> = {
   key: string;
   name: string;
   size: number;
@@ -21,7 +23,7 @@ type Item = {
   preview: string | null; // object URL of a picture, shown before the upload finishes
   status: "uploading" | "done" | "failed";
   progress: number; // 0…1
-  attachment: AttachmentOut | null;
+  attachment: T | null;
   error: unknown;
 };
 
@@ -47,15 +49,15 @@ export function useFileSize() {
 /**
  * Files going with the next message — any number, any size, any type. Each uploads on its own
  * (progress, cancel, retry); pictures show at once. Files come from the button, a drop onto the
- * chat, or a paste. `ensureChat` gives the chat to upload into (a new chat is created by the
- * first file). Sending waits for the uploads in flight.
+ * chat, or a paste. `upload` sends one: into a chat (a new chat is created by the first file) or
+ * into a task's folder. Sending waits for the uploads in flight.
  */
-export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promise<string> }) {
+export function useComposerAttachments<T extends Uploaded>({ upload: send }: { upload: (file: File, opts: UploadOptions) => Promise<T> }) {
   const t = useTranslations("chat");
   const toMessage = useErrorMessage();
   const fileSize = useFileSize();
-  const [items, setItems] = useState<Item[]>([]);
-  const latest = useRef<Item[]>([]); // the same list for async code (take() runs after awaits)
+  const [items, setItems] = useState<Item<T>[]>([]);
+  const latest = useRef<Item<T>[]>([]); // the same list for async code (take() runs after awaits)
   const controllers = useRef(new Map<string, AbortController>());
   const running = useRef(new Map<string, Promise<void>>());
   const slots = useRef({ free: PARALLEL, waiting: [] as (() => void)[] });
@@ -63,11 +65,11 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
   const [over, setOver] = useState(false);
   const depth = useRef(0);
 
-  const commit = (change: (list: Item[]) => Item[]) => {
+  const commit = (change: (list: Item<T>[]) => Item<T>[]) => {
     latest.current = change(latest.current);
     setItems(latest.current);
   };
-  const patch = (key: string, values: Partial<Item>) =>
+  const patch = (key: string, values: Partial<Item<T>>) =>
     commit((list) => list.map((i) => (i.key === key ? { ...i, ...values } : i)));
 
   // Pictures' object URLs are released when the composer goes away.
@@ -89,7 +91,7 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
     else slots.current.free += 1;
   }
 
-  function upload(item: Item) {
+  function upload(item: Item<T>) {
     if (!item.file) return;
     const file = item.file;
     const controller = new AbortController();
@@ -98,8 +100,7 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
       await slot();
       try {
         if (controller.signal.aborted) return;
-        const id = await ensureChat();
-        const attachment = await uploadAttachment(id, file, {
+        const attachment = await send(file, {
           signal: controller.signal,
           onProgress: (progress) => patch(item.key, { progress }),
         });
@@ -116,7 +117,7 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
   }
 
   function add(files: File[]) {
-    const added: Item[] = files.map((file) => ({
+    const added: Item<T>[] = files.map((file) => ({
       key: crypto.randomUUID(),
       name: file.name || t("pastedFile"),
       size: file.size,
@@ -305,7 +306,7 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
     /** Opens the file chooser of the mounted button (the phone's «+» menu has no input of its own). */
     pick: () => input.current?.click(),
     /** For a message being sent: waits for uploads in flight, then takes the uploaded files. */
-    take: async (): Promise<AttachmentOut[]> => {
+    take: async (): Promise<T[]> => {
       await Promise.all([...running.current.values()]);
       const done = latest.current.filter((i) => i.status === "done" && i.attachment);
       done.forEach((i) => i.preview && URL.revokeObjectURL(i.preview));
@@ -313,10 +314,10 @@ export function useComposerAttachments({ ensureChat }: { ensureChat: () => Promi
       return done.map((i) => i.attachment!);
     },
     /** Puts files back after a send the server did not accept. */
-    restore: (kept: AttachmentOut[]) =>
+    restore: (kept: T[]) =>
       commit((list) => [
-        ...kept.map<Item>((a) => ({
-          key: a.id,
+        ...kept.map<Item<T>>((a) => ({
+          key: crypto.randomUUID(),
           name: a.filename,
           size: a.size,
           type: a.content_type,

@@ -12,6 +12,7 @@ app/tools/runner.py, so its actions are records here (``agent.codex_step`` with
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
@@ -25,6 +26,7 @@ from app.runtimes.cli_run import (
     save_state,
     skills_section,
     take_notes,
+    turn_pictures,
 )
 from app.services.workspaces import workspace_for_task
 
@@ -159,7 +161,12 @@ def usage_of(raw: dict[str, Any]) -> Usage:
 
 
 async def run_with_claude_code(
-    runtime: NativeRuntime, ctx: RunContext, setup: RunSetup, system: str, prompt: str
+    runtime: NativeRuntime,
+    ctx: RunContext,
+    setup: RunSetup,
+    system: str,
+    prompt: str,
+    pictures: Sequence[str] = (),
 ) -> str:
     client = ClaudeCodeClient(ctx.settings)
     async with ctx.sessionmaker() as db:
@@ -172,12 +179,17 @@ async def run_with_claude_code(
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)
-        await open_cli_turn(ctx, setup, text)
+        images = await turn_pictures(ctx, workspace.id, pictures)
+        await open_cli_turn(ctx, setup, text, images)
         reader = StreamReader()
         exit_code: int | None = None
         stderr = ""
         events = client.run(
-            cwd=str(workspace.id), prompt=text, model=setup.target.model, session_id=session_id
+            cwd=str(workspace.id),
+            prompt=text,
+            model=setup.target.model,
+            session_id=session_id,
+            images=images,
         )
         # Closed at once when we leave (a stop, a pause, the time limit): the service ends
         # Claude Code as soon as the connection closes.
@@ -218,7 +230,7 @@ async def run_with_claude_code(
             )
         final = str(result.get("result") or reader.last_text)
         # The owner wrote while Claude Code worked: it goes on in the same session with the notes.
-        notes = await take_notes(ctx)
+        notes, pictures = await take_notes(ctx)
         if not notes:
             break
         text = notes

@@ -128,6 +128,9 @@ class TaskCreate(BaseModel):
     priority: int = Field(default=0, ge=-1, le=1)
     deadline: datetime | None = None
     start: bool = True  # start right away when an agent is assigned
+    # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
+    # its pictures go to the agent's model as images.
+    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class TaskUpdate(BaseModel):
@@ -288,6 +291,9 @@ class RunCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=50_000)
+    # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
+    # its pictures go to the agent's model as images.
+    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class RunTree(BaseModel):
@@ -302,6 +308,9 @@ class HandoffRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     content: str = Field(min_length=1, max_length=32_000)
+    # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
+    # its pictures go to the agent's model as images.
+    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class TaskContinue(BaseModel):
@@ -313,6 +322,9 @@ class TaskContinue(BaseModel):
     # The owner's own words: what to do differently (optional), or — after a result — the
     # reply in the task's chat (required then).
     instruction: str | None = Field(default=None, max_length=4000)
+    # Pictures already sent to the task (POST /tasks/{id}/files; their inbox/ paths): they
+    # go to the agent's model as images with this message. The text names the files.
+    pictures: list[str] = Field(default_factory=list, max_length=100)
 
 
 class TaskOwnerMessage(BaseModel):
@@ -321,6 +333,9 @@ class TaskOwnerMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=4000)
+    # Pictures already sent to the task (POST /tasks/{id}/files; their inbox/ paths): they
+    # go to the agent's model as images with this message. The text names the files.
+    pictures: list[str] = Field(default_factory=list, max_length=100)
 
 
 class TaskFileOut(BaseModel):

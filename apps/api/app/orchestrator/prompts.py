@@ -15,6 +15,7 @@ def planning_system(
     tools: tuple[str, ...] = (),
     agents: tuple[tuple[str, str, str], ...] = (),
     models: tuple[str, ...] = (),
+    pictures: tuple[str, ...] = (),
 ) -> str:
     if agents:
         roster = "; ".join(
@@ -50,6 +51,13 @@ def planning_system(
         )
     else:
         models_block = ""
+    if pictures:
+        models_block += (
+            "\nThe owner attached pictures (you see them with the task): "
+            + ", ".join(pictures)
+            + '. A part\'s agent sees only the pictures you list in its "pictures" (their '
+            "paths, exactly as written here): give each part those it needs, none otherwise.\n"
+        )
     return f"""{PROTOCOL_PLAN}
 You are the Orchestrator of a personal AI office — a senior lead: you break the work into
 the right parts, give each part to the agent and the model best suited to it, and own the
@@ -68,7 +76,7 @@ or
                    "instructions": "...", "tools": []}}],
   "subtasks": [{{"key": "research", "title": "...", "agent": "<exact agent name>",
                  "model": "<optional model name>", "instructions": "...",
-                 "depends_on": []}}]}}
+                 "depends_on": [], "pictures": []}}]}}
 
 Rules:
 - at most {max_subtasks} subtasks; at most {max_active} run at the same time;

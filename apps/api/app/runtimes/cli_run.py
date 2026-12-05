@@ -3,12 +3,13 @@ its usage and the owner's notes the same way, so the task page shows either one 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from app.agents.engine import lock_run, lock_task, raise_task_progress, step_progress
 from app.events import bus
 from app.models.agent import Agent, AgentRun
-from app.providers.base import Usage
+from app.providers.base import ImagePart, Usage
 from app.runtimes import turns
 
 if TYPE_CHECKING:
@@ -25,7 +26,19 @@ async def save_state(ctx: RunContext, values: dict[str, Any]) -> None:
         await bus.commit(db)
 
 
-async def open_cli_turn(ctx: RunContext, setup: RunSetup, prompt: str) -> None:
+async def turn_pictures(
+    ctx: RunContext, workspace_id: Any, pictures: Sequence[str]
+) -> tuple[ImagePart, ...]:
+    """The owner's pictures for one CLI turn, read from the task's folder."""
+    from app.services.task_pictures import load_pictures
+    from app.services.workspaces import workspace_dir
+
+    return await load_pictures(ctx.settings, workspace_dir(ctx.settings, workspace_id), pictures)
+
+
+async def open_cli_turn(
+    ctx: RunContext, setup: RunSetup, prompt: str, pictures: Sequence[ImagePart] = ()
+) -> None:
     """One prompt to the CLI (the task, or the owner's notes) is one turn of the run."""
     async with ctx.sessionmaker() as db:
         await turns.open_turn(
@@ -36,7 +49,13 @@ async def open_cli_turn(ctx: RunContext, setup: RunSetup, prompt: str) -> None:
             agent_id=ctx.agent_id,
             kind="cli",
             model=setup.target.model,
-            input=[{"role": "user", "text": prompt[:EXCERPT]}],
+            input=[
+                {
+                    "role": "user",
+                    "text": prompt[:EXCERPT],
+                    **({"pictures": [i.ref for i in pictures]} if pictures else {}),
+                }
+            ],
         )
         await bus.commit(db)
 
@@ -104,12 +123,15 @@ async def record_usage(
 
 
 async def peek_notes(ctx: RunContext) -> tuple[int, str]:
-    """The owner's unread notes (how many, and as one note) without taking them."""
+    """The owner's unread notes (how many, and as one note) without taking them. Notes with
+    pictures are not counted: they wait for the next turn, which carries the pictures."""
     from app.runtimes.native import owner_note
 
     async with ctx.sessionmaker() as db:
         run = await db.get(AgentRun, ctx.run_id)
         inbox = list(((run.state if run else None) or {}).get("owner_inbox") or [])
+    if any(m.get("pictures") for m in inbox):
+        return 0, ""
     return len(inbox), owner_note([str(m["text"]) for m in inbox]) if inbox else ""
 
 
@@ -131,14 +153,15 @@ async def drop_notes(ctx: RunContext, count: int) -> None:
         await bus.commit(db)
 
 
-async def take_notes(ctx: RunContext) -> str:
-    from app.runtimes.native import owner_note
+async def take_notes(ctx: RunContext) -> tuple[str, list[str]]:
+    """The owner's unread notes as one note, and the pictures sent with them."""
+    from app.runtimes.native import note_pictures, owner_note
 
     async with ctx.sessionmaker() as db:
         run = await lock_run(db, ctx.run_id)
         inbox = list((run.state or {}).get("owner_inbox") or [])
         if not inbox:
-            return ""
+            return "", []
         run.state = {**(run.state or {}), "owner_inbox": []}
         await bus.emit(
             db,
@@ -150,7 +173,7 @@ async def take_notes(ctx: RunContext) -> str:
             payload={"count": len(inbox)},
         )
         await bus.commit(db)
-    return owner_note([str(m["text"]) for m in inbox])
+    return owner_note([str(m["text"]) for m in inbox]), note_pictures(inbox)
 
 
 async def skills_section(ctx: RunContext, setup: RunSetup, workspace_id: Any) -> str:

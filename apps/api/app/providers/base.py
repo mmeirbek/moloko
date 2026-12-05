@@ -46,6 +46,9 @@ class ImagePart:
 
     media_type: str  # image/png | image/jpeg | image/webp | image/gif
     data_b64: str = field(repr=False)
+    # Where it is kept when the bytes are read only for the request (an agent's saved
+    # conversation keeps "inbox/photo.jpg", not the picture). Never sent to a provider.
+    ref: str = ""
 
 
 @dataclass(frozen=True)

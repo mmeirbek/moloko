@@ -10,9 +10,11 @@ import { useId, useState } from "react";
 import { Play, RotateCcw, Send } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { useComposerAttachments } from "@/features/chat/attachments";
 import { useTaskError } from "@/features/tasks/task-error";
+import { withTaskFiles } from "@/features/tasks/task-files";
 import { MicButton } from "@/features/voice/mic-button";
-import { agentKeys, continueTask, listAgentTasks, messageTaskAgent, retryTask, taskKeys } from "@/lib/api/agents";
+import { agentKeys, continueTask, listAgentTasks, messageTaskAgent, retryTask, taskKeys, uploadTaskFile } from "@/lib/api/agents";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -31,19 +33,32 @@ const fieldClass = "w-full bg-background px-2 py-1.5 text-base md:text-sm pixel-
 
 /**
  * Write to the agent while it works. The message waits on the server and the agent reads it
- * before its next step — also after a pause or an approval. Not for the Orchestrator: it
- * works through its plan, so the owner writes to the agent doing the step.
+ * before its next step — also after a pause or an approval. Photos and files (the button, a
+ * paste, a drop) go to the task's folder; the photos reach the agent's model with the message.
+ * Not for the Orchestrator: it works through its plan, so the owner writes to the agent doing
+ * the step.
  */
 export function MessageAgent({ task, compact = false }: { task: TaskLike; compact?: boolean }) {
   const t = useTranslations("tasks.control");
+  const tc = useTranslations("tasks.composer");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
   const agentType = useRealtimeStore((s) => (task.agent_id ? s.agents[task.agent_id]?.agent_type : undefined));
+  const files = useComposerAttachments({ upload: (file, opts) => uploadTaskFile(task.id, file, opts) });
   const send = useMutation({
-    mutationFn: () => messageTaskAgent(task.id, text.trim()),
+    mutationFn: async () => {
+      const kept = await files.take(); // waits for files still going up
+      const out = withTaskFiles(text.trim(), kept, (paths) => tc("filesNote", { paths }));
+      try {
+        return await messageTaskAgent(task.id, out.body, out.pictures);
+      } catch (e) {
+        files.restore(kept);
+        throw e;
+      }
+    },
     onSuccess: () => {
       setText("");
       setSent(true);
@@ -53,13 +68,15 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
   if (!ACTIVE_TASK.has(task.status) || task.status === "created" || agentType === "orchestrator") return null;
   return (
     <form
-      className="flex flex-col gap-1.5"
+      className="relative flex flex-col gap-1.5"
       data-testid="message-agent"
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) send.mutate();
+        if (text.trim() || files.chips) send.mutate();
       }}
+      {...files.dropProps}
     >
+      {files.dropOverlay}
       <label htmlFor={id} className={cn("text-muted-foreground", compact ? "text-xs" : "text-sm")}>
         {t("messageLabel")}
       </label>
@@ -72,13 +89,17 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
           setText(e.target.value);
           setSent(false);
         }}
+        onPaste={files.onPaste}
         placeholder={t("messagePlaceholder")}
         className={fieldClass}
       />
+      {files.chips && <div className="-mx-3 -mt-2">{files.chips}</div>}
+      {files.notice && <div className="-mx-4">{files.notice}</div>}
       <div className="flex flex-wrap items-center gap-1">
-        <Button type="submit" size="sm" variant="outline" disabled={!text.trim() || send.isPending}>
+        <Button type="submit" size="sm" variant="outline" disabled={(!text.trim() && !files.chips) || send.isPending}>
           <Send /> {t("send")}
         </Button>
+        {files.button({ disabled: send.isPending })}
         <MicButton onText={(spoken) => setText((cur) => (cur ? `${cur.trimEnd()} ${spoken}` : spoken))} />
         {sent && (
           <span role="status" className="text-xs text-muted-foreground">

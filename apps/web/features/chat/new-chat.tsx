@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
 import { GettingStarted } from "@/features/onboarding/getting-started";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
-import { chatKeys, createChat, deleteChat, sendMessage } from "@/lib/api/chat";
+import { chatKeys, createChat, deleteChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
 import { handOff } from "@/lib/api/runs";
 
 import { useComposerAttachments } from "./attachments";
@@ -88,7 +88,7 @@ export function NewChat() {
     return creating.current;
   }
 
-  const files = useComposerAttachments({ ensureChat });
+  const files = useComposerAttachments({ upload: async (file, opts) => uploadAttachment(await ensureChat(), file, opts) });
 
   // Voice mode right from here (like ChatGPT): the tap opens it — iOS unlocks sound only inside
   // the tap — and makes the chat it talks in. Closing it opens that chat; a chat where nothing
@@ -128,22 +128,30 @@ export function NewChat() {
     setBusy(true);
     setError(null);
     const mention = agentTask.match(text);
+    const kept = await files.take(); // waits for files still uploading
     if (mention) {
-      // «@Кодер почини…»: that agent's task, no chat.
+      // «@Кодер почини…»: that agent's task with the files, no chat.
       try {
-        await agentTask.start(mention);
+        await agentTask.start(
+          mention,
+          kept.map((a) => a.id),
+        );
       } catch (e) {
         setError(e);
         setDraft(text);
+        files.restore(kept);
         setBusy(false);
       }
       return;
     }
-    const kept = agentsMode ? [] : await files.take(); // waits for files still uploading
     try {
       const id = await ensureChat();
       if (agentsMode) {
-        await handOff(id, text);
+        await handOff(
+          id,
+          text,
+          kept.map((a) => a.id),
+        );
       } else {
         // Wait only until the server has saved the message, then hand over to the open chat
         // (the answer keeps being written on the server and the chat attaches to it).
@@ -186,7 +194,7 @@ export function NewChat() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ThreadPrimitive.Root className="relative flex h-full min-h-0 flex-col overflow-y-auto" {...(agentsMode ? {} : files.dropProps)}>
+      <ThreadPrimitive.Root className="relative flex h-full min-h-0 flex-col overflow-y-auto" {...files.dropProps}>
         {files.dropOverlay}
         {/* Phones (owner's ChatGPT reference): the greeting in the middle, the one-line composer at the bottom. */}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-1 py-8 max-sm:gap-3 max-sm:pt-4 max-sm:pb-0">
@@ -215,10 +223,10 @@ export function NewChat() {
             disabled={noModels || busy}
             agents={agentsMode}
             onAgentsChange={setAgentsMode}
-            attach={agentsMode ? undefined : files.button({ disabled: noModels || busy })}
-            onAttach={agentsMode ? undefined : files.pick}
-            chips={agentsMode ? undefined : files.chips}
-            onPaste={agentsMode ? undefined : files.onPaste}
+            attach={files.button({ disabled: noModels || busy })}
+            onAttach={files.pick}
+            chips={files.chips}
+            onPaste={files.onPaste}
             onVoiceMode={agentsMode || !voice.available ? undefined : startVoice}
             model={
               models.data && models.data.length > 0 && !agentsMode ? (

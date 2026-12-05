@@ -16,6 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+PICTURE_RE = re.compile(r"inbox/[^/\\]{1,200}")
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 
 
@@ -58,6 +59,15 @@ class SubtaskSpec(BaseModel):
     # The model this part runs on (one of the owner's models, by its name in the list; after
     # parsing: its model config id). Empty = the agent's own model.
     model: str = Field(default="", max_length=200)
+    # The owner's pictures this part needs (inbox/ paths of the task's folder, which the
+    # parts share): its agent gets them as images in its first turn.
+    pictures: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("pictures")
+    @classmethod
+    def _pictures(cls, value: list[str]) -> list[str]:
+        # only names right in the inbox/ (the loader also refuses anything else)
+        return [p for p in dict.fromkeys(value) if PICTURE_RE.fullmatch(p)]
 
     @field_validator("key")
     @classmethod

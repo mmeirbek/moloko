@@ -483,6 +483,7 @@ class ChatStreamManager:
                 conversation_id=state.conversation_id,
                 answer_id=state.message_id,
                 handoff=state.handoff,
+                settings=self.gateway.settings,
             )
         except AppError as exc:
             logger.info("chat_handoff_refused", extra={"code": exc.code})

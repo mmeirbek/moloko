@@ -376,7 +376,14 @@ async def handoff(
     queue: QueueDep,
 ) -> StartedRun:
     _, task, run = await hand_off_chat(
-        db, queue, ctx.user.id, chat_id, body.content, title_chars=settings.chat_title_max_chars
+        db,
+        queue,
+        ctx.user.id,
+        chat_id,
+        body.content,
+        title_chars=settings.chat_title_max_chars,
+        attachment_ids=body.attachment_ids,
+        settings=settings,
     )
     return StartedRun(
         task=TaskOut.model_validate(task),

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import Settings
 from app.events import bus
 from app.models.chat import Message
 from app.providers.base import ChatRequest, ChatResult
@@ -43,6 +44,7 @@ class Handoff:
     queue: TaskEnqueuer | None
     content: str
     title_chars: int
+    attachment_ids: tuple[uuid.UUID, ...] = ()  # the message's files go with it
 
 
 def wants_agents(text: str) -> bool:
@@ -57,6 +59,7 @@ async def hand_to_agents(
     conversation_id: uuid.UUID,
     answer_id: uuid.UUID,
     handoff: Handoff,
+    settings: Settings | None = None,
 ) -> tuple[uuid.UUID, uuid.UUID | None]:
     """Start the Orchestrator on the owner's message; the marker answer is removed and the
     owner's message links to the run. Returns (task id, run id — None while the task waits
@@ -72,6 +75,8 @@ async def hand_to_agents(
             title=make_title(handoff.content, handoff.title_chars),
             description=handoff.content,
             conversation_id=conversation_id,
+            attachment_ids=list(handoff.attachment_ids),
+            settings=settings,
         )
         answer = await db.get(Message, answer_id)
         question = None
