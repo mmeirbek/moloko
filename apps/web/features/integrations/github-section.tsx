@@ -12,16 +12,10 @@ import { useConfirm } from "@/components/ui/confirm";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { getGitHub, putGitHub, testGitHub, toolingKeys } from "@/lib/api/tooling";
 
-export function parseRepos(text: string): string[] {
-  return [
-    ...new Set(
-      text
-        .split(/[\s,]+/)
-        .map((r) => r.trim())
-        .filter(Boolean),
-    ),
-  ];
-}
+import { GitHubLogin } from "./github-login";
+import { reposToSave } from "./github-state";
+
+const POLL_MS = 3000; // while the owner types the code on GitHub; the worker does the polling
 
 export function GitHubSection() {
   const t = useTranslations("integrations.github");
@@ -29,10 +23,19 @@ export function GitHubSection() {
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const uid = useId();
-  const github = useQuery({ queryKey: toolingKeys.github, queryFn: ({ signal }) => getGitHub(signal) });
+  const github = useQuery({
+    queryKey: toolingKeys.github,
+    queryFn: ({ signal }) => getGitHub(signal),
+    refetchInterval: (query) => (query.state.data?.device?.status === "pending" ? POLL_MS : false),
+  });
   const [token, setToken] = useState("");
   const [repos, setRepos] = useState<string | null>(null);
-  const reposText = repos ?? (github.data?.allowed_repos ?? []).join("\n");
+  const [all, setAll] = useState<boolean | null>(null);
+  const data = github.data;
+  const savedRepos = data?.allowed_repos ?? [];
+  const reposText = repos ?? savedRepos.join("\n");
+  const allRepos = all ?? savedRepos.length === 0;
+  const toSave = reposToSave(allRepos, reposText);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: toolingKeys.github });
     void queryClient.invalidateQueries({ queryKey: toolingKeys.tools });
@@ -41,21 +44,32 @@ export function GitHubSection() {
   const done = () => {
     setToken("");
     setRepos(null);
+    setAll(null);
     refresh();
   };
   const save = useMutation({
-    mutationFn: () => putGitHub({ ...(token ? { token } : {}), allowed_repos: parseRepos(reposText) }),
+    mutationFn: () => putGitHub({ ...(token ? { token } : {}), allowed_repos: toSave ?? [] }),
     onSuccess: done,
   });
   const disconnect = useMutation({ mutationFn: () => putGitHub({ clear_token: true }), onSuccess: done });
   // Testing checks the saved token: it must not wipe what is typed but not saved yet.
   const test = useMutation({ mutationFn: testGitHub, onSuccess: refresh });
-  const data = github.data;
   const error = save.error ?? disconnect.error ?? test.error;
+  const oauth = data?.auth_method === "oauth";
 
   function submit(e: FormEvent) {
     e.preventDefault();
     save.mutate();
+  }
+
+  async function signOut() {
+    const ok = await confirm({
+      title: oauth ? t("logoutConfirm") : t("disconnectConfirm"),
+      description: oauth ? t("logoutHint") : undefined,
+      confirmLabel: oauth ? t("logout") : t("disconnect"),
+      destructive: true,
+    });
+    if (ok) disconnect.mutate();
   }
 
   return (
@@ -65,61 +79,83 @@ export function GitHubSection() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-sm" role="status">
-          {data?.connected
-            ? data.status === "error"
-              ? t("error", { error: data.last_error ?? "" })
-              : t("connected", { login: data.login ?? "?", hint: data.token_hint ?? "" })
-            : t("notConnected")}
-        </p>
+        {data?.connected ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {data.avatar_url && (
+              // eslint-disable-next-line @next/next/no-img-element -- a small remote avatar
+              <img src={data.avatar_url} alt="" width={40} height={40} className="size-10 rounded-full" />
+            )}
+            <p className="text-sm" role="status">
+              {data.status === "error"
+                ? t("error", { error: data.last_error ?? "" })
+                : oauth
+                  ? t("connectedOAuth", { login: data.login ?? "?" })
+                  : t("connected", { login: data.login ?? "?", hint: data.token_hint ?? "" })}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => test.mutate()} disabled={test.isPending}>
+                {t("test")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                disabled={disconnect.isPending}
+                onClick={() => void signOut()}
+              >
+                {oauth ? t("logout") : t("disconnect")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm" role="status">
+            {t("notConnected")}
+          </p>
+        )}
+
+        <GitHubLogin data={data} onChange={refresh} />
+
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${uid}-token`}>{data?.connected ? t("newToken") : t("token")}</Label>
-            <Input
-              id={`${uid}-token`}
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="github_pat_…"
-            />
-            <p className="text-xs text-muted-foreground">{t("tokenHint")}</p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${uid}-repos`}>{t("repos")}</Label>
-            <textarea
-              id={`${uid}-repos`}
-              rows={3}
-              value={reposText}
-              onChange={(e) => setRepos(e.target.value)}
-              placeholder="owner/repository"
-              className="bg-background px-3 py-2 font-mono text-sm pixel-frame pixel-sunken"
-            />
-            <p className="text-xs text-muted-foreground">{t("reposHint")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={save.isPending || (!token && !data?.connected)}>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">{t("repos")}</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={allRepos} onChange={(e) => setAll(e.target.checked)} />
+              {t("allRepos")}
+            </label>
+            {!allRepos && (
+              <textarea
+                id={`${uid}-repos`}
+                aria-label={t("repos")}
+                rows={3}
+                value={reposText}
+                onChange={(e) => setRepos(e.target.value)}
+                placeholder="owner/repository"
+                className="bg-background px-3 py-2 font-mono text-sm pixel-frame pixel-sunken"
+              />
+            )}
+            <p className="text-xs text-muted-foreground">{allRepos ? t("allReposHint") : t("reposHint")}</p>
+          </fieldset>
+          <p className="text-xs text-muted-foreground">{t("approvalsHint")}</p>
+          <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground">{t("tokenAlternative")}</summary>
+            <div className="mt-2 flex flex-col gap-1.5">
+              <Label htmlFor={`${uid}-token`}>{data?.connected ? t("newToken") : t("token")}</Label>
+              <Input
+                id={`${uid}-token`}
+                type="password"
+                autoComplete="off"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder="github_pat_…"
+              />
+              <p className="text-xs text-muted-foreground">{t("tokenHint")}</p>
+            </div>
+          </details>
+          <div>
+            <Button type="submit" disabled={save.isPending || toSave === null || (!token && !data?.connected)}>
               {t("save")}
             </Button>
-            {data?.connected && (
-              <>
-                <Button type="button" variant="outline" onClick={() => test.mutate()} disabled={test.isPending}>
-                  {t("test")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-destructive"
-                  disabled={disconnect.isPending}
-                  onClick={async () => {
-                    if (await confirm({ title: t("disconnectConfirm"), confirmLabel: t("disconnect"), destructive: true }))
-                      disconnect.mutate();
-                  }}
-                >
-                  {t("disconnect")}
-                </Button>
-              </>
-            )}
           </div>
         </form>
         {error && (

@@ -2,7 +2,7 @@ import type { ApprovalOut, EventEnvelope, SnapshotFrame, ToolOut } from "@moloko
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { groupTools } from "@/features/integrations/tools-section";
-import { parseRepos } from "@/features/integrations/github-section";
+import { parseRepos } from "@/features/integrations/github-state";
 import { summarizeDetails } from "@/features/settings/audit-log";
 import { parentOf } from "@/features/workspaces/file-browser";
 import { pendingApprovals, useRealtimeStore } from "@/lib/realtime/store";

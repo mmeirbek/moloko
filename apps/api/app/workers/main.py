@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.tasks.queue import RENDER_VIDEO_JOB, RUN_TASK_JOB, redis_settings
 from app.workers.jobs import (
     chess_tick,
+    github_login,
     housekeeping,
     memory_sleep,
     outreach,
@@ -57,6 +58,7 @@ class WorkerSettings:
         cron(outreach, second={20}, run_at_startup=False, unique=True),
         cron(telegram_poll, second=set(range(3, 60, 10)), run_at_startup=False, unique=True),
         cron(push_notifications, second=set(range(0, 60, 5)), run_at_startup=False, unique=True),
+        cron(github_login, second=set(range(2, 60, 5)), run_at_startup=False, unique=True),
         cron(search_index, second={7, 37}, run_at_startup=True, unique=True),
         # At startup too: runs missed while the server was down start once (catch-up).
         cron(schedules, second={0}, run_at_startup=True, unique=True),

@@ -21,6 +21,7 @@ from app.schemas.tooling import (
     GitHubIntegrationOut,
     GitHubIntegrationUpdate,
     GitHubMcpCreate,
+    GitHubOAuthClientUpdate,
     IntegrationsStatus,
     McpServerCreate,
     McpServerOut,
@@ -34,6 +35,7 @@ from app.schemas.tooling import (
     WorkspaceOut,
 )
 from app.services.approvals import ApprovalService, payloads
+from app.services.github_login import GitHubLoginService
 from app.services.integrations import IntegrationService
 from app.services.mcp import McpService
 from app.services.tools import ToolsService
@@ -180,6 +182,37 @@ async def test_github(
     ctx: CurrentAuth, db: DbSession, settings: SettingsDep
 ) -> GitHubIntegrationOut:
     return await IntegrationService(db, settings).test_github(ctx.user.id)
+
+
+@integrations_router.put(
+    "/github/oauth-client",
+    response_model=GitHubIntegrationOut,
+    summary="Save the Client ID of the owner's GitHub OAuth App («Войти через GitHub»)",
+)
+async def put_github_oauth_client(
+    body: GitHubOAuthClientUpdate, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> GitHubIntegrationOut:
+    return await IntegrationService(db, settings).set_oauth_client_id(ctx.user.id, body.client_id)
+
+
+@integrations_router.post(
+    "/github/device",
+    response_model=GitHubIntegrationOut,
+    summary="Start «Войти через GitHub»: a code to type on github.com/login/device",
+)
+async def start_github_login(
+    ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> GitHubIntegrationOut:
+    return await GitHubLoginService(db, settings).start(ctx.user.id)
+
+
+@integrations_router.delete(
+    "/github/device", response_model=GitHubIntegrationOut, summary="Cancel the sign-in"
+)
+async def cancel_github_login(
+    ctx: CurrentAuth, db: DbSession, settings: SettingsDep
+) -> GitHubIntegrationOut:
+    return await GitHubLoginService(db, settings).cancel(ctx.user.id)
 
 
 @mcp_router.get("", response_model=list[McpServerOut])
