@@ -221,12 +221,14 @@ async def attachment_content(
     db: DbSession,
     settings: SettingsDep,
     gateway: GatewayDep,
+    original: bool = Query(False, description="An HEIC photo as uploaded, not its JPEG copy"),
 ) -> Response:
     from urllib.parse import quote
 
-    attachment, content = await ChatService(db, settings, gateway).attachment_content(
-        ctx.user.id, chat_id, attachment_id
-    )
+    from app.services.attachments import HEIC
+
+    service = ChatService(db, settings, gateway)
+    attachment, content = await service.attachment_content(ctx.user.id, chat_id, attachment_id)
     inline = attachment.kind == "image"
     # Only types checked from the bytes are served as such; anything else is a download.
     media = {
@@ -234,9 +236,14 @@ async def attachment_content(
         "pdf": attachment.content_type,
         "text": "text/plain; charset=utf-8",
     }.get(attachment.kind, "application/octet-stream")
+    filename = attachment.filename
+    if attachment.content_type == HEIC and attachment.model_path and not original:
+        # Most browsers cannot show HEIC: an iPhone photo is shown as its JPEG copy.
+        content, media = service.store.resolve(attachment.model_path), "image/jpeg"
+        filename = f"{Path(filename).stem or 'photo'}.jpg"
     disposition = "inline" if inline else "attachment"
     headers = {
-        "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(attachment.filename)}",
+        "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(filename)}",
         "Cache-Control": "private, max-age=86400",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",

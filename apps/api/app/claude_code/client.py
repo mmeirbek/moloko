@@ -6,7 +6,7 @@ logged; prompts are never logged either."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -14,7 +14,7 @@ from typing import Any, Literal
 import httpx2
 
 from app.core.config import Settings
-from app.providers.base import ErrorKind, ProviderError
+from app.providers.base import ErrorKind, ImagePart, ProviderError
 
 PROVIDER = "claude_code"
 State = Literal["off", "unreachable", "not_signed_in", "signed_in", "expired", "error"]
@@ -131,6 +131,7 @@ class ClaudeCodeClient:
         wait_seconds: int | None = None,
         partial: bool = False,
         fast: bool = False,
+        images: Sequence[ImagePart] = (),
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Claude Code's events (``--output-format stream-json``), then
         ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run.
@@ -147,6 +148,8 @@ class ClaudeCodeClient:
             body["fast"] = True
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
+        if images:  # the pictures of the prompt, after its text
+            body["images"] = [{"media_type": i.media_type, "data": i.data_b64} for i in images]
         try:
             async with (
                 self._client(self._timeout + 60) as client,

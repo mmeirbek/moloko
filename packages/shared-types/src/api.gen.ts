@@ -10473,7 +10473,10 @@ export interface operations {
     };
     attachment_content_api_v1_chats__chat_id__attachments__attachment_id__content_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description An HEIC photo as uploaded, not its JPEG copy */
+                original?: boolean;
+            };
             header?: never;
             path: {
                 chat_id: string;

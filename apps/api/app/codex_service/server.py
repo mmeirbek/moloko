@@ -15,7 +15,11 @@ API (all but /v1/health need ``Authorization: Bearer $CODEX_SERVICE_TOKEN``):
   PUT  /v1/github  {"token": "..."|null, "login": "..."|null} — the owner's GitHub access for
                    Codex's git and gh (kept in its home next to the sign-in; null = remove)
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
-                    "thread_id": "..."|null, "wait_seconds": N|null}  (409 if busy longer)
+                    "thread_id": "..."|null, "wait_seconds": N|null,
+                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null}
+                   (409 if busy longer; at most 32 MB). Pictures go with the prompt: as
+                   app-server image inputs (data URLs), or with CODEX_MODE=exec as
+                   ``--image`` files in a temporary folder of /tmp, removed after the run
                    → JSON Lines: Codex's events in the `codex exec --json` format, then
                      {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
   POST /v1/steer   {"thread_id": "...", "text": "..."} → {"steered": bool}: the owner's note
@@ -27,6 +31,8 @@ runs ``codex exec`` once per prompt instead.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import collections
 import contextlib
 import hmac
@@ -34,8 +40,10 @@ import json
 import os
 import queue
 import re
+import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -49,7 +57,14 @@ WORKSPACES = Path(os.environ.get("CODEX_WORKSPACES", "/data/workspaces")).resolv
 TOKEN = os.environ.get("CODEX_SERVICE_TOKEN", "")
 TIMEOUT = int(os.environ.get("CODEX_RUN_TIMEOUT_SECONDS", "3600"))
 QUEUE_WAIT = int(os.environ.get("CODEX_QUEUE_WAIT_SECONDS", "1800"))
-MAX_BODY = 2_000_000
+MAX_BODY = 32_000_000  # a prompt with its pictures (base64)
+IMAGE_TYPES = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+}
+MAX_IMAGES = 100
 STDERR_KEEP = 2000
 
 _one_at_a_time = threading.Lock()
@@ -73,7 +88,51 @@ def inside_workspaces(cwd: str) -> Path | None:
     return path if path.is_dir() else None
 
 
-def exec_command(model: str | None, thread_id: str | None, cwd: Path) -> list[str]:
+def parse_images(raw: Any) -> list[dict[str, str]]:
+    """The request's pictures, checked: known types, real base64. ValueError otherwise."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_IMAGES:
+        raise ValueError("images must be a list")
+    images = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("media_type") not in IMAGE_TYPES:
+            raise ValueError("unknown picture type")
+        data = item.get("data")
+        if not isinstance(data, str) or not data:
+            raise ValueError("picture without data")
+        try:
+            base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("picture data is not base64") from None
+        images.append({"media_type": str(item["media_type"]), "data": data})
+    return images
+
+
+def turn_input(prompt: str, images: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """The app-server's input of one turn: the prompt, then "Picture N:" and each picture."""
+    items: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for n, image in enumerate(images, start=1):
+        items.append({"type": "text", "text": f"Picture {n}:"})
+        items.append({"type": "image", "url": f"data:{image['media_type']};base64,{image['data']}"})
+    return items
+
+
+def write_images(images: list[dict[str, str]]) -> tuple[str, list[str]]:
+    """The pictures as files for `codex exec --image` (a new private folder of /tmp)."""
+    folder = tempfile.mkdtemp(prefix="moloko-images-")
+    paths = []
+    for n, image in enumerate(images, start=1):
+        path = os.path.join(folder, f"picture-{n}{IMAGE_TYPES[image['media_type']]}")
+        with open(path, "wb") as f:
+            f.write(base64.b64decode(image["data"]))
+        paths.append(path)
+    return folder, paths
+
+
+def exec_command(
+    model: str | None, thread_id: str | None, cwd: Path, images: list[str] | None = None
+) -> list[str]:
     # exec's own options come before the `resume` subcommand
     cmd = [CODEX, "exec"]
     cmd += [
@@ -88,6 +147,9 @@ def exec_command(model: str | None, thread_id: str | None, cwd: Path) -> list[st
         cmd += ["-m", model]
     if thread_id:
         cmd += ["resume", thread_id]
+    # after `resume` too: it has its own --image ("attach to the prompt sent after resuming");
+    # the = form, as --image takes several values and would swallow the "-"
+    cmd += [f"--image={path}" for path in images or ()]
     cmd.append("-")  # the prompt comes on stdin
     return cmd
 
@@ -358,6 +420,7 @@ def run_turn(
     model: str | None,
     thread_id: str | None,
     cwd: Path,
+    images: list[dict[str, str]] | None = None,
 ) -> None:
     """One prompt as one turn, its notifications sent on as `codex exec --json` events."""
     server.start()
@@ -371,7 +434,7 @@ def run_turn(
     thread = str((started.get("thread") or {}).get("id") or thread_id or "")
     emit({"type": "thread.started", "thread_id": thread})
     turn = server.request(
-        "turn/start", {"threadId": thread, "input": [{"type": "text", "text": prompt}]}
+        "turn/start", {"threadId": thread, "input": turn_input(prompt, images or [])}
     )
     server.current = (thread, str((turn.get("turn") or {}).get("id") or ""))
     base: dict[str, Any] | None = None
@@ -490,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
-            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 2 MB)"})
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 32 MB)"})
             return
         try:
             body = json.loads(self.rfile.read(length))
@@ -498,6 +561,11 @@ class Handler(BaseHTTPRequestHandler):
             cwd = inside_workspaces(str(body["cwd"]))
         except (KeyError, ValueError, TypeError):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "need cwd and prompt"})
+            return
+        try:
+            images = parse_images(body.get("images"))
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
         if cwd is None:
             self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
@@ -511,9 +579,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if MODE == "exec":
-                self._run(prompt, body.get("model"), body.get("thread_id"), cwd)
+                self._run(prompt, body.get("model"), body.get("thread_id"), cwd, images)
             else:
-                self._run_turn(prompt, body.get("model"), body.get("thread_id"), cwd)
+                self._run_turn(prompt, body.get("model"), body.get("thread_id"), cwd, images)
         finally:
             _one_at_a_time.release()
 
@@ -537,7 +605,14 @@ class Handler(BaseHTTPRequestHandler):
             steered = False  # the turn just ended: the backend sends the note as the next turn
         self._json(HTTPStatus.OK, {"steered": steered})
 
-    def _run_turn(self, prompt: str, model: Any, thread_id: Any, cwd: Path) -> None:
+    def _run_turn(
+        self,
+        prompt: str,
+        model: Any,
+        thread_id: Any,
+        cwd: Path,
+        images: list[dict[str, str]] | None = None,
+    ) -> None:
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Transfer-Encoding", "chunked")
@@ -556,6 +631,7 @@ class Handler(BaseHTTPRequestHandler):
                     str(model) if model else None,
                     str(thread_id) if thread_id else None,
                     cwd,
+                    images,
                 )
             except AppServerError as exc:
                 code = 1
@@ -566,9 +642,36 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return  # the backend stopped the task: run_turn interrupted the turn
 
-    def _run(self, prompt: str, model: Any, thread_id: Any, cwd: Path) -> None:
+    def _run(
+        self,
+        prompt: str,
+        model: Any,
+        thread_id: Any,
+        cwd: Path,
+        images: list[dict[str, str]] | None = None,
+    ) -> None:
+        folder, paths = write_images(images) if images else (None, [])
+
+        def remove_images() -> None:
+            if folder:
+                shutil.rmtree(folder, ignore_errors=True)
+
+        try:
+            self._run_exec(prompt, model, thread_id, cwd, paths, remove_images)
+        finally:
+            remove_images()
+
+    def _run_exec(
+        self,
+        prompt: str,
+        model: Any,
+        thread_id: Any,
+        cwd: Path,
+        images: list[str],
+        finished: Callable[[], None],
+    ) -> None:
         cmd = exec_command(
-            str(model) if model else None, str(thread_id) if thread_id else None, cwd
+            str(model) if model else None, str(thread_id) if thread_id else None, cwd, images
         )
         proc = subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
             cmd,
@@ -596,6 +699,7 @@ class Handler(BaseHTTPRequestHandler):
                 if line.strip():
                     self._chunk(line if line.endswith("\n") else line + "\n")
             code = proc.wait()
+            finished()  # the pictures are gone before the run is reported done
             reader.join(timeout=5)
             tail = redact("".join(stderr))[-STDERR_KEEP:]
             self._chunk(json.dumps({"type": "moloko.exit", "code": code, "stderr": tail}) + "\n")

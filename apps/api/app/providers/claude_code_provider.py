@@ -2,7 +2,10 @@
 (service `claude-code`, issue #63). Agents' tasks with these models run in the task's workspace
 (runtimes/claude_code_run.py). A chat answer works too, as with Codex: the conversation goes to
 Claude Code as one prompt in a scratch folder of its own, and its text streams as it is written.
-A spoken answer (voice mode) runs without tools at low effort in a process started ahead
+The pictures the chat chose for the model (the new message's and the last few of the
+conversation) go with it as image blocks of the same user message (``--input-format
+stream-json``), so the model sees them as it would through the API. A spoken answer (voice mode)
+runs without tools at low effort in a process started ahead, pictures included
 (claude_code_service/server.py). The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
 
 from __future__ import annotations
@@ -63,9 +66,11 @@ class ClaudeCodeProvider:
         reader = StreamReader()
         texts: list[str] = []  # whole messages (an older CLI streams nothing else)
         streamed: list[str] = []  # text blocks as they were written
+        prompt, images = chat_prompt(req)
         async for event in self._client.run(
             cwd=CHAT_FOLDER,
-            prompt=chat_prompt(req),
+            prompt=prompt,
+            images=images,
             model=req.model,
             session_id=None,
             wait_seconds=VOICE_WAIT_SECONDS if req.voice else CHAT_WAIT_SECONDS,

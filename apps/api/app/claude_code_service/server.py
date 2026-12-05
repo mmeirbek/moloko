@@ -23,20 +23,30 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
   POST /v1/logout  → status after ``claude auth logout``
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "session_id": "..."|null, "wait_seconds": N|null,
-                    "partial": bool, "fast": bool}  (409 if busy longer)
+                    "partial": bool, "fast": bool,
+                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null}
+                   (409 if busy longer; at most 32 MB)
                    → JSON Lines: Claude Code's own events (``--output-format stream-json``),
                      then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
   POST /v1/warm    {"cwd": "...", "model": "..."}  → {"ok": true}: have a fast run ready
 
+Pictures go to the model as image blocks of the prompt's user message: with images the prompt
+is sent with ``--input-format stream-json`` (one user message: the text, then "Picture N:" and
+each image), never written to disk. ``client_composed`` keeps the text as written (no ``@file``
+expansion, no slash commands).
+
 ``partial``: the answer's text streams as it is written (chat). ``fast`` (voice mode): one short
 answer without tools or session, low effort, from a process started ahead of time — Claude Code
-takes about a second to start, which a spoken answer cannot wait. Fast runs have their own
-one-at-a-time line: without tools they touch nothing an agent's task uses, and a spoken answer
-must not wait behind a task that runs for an hour.
+takes about a second to start, which a spoken answer cannot wait. Its prompt is always one
+stream-json user message, so pictures work there too. Fast runs have their own one-at-a-time
+line: without tools they touch nothing an agent's task uses, and a spoken answer must not wait
+behind a task that runs for an hour.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import contextlib
 import hmac
 import json
@@ -62,7 +72,9 @@ QUEUE_WAIT = int(os.environ.get("CLAUDE_CODE_QUEUE_WAIT_SECONDS", "1800"))
 SPARE_SECONDS = int(os.environ.get("CLAUDE_CODE_SPARE_SECONDS", "600"))
 CHECK_MODEL = os.environ.get("CLAUDE_CODE_CHECK_MODEL", "haiku")
 STATE_FILE = Path(os.environ.get("HOME", "/claude-home")) / "moloko-state.json"
-MAX_BODY = 2_000_000
+MAX_BODY = 32_000_000  # a prompt with its pictures (base64)
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/gif", "image/webp")
+MAX_IMAGES = 100  # Anthropic's limit for one request
 STDERR_KEEP = 2000
 
 # Anything that could make Claude Code use (and bill) an API key or another provider, and the
@@ -122,10 +134,14 @@ def base_command(model: str | None) -> list[str]:
     return cmd
 
 
-def run_command(model: str | None, session_id: str | None, partial: bool = False) -> list[str]:
+def run_command(
+    model: str | None, session_id: str | None, partial: bool = False, messages: bool = False
+) -> list[str]:
     cmd = base_command(model)
     if partial:
         cmd.append("--include-partial-messages")
+    if messages:  # the prompt with pictures: one user message as JSON (user_message)
+        cmd += ["--input-format", "stream-json"]
     if session_id:
         cmd += ["--resume", session_id]
     return cmd  # the prompt comes on stdin
@@ -146,10 +162,6 @@ def fast_command(model: str | None) -> list[str]:
         "--input-format",
         "stream-json",
     ]
-
-
-def fast_prompt(prompt: str) -> str:
-    return json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n"
 
 
 def _start(cmd: list[str], cwd: Path) -> subprocess.Popen[str]:
@@ -217,6 +229,51 @@ class Spares:
 
 
 SPARES = Spares()
+
+
+def parse_images(raw: Any) -> list[dict[str, str]]:
+    """The request's pictures, checked: known types, real base64. ValueError otherwise."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_IMAGES:
+        raise ValueError("images must be a list")
+    images = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("media_type") not in IMAGE_TYPES:
+            raise ValueError("unknown picture type")
+        data = item.get("data")
+        if not isinstance(data, str) or not data:
+            raise ValueError("picture without data")
+        try:
+            base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("picture data is not base64") from None
+        images.append({"media_type": str(item["media_type"]), "data": data})
+    return images
+
+
+def user_message(prompt: str, images: list[dict[str, str]]) -> str:
+    """The prompt and its pictures as one stream-json user message (a line of stdin)."""
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for n, image in enumerate(images, start=1):
+        content.append({"type": "text", "text": f"Picture {n}:"})
+        content.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": image["media_type"],
+                    "data": image["data"],
+                },
+            }
+        )
+    message = {
+        "type": "user",
+        "message": {"role": "user", "content": content},
+        "parent_tool_use_id": None,
+        "client_composed": True,  # the text as written: no @file expansion, no /commands
+    }
+    return json.dumps(message) + "\n"
 
 
 def run_env() -> dict[str, str]:
@@ -378,7 +435,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
-            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 2 MB)"})
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 32 MB)"})
             return
         try:
             body = json.loads(self.rfile.read(length))
@@ -386,6 +443,11 @@ class Handler(BaseHTTPRequestHandler):
             cwd = inside_workspaces(str(body["cwd"]))
         except (KeyError, ValueError, TypeError):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "need cwd and prompt"})
+            return
+        try:
+            images = parse_images(body.get("images"))
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
         if cwd is None:
             self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
@@ -406,11 +468,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if fast:
-                self._run(SPARES.take(cwd, model), fast_prompt(prompt))
+                self._run(SPARES.take(cwd, model), user_message(prompt, images))
             else:
                 session = str(body["session_id"]) if body.get("session_id") else None
-                cmd = run_command(model, session, partial=body.get("partial") is True)
-                self._run(_start(cmd, cwd), prompt)
+                partial = body.get("partial") is True
+                cmd = run_command(model, session, partial=partial, messages=bool(images))
+                text = user_message(prompt, images) if images else prompt
+                self._run(_start(cmd, cwd), text)
         finally:
             line.release()
 

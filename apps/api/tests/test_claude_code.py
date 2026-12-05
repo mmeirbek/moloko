@@ -327,7 +327,8 @@ def test_a_spoken_answer_comes_from_a_process_started_ahead_and_never_waits_for_
         events = _run(service, prompt="Привет", model="sonnet", fast=True, wait_seconds=1)
     assert events[-1]["code"] == 0 and spare.poll() is not None  # the one started ahead
     said = json.loads((tmp_path / "stdin").read_text())
-    assert said == {"type": "user", "message": {"role": "user", "content": "Привет"}}
+    assert said["type"] == "user" and said["client_composed"] is True
+    assert said["message"]["content"] == [{"type": "text", "text": "Привет"}]
     assert server.SPARES._ready[key][0] is not spare  # the next one is ready
     # a sign-out ends the processes started with the old sign-in
     httpx.post(f"{service}/v1/logout", headers=AUTH, timeout=30)
@@ -634,3 +635,119 @@ async def test_a_chat_answer_streams_as_written_and_a_spoken_one_is_fast(
         warm = f"/api/v1/chats/{chat['id']}/voice/warm"
         warmed = await client.post(warm, json={}, headers=headers)
         assert warmed.json() == {"provider_kind": "claude_code", "model": "sonnet", "warmed": True}
+
+
+# --- pictures in the chat ------------------------------------------------------------------
+
+CHAT_TURN: list[dict[str, Any]] = [
+    _init(),
+    _say("Red on the left, blue on the right."),
+    RESULT,
+    {"type": "moloko.exit", "code": 0, "stderr": ""},
+]
+
+
+def test_pictures_go_to_claude_code_as_image_blocks_of_one_user_message(
+    service: str, tmp_path: Path
+) -> None:
+    """The owner attached a photo: it goes to the model itself, not as a path to a folder."""
+    picture = {"media_type": "image/jpeg", "data": "/9j/4AAQ"}
+    events = _run(service, prompt="What is in it? @secrets.txt /login", images=[picture, picture])
+    assert events[-1]["code"] == 0
+    args = (tmp_path / "args").read_text().split("\n")
+    assert args[args.index("--input-format") + 1] == "stream-json"
+    assert args[args.index("--setting-sources") + 1] == "user"  # the same rules as without
+    assert args[args.index("--permission-mode") + 1] == "bypassPermissions"
+    [line] = (tmp_path / "stdin").read_text().splitlines()
+    message = json.loads(line)
+    assert message["type"] == "user" and message["parent_tool_use_id"] is None
+    assert message["client_composed"] is True  # no @file expansion, no slash commands
+    blocks = message["message"]["content"]
+    assert message["message"]["role"] == "user"
+    assert [b["type"] for b in blocks] == ["text", "text", "image", "text", "image"]
+    assert blocks[0]["text"] == "What is in it? @secrets.txt /login"
+    assert blocks[1]["text"] == "Picture 1:" and blocks[3]["text"] == "Picture 2:"
+    assert blocks[2]["source"] == {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQ"}
+    assert not list((tmp_path / "ws").rglob("*.jp*g"))  # nothing written to the workspaces
+
+    # without pictures the prompt stays plain text
+    _run(service, prompt="Hello")
+    assert "--input-format" not in (tmp_path / "args").read_text().split("\n")
+    assert (tmp_path / "stdin").read_text() == "Hello"
+
+
+def test_a_run_with_a_bad_picture_is_refused(service: str) -> None:
+    for bad in (
+        [{"media_type": "image/svg+xml", "data": "PHN2Zz4="}],
+        [{"media_type": "image/png", "data": "not base64!"}],
+        [{"media_type": "image/png"}],
+        "image",
+    ):
+        resp = httpx.post(
+            f"{service}/v1/run", headers=AUTH, json={"cwd": "task1", "prompt": "x", "images": bad}
+        )
+        assert resp.status_code == 400, bad
+
+
+async def test_the_chat_sends_claude_code_the_owners_photos_and_keeps_them_on_follow_ups(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import base64
+
+    from tests.test_chat_api import new_chat
+    from tests.test_chat_attachments import png, send, upload
+
+    runs: list[dict[str, Any]] = []
+    transport = _fake_service(runs, [CHAT_TURN], SIGNED_IN)
+    app = await _app(app_factory, tmp_path, monkeypatch, transport)
+    async with logged_in_client(app) as client:
+        headers = await csrf_headers(client)
+        kind = {"kind": "claude_code", "name": "Claude Code"}
+        provider = await client.post("/api/v1/providers", json=kind, headers=headers)
+        await client.post(f"/api/v1/providers/{provider.json()['id']}/sync-models", headers=headers)
+        models = (await client.get("/api/v1/models")).json()
+        sonnet = next(m for m in models if m["model"] == "sonnet")
+        chat = await new_chat(client, model_config_id=sonnet["id"])
+        first = (await upload(client, chat["id"], "photo.png", png(40, 30))).json()
+        status, _ = await send(client, chat["id"], "What is in the photo?", [first["id"]])
+        assert status == 200
+        with_pictures = [r for r in runs if r.get("images")]
+        assert len(with_pictures) == 1
+        call = with_pictures[0]
+        assert call["model"] == "sonnet" and call["cwd"] == ".claude-code-chat"
+        [image] = call["images"]
+        assert image["media_type"] == "image/png"
+        assert base64.b64decode(image["data"]) == png(40, 30)
+        assert "Owner: [attached picture 1: see the images after the text]" in call["prompt"]
+        assert "What is in the photo?" in call["prompt"]
+
+        # a follow-up without a new photo still shows the earlier one
+        second = (await upload(client, chat["id"], "two.png", png(20, 20, (0, 0, 255)))).json()
+        await send(client, chat["id"], "And this one?", [second["id"]])
+        await send(client, chat["id"], "What colour was the first?", [])
+    last = runs[-1]
+    assert "What colour was the first?" in last["prompt"]
+    decoded = [base64.b64decode(i["data"]) for i in last["images"]]
+    assert decoded == [png(40, 30), png(20, 20, (0, 0, 255))]  # in the order they were sent
+    assert last["prompt"].index("picture 1") < last["prompt"].index("picture 2")
+
+
+def test_a_streamed_chat_answer_and_a_spoken_one_take_pictures_too(
+    service: str, tmp_path: Path
+) -> None:
+    picture = {"media_type": "image/png", "data": "iVBORw0KGgo="}
+    events = _run(service, prompt="Что на фото?", images=[picture], partial=True)
+    assert events[-1]["code"] == 0
+    args = (tmp_path / "args").read_text().split("\n")
+    assert "--include-partial-messages" in args
+    assert args[args.index("--input-format") + 1] == "stream-json"
+    blocks = json.loads((tmp_path / "stdin").read_text())["message"]["content"]
+    assert [b["type"] for b in blocks] == ["text", "text", "image"]
+
+    # voice mode: the process started ahead gets the same message, picture and all
+    events = _run(service, prompt="Это что?", model="sonnet", images=[picture], fast=True)
+    assert events[-1]["code"] == 0
+    message = json.loads((tmp_path / "stdin").read_text())
+    assert message["client_composed"] is True
+    assert message["message"]["content"][0]["text"] == "Это что?"
+    assert message["message"]["content"][2]["source"]["data"] == picture["data"]
