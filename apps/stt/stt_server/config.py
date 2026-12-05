@@ -22,6 +22,13 @@ def _bool(name: str, default: bool) -> bool:
     return default if not raw else raw in ("1", "true", "yes", "on")
 
 
+def _choice(name: str, allowed: tuple[str, ...]) -> str:
+    raw = os.environ.get(name, "").strip().lower() or allowed[0]
+    if raw not in allowed:
+        raise ValueError(f"{name} must be one of: {', '.join(allowed)} (got {raw!r})")
+    return raw
+
+
 @dataclass(frozen=True)
 class Config:
     model: str
@@ -36,6 +43,20 @@ class Config:
     max_bytes: int
     concurrency: int
     poll_seconds: float
+    # Russian (and English) speech: "gigaam" = GigaAM v4, ~0.1-0.2 s a phrase on the CPU;
+    # "whisper" = Whisper for everything, as before. Whisper still does word timestamps
+    # (video captions) and languages other than ru/en.
+    ru_engine: str = "gigaam"
+    gigaam_model: str = "gigaam-v4-e2e-rnnt"
+    # With GigaAM in front, Whisper loads on first use and is unloaded after this many
+    # seconds without a request (0 = keep it once loaded).
+    whisper_idle_seconds: float = 600.0
+    # Cyrillic → Latin for common dev terms in GigaAM's text (stt_server/terms_ru.tsv).
+    terms: bool = True
+
+    @property
+    def gigaam(self) -> bool:
+        return self.ru_engine == "gigaam"
 
     @classmethod
     def from_env(cls) -> Config:
@@ -51,4 +72,8 @@ class Config:
             max_bytes=_int("STT_MAX_BYTES", 300_000_000),
             concurrency=max(1, _int("STT_CONCURRENCY", 1)),
             poll_seconds=max(1.0, _float("STT_MODEL_POLL_SECONDS", 15.0)),
+            ru_engine=_choice("STT_RU_ENGINE", ("gigaam", "whisper")),
+            gigaam_model=os.environ.get("STT_GIGAAM_MODEL", "").strip() or "gigaam-v4-e2e-rnnt",
+            whisper_idle_seconds=max(0.0, _float("STT_WHISPER_IDLE_SECONDS", 600.0)),
+            terms=_bool("STT_TERMS", True),
         )

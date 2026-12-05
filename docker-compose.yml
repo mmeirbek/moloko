@@ -444,8 +444,10 @@ services:
       retries: 5
     logging: *logging
 
-  # Speech-to-text for voice input: Whisper (faster-whisper, int8) on this server's CPU,
-  # OpenAI-compatible API (apps/stt). Internal network only — no internet, no port.
+  # Speech-to-text for voice input on this server's CPU, OpenAI-compatible API (apps/stt):
+  # GigaAM v4 for Russian and English (~0.15 s a phrase, always loaded); Whisper (faster-whisper,
+  # int8) for video-caption word timings and other languages, loaded on demand and unloaded
+  # after STT_WHISPER_IDLE_SECONDS. Internal network only — no internet, no port.
   stt:
     build:
       context: .
@@ -459,6 +461,10 @@ services:
     cap_drop: [ALL]
     environment:
       STT_MODEL: ${STT_MODEL:-large-v3-turbo}
+      STT_RU_ENGINE: ${STT_RU_ENGINE:-gigaam}
+      STT_GIGAAM_MODEL: ${STT_GIGAAM_MODEL:-gigaam-v4-e2e-rnnt}
+      STT_WHISPER_IDLE_SECONDS: ${STT_WHISPER_IDLE_SECONDS:-600}
+      STT_TERMS: ${STT_TERMS:-1}
       STT_CPU_THREADS: ${STT_CPU_THREADS:-6}
       STT_LANGUAGES: ${STT_LANGUAGES-ru,en}
       STT_BEAM_SIZE: ${STT_BEAM_SIZE:-1}
@@ -652,8 +658,8 @@ services:
       start_period: 10s
     logging: *logging
 
-  # Downloads STT_MODEL once (pinned Hugging Face commit, SHA-256 checked) into the
-  # stt-models volume, then exits; later runs see it is there and exit at once. Its own
+  # Downloads STT_MODEL and STT_GIGAAM_MODEL once (pinned Hugging Face commits, SHA-256
+  # checked) into the stt-models volume, then exits; later runs see they are there and exit at once. Its own
   # network is the only one with internet access for this; stt itself has none.
   stt-models:
     image: moloko-stt:local
@@ -666,6 +672,8 @@ services:
     cap_drop: [ALL]
     environment:
       STT_MODEL: ${STT_MODEL:-large-v3-turbo}
+      STT_RU_ENGINE: ${STT_RU_ENGINE:-gigaam}
+      STT_GIGAAM_MODEL: ${STT_GIGAAM_MODEL:-gigaam-v4-e2e-rnnt}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - stt-models:/models

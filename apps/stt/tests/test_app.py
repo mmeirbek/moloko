@@ -43,6 +43,7 @@ def config(tmp_path: Path, **overrides: object) -> Config:
         "max_bytes": 1000,
         "concurrency": 1,
         "poll_seconds": 1.0,
+        "ru_engine": "whisper",  # the Whisper-only service; GigaAM tests set "gigaam"
     }
     values.update(overrides)
     return Config(**values)  # type: ignore[arg-type]

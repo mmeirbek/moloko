@@ -92,8 +92,11 @@ better-fitting role in one short line.
 
 ## 🔊 Voice
 
-- **Speak:** hold the microphone in the chat. Recognition runs on your server (Whisper); nothing
-  is sent anywhere unless the local model is off and you use your OpenAI provider instead.
+- **Speak:** hold the microphone in the chat. Recognition runs on your server: GigaAM v4 for
+  Russian and English (a short phrase in ~0.15 s, with punctuation; common dev terms such as
+  "pull request" or "Claude Code" come out in Latin), Whisper for other languages and caption
+  timings. Nothing is sent anywhere unless the local model is off and you use your OpenAI
+  provider instead.
 - **Listen:** the 🔊 button under any answer. An answer to a spoken question is read aloud
   automatically (switch: Settings → AI, per device).
 - **Voice mode (talk hands-free):** the sound-wave button next to the microphone in an open chat. Just
