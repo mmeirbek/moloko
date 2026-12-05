@@ -34,6 +34,14 @@ The language is chosen in Settings → Appearance.
   folder. Follow-up questions still see the chat's last few pictures (`CHAT_CONTEXT_IMAGES`, 4).
   iPhone photos (HEIC) work too: they get a JPEG copy, at most 1568 px on the long side, which the
   model and the page see; the HEIC itself is kept (the content link with `?original=true`).
+- **GitHub from the chat.** With GitHub connected, ask «посмотри мои репозитории», «какие PR
+  открыты в moloko», «что в README sanlaq», «CI зелёный у PR #12?» — moloko reads it right in
+  the chat (repositories, folders, files, issues, pull requests with their CI checks, commits),
+  only in the repositories you allowed. Changing anything — «создай issue», «поправь README в
+  sanlaq и сделай PR» — goes to the agents as a task by itself, and publishing asks you first
+  as usual. Not connected or the sign-in expired? The chat says so and where to fix it
+  (Настройки → Интеграции → GitHub → «Войти через GitHub»). Voice mode answers at once without
+  tools: it offers to look in the chat or hand the job to the agents.
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory.
 - **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
@@ -529,7 +537,7 @@ hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md]
 
 **Where:** Settings → *Integrations* (`/settings/integrations`; the old `/integrations` still opens it).
 
-GitHub (read, branch, commit, pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
+GitHub (read, pull requests with their CI checks, branch, commit, open pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
 
 **GitHub sign-in.** Press «Войти через GitHub», copy the code, open github.com/login/device (on

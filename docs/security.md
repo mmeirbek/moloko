@@ -99,7 +99,9 @@ This is a private, single-owner project. Report problems to the owner directly.
 ## Personal access tokens (Sprint 17)
 
 - Only `/api/v1/ide/*` accepts them (`Authorization: Bearer mlk_…`); every other route still
-  needs the session cookie, and the IDE routes ignore cookies. Because nothing ambient
+  needs the session cookie, and the IDE routes ignore cookies. The one other bearer-only route,
+  `/api/v1/chat-mcp`, takes only a chat answer's own key (`mcc_…`, HMAC-signed, 15 minutes,
+  GitHub reads only; docs/decisions.md «GitHub in the chat»). Because nothing ambient
   authenticates there, CSRF does not apply to that prefix (`TOKEN_ONLY_PREFIX` in
   `core/middleware.py`).
 - Tokens are 256-bit random, shown once, stored as SHA-256; revoking is immediate. Creating and

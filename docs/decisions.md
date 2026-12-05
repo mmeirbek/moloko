@@ -1515,6 +1515,60 @@ every choice below is the agent's and open to change.
 | 2026-12-05 | **«Выйти» forgets the token; it does not revoke it on GitHub.** Revoking an OAuth grant through the API needs the app's client secret, which moloko does not have. The confirmation says where to revoke it (github.com → Settings → Applications → Authorized OAuth Apps). | No secret kept just for this. |
 | 2026-12-05 | **«Все мои репозитории» is the existing empty allow-list**, shown as a checkbox; unticked, at least one repository is required. The GitHub card now explains «Одобрить и больше не спрашивать» per repository, which already exists (standing approvals), so the owner finds how to let moloko change a repository on its own. | No new permission machinery. |
 
+## GitHub in the chat (2026-12-05)
+
+The owner asked the chat (Claude Code) about his repositories and got «нет доступа к вашему
+GitHub: gh не авторизован… GH_TOKEN нет». GitHub was connected (status ok). Cause: a Claude
+Code chat answer runs the CLI with its own tools (Bash, gh, git) in the claude-code container,
+which never had the GitHub token (Sprint «Claude Code»: «Not in this sprint: the owner's GitHub
+token for Claude Code's git/gh»); it got no moloko tools either (`runs_app_tools` is false for
+CLI providers), and the prompt said nothing about GitHub except that the agents «work in GitHub
+repositories». So the model probed `gh auth status`, failed, and reported no access.
+
+- **Reads in the chat go through moloko, not through a credential in the CLI.** The token must
+  not be readable by the model, written to a file or the environment, or reach a log. A git
+  credential helper or `GH_TOKEN` (what Codex has) gives the model's shell the token itself;
+  a helper is one `git credential fill` away. Instead the backend serves the agents' GitHub
+  **read** tools (`integrations/github_read.py`, shared with `tools/builtin/github.py`, plus new
+  `github_list_pulls` and `github_get_pull` with CI checks) through one narrow dispatcher,
+  `services/chat_github.py`: a whitelist, the schema check, the per-repository allow-list, an
+  audit row (`chat.github_read`: tool and repository, no content), output fenced as untrusted.
+- **Claude Code reaches them over MCP.** For each chat answer the backend mints a key
+  (`mcc_…`: owner + expiry, HMAC with `SECRET_KEY`, `CHAT_MCP_TOKEN_TTL_SECONDS` = 900) and
+  sends it with the run; the claude-code service gives the CLI `--mcp-config` with one HTTP
+  server, `CHAT_MCP_URL` (`http://backend:8000/api/v1/chat-mcp` over the existing internal
+  `claude-code-rpc` network), and `--strict-mcp-config`. The endpoint (`api/v1/chat_mcp.py`) is
+  the tool part of MCP's Streamable HTTP transport (JSON answers, no SSE), bearer-only like the
+  IDE bridge, exempt from CSRF. The key is visible to the model's shell (process arguments), so
+  it is made worth little: it opens only these read tools, for that owner, for 15 minutes, and
+  is redacted from the service's stderr. Checked against the pinned CLI 2.1.331: `claude mcp
+  list` connects with a key and reports 401 for a wrong one. Hand-rolled (≈100 lines) rather
+  than mounting the `mcp` package's server in the API: no second app, nothing to stream.
+- **API models get the same tools in the chat's own loop**, riding along with the memory and
+  planner tools (`ChatMemory.github`), so they share the dispatcher. They come only while the
+  memory tools are on (`CHAT_MEMORY_TOOLS`); Telegram gets them too.
+- **Writes go to the agents, not to approval cards in the chat.** The chat already hands work to
+  the Orchestrator by itself (`[[agents]]`, owner 2026-11-03); approvals are bound to a run's
+  tool call (`tools/runner.py`: arguments hash, «Одобрить и больше не спрашивать» per agent and
+  repository) and the chat has no run. So creating issues, comments, branches, commits and PRs,
+  and code work (cloning private repositories included: `github_checkout` downloads on the
+  server with the token), become a task; publishing still asks the owner.
+- **The prompt says what is true** (`chat_github.instruction`): connected as @login, which
+  repositories, read with the github_ tools, never with gh/git/curl, never conclude «no access»;
+  changes → agents. Not connected / switched off / refused on the last check: say so and where
+  to fix it (Настройки → Интеграции → GitHub → «Войти через GitHub»). Voice mode keeps no tools
+  (a process started ahead, `--tools ""`): it says it will look in the chat or hand it to the
+  agents. `CHAT_GITHUB_TOOLS=false` keeps the honest prompt and drops the tools.
+- **Codex in the chat** already has the owner's token as `GH_TOKEN` (2026-11-05, owner's
+  decision), so its prompt tells it to read with gh and leave changes to the agents. Gap, not
+  changed here: Codex's gh ignores moloko's per-repository allow-list and could write without an
+  approval if the model disobeys.
+- **Gap:** an agent's task run *by Claude Code* (an agent whose model is a Claude Code model)
+  still has no GitHub credential and no moloko tools, so it cannot clone a private repository.
+  Coding tasks reach private repositories through agents on API models (`github_checkout`) or
+  Codex. The same MCP endpoint, scoped to the task and going through `tools/runner.py`, is the
+  way to close it; it needs approvals to block an MCP call, so it is its own change.
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

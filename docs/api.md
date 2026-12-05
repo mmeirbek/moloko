@@ -174,6 +174,7 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET / POST / PATCH / DELETE | `/skills`, `/skills/{id}` | Skills: import `{markdown, source_ref?}` (SKILL.md; same name = update), edit `{description?, body?, enabled?}` |
 | POST | `/skills/draft-from-task/{task_id}` | moloko drafts a SKILL.md from a finished task (not saved) |
 | GET / POST | `/ide/context`, `/ide/search`, `/ide/remember`, `/ide/session`, `/ide/ask`, `/ide/tasks` | The IDE bridge (Bearer token only, no cookies, no CSRF): who the owner is, search, save, session log, ask, hand off / list tasks |
+| POST | `/chat-mcp` | GitHub read tools for a Claude Code chat answer over MCP (JSON-RPC; Bearer `mcc_…` key minted for that answer, no cookies, no CSRF) |
 | — | `/learning/*` | Removed 2026-12-02: teacher mode moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) |
 | POST | `/voice/speak` | `{message_id}` or `{text}` → MP3 (`X-Voice-Engine: local|provider`); 409 `tts_unavailable` = use the device's voice |
 | GET | `/outreach` | moloko writes first: settings, sent today, last check, its chat, Telegram status |

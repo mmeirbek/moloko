@@ -148,6 +148,14 @@ class Settings(BaseSettings):
     # The chat hands work (code, repositories, commands, websites, several steps) to the
     # agents by itself; questions it answers itself.
     chat_auto_handoff: bool = True
+    # The chat reads the owner's GitHub (repositories, files, issues, PRs, CI) with moloko's
+    # read tools; changes go to the agents (services/chat_github.py).
+    chat_github_tools: bool = True
+    # Where the claude-code service's CLI reaches those tools (MCP over HTTP, on the
+    # claude-code-rpc network); empty = Claude Code in the chat gets no GitHub tools.
+    chat_mcp_url: str = "http://backend:8000/api/v1/chat-mcp"
+    # How long one chat answer's tool key is accepted.
+    chat_mcp_token_ttl_seconds: int = Field(900, ge=60, le=7200)
     # The chat always reads the shared memory about the owner (pinned first) and uses it quietly.
     chat_pinned_memory: bool = True
     chat_summary_enabled: bool = True

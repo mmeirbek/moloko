@@ -14,7 +14,7 @@ from typing import Any, Literal
 import httpx2
 
 from app.core.config import Settings
-from app.providers.base import ErrorKind, ImagePart, ProviderError
+from app.providers.base import ErrorKind, ImagePart, ProviderError, RemoteTools
 
 PROVIDER = "claude_code"
 State = Literal["off", "unreachable", "not_signed_in", "signed_in", "expired", "error"]
@@ -132,10 +132,12 @@ class ClaudeCodeClient:
         partial: bool = False,
         fast: bool = False,
         images: Sequence[ImagePart] = (),
+        mcp: RemoteTools | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Claude Code's events (``--output-format stream-json``), then
         ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run.
-        ``partial``: the text streams as it is written; ``fast``: a spoken answer (server.py)."""
+        ``partial``: the text streams as it is written; ``fast``: a spoken answer (server.py);
+        ``mcp``: moloko's tools the CLI may call (a chat answer's GitHub reads)."""
         body: dict[str, Any] = {
             "cwd": cwd,
             "prompt": prompt,
@@ -148,6 +150,8 @@ class ClaudeCodeClient:
             body["fast"] = True
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
+        if mcp is not None:  # moloko's tools for this run (MCP over HTTP)
+            body["mcp"] = {"url": mcp.url, "key": mcp.key}
         if images:  # the pictures of the prompt, after its text
             body["images"] = [{"media_type": i.media_type, "data": i.data_b64} for i in images]
         try:

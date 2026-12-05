@@ -24,7 +24,8 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "session_id": "..."|null, "wait_seconds": N|null,
                     "partial": bool, "fast": bool,
-                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null}
+                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null,
+                    "mcp": {"url": "http://backend:8000/...", "key": "mcc_..."}|null}
                    (409 if busy longer; at most 32 MB)
                    → JSON Lines: Claude Code's own events (``--output-format stream-json``),
                      then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
@@ -34,6 +35,10 @@ Pictures go to the model as image blocks of the prompt's user message: with imag
 is sent with ``--input-format stream-json`` (one user message: the text, then "Picture N:" and
 each image), never written to disk. ``client_composed`` keeps the text as written (no ``@file``
 expansion, no slash commands).
+
+``mcp``: moloko's own tools for this run (a chat answer's GitHub reads), the run's only MCP
+server (``--mcp-config`` + ``--strict-mcp-config``), reached over HTTP with a short-lived key;
+a fast run takes none (no tools).
 
 ``partial``: the answer's text streams as it is written (chat). ``fast`` (voice mode): one short
 answer without tools or session, low effort, from a process started ahead of time — Claude Code
@@ -98,7 +103,7 @@ _state_lock = threading.Lock()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
     r"(sk-[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_.-]+|Bearer\s+\S+"
-    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|mcc_[A-Za-z0-9._-]{16,})"
 )
 
 
@@ -134,10 +139,42 @@ def base_command(model: str | None) -> list[str]:
     return cmd
 
 
+def mcp_config(mcp: dict[str, str]) -> str:
+    """moloko's tools as the only MCP server of a run: HTTP, with the run's own short-lived
+    key (it opens moloko's GitHub reads for one chat answer, nothing else; the GitHub token
+    itself stays in the backend)."""
+    server = {
+        "type": "http",
+        "url": mcp["url"],
+        "headers": {"Authorization": f"Bearer {mcp['key']}"},
+    }
+    return json.dumps({"mcpServers": {"moloko": server}})
+
+
+def parse_mcp(raw: Any) -> dict[str, str] | None:
+    """The request's MCP server, checked: an http(s) URL and a plain key. ValueError otherwise."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("mcp must be an object")
+    url, key = raw.get("url"), raw.get("key")
+    if not isinstance(url, str) or not re.fullmatch(r"https?://[A-Za-z0-9._:/-]{1,300}", url):
+        raise ValueError("mcp.url must be an http(s) URL")
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{16,300}", key):
+        raise ValueError("mcp.key is not a key")
+    return {"url": url, "key": key}
+
+
 def run_command(
-    model: str | None, session_id: str | None, partial: bool = False, messages: bool = False
+    model: str | None,
+    session_id: str | None,
+    partial: bool = False,
+    messages: bool = False,
+    mcp: dict[str, str] | None = None,
 ) -> list[str]:
     cmd = base_command(model)
+    if mcp is not None:  # only moloko's server: none from the home folder or a repository
+        cmd += ["--mcp-config", mcp_config(mcp), "--strict-mcp-config"]
     if partial:
         cmd.append("--include-partial-messages")
     if messages:  # the prompt with pictures: one user message as JSON (user_message)
@@ -446,6 +483,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             images = parse_images(body.get("images"))
+            mcp = parse_mcp(body.get("mcp"))
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
@@ -472,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 session = str(body["session_id"]) if body.get("session_id") else None
                 partial = body.get("partial") is True
-                cmd = run_command(model, session, partial=partial, messages=bool(images))
+                cmd = run_command(model, session, partial=partial, messages=bool(images), mcp=mcp)
                 text = user_message(prompt, images) if images else prompt
                 self._run(_start(cmd, cwd), text)
         finally:
