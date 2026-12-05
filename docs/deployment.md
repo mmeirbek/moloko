@@ -472,6 +472,7 @@ docker compose --profile browser build browser
 - Пока модель скачивается или загружается, голос идёт через провайдера OpenAI (если он добавлен). Состояние видно в «Настройки → Голос и поиск».
 - Поменяли `STT_MODEL` — запустите `deploy.sh` ещё раз: скачается новая модель, старую можно удалить: `docker compose run --rm --entrypoint rm stt-models -rf /models/<старая>`.
 - Нагрузка: `STT_CPU_THREADS` (6) потоков, лимит контейнера `STT_CPUS` (6) и `STT_MEMORY` (4g). Выключить: `STT_URL=` в `.env`.
+- Скорость. На ноутбучном процессоре решают две вещи: профиль питания ОС (`powerprofilesctl set performance`; в «power-saver» фраза 4,7 с распознавалась 20 с, в «performance» — 7 с) и закрепление за P-ядрами: `STT_CPUSET=0-7`, `STT_CPU_THREADS=8`, `STT_CPUS=8` (i5-12450H) — 4 с. На всех 12 потоках выходит медленнее (5,2 с): E-ядра тормозят общий расчёт.
 - Проверить скорость на этом сервере: `docker compose exec -T stt python -m stt_server bench - < запись.webm` (печатает длительность записи, время распознавания и текст).
 
 ## 8a. GitHub MCP (официальный сервер GitHub)
