@@ -290,6 +290,18 @@ this repository. Each voice's `MODEL_CARD` is copied next to it in the image (`/
 - `ru_RU-irina-medium` — dataset from RHVoice, licence **unknown** per its model card; private use only.
 - `en_US-norman-medium`, `en_US-ljspeech-medium` — public domain recordings (LibriVox; LJ Speech).
 
+## pi-heif (BSD-3-Clause) with libheif and libde265 (LGPL-3.0), and Pillow (MIT-CMU)
+
+Used as PyPI packages in the backend image to decode iPhone HEIC photos
+(`apps/api/app/services/images.py`); not copied or modified. pi-heif 1.4.0
+(https://github.com/bigcat88/pillow_heif) is BSD-3-Clause; its binary wheel bundles libheif
+(https://github.com/strukturag/libheif) and libde265 (https://github.com/strukturag/libde265),
+both LGPL-3.0, as unmodified shared libraries — their licence texts and source links ship with the
+wheel (`pi_heif-*.dist-info/licenses/LICENSES_bundled.txt`). Pillow 13.0.0
+(https://github.com/python-pillow/Pillow) is under the MIT-CMU licence, Copyright © 1997-2011 by
+Secret Labs AB, © 1995-2011 by Fredrik Lundh and contributors, © 2010 by Jeffrey 'Alex' Clark and
+contributors; the full text ships with the package (`pillow-*.dist-info/licenses/LICENSE`).
+
 ## lameenc (LGPL-3.0-or-later)
 
 Used as a PyPI package (1.9.0, bundles LAME) in the `tts-ru` image to encode MP3; not copied or

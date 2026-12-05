@@ -257,3 +257,11 @@ Design: `docs/superpowers/specs/2026-12-03-t3-agents-design.md`.
   `CODEX_MODE=exec`, the turn just ended) the note goes as the next turn, as before. Approval
   requests are declined (runs use `approvalPolicy: never`). `CODEX_MODE=exec` brings back one
   `codex exec` per prompt.
+- **Pictures for the subscription CLIs.** A chat answer through Claude Code or Codex sends the
+  conversation as one prompt plus the pictures the chat chose for the model
+  (`providers/codex_provider.chat_prompt`: numbered "picture N" in the text; past 20 MB of
+  base64 the oldest are left out). `/v1/run` of both services takes `images: [{media_type, data}]` (bodies up to
+  32 MB). Claude Code gets them as image blocks of one stream-json user message
+  (`--input-format stream-json`, `client_composed: true`); Codex as app-server `image` inputs
+  (data URLs), or with `CODEX_MODE=exec` as `--image` files in a fresh `/tmp` folder removed
+  after the run. Nothing is written into the workspaces.
