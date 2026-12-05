@@ -153,6 +153,11 @@ describe("approval consequences", () => {
     const push = { consequences: "A commit is pushed to github.com/owner/repo." };
     expect(consequencesText(push, "Команда может изменить файлы.")).toBe(push.consequences);
   });
+  it("keeps a non-English card in its language: the translated text comes first", () => {
+    const push = { consequences: "A commit is pushed to github.com/owner/repo." };
+    expect(consequencesText(push, "Коммит уйдёт в репозиторий.", "ru")).toBe("Коммит уйдёт в репозиторий.");
+    expect(consequencesText(push, null, "ru")).toBe(push.consequences);
+  });
   it("falls back to the generic text only when the backend gave none", () => {
     expect(consequencesText({ consequences: "  " }, "Команда может изменить файлы.")).toBe("Команда может изменить файлы.");
     expect(consequencesText({ consequences: "" }, null)).toBe("");

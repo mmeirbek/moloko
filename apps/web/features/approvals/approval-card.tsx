@@ -2,7 +2,7 @@
 
 import type { ApprovalOut } from "@moloko/shared-types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -37,6 +37,7 @@ export function CategoryBadge({ category }: { category: string }) {
 /** Spec 15.4: who asks, for which task, exactly what, what it touches and what happens. */
 export function ApprovalCard({ approval, compact = false }: { approval: ApprovalOut; compact?: boolean }) {
   const t = useTranslations("approvals");
+  const locale = useLocale();
   const confirm = useConfirm();
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -61,7 +62,11 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
   const params = opParams(approval);
   const op = params ? opKey(approval.tool_name, params) : null;
   const summary = op ? t(`ops.${op}.summary` as "ops.fs_write.summary", params!) : approval.summary;
-  const consequences = consequencesText(approval, op ? t(`ops.${op}.consequences` as "ops.fs_write.consequences") : null);
+  const consequences = consequencesText(
+    approval,
+    op ? t(`ops.${op}.consequences` as "ops.fs_write.consequences") : null,
+    locale,
+  );
   const why = reasonKey(approval);
   // «Одобрить и больше не спрашивать»: what this agent could then do without asking.
   const alwaysWhat = approval.always ? standingWhat(approval.tool_name, approval.always) : null;

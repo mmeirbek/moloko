@@ -69,9 +69,17 @@ export function reasonKey(approval: Pick<ApprovalOut, "reason" | "category">): R
 }
 
 /**
- * What the approval changes: the backend's own words for this very call (a `git push` really
- * reaches github.com), the generic text for the operation only when the backend gave none.
+ * What the approval changes. The backend writes its own words for this very call in English
+ * (a `git push` really reaches github.com): shown as is in the English interface. In any other
+ * language the translated text for the operation comes first, so the card stays in that
+ * language; the backend's words are the fallback for operations without a translation.
  */
-export function consequencesText(approval: Pick<ApprovalOut, "consequences">, generic: string | null): string {
-  return approval.consequences.trim() || generic || "";
+export function consequencesText(
+  approval: Pick<ApprovalOut, "consequences">,
+  generic: string | null,
+  locale = "en",
+): string {
+  const own = approval.consequences.trim();
+  if (locale !== "en" && generic) return generic;
+  return own || generic || "";
 }
