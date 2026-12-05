@@ -311,9 +311,11 @@ async def recall(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
     queries: list[str],
+    time_box: float | None = None,
 ) -> list[Recalled]:
     """Best matches from the owner's other chats, tasks and memory; [] when off, on a
-    timeout (CHAT_RECALL_TIMEOUT_SECONDS) or on any error — the chat works without it."""
+    timeout (``time_box``, else CHAT_RECALL_TIMEOUT_SECONDS) or on any error — the chat works
+    without it."""
     if not settings.chat_recall_enabled or not settings.chat_recall_types:
         return []
     queries = [q for q in (" ".join(q.split())[:RECALL_QUERY_MAX_CHARS] for q in queries) if q]
@@ -322,7 +324,7 @@ async def recall(
     try:
         return await asyncio.wait_for(
             _recall(engine, gateway, settings, user_id, conversation_id, queries),
-            timeout=settings.chat_recall_timeout_seconds,
+            timeout=time_box or settings.chat_recall_timeout_seconds,
         )
     except TimeoutError:
         logger.info("chat_recall_timeout", extra={"conversation_id": str(conversation_id)})

@@ -133,4 +133,23 @@ describe("voice turns", () => {
     expect(turn(listening.state, { type: "typed", text: "   " }).effects).toEqual([]);
     expect(turn(initialTurn, { type: "typed", text: "a" }).state.phase).toBe("off");
   });
+
+  it("lets moloko speak first only into a silence, and the owner can interrupt it", () => {
+    let r = run({ type: "open" }, { type: "initiate", kind: "greet" });
+    expect(r.state.phase).toBe("thinking");
+    expect(r.effects).toEqual([{ type: "speakFirst", kind: "greet" }]);
+    // not over the owner, a transcript on its way, an answer, or a paused conversation
+    for (const before of [
+      [{ type: "speechStart" }],
+      [{ type: "speechStart" }, { type: "speechEnd" }],
+      [{ type: "typed", text: "Привет" }],
+      [{ type: "interrupted", notice: "interrupted" }],
+    ] as TurnEvent[][]) {
+      r = run({ type: "open" }, ...before, { type: "initiate", kind: "nudge" });
+      expect(r.effects.some((e) => e.type === "speakFirst")).toBe(false);
+    }
+    r = run({ type: "open" }, { type: "initiate", kind: "nudge" }, { type: "speechStart" });
+    expect(r.state.phase).toBe("hearing");
+    expect(r.effects.slice(-2)).toEqual([{ type: "stopSpeech" }, { type: "cancelAnswer" }]);
+  });
 });

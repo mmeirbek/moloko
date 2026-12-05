@@ -6,7 +6,8 @@
  * or at a line break. Not an end: abbreviations (т. е., г., e.g., Mr.), initials, numbers
  * (3.14), list markers (1.). Code blocks are not read: one short note («код — на экране») stands
  * for each. Markdown marks, links and emoji are removed. A sentence that runs too long is cut at
- * a comma or a space, the first one early, so speech starts fast.
+ * a comma or a space. The first words go out at the first clause — a comma after a few words,
+ * else a space after about 40 characters — so the voice starts before the sentence is written.
  */
 
 const ABBREVIATIONS = new Set([
@@ -26,8 +27,10 @@ const FENCE = "```";
 export type SplitterOptions = {
   /** Spoken instead of a code block. */
   codeNote?: string;
-  /** Cut the first sentence at a comma/space after this many characters (fast start). */
+  /** Cut the first sentence at a space after this many characters (fast start). */
   firstMax?: number;
+  /** …or at its first comma (; : —) after this many. */
+  firstClause?: number;
   /** …and every later one after this many. */
   max?: number;
 };
@@ -79,11 +82,13 @@ export class SentenceSplitter {
   private emitted = 0;
   private readonly codeNote: string;
   private readonly firstMax: number;
+  private readonly firstClause: number;
   private readonly max: number;
 
   constructor(options: SplitterOptions = {}) {
     this.codeNote = options.codeNote ?? "";
-    this.firstMax = options.firstMax ?? 80;
+    this.firstMax = options.firstMax ?? 40;
+    this.firstClause = options.firstClause ?? 12;
     this.max = options.max ?? 220;
   }
 
@@ -165,13 +170,19 @@ export class SentenceSplitter {
       if (text[k] === "\n" || endsSentence(text, i, text[k] ?? "")) return j;
       i = j - 1;
     }
+    if (this.emitted === 0) {
+      const clause = /(?:[,;:]|\s—)\s/gu;
+      clause.lastIndex = this.firstClause;
+      const at = clause.exec(text.slice(0, limit));
+      if (at) return at.index + at[0].trimEnd().length;
+    }
     // Too long without an end: cut at the last comma, else the last space.
     const max = this.emitted === 0 ? this.firstMax : this.max;
     if (limit > max) {
       const head = text.slice(0, limit);
       const comma = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "), head.lastIndexOf(": "), head.lastIndexOf(" — "));
       if (comma > max / 3) return comma + 1;
-      const space = head.lastIndexOf(" ");
+      const space = head.lastIndexOf(" ", max);
       if (space > max / 3) return space;
     }
     return 0;

@@ -16,6 +16,27 @@ function feed(vad: EnergyVad, level: number, ms: number, guarded = false): strin
 }
 
 describe("energy voice detector", () => {
+  it("reports a short pause, speech after it, and can end the phrase at the pause", () => {
+    const vad = new EnergyVad({ silenceMs: 700, pauseMs: 300 });
+    feed(vad, 0.002, 1000);
+    expect(feed(vad, 0.08, 800)).toEqual(["speechStart"]);
+    expect(feed(vad, 0.002, 320)).toEqual(["pause"]);
+    expect(vad.quietMs).toBeGreaterThanOrEqual(300);
+    expect(feed(vad, 0.08, 200)).toEqual(["resume"]); // the owner went on
+    expect(feed(vad, 0.002, 320)).toEqual(["pause"]);
+    expect(vad.endNow()).toBe("speechEnd"); // the phrase sounded finished
+    expect(vad.inSpeech).toBe(false);
+    expect(vad.endNow()).toBeNull();
+    expect(feed(vad, 0.002, 800)).toEqual([]); // nothing left to end
+  });
+
+  it("without a pause setting ends only after the full silence", () => {
+    const vad = new EnergyVad({ silenceMs: 700 });
+    feed(vad, 0.002, 1000);
+    feed(vad, 0.08, 800);
+    expect(feed(vad, 0.002, 720)).toEqual(["speechEnd"]);
+  });
+
   it("hears a phrase and ends it after the silence setting", () => {
     const vad = new EnergyVad({ silenceMs: 700 });
     expect(feed(vad, 0.002, 1000)).toEqual([]); // a quiet room

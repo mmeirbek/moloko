@@ -512,7 +512,8 @@
     "providerOffHint": "Its models are on, but the provider itself is off, so moloko cannot answer.",
     "providerTurnOn": "Turn on {name}",
     "providerSettings": "AI settings",
-    "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent."
+    "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent.",
+    "initiative": "moloko spoke first"
   },
   "settings": {
     "providers": {
@@ -2094,12 +2095,12 @@
       "handedOff": "This is work for the agents: they are on it, the answer will be in the chat.",
       "micDeniedIos": "No access to the microphone. Allow it in iPhone Settings → Safari → Microphone. Meanwhile you can type below."
     },
-    "timings": "to first word {total} s · speech {stt} · model {model} · voice {voice}",
+    "timings": "to first sound {total} s · end of phrase {pause} · speech {stt} · model {model} · phrase {clause} · voice {voice}",
     "settings": {
       "title": "Voice mode",
       "hint": "A hands-free voice conversation, like a call. These settings are for this device only.",
       "enabled": "Show the voice mode button in the chat",
-      "silence": "Pause that ends your turn: {seconds} s",
+      "silence": "Pause that always ends your turn: {seconds} s",
       "voice": "Voice",
       "voiceRole": "The role's voice (server: Kokoro or your provider)",
       "voiceDevice": "This device's voice",
@@ -2108,7 +2109,18 @@
       "timings": "Show the delay from end of speech to first word",
       "orb": "Animated orb (off: a simple circle)",
       "emotionColors": "Show emotion colours",
-      "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care."
+      "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care.",
+      "smartEnd": "Answer at once when the phrase sounds finished",
+      "smartEndHint": "After a short pause moloko looks at the recognised text: if the phrase is finished it answers right away, otherwise it waits for the pause above.",
+      "model": "Model for voice",
+      "modelAuto": "Fastest (recommended)",
+      "filler": "Say «One moment…» when the answer is slow",
+      "greet": "moloko starts the conversation",
+      "greetHint": "When you open voice mode, moloko greets you first: by the time of day, today's plan or what is waiting for you.",
+      "nudge": "Go on if I stay silent",
+      "nudgeSeconds": "After {seconds} s of silence",
+      "nudgeMax": "Max in a row",
+      "nudgeHint": "One short line after a silence: a question about the conversation, a suggestion or «Anything else?». Then moloko waits until you speak."
     },
     "ask": "Ask…",
     "askLabel": "Type instead of speaking",
@@ -2118,7 +2130,8 @@
     "muted": "Microphone off",
     "settingsOpen": "Voice mode settings",
     "settingsClose": "Done",
-    "retryMic": "Try again"
+    "retryMic": "Try again",
+    "filler": "One moment."
   },
   "search": {
     "title": "Search",

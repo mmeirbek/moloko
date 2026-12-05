@@ -138,6 +138,7 @@ function AnswerActions({ message }: { message: MessageOut }) {
         </ActionBarPrimitive.Copy>
         <ReadAloudButton id={message.id} text={message.content} />
         {feedback.buttons}
+        {message.initiative && <span data-testid="message-initiative">{t("initiative")}</span>}
         {message.model && (
           <span>
             {message.model}

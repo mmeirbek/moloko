@@ -7194,6 +7194,11 @@
               }
             ],
             "title": "Model Config Id"
+          },
+          "voice": {
+            "default": false,
+            "title": "Voice",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7339,6 +7344,21 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "initiative": {
+            "anyOf": [
+              {
+                "enum": [
+                  "greet",
+                  "nudge"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initiative"
           },
           "input_tokens": {
             "anyOf": [
@@ -12313,6 +12333,42 @@
         "title": "SleepRunOut",
         "type": "object"
       },
+      "SpeakFirstIn": {
+        "additionalProperties": false,
+        "description": "Voice mode: moloko speaks without a question — a greeting when the conversation opens,\nor one short follow-up after the owner stayed silent.",
+        "properties": {
+          "emotion_tags": {
+            "default": false,
+            "title": "Emotion Tags",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "greet",
+              "nudge"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_config_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Config Id"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SpeakFirstIn",
+        "type": "object"
+      },
       "SpeakIn": {
         "additionalProperties": false,
         "properties": {
@@ -14139,6 +14195,49 @@
           "address_as"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "VoiceWarmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "model_config_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Config Id"
+          }
+        },
+        "title": "VoiceWarmIn",
+        "type": "object"
+      },
+      "VoiceWarmOut": {
+        "description": "The model voice mode will use; ``warmed``: the provider got ready ahead (Claude Code).",
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider_kind": {
+            "title": "Provider Kind",
+            "type": "string"
+          },
+          "warmed": {
+            "title": "Warmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider_kind",
+          "model",
+          "warmed"
+        ],
+        "title": "VoiceWarmOut",
         "type": "object"
       },
       "WorkProjectCreate": {
@@ -17079,6 +17178,111 @@
           }
         },
         "summary": "Get Chat Summary",
+        "tags": [
+          "chats"
+        ]
+      }
+    },
+    "/api/v1/chats/{chat_id}/voice/speak-first": {
+      "post": {
+        "operationId": "speak_first_api_v1_chats__chat_id__voice_speak_first_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakFirstIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "Server-Sent Events: message.created, message.delta, message.completed | message.failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "moloko speaks first: a greeting or a follow-up after a silence (streams it)",
+        "tags": [
+          "chats"
+        ]
+      }
+    },
+    "/api/v1/chats/{chat_id}/voice/warm": {
+      "post": {
+        "operationId": "warm_api_v1_chats__chat_id__voice_warm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceWarmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceWarmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voice mode opened: get its model ready (Claude Code starts a process ahead)",
         "tags": [
           "chats"
         ]

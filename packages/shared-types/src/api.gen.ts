@@ -821,6 +821,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chats/{chat_id}/voice/speak-first": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** moloko speaks first: a greeting or a follow-up after a silence (streams it) */
+        post: operations["speak_first_api_v1_chats__chat_id__voice_speak_first_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{chat_id}/voice/warm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Voice mode opened: get its model ready (Claude Code starts a process ahead) */
+        post: operations["warm_api_v1_chats__chat_id__voice_warm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chess": {
         parameters: {
             query?: never;
@@ -6238,6 +6272,11 @@ export interface components {
             emotion_tags?: boolean;
             /** Model Config Id */
             model_config_id?: string | null;
+            /**
+             * Voice
+             * @default false
+             */
+            voice?: boolean;
         };
         /**
          * MessageFeedbackOut
@@ -6285,6 +6324,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Initiative */
+            initiative?: ("greet" | "nudge") | null;
             /** Input Tokens */
             input_tokens: number | null;
             memory_used?: components["schemas"]["MemoryUsedOut"] | null;
@@ -8019,6 +8060,25 @@ export interface components {
              */
             stopped: string | null;
         };
+        /**
+         * SpeakFirstIn
+         * @description Voice mode: moloko speaks without a question — a greeting when the conversation opens,
+         *     or one short follow-up after the owner stayed silent.
+         */
+        SpeakFirstIn: {
+            /**
+             * Emotion Tags
+             * @default false
+             */
+            emotion_tags?: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "greet" | "nudge";
+            /** Model Config Id */
+            model_config_id?: string | null;
+        };
         /** SpeakIn */
         SpeakIn: {
             /**
@@ -8707,6 +8767,23 @@ export interface components {
             id: string;
             /** Username */
             username: string;
+        };
+        /** VoiceWarmIn */
+        VoiceWarmIn: {
+            /** Model Config Id */
+            model_config_id?: string | null;
+        };
+        /**
+         * VoiceWarmOut
+         * @description The model voice mode will use; ``warmed``: the provider got ready ahead (Claude Code).
+         */
+        VoiceWarmOut: {
+            /** Model */
+            model: string;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Warmed */
+            warmed: boolean;
         };
         /** WorkProjectCreate */
         WorkProjectCreate: {
@@ -10614,6 +10691,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    speak_first_api_v1_chats__chat_id__voice_speak_first_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakFirstIn"];
+            };
+        };
+        responses: {
+            /** @description Server-Sent Events: message.created, message.delta, message.completed | message.failed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    warm_api_v1_chats__chat_id__voice_warm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceWarmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceWarmOut"];
                 };
             };
             /** @description Validation Error */

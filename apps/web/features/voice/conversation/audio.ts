@@ -12,7 +12,7 @@
 import { languageOf } from "@/features/voice/read-aloud";
 
 import type { Clip } from "./speech-queue";
-import { EnergyVad, rms } from "./vad";
+import { EnergyVad, rms, type VadEvent } from "./vad";
 import { concat, downsample, encodeWav } from "./wav";
 
 const FRAME = 2048; // samples per microphone frame: ~43 ms at 48 kHz
@@ -33,6 +33,10 @@ export type ListenerEvents = {
   /** The utterance as a 16 kHz WAV; `endedAt` = when the voice really stopped (performance.now()). */
   onSpeechEnd: (wav: Blob, endedAt: number) => void;
   onMisfire: () => void;
+  /** A short pause: the phrase so far as a WAV (it may be over; see `endUtterance`). */
+  onPause?: (wav: Blob) => void;
+  /** The owner went on speaking after a pause. */
+  onResume?: () => void;
   /** Level 0…1 for the picture, about 23 times a second. */
   onLevel?: (level: number) => void;
   /** The microphone or the sound was taken away (call, Siri, screen lock). */
@@ -66,6 +70,7 @@ export class VoiceAudio {
   constructor(
     private readonly events: ListenerEvents,
     silenceMs: number,
+    pauseMs = 0,
   ) {
     const Ctx = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext!;
     const session = (navigator as AudioSessionNavigator).audioSession;
@@ -81,15 +86,15 @@ export class VoiceAudio {
     this.output.fftSize = 512;
     this.output.connect(this.ctx.destination);
     this.samples = new Float32Array(this.output.fftSize);
-    this.vad = new EnergyVad({ silenceMs });
+    this.vad = new EnergyVad({ silenceMs, pauseMs });
     this.ctx.onstatechange = () => {
       // Safari: "interrupted" during a call or Siri; any browser: suspended by the system.
       if (!this.closed && this.ctx.state !== "running") this.events.onInterrupted();
     };
   }
 
-  setSilence(ms: number) {
-    this.vad.setSilence(ms);
+  setSilence(ms: number, pauseMs = 0) {
+    this.vad.setSilence(ms, pauseMs);
   }
 
   /** Open the microphone (echo cancellation on) and start listening. Throws when denied. */
@@ -137,6 +142,10 @@ export class VoiceAudio {
     this.stream = this.source = this.processor = this.mute = null;
   }
 
+  get isMuted(): boolean {
+    return this.muted;
+  }
+
   /** The owner's mute button: the microphone sends nothing (a half-heard phrase is dropped). */
   setMuted(muted: boolean) {
     this.muted = muted;
@@ -160,7 +169,17 @@ export class VoiceAudio {
     const ms = (samples.length / this.ctx.sampleRate) * 1000;
     const level = rms(samples);
     this.events.onLevel?.(Math.min(1, level * 8));
-    const event = this.vad.process(level, ms, this.guarded);
+    this.handle(this.vad.process(level, ms, this.guarded), samples, ms);
+  }
+
+  /** The phrase sounded finished at a pause: end it now, as if the whole silence had passed. */
+  endUtterance() {
+    if (!this.utterance) return;
+    const quiet = this.vad.quietMs;
+    this.end(this.vad.endNow(), quiet);
+  }
+
+  private handle(event: VadEvent, samples: Float32Array, ms: number) {
     if (this.utterance) {
       this.utterance.push(samples);
       this.utteranceMs += ms;
@@ -174,17 +193,29 @@ export class VoiceAudio {
       this.utteranceMs = this.preroll.length * ms;
       this.preroll = [];
       this.events.onSpeechStart();
-    } else if (event === "misfire") {
-      this.utterance = null;
-      this.events.onMisfire();
-    } else if (event === "speechEnd" || (this.utterance && this.utteranceMs >= MAX_UTTERANCE_MS)) {
-      if (event !== "speechEnd") this.vad.reset();
-      const frames = this.utterance ?? [];
-      this.utterance = null;
-      const silence = event === "speechEnd" ? this.vad.silenceMs : 0;
-      const wav = encodeWav(downsample(concat(frames), this.ctx.sampleRate));
-      this.events.onSpeechEnd(wav, performance.now() - silence);
+    } else if (event === "pause" && this.utterance) {
+      this.events.onPause?.(this.wav(this.utterance));
+    } else if (event === "resume") {
+      this.events.onResume?.();
+    } else if (event === "misfire" || event === "speechEnd") {
+      this.end(event, event === "speechEnd" ? this.vad.silenceMs : 0);
+    } else if (this.utterance && this.utteranceMs >= MAX_UTTERANCE_MS) {
+      this.vad.reset();
+      this.end("speechEnd", 0);
     }
+  }
+
+  /** The utterance is over: `silence` ms of it were the quiet that ended it. */
+  private end(event: VadEvent, silence: number) {
+    const frames = this.utterance;
+    this.utterance = null;
+    if (event === "misfire") return this.events.onMisfire();
+    if (event !== "speechEnd" || !frames) return;
+    this.events.onSpeechEnd(this.wav(frames), performance.now() - silence);
+  }
+
+  private wav(frames: Float32Array[]): Blob {
+    return encodeWav(downsample(concat(frames), this.ctx.sampleRate));
   }
 
   /** A server MP3 as a clip played through the shared context. */

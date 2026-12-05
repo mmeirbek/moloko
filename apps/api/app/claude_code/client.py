@@ -107,6 +107,17 @@ class ClaudeCodeClient:
         """One tiny real call through the owner's plan: does the sign-in work right now?"""
         return await self._ask("POST", "/v1/check", 150)
 
+    async def warm(self, *, cwd: str, model: str | None) -> bool:
+        """Have a fast run ready (voice mode opened); False when the service did not take it."""
+        if self.url is None:
+            return False
+        try:
+            async with self._client(10) as client:
+                resp = await client.post("/v1/warm", json={"cwd": cwd, "model": model})
+        except httpx2.HTTPError:
+            return False
+        return resp.status_code == 200
+
     async def logout(self) -> ClaudeCodeStatus:
         return await self._ask("POST", "/v1/logout", 40)
 
@@ -118,15 +129,22 @@ class ClaudeCodeClient:
         model: str | None,
         session_id: str | None,
         wait_seconds: int | None = None,
+        partial: bool = False,
+        fast: bool = False,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Claude Code's events (``--output-format stream-json``), then
-        ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run."""
+        ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run.
+        ``partial``: the text streams as it is written; ``fast``: a spoken answer (server.py)."""
         body: dict[str, Any] = {
             "cwd": cwd,
             "prompt": prompt,
             "model": model,
             "session_id": session_id,
         }
+        if partial:
+            body["partial"] = True
+        if fast:
+            body["fast"] = True
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
         try:

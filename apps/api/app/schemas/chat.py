@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -145,6 +145,8 @@ class MessageOut(BaseModel):
     error_message: str | None
     error_id: str | None
     agent_run_id: uuid.UUID | None
+    # Voice mode: "greet" / "nudge" when moloko spoke first; None = an ordinary message.
+    initiative: Literal["greet", "nudge"] | None = None
     created_at: datetime
     completed_at: datetime | None
     attachments: list[AttachmentOut] = Field(default_factory=list)
@@ -169,6 +171,34 @@ class MessageCreate(BaseModel):
     # Voice mode (issue #104): the answer marks its feeling; the tags are stripped by the
     # server and streamed as `message.emotion` events, never kept in the text.
     emotion_tags: bool = False
+    # Voice mode: a spoken answer — short, its first sentence early, from the voice model
+    # (CHAT_VOICE_MODEL when no model is given); the chat's own model stays as it was.
+    voice: bool = False
+
+
+class SpeakFirstIn(BaseModel):
+    """Voice mode: moloko speaks without a question — a greeting when the conversation opens,
+    or one short follow-up after the owner stayed silent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["greet", "nudge"]
+    model_config_id: uuid.UUID | None = None
+    emotion_tags: bool = False
+
+
+class VoiceWarmIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model_config_id: uuid.UUID | None = None
+
+
+class VoiceWarmOut(BaseModel):
+    """The model voice mode will use; ``warmed``: the provider got ready ahead (Claude Code)."""
+
+    provider_kind: str
+    model: str
+    warmed: bool
 
 
 class CancelResult(BaseModel):

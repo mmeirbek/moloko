@@ -7,6 +7,8 @@
  *   becomes the floor and stops counting as speech.
  * - Speech starts after `onsetMs` above max(minLevel, floor × ratio); short clicks never get there.
  * - It ends after `silenceMs` below 60 % of that threshold (hysteresis, so word gaps do not end it).
+ * - After `pauseMs` of that silence it reports a "pause" (the phrase may be over: voice mode
+ *   transcribes it ahead and may end the turn there, `endNow`); speech after a pause is "resume".
  * - "guarded" (moloko is talking, the microphone hears some of it despite echo cancellation): the
  *   threshold is 2.5× higher and the onset longer, so only a real voice interrupts.
  * Speech that ends before `minSpeechMs` is reported as a misfire.
@@ -14,6 +16,8 @@
 
 export type VadOptions = {
   silenceMs: number;
+  /** Silence after which a "pause" is reported (0 = never). */
+  pauseMs?: number;
   onsetMs?: number;
   guardedOnsetMs?: number;
   minSpeechMs?: number;
@@ -24,7 +28,7 @@ export type VadOptions = {
   floorWindowMs?: number;
 };
 
-export type VadEvent = "speechStart" | "speechEnd" | "misfire" | null;
+export type VadEvent = "speechStart" | "speechEnd" | "misfire" | "pause" | "resume" | null;
 
 /** Root mean square of one frame of samples (-1…1). */
 export function rms(samples: Float32Array): number {
@@ -43,6 +47,7 @@ export class EnergyVad {
 
   constructor(options: VadOptions) {
     this.o = {
+      pauseMs: 0,
       onsetMs: 160,
       guardedOnsetMs: 220,
       minSpeechMs: 250,
@@ -71,14 +76,28 @@ export class EnergyVad {
     return this.o.silenceMs;
   }
 
-  setSilence(ms: number) {
+  setSilence(ms: number, pauseMs = this.o.pauseMs) {
     this.o.silenceMs = ms;
+    this.o.pauseMs = pauseMs;
   }
 
   /** Forget the current utterance (e.g. after the conversation was paused). */
   reset() {
     this.speaking = false;
     this.above = this.quiet = this.voiced = 0;
+  }
+
+  /** Silence so far in the current utterance (ms). */
+  get quietMs(): number {
+    return this.speaking ? this.quiet : 0;
+  }
+
+  /** End the current utterance now (the phrase sounded finished at a pause). */
+  endNow(): VadEvent {
+    if (!this.speaking) return null;
+    const enough = this.voiced >= this.o.minSpeechMs;
+    this.reset();
+    return enough ? "speechEnd" : "misfire";
   }
 
   /** One frame: its level (rms) and its length in ms. */
@@ -101,12 +120,17 @@ export class EnergyVad {
       return null;
     }
     if (level >= start * 0.6) {
+      const paused = this.o.pauseMs > 0 && this.quiet >= this.o.pauseMs;
       this.quiet = 0;
       this.voiced += ms;
-      return null;
+      return paused ? "resume" : null;
     }
+    const before = this.quiet;
     this.quiet += ms;
-    if (this.quiet < this.o.silenceMs) return null;
+    if (this.quiet < this.o.silenceMs) {
+      const pause = this.o.pauseMs;
+      return pause > 0 && before < pause && this.quiet >= pause ? "pause" : null;
+    }
     const enough = this.voiced >= this.o.minSpeechMs;
     this.reset();
     return enough ? "speechEnd" : "misfire";

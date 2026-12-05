@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -81,6 +82,8 @@ class StreamState:
     step_start: int = 0
     # Voice mode asked for emotion tags (issue #104): they are cut out of the text here.
     emotions: EmotionFilter | None = None
+    # Voice mode: when the answer started, to log how long its first words took.
+    voice_started: float | None = None
 
     @property
     def text(self) -> str:
@@ -136,6 +139,7 @@ class ChatStreamManager:
         handoff: Handoff | None = None,
         memory: chat_tools.ChatMemory | None = None,
         emotion_tags: bool = False,
+        voice: bool = False,
     ) -> StreamState:
         state = StreamState(
             message_id=message_id,
@@ -145,6 +149,7 @@ class ChatStreamManager:
             memory=memory,
             emotions=EmotionFilter() if emotion_tags else None,
             prompt_chars=len(request.system or "") + sum(len(m.content) for m in request.messages),
+            voice_started=time.monotonic() if voice else None,
         )
         self._streams[message_id] = state
         state.task = asyncio.create_task(
@@ -337,6 +342,9 @@ class ChatStreamManager:
                 )
 
     async def _append(self, state: StreamState, text: str) -> None:
+        if state.voice_started is not None and not state.parts:
+            ms = round((time.monotonic() - state.voice_started) * 1000)
+            logger.info("voice_first_text", extra={"ms": ms})
         state.parts.append(text)
         await self._emit(
             state, ("message.delta", {"message_id": str(state.message_id), "text": text})

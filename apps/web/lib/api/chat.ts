@@ -67,6 +67,8 @@ export type StreamHandlers = {
   /** `assistant` is null for a message sent while an answer is still being written: it waits
    * in line and is answered right after (the answer then streams like one from another device). */
   onCreated?: (user: MessageOut, assistant: MessageOut | null) => void;
+  /** Voice mode: moloko speaks first — its message, no question before it. */
+  onInitiated?: (assistant: MessageOut) => void;
   onSnapshot?: (text: string) => void;
   onDelta?: (text: string) => void;
   onFinished?: (message: MessageOut) => void;
@@ -82,7 +84,9 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
   if (!response.body) return;
   for await (const { event, data } of readSse(response.body)) {
     const d = data as Record<string, unknown>;
-    if (event === "message.created") {
+    if (event === "message.created" && !d.user_message) {
+      handlers.onInitiated?.(d.assistant_message as MessageOut);
+    } else if (event === "message.created") {
       handlers.onCreated?.(d.user_message as MessageOut, (d.assistant_message as MessageOut | null) ?? null);
     } else if (event === "message.snapshot") {
       handlers.onSnapshot?.(String(d.text ?? ""));
@@ -103,12 +107,35 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
 /** Send a message and stream the answer. The answer is saved server-side even if this aborts. */
 export async function sendMessage(
   chatId: string,
-  body: { content: string; model_config_id?: string | null; attachment_ids?: string[]; emotion_tags?: boolean },
+  body: {
+    content: string;
+    model_config_id?: string | null;
+    attachment_ids?: string[];
+    emotion_tags?: boolean;
+    /** Voice mode: a spoken answer (short, from the voice model; the chat's model stays). */
+    voice?: boolean;
+  },
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await api.stream(`/chats/${chatId}/messages`, { method: "POST", body, signal });
   await consume(response, handlers);
+}
+
+/** Voice mode: moloko speaks first (a greeting or a follow-up after a silence); streams it like an answer. */
+export async function speakFirst(
+  chatId: string,
+  body: { kind: "greet" | "nudge"; model_config_id?: string | null; emotion_tags?: boolean },
+  handlers: StreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await api.stream(`/chats/${chatId}/voice/speak-first`, { method: "POST", body, signal });
+  await consume(response, handlers);
+}
+
+/** Voice mode opened: the server gets its model ready (Claude Code starts a process ahead). */
+export function warmVoice(chatId: string, modelConfigId: string | null): Promise<{ provider_kind: string; model: string; warmed: boolean }> {
+  return api.request(`/chats/${chatId}/voice/warm`, { method: "POST", body: { model_config_id: modelConfigId } });
 }
 
 /** Re-attach to an answer that is still being generated (e.g. opened on another device). */

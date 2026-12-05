@@ -65,11 +65,12 @@ export function VoiceModeScreen({
   onSettingsChanged?: () => void;
 }) {
   const t = useTranslations("voiceMode");
-  const { state, heard, timings, resume, onLevel, emotion, speechLevel, muted, setMuted, say } = conversation;
+  const { state, heard, timings, resume, onLevel, emotion, speechLevel, muted, setMuted, say, setTyping } = conversation;
   const dialog = useRef<HTMLDialogElement>(null);
   const orb = useRef<HTMLDivElement>(null);
   const micLevel = useRef(0);
   const [typed, setTyped] = useState("");
+  const [typingFocus, setTypingFocus] = useState(false);
   const [settings, setSettings] = useState(false);
   const phase = state.phase;
 
@@ -77,6 +78,9 @@ export function VoiceModeScreen({
     const d = dialog.current;
     if (d && !d.open) d.showModal();
   }, []);
+
+  // While the owner types a question moloko does not start talking by itself.
+  useEffect(() => setTyping(typingFocus || typed.trim() !== ""), [typingFocus, typed, setTyping]);
 
   // The circle breathes with the microphone level (set on the element: no re-render per frame).
   useEffect(() => {
@@ -199,6 +203,8 @@ export function VoiceModeScreen({
               id="voice-mode-ask"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
+              onFocus={() => setTypingFocus(true)}
+              onBlur={() => setTypingFocus(false)}
               placeholder={t("ask")}
               aria-label={t("askLabel")}
               enterKeyHint="send"
@@ -273,7 +279,14 @@ function TimingsLine({ timings }: { timings: Timings }) {
   const s = (ms: number) => (Math.max(0, ms) / 1000).toFixed(1);
   return (
     <p className="font-mono text-xs text-muted-foreground tabular-nums" data-testid="voice-mode-timings">
-      {t("timings", { total: s(timings.total), stt: s(timings.stt), model: s(timings.model), voice: s(timings.voice) })}
+      {t("timings", {
+        total: s(timings.total),
+        pause: s(timings.pause),
+        stt: s(timings.stt),
+        model: s(timings.model),
+        clause: s(timings.clause),
+        voice: s(timings.voice),
+      })}
     </p>
   );
 }
