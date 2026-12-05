@@ -1,11 +1,12 @@
 """Search over `search_chunks`: by words (PostgreSQL full text, 'simple' config so Russian
 and English both work, then a plain substring match) and, when embeddings exist for the
-current model, also by meaning (pgvector cosine distance). The two rankings are fused with
-reciprocal rank fusion, so a result found both ways comes first. Results are grouped per
-source (best chunk wins)."""
+current model (the local one, else the provider's), also by meaning (pgvector cosine
+distance). The two rankings are fused with reciprocal rank fusion, so a result found both
+ways comes first. Results are grouped per source (best chunk wins)."""
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -18,6 +19,9 @@ from app.core.config import Settings
 from app.models.search import SearchChunk, vector_literal
 from app.providers.gateway import ModelGateway
 from app.services import ai_services
+from app.services.embed import LocalEmbedFailed
+
+logger = logging.getLogger("moloko.search")
 
 
 @dataclass(frozen=True)
@@ -147,37 +151,39 @@ async def _by_meaning(
     limit: int,
 ) -> list[Hit]:
 
-    try:
-        target = await ai_services.resolve(db, gateway, settings, user_id)
-    except ai_services.AiServiceUnavailable:
+    engine = await ai_services.embedder(db, gateway, settings, user_id, fallback=True)
+    if engine is None:
         return []
-    if not target.semantic_search:
-        return []
+    # A query is compared only with chunks embedded by the same model (its tag) …
     has_vectors = (
         await db.execute(
             select(func.count())
             .select_from(SearchChunk)
-            .where(*where, SearchChunk.model == target.embedding_model)
+            .where(*where, SearchChunk.model == engine.model)
         )
     ).scalar()
     if not has_vectors:
         return []
-    client = ai_services.adapter(gateway, target)
     try:
-        vectors, used = await client.embed(
-            [query], target.embedding_model, target.embedding_dimensions
-        )
-    finally:
-        await client.aclose()
-    db.add(ai_services.ledger_row(user_id, target, "search", target.embedding_model, used))
+        vectors = await ai_services.embed_texts(db, gateway, settings, user_id, engine, [query])
+    except LocalEmbedFailed as exc:  # the local model went away: words still work
+        logger.warning("search_query_embed_failed", extra={"error": str(exc)})
+        return []
     await db.commit()
+    query_vector = vectors[0]
     distance = SearchChunk.embedding.op("<=>")(
-        text("CAST(:qv AS vector)").bindparams(qv=vector_literal(vectors[0]))
+        text("CAST(:qv AS vector)").bindparams(qv=vector_literal(query_vector))
     )
     rows = (
         await db.execute(
             select(SearchChunk, distance.label("d"))
-            .where(*where, SearchChunk.model == target.embedding_model)
+            .where(
+                *where,
+                SearchChunk.model == engine.model,
+                # … and of the same size (a changed EMBEDDING_DIMENSIONS, a provider that
+                # ignores it): pgvector cannot compare vectors of different sizes.
+                func.vector_dims(SearchChunk.embedding) == len(query_vector),
+            )
             .order_by(distance)
             .limit(limit * 4)
         )

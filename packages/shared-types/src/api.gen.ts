@@ -4142,6 +4142,13 @@ export interface components {
             embedding_dimensions: number;
             /** Embedding Model */
             embedding_model: string;
+            /** Local Embed Model */
+            local_embed_model: string | null;
+            /**
+             * Local Embed Status
+             * @enum {string}
+             */
+            local_embed_status: "off" | "ready" | "loading" | "unreachable";
             /** Local Stt Model */
             local_stt_model: string | null;
             /**
@@ -4151,6 +4158,10 @@ export interface components {
             local_stt_status: "off" | "ready" | "loading" | "missing" | "error" | "unreachable";
             /** Provider Id */
             provider_id: string | null;
+            /** Search Engine */
+            search_engine: ("local" | "provider") | null;
+            /** Search Model */
+            search_model: string | null;
             /** Semantic Search */
             semantic_search: boolean;
             /** Transcription Model */

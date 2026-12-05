@@ -3,10 +3,12 @@
 Sources: memories, episodes, text files in workspaces, and text/PDF files sent in chats — and the
 work history (owner request: agents can always check what was done): finished tasks of all
 agents (subagents and the Orchestrator included), delivered agent↔agent messages and
-completed chat messages. Each source is split into chunks; when semantic search is on and
-an OpenAI-type provider exists, the chunks also get embeddings (pgvector). Without one,
-chunks are still stored and found by words. Only changed sources are re-indexed (content
-hash), deleted ones are removed (a deleted chat leaves the search with its messages).
+completed chat messages. Each source is split into chunks; when semantic search is on, the
+chunks also get embeddings (pgvector) from the local model (EMBED_URL) or, without one, an
+OpenAI-type provider. Without either, chunks are still stored and found by words. Only
+changed sources are re-indexed (content hash, or the embedding model changed: chunks carry
+their model's tag), deleted ones are removed (a deleted chat leaves the search with its
+messages). At most ``SEARCH_EMBED_CHUNKS_PER_PASS`` chunks are embedded per pass.
 
 Work sources are many and only grow, so a pass reads just their ids and a cheap version
 (status + last change) and loads the text of at most ``WORK_INDEX_BATCH`` changed ones,
@@ -379,12 +381,18 @@ async def index_user(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> int:
     """One pass for one owner. Returns how many sources were (re)indexed."""
-    try:
-        target = await ai_services.resolve(db, gateway, settings, user_id)
-        semantic = target.semantic_search
-    except ai_services.AiServiceUnavailable:
-        target, semantic = None, False
-    model = target.embedding_model if (target and semantic) else None
+    engine = await ai_services.embedder(db, gateway, settings, user_id)
+    model = engine.model if engine else None
+    # The local model is configured but down: keep what is indexed, add no vectors, and
+    # re-index only sources whose text changed (their vectors come once it is back).
+    paused = engine is not None and not engine.ready
+
+    def is_stale(key: tuple[str, uuid.UUID], content_hash: str) -> bool:
+        if key not in indexed:
+            return True
+        if paused:
+            return indexed[key][0] != content_hash
+        return indexed[key] != (content_hash, model)
 
     wanted = {(s.type, s.id): s for s in await sources_for(db, settings, user_id)}
     work = await work_versions(db, user_id)
@@ -410,74 +418,71 @@ async def index_user(
                 SearchChunk.source_id == source_id,
             )
         )
-    stale = [
-        s for key, s in wanted.items() if key not in indexed or indexed[key] != (s.hash, model)
-    ][: settings.search_index_batch]
-    changed = [key for key, (h, _) in work.items() if indexed.get(key) != (h, model)]
+    stale = [s for key, s in wanted.items() if is_stale(key, s.hash)][: settings.search_index_batch]
+    changed = [key for key, (h, _) in work.items() if is_stale(key, h)]
     changed.sort(key=lambda key: _iso(work[key][1]), reverse=True)  # newest first
     stale += await load_work_sources(
         db, settings, user_id, changed[: settings.work_index_batch], work
     )
 
-    client = ai_services.adapter(gateway, target) if (target and model) else None
+    embedding = engine is not None and engine.ready
+    budget = settings.search_embed_chunks_per_pass
     done = 0
-    try:
-        for source in stale:
-            pieces = chunk_text(source.text, settings.search_chunk_chars)[: source.max_chunks]
-            vectors: list[list[float]] = []
-            if client is not None and target is not None and pieces:
-                try:
-                    vectors, used = await client.embed(
-                        pieces, target.embedding_model, target.embedding_dimensions
-                    )
-                    db.add(
-                        ai_services.ledger_row(
-                            user_id, target, "search", target.embedding_model, used
-                        )
-                    )
-                except Exception as exc:  # noqa: BLE001 — keep the text index; retry embeddings later
-                    logger.warning("search_embed_failed", extra={"error": type(exc).__name__})
-                    vectors = []
-            await db.execute(
-                delete(SearchChunk).where(
-                    SearchChunk.user_id == user_id,
-                    SearchChunk.source_type == source.type,
-                    SearchChunk.source_id == source.id,
+    for source in stale:
+        pieces = chunk_text(source.text, settings.search_chunk_chars)[: source.max_chunks]
+        vectors: list[list[float]] = []
+        if embedding and engine is not None and pieces:
+            if budget <= 0:
+                break  # the rest next pass: a backfill never holds the worker for long
+            budget -= len(pieces)
+            try:
+                vectors = await ai_services.embed_texts(
+                    db, gateway, settings, user_id, engine, pieces
                 )
+            except Exception as exc:  # noqa: BLE001 — keep the text index; retry embeddings later
+                logger.warning(
+                    "search_embed_failed",
+                    extra={"error": type(exc).__name__, "engine": engine.engine},
+                )
+                vectors = []
+        await db.execute(
+            delete(SearchChunk).where(
+                SearchChunk.user_id == user_id,
+                SearchChunk.source_type == source.type,
+                SearchChunk.source_id == source.id,
             )
-            for i, piece in enumerate(pieces):
-                chunk = SearchChunk(
-                    user_id=user_id,
-                    source_type=source.type,
-                    source_id=source.id,
-                    agent_id=source.agent_id,
-                    memory_type=source.memory_type,
-                    project=source.project,
-                    workspace_id=source.workspace_id,
-                    conversation_id=source.conversation_id,
-                    peer_agent_id=source.peer_agent_id,
-                    run_id=source.run_id,
-                    source_at=source.source_at,
-                    meta={k: v for k, v in source.meta.items() if v is not None},
-                    title=(" ".join(source.title.split()) or "—")[:300],
-                    chunk_index=i,
-                    text=piece,
-                    content_hash=source.hash,
-                    model=model if vectors else None,
+        )
+        for i, piece in enumerate(pieces):
+            chunk = SearchChunk(
+                user_id=user_id,
+                source_type=source.type,
+                source_id=source.id,
+                agent_id=source.agent_id,
+                memory_type=source.memory_type,
+                project=source.project,
+                workspace_id=source.workspace_id,
+                conversation_id=source.conversation_id,
+                peer_agent_id=source.peer_agent_id,
+                run_id=source.run_id,
+                source_at=source.source_at,
+                meta={k: v for k, v in source.meta.items() if v is not None},
+                title=(" ".join(source.title.split()) or "—")[:300],
+                chunk_index=i,
+                text=piece,
+                content_hash=source.hash,
+                model=model if vectors else None,
+            )
+            db.add(chunk)
+            await db.flush()
+            if vectors and i < len(vectors):
+                await db.execute(
+                    text("UPDATE search_chunks SET embedding = CAST(:v AS vector) WHERE id = :id"),
+                    {"v": vector_literal(vectors[i]), "id": chunk.id},
                 )
-                db.add(chunk)
-                await db.flush()
-                if vectors and i < len(vectors):
-                    await db.execute(
-                        text(
-                            "UPDATE search_chunks SET embedding = CAST(:v AS vector) WHERE id = :id"
-                        ),
-                        {"v": vector_literal(vectors[i]), "id": chunk.id},
-                    )
-            done += 1
-    finally:
-        if client is not None:
-            await client.aclose()
+        # Each source on its own: a slow local model never holds a long transaction, and a
+        # pass cut short keeps what it finished.
+        await db.commit()
+        done += 1
     await db.commit()
     return done
 

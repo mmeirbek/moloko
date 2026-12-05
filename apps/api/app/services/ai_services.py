@@ -2,8 +2,9 @@
 
 Voice goes to the local Whisper service first (`stt` in docker-compose: no key, no cost,
 nothing leaves the server); when it is not configured or not ready, to the owner's own
-provider (official API key, spec 13.5). Semantic search always uses the provider: an
-OpenAI-type provider chosen in Settings → Voice & search (or the first enabled one).
+provider (official API key, spec 13.5). Semantic search works the same way: the local
+embedding model (`embed`, EMBED_URL) first, else an OpenAI-type provider chosen in
+Settings → Voice & search (or the first enabled one).
 Anthropic has no speech or embedding API, so it cannot serve these.
 """
 
@@ -25,6 +26,7 @@ from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
 from app.providers.gateway import ModelGateway
 from app.providers.registry import env_api_key, paid_blocked
+from app.services import embed as local_embed
 from app.services.stt import AudioTooLarge, LocalStt, LocalSttFailed
 
 logger = logging.getLogger("moloko.voice")
@@ -161,6 +163,93 @@ def ledger_row(
         output_tokens=0,
         cost_usd=None,
     )
+
+
+@dataclass(frozen=True)
+class Embedder:
+    """Who turns text into vectors for search, and the tag those vectors carry in
+    ``search_chunks.model`` (a query is compared only with chunks of the same tag).
+
+    ``ready=False``: the local model is configured but not answering right now. The index
+    then keeps its local vectors and adds none (no switch to the provider and back, which
+    would re-embed everything twice and cost money)."""
+
+    engine: Literal["local", "provider"]
+    model: str
+    dimensions: int
+    ready: bool = True
+    target: AuxTarget | None = None
+
+
+def local_tag(settings: Settings) -> str:
+    return f"local:{settings.embed_model}"
+
+
+def provider_embedder(target: AuxTarget) -> Embedder:
+    return Embedder("provider", target.embedding_model, target.embedding_dimensions, True, target)
+
+
+async def embedder(
+    db: AsyncSession,
+    gateway: ModelGateway,
+    settings: Settings,
+    user_id: uuid.UUID,
+    *,
+    fallback: bool = False,
+) -> Embedder | None:
+    """The embedder for search, or None (search by meaning switched off, or nothing can
+    embed). The local model when EMBED_URL is set; when it is set but not ready, a
+    not-ready local embedder — or, with ``fallback`` (a query), the provider."""
+    chosen = await load_settings(db, user_id)
+    if not bool(chosen.get("semantic_search", True)):
+        return None
+    if local_embed.configured(settings):
+        local = Embedder("local", local_tag(settings), settings.embed_dimensions)
+        if await local_embed.status(settings) == "ready":
+            return local
+        if not fallback:
+            return Embedder(local.engine, local.model, local.dimensions, ready=False)
+    try:
+        return provider_embedder(await resolve(db, gateway, settings, user_id))
+    except AiServiceUnavailable:
+        return None
+
+
+async def embed_texts(
+    db: AsyncSession,
+    gateway: ModelGateway,
+    settings: Settings,
+    user_id: uuid.UUID,
+    engine: Embedder,
+    texts: list[str],
+) -> list[list[float]]:
+    """Vectors for ``texts``; the call goes to Costs (local: free, cost 0). The caller
+    commits. Raises on failure (local: LocalEmbedFailed; provider: its error)."""
+    if engine.engine == "local":
+        vectors, tokens = await local_embed.embed(settings, texts)
+        db.add(
+            UsageRecord(
+                user_id=user_id,
+                source="search",
+                provider_kind="local",
+                model=settings.embed_model,
+                input_tokens=tokens,
+                output_tokens=0,
+                cost_usd=Decimal(0),
+            )
+        )
+        return vectors
+    target = engine.target
+    assert target is not None
+    client = adapter(gateway, target)
+    try:
+        vectors, used = await client.embed(
+            texts, target.embedding_model, target.embedding_dimensions
+        )
+    finally:
+        await client.aclose()
+    db.add(ledger_row(user_id, target, "search", target.embedding_model, used))
+    return vectors
 
 
 @dataclass(frozen=True)

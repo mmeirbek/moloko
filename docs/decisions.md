@@ -1414,6 +1414,16 @@ every choice below is the agent's and open to change.
 | 2026-12-05 | **The phone's video editor has one navigation**: the stage strip; a tap on a stage opens its panel (the separate Script / Voice / Video tabs are gone). | Two navigations for the same three panels. |
 | 2026-12-05 | **Settings appear once in the desktop sidebar**, as the gear next to the owner's name (`SIDEBAR_SECTIONS`); the phone's «Работа» sheet keeps the Settings tile (the phone has no gear). | Owner's review. |
 
+## Local embedding model for search: `embed` (2026-12-05)
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-05 | **Search by meaning without a paid API**: optional service `embed` (compose profile `embed`, port 8300, internal network only) = Hugging Face text-embeddings-inference, official CPU image `cpu-1.10.1` pinned by digest, serving **BAAI/bge-m3** (MIT, multilingual, 1024 dimensions) from its ONNX weights. The backend (`app/services/embed.py`, `EMBED_URL`) speaks its OpenAI-compatible `/v1/embeddings`. Same pattern as `stt`: the local model first, else the owner's OpenAI-type provider; calls go to Costs as `local`, cost 0. | Prod had 33 chunks and 0 embeddings: embeddings came only from a paid provider, and the owner keeps `ALLOW_PAID_API_KEYS=false`. |
+| 2026-12-05 | **The model is downloaded by a one-off job** `embed-models` (the same TEI image, `infrastructure/embed/download.sh`: pinned Hugging Face commit, every file SHA-256 checked) into the `embed-models` volume on its own network `embed-download`; `embed` has no internet (`HF_HUB_OFFLINE=1`), runs as uid 10001 on a read-only filesystem and waits until the download is complete. Its healthcheck is healthy while the download runs (like `stt`), so `deploy.sh` does not wait for 2.3 GB. | Keep the serving container offline; no image of our own to build. |
+| 2026-12-05 | **Chunks carry their model's tag** (`search_chunks.model`: `local:BAAI/bge-m3`, or the provider's model name as before). A query is compared only with chunks of the same tag and the same vector size (`vector_dims`); a changed model re-embeds every source (the indexer already compared `(hash, model)`). Chunks without vectors get them once the local model is ready, at most `SEARCH_EMBED_CHUNKS_PER_PASS` (32) chunks per 30-second pass; each source is committed on its own. | No mixed vector spaces; a backfill on a CPU model (~1.8 s per 1200-character chunk) never holds the worker or a long transaction. |
+| 2026-12-05 | **A configured local model that is down pauses vectors; it does not switch the index to the provider.** The index keeps its local vectors and re-indexes only changed text (without vectors until the model is back). A query may still use the provider, but only finds chunks of the provider's tag. | Switching to the provider and back would re-embed everything twice and cost money. |
+| 2026-12-05 | **Still no vector index (HNSW).** The column has no fixed size, an HNSW index would need a fixed-size expression index per model, and every query filters by owner, scope and model, which an approximate index answers poorly. Exact search is fine for a personal index (tens to a few thousand chunks). | Simplest correct option; revisit past ~50 000 chunks. |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1514,6 +1524,9 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | @anthropic-ai/claude-code (Claude Code CLI, npm, in the `claude-code` image) | 2.1.331 (npm lockfile, sha512 per platform) | Proprietary («© Anthropic PBC. All rights reserved», Anthropic's terms); installed at build time, not redistributed | Agents' coding tasks with the owner's Claude subscription | #63 | 2026-12-03 |
 | **Sprint 15 (2026-12-01)** | | | | | |
 | remsky/Kokoro-FastAPI (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | v0.10.0 @sha256:f54c5960… | Apache-2.0 (Kokoro-82M weights Apache-2.0) | Optional local speech output | 15 | 2026-12-01 |
+| **Local embeddings (2026-12-05)** | | | | | |
+| huggingface/text-embeddings-inference (image `ghcr.io/huggingface/text-embeddings-inference`, CPU) | cpu-1.10.1 @sha256:65757d88… | Apache-2.0 | Optional local embeddings for search (`embed`, `embed-models`) | embed | 2026-12-05 |
+| BAAI/bge-m3 (model weights, ONNX, downloaded at run time) | commit 5617a9f, SHA-256 per file (`infrastructure/embed/download.sh`) | MIT | The embedding model | embed | 2026-12-05 |
 | **Russian voice, Piper (#117, 2026-12-04)** | | | | | |
 | OHF-Voice/piper1-gpl (`piper-tts[http]`, PyPI, in the `tts-ru` image, run as a separate process) | 1.9.0 (uv.lock hashes) | GPL-3.0-or-later (not imported by moloko's code) | Russian/English speech synthesis | #117 | 2026-12-04 |
 | onnxruntime / flask / pathvalidate (via piper-tts) | uv.lock | MIT / BSD-3-Clause / MIT | Piper's inference and HTTP server | #117 | 2026-12-04 |

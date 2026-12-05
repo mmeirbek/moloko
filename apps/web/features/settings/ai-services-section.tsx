@@ -53,6 +53,30 @@ function VoiceStatus({ data }: { data: AiServices }) {
   );
 }
 
+/** Who embeds texts for search by meaning: the local model on the server, the provider, or nobody. */
+function SearchStatus({ data }: { data: AiServices }) {
+  const t = useTranslations("aiServices");
+  const local = data.local_embed_status;
+  // "BAAI/bge-m3" → "bge-m3"
+  const model = (data.local_embed_model ?? "").split("/").pop() ?? "";
+  return (
+    <div className="flex flex-col gap-1 text-sm" data-testid="search-engine">
+      <p>
+        {data.search_engine === "local"
+          ? t("searchLocal", { model })
+          : data.available
+            ? t("active", { name: data.active_provider_name ?? "" })
+            : t("unavailable")}
+      </p>
+      {local !== "off" && local !== "ready" && (
+        <p className="text-xs text-muted-foreground">
+          {local === "loading" ? t("embedLoading", { model }) : t("embedDown", { model })}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
   const t = useTranslations("aiServices");
   const toMessage = useErrorMessage();
@@ -89,9 +113,7 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
           }}
         >
           <VoiceStatus data={data} />
-          <p className="text-sm">
-            {data.available ? t("active", { name: data.active_provider_name ?? "" }) : t("unavailable")}
-          </p>
+          <SearchStatus data={data} />
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-provider">{t("provider")}</Label>
@@ -120,7 +142,7 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4" checked={semantic} onChange={(e) => setSemantic(e.target.checked)} />
-            {t("semantic")}
+            {data.search_engine === "local" ? t("semanticLocal") : t("semantic")}
           </label>
           {status.data && (
             <p className="text-xs text-muted-foreground">

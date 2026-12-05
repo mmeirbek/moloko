@@ -19,6 +19,13 @@ class AiServicesOut(BaseModel):
     # downloaded yet) | error | unreachable — and its model.
     local_stt_status: Literal["off", "ready", "loading", "missing", "error", "unreachable"]
     local_stt_model: str | None
+    # Search by meaning: the local embedding model (EMBED_URL) first, else the provider.
+    # search_engine None = nothing can embed right now (search by words only).
+    search_engine: Literal["local", "provider"] | None
+    search_model: str | None  # the model that embeds texts right now
+    # The local embedding service: off (EMBED_URL empty) | ready | loading | unreachable.
+    local_embed_status: Literal["off", "ready", "loading", "unreachable"]
+    local_embed_model: str | None
     transcription_model: str
     embedding_model: str
     embedding_dimensions: int
