@@ -17,7 +17,7 @@ from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from app.claude_code.client import PROVIDER, ClaudeCodeClient
-from app.providers.base import ProviderError, Usage
+from app.providers.base import ProviderError, RemoteTools, Usage
 from app.runtimes.cli_run import (
     EXCERPT,
     emit_step,
@@ -28,6 +28,7 @@ from app.runtimes.cli_run import (
     take_notes,
     turn_pictures,
 )
+from app.services import agent_github
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -172,16 +173,26 @@ async def run_with_claude_code(
     async with ctx.sessionmaker() as db:
         workspace = await workspace_for_task(db, ctx.settings, ctx.task_id)
         await db.commit()
+        github = await agent_github.for_task(db, ctx.settings, ctx.user_id)
     session_id: str | None = (setup.run.state or {}).get("claude_session_id")
     steps = setup.steps
     final = ""
-    text = task_prompt(system + await skills_section(ctx, setup, workspace.id), prompt)
+    skills = await skills_section(ctx, setup, workspace.id)
+    text = task_prompt(f"{system}{skills}\n\n{github.instruction}", prompt)
     started = time.monotonic()
     while True:
         await runtime._ensure_working(ctx)
         images = await turn_pictures(ctx, workspace.id, pictures)
         await open_cli_turn(ctx, setup, text, images)
         reader = StreamReader()
+        git = mcp = None
+        if github.on:  # a fresh task key for each CLI turn: GitHub through moloko
+            key = agent_github.mint_key(
+                ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id)
+            )
+            git = RemoteTools(ctx.settings.agent_git_url.strip(), key)
+            if ctx.settings.chat_mcp_url.strip():
+                mcp = RemoteTools(ctx.settings.chat_mcp_url.strip(), key)
         exit_code: int | None = None
         stderr = ""
         events = client.run(
@@ -190,6 +201,9 @@ async def run_with_claude_code(
             model=setup.target.model,
             session_id=session_id,
             images=images,
+            mcp=mcp,
+            git=git,
+            git_user=github.login,
         )
         # Closed at once when we leave (a stop, a pause, the time limit): the service ends
         # Claude Code as soon as the connection closes.

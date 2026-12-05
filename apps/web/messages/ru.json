@@ -794,6 +794,7 @@
         "other": "Инструмент «{tool}»",
         "github_checkout": "Скачивает {repo} в рабочую папку",
         "github_commit_files": "Сохраняет изменения в {repo} ({branch})",
+        "github_push": "Отправляет коммиты в {repo} ({branch})",
         "cmd_tests": "Тесты",
         "cmd_browserTests": "Браузерные тесты",
         "cmd_build": "Сборка проекта",
@@ -827,6 +828,7 @@
         "github_list_repos": "Посмотрел список репозиториев",
         "github_checkout": "Скачал {repo} в рабочую папку",
         "github_commit_files": "Сохранил изменения в {repo} ({branch})",
+        "github_push": "Отправил коммиты в {repo} ({branch})",
         "web_search": "Поискал в интернете: {query}",
         "web_fetch": "Открыл {host}",
         "browser_screenshot": "Сделал снимок {host}",
@@ -1548,6 +1550,10 @@
       "github_commit_files": {
         "summary": "Коммит в {repo}@{branch} (файлов: {count}): {message}",
         "consequences": "Один коммит с этими файлами будет отправлен в эту ветку (её создадут, если её нет) и виден всем, у кого есть доступ."
+      },
+      "github_push": {
+        "summary": "git push в {repo}: {branch}",
+        "consequences": "Коммиты агента будут отправлены на GitHub в эту ветку (её создадут, если её нет) и видны всем, у кого есть доступ к репозиторию."
       }
     },
     "reasons": {
@@ -1577,7 +1583,8 @@
         "otherIn": "использовать «{tool}» для {scope}",
         "terminal_run_packages": "запускать {scope} со скачиванием пакетов",
         "github_checkout": "скачивать {scope} в свою папку",
-        "github_commit_files": "коммитить файлы в {scope}"
+        "github_commit_files": "коммитить файлы в {scope}",
+        "github_push": "делать git push в {scope}"
       }
     }
   },
@@ -1902,7 +1909,8 @@
       "terminal_run_packages": "Выполнить {program} и скачать пакеты",
       "terminal_run_packages_plain": "Выполнить команду и скачать пакеты",
       "github_checkout": "Скачать {repo} в рабочую папку",
-      "github_commit_files": "Сохранить файлы в GitHub ({repo}, {branch})"
+      "github_commit_files": "Сохранить файлы в GitHub ({repo}, {branch})",
+      "github_push": "Отправить коммиты в GitHub ({repo}, {branch})"
     },
     "taskQuestion": {
       "title": "Агент ждёт вашего ответа",

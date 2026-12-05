@@ -5,6 +5,12 @@
 
 const TITLE_MAX = 90;
 
+/** The branches of a Claude Code task's `git push` (`branches`: branch → commit). */
+export function pushedBranches(args: Record<string, unknown>): string {
+  const branches = args.branches;
+  return branches && typeof branches === "object" ? Object.keys(branches).join(", ") : "";
+}
+
 /** One readable line: no code blocks or [[markers]], whitespace collapsed, cut at a word. */
 export function shortText(text: string, limit = TITLE_MAX): string {
   const clean = (text || "")
@@ -80,6 +86,8 @@ export function approvalOp(tool: string, args: Record<string, unknown> | undefin
       return { key: tool, params: { file: fileName(a.path), repo: s("repo") } };
     case "github_commit_files":
       return { key: tool, params: { repo: s("repo"), branch: s("branch", 40) } };
+    case "github_push":
+      return { key: tool, params: { repo: s("repo"), branch: shortText(pushedBranches(a), 40) } };
     case "github_create_pull_request":
       return { key: tool, params: { repo: s("repo") } };
     case "memory_save":

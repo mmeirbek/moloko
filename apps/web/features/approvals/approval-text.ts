@@ -1,4 +1,5 @@
 import type { ApprovalOut } from "@moloko/shared-types";
+import { pushedBranches } from "@/lib/notifications/text";
 
 /** Long text for a one-line summary (the full arguments stay under «exact arguments»). */
 const short = (text: string, max = 120) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -38,6 +39,8 @@ export function opParams(approval: Pick<ApprovalOut, "tool_name" | "args">): Rec
     }
     case "github_create_pull_request":
       return { repo: s("repo"), head: s("head"), base: s("base"), title: s("title") };
+    case "github_push":
+      return { repo: s("repo"), branch: pushedBranches(a) };
     case "memory_save":
       return { title: s("title") };
     case "browser_screenshot":

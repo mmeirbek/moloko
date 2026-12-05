@@ -390,6 +390,10 @@ def test_repository_and_package_actions_in_plain_words() -> None:
     assert approval_text("en", "github_commit_files", commit) == (
         "Commit files to GitHub (mmeirbek/moloko, feature/ui)"
     )
+    pushed = {"repo": "mmeirbek/moloko", "branches": {"feature/ui": "a" * 40}}
+    assert approval_text("ru", "github_push", pushed) == (
+        "Отправить коммиты в GitHub (mmeirbek/moloko, feature/ui)"
+    )
 
 
 def test_the_push_contact_is_never_a_placeholder_apple_refuses() -> None:

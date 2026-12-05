@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import require_auth
 from app.api.v1 import (
+    agent_git,
     agents,
     ai_services,
     auth,
@@ -112,6 +113,9 @@ api_router.include_router(ide.router)
 # A chat answer's tools for Claude Code (MCP): a short-lived key minted for that answer
 # (Authorization: Bearer mcc_…), never the session cookie or anonymous; exempt from CSRF.
 api_router.include_router(chat_mcp.router)
+# git for agents' tasks run by Claude Code: a task key (Authorization: Bearer mgt_…), never
+# the session cookie or anonymous; exempt from CSRF (services/agent_github.py).
+api_router.include_router(agent_git.router)
 
 # Paths (method, path) that may be called without a session.
 PUBLIC_ROUTES = frozenset(

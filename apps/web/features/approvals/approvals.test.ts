@@ -121,6 +121,7 @@ describe("localized approval texts", () => {
         "github_commit_files",
         "Commit to me/app@ui (files: 3): Header",
       ],
+      ["github_push", { repo: "me/app", branches: { "fix/a": "a".repeat(40) } }, "github_push", "git push to me/app: fix/a"],
       ["terminal_run", { command: "npm ci", network: "packages" }, "terminal_run_packages", "Run with package downloads: npm ci"],
       ["terminal_run", { command: "npm test" }, "terminal_run", "Run: npm test"],
     ];
