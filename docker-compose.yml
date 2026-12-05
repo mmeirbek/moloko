@@ -762,8 +762,9 @@ services:
       start_period: 10s
     logging: *logging
 
-  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + the Stockfish engine as a separate
-  # program (apps/chess). Only the backend and the worker reach it (internal network + a token);
+  # Chess (optional, COMPOSE_PROFILES=chess): chess.js rules + Stockfish (analysis, the teacher) and
+  # Lc0 with the Maia networks (the human-like opponent), separate programs (apps/chess). Only the
+  # backend and the worker reach it (internal network + a token);
   # no internet, no volumes, no Docker socket. Idle (0 % CPU) between analyses.
   chess:
     build:

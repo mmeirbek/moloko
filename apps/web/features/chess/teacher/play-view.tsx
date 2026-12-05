@@ -62,10 +62,13 @@ function NewGame({ overview, onStarted }: { overview: CoachOverviewOut; onStarte
               )}
             >
               <span className="font-semibold">{l.level}</span>
-              <span className="text-[11px] opacity-80">≈{l.elo}</span>
+              <span className="text-[11px] opacity-80">{l.kind === "human" ? `≈${l.elo}` : t("engine")}</span>
             </button>
           ))}
         </div>
+        <p className="text-xs text-muted-foreground" data-testid="level-kind">
+          {overview.levels.find((l) => l.level === level)?.kind === "engine" ? t("engineHint") : t("humanHint")}
+        </p>
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">{t("color")}</legend>

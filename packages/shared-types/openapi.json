@@ -3781,6 +3781,14 @@
             "title": "Elo",
             "type": "integer"
           },
+          "kind": {
+            "enum": [
+              "human",
+              "engine"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "level": {
             "title": "Level",
             "type": "integer"
@@ -3788,7 +3796,8 @@
         },
         "required": [
           "level",
-          "elo"
+          "elo",
+          "kind"
         ],
         "title": "CoachLevelOut",
         "type": "object"

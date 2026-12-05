@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "moloko's chess service: chess.js rules + the Stockfish engine over UCI",
+  "description": "moloko's chess service: chess.js rules + Stockfish and Lc0/Maia over UCI",
   "engines": {
     "node": ">=22.18"
   },

@@ -4961,6 +4961,11 @@ export interface components {
         CoachLevelOut: {
             /** Elo */
             elo: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "human" | "engine";
             /** Level */
             level: number;
         };

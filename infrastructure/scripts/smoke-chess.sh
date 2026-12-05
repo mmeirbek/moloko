@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smoke check of a built chess image: no network, read-only, one position through Stockfish.
+# Smoke check of a built chess image: no network, read-only, one position through Stockfish
+# and one move of Maia (Lc0) for every installed rating.
 #   infrastructure/scripts/smoke-chess.sh moloko-chess:ci
 set -euo pipefail
 IMAGE="${1:?usage: smoke-chess.sh <image>}"
@@ -22,5 +23,13 @@ const call = (path, body) => fetch("http://127.0.0.1:8097" + path, { method: "PO
   const line = data.positions?.[0]?.lines?.[0];
   if (res.status !== 200 || line?.san !== "Rd8#") throw new Error("unexpected answer: " + JSON.stringify(data));
   console.log("chess smoke ok:", line.san, "mate", line.mate);
+  const { maia } = await (await fetch("http://127.0.0.1:8097/health")).json();
+  if (!Array.isArray(maia) || maia.length === 0) throw new Error("no Maia networks installed");
+  for (const rating of maia) {
+    const played = await call("/v1/play", { fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", maia: rating });
+    const move = await played.json();
+    if (played.status !== 200 || !move.san) throw new Error("Maia " + rating + ": " + JSON.stringify(move));
+    console.log("maia", rating, "after 1. e4:", move.san);
+  }
 })().catch((e) => { console.error(e.message); process.exit(1); });
 '

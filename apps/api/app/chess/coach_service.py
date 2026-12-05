@@ -150,6 +150,7 @@ async def _coach_reply(engine: CoachEngine, settings: Settings, game: ChessCoach
         nodes=min(level.nodes, settings.chess_coach_nodes),
         skill=level.skill,
         elo=level.uci_elo,
+        maia=level.maia,
     )
     game.moves = [
         *game.moves,
