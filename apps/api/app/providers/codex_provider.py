@@ -1,8 +1,9 @@
 """Provider kind ``codex``: the models of the owner's ChatGPT plan through Codex (service
 `codex`). Agents' tasks with these models run in the task's workspace (runtimes/codex_run.py);
 a chat answer runs too (owner: «кодекс модели не работают» — the chat's default was a Codex
-model): the conversation goes to Codex as one prompt in a scratch folder of its own, and its
-reply streams back message by message (Codex streams whole messages, not tokens)."""
+model): the conversation goes to Codex as one prompt in a scratch folder of its own, with the
+pictures the owner attached as image inputs, and its reply streams back message by message
+(Codex streams whole messages, not tokens)."""
 
 from __future__ import annotations
 
@@ -12,7 +13,15 @@ from typing import Any
 
 from app.codex.client import CodexClient
 from app.core.config import Settings
-from app.providers.base import ChatChunk, ChatRequest, ChatResult, ModelInfo, ProviderError, Usage
+from app.providers.base import (
+    ChatChunk,
+    ChatRequest,
+    ChatResult,
+    ImagePart,
+    ModelInfo,
+    ProviderError,
+    Usage,
+)
 
 # Under the workspaces volume, which both the backend and the codex service mount.
 CHAT_FOLDER = ".codex-chat"
@@ -20,19 +29,55 @@ CHAT_FOLDER = ".codex-chat"
 CHAT_WAIT_SECONDS = 90
 
 
-def chat_prompt(req: ChatRequest) -> str:
-    """The conversation as one prompt: Codex keeps no history of a chat between calls."""
+# Pictures sent to a CLI in one chat answer: at most this many base64 characters, the newest
+# kept first (the services' body limit is 32 MB; Anthropic's request limit is 32 MB too).
+CLI_IMAGE_BUDGET = 20_000_000
+
+
+def chat_prompt(
+    req: ChatRequest, image_budget: int = CLI_IMAGE_BUDGET
+) -> tuple[str, tuple[ImagePart, ...]]:
+    """The conversation as one prompt (the CLIs keep no history of a chat between calls) and
+    the pictures that go with it. The chat already chose which pictures the model sees (the
+    new message's and the last few of the conversation, CHAT_CONTEXT_IMAGES); they are
+    numbered in the text where they were attached and sent after it as images, in order;
+    when they exceed ``image_budget`` the oldest are left out."""
+    sent: set[tuple[int, int]] = set()
+    room = image_budget
+    for mi in range(len(req.messages) - 1, -1, -1):
+        m = req.messages[mi]
+        if m.role != "user":
+            continue
+        for ii in range(len(m.images) - 1, -1, -1):
+            size = len(m.images[ii].data_b64)
+            if size <= room:
+                sent.add((mi, ii))
+                room -= size
     lines = [req.system.strip(), ""] if req.system else []
     lines.append(
         "Answer the owner's last message in this conversation as a helpful assistant. Do not "
         "change files unless the owner asks for it."
     )
-    for m in req.messages:
-        if m.role in ("user", "assistant") and m.content.strip():
-            who = "Owner" if m.role == "user" else "You"
-            note = " [attached a picture you cannot see here]" if m.images else ""
-            lines.append(f"\n{who}:{note}\n{m.content.strip()}")
-    return "\n".join(lines)
+    images: list[ImagePart] = []
+    for mi, m in enumerate(req.messages):
+        if m.role not in ("user", "assistant") or not (m.content.strip() or m.images):
+            continue
+        who = "Owner" if m.role == "user" else "You"
+        numbers: list[str] = []
+        missing = 0
+        for ii, image in enumerate(m.images):
+            if (mi, ii) in sent:
+                images.append(image)
+                numbers.append(str(len(images)))
+            else:
+                missing += 1
+        note = ""
+        if numbers:
+            note += f" [attached picture {', '.join(numbers)}: see the images after the text]"
+        if missing:
+            note += f" [attached {missing} picture(s) that are not sent again]"
+        lines.append(f"\n{who}:{note}\n{m.content.strip()}")
+    return "\n".join(lines), tuple(images)
 
 
 class CodexProvider:
@@ -59,9 +104,11 @@ class CodexProvider:
         texts: list[str] = []
         usage = Usage()
         completed = False
+        prompt, images = chat_prompt(req)
         async for event in self._client.run(
             cwd=CHAT_FOLDER,
-            prompt=chat_prompt(req),
+            prompt=prompt,
+            images=images,
             model=req.model,
             thread_id=None,
             wait_seconds=CHAT_WAIT_SECONDS,

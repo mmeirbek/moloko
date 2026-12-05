@@ -178,3 +178,32 @@ def test_a_git_workspace_keeps_the_inbox_out_of_commits(tmp_path: Path) -> None:
     lines = (tmp_path / ".git" / "info" / "exclude").read_text().splitlines()
     assert lines == ["# git ls-files --others", "/inbox/"]
     assert sorted(p.name for p in inbox.iterdir()) == ["a-2.txt", "a.txt"]
+
+
+async def test_an_iphone_photo_sent_to_a_task_gets_a_jpeg_copy_its_agents_can_view(
+    tool_app: FastAPI,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.attachments import sniff
+    from tests.test_chat_attachments import HEIC_PHOTO
+
+    monkeypatch.setattr(mock_provider, "_handlers", [lambda req: ChatResult(text="Done.")])
+    async with logged_in_client(tool_app) as client:
+        headers = await csrf_headers(client)
+        agent = await tool_agent(client, tools=["fs_read"])
+        task_id = (await run_agent(client, agent["id"], "Look at my photo")).json()["task"]["id"]
+        resp = await client.post(
+            f"/api/v1/tasks/{task_id}/files",
+            files={"file": ("IMG_0001.HEIC", HEIC_PHOTO, "image/heic")},
+            headers=headers,
+        )
+        assert resp.status_code == 201, resp.text
+        out = resp.json()
+        await drain(tool_app, tool_app.state.queue)
+    assert out["path"] == "inbox/IMG_0001.jpg" and out["content_type"] == "image/jpeg"
+    [original] = ws_file(tool_app, "inbox/IMG_0001.HEIC")
+    [copy] = ws_file(tool_app, "inbox/IMG_0001.jpg")
+    assert original.read_bytes() == HEIC_PHOTO
+    assert sniff(copy.read_bytes()[:16]) == ("image", "image/jpeg")
+    assert out["size"] == copy.stat().st_size
+    assert sorted(p.name for p in copy.parent.iterdir()) == ["IMG_0001.HEIC", "IMG_0001.jpg"]

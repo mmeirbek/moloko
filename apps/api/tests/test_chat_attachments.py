@@ -393,3 +393,73 @@ async def test_pictures_go_to_the_model_and_pdf_text_is_extracted(
         )
         assert resp.status_code == 204
         assert not folder.exists()
+
+
+HEIC_PHOTO = (Path(__file__).parent / "fixtures" / "photo.heic").read_bytes()  # 600x200: red|blue
+
+
+def test_an_iphone_photo_is_recognised_from_its_bytes() -> None:
+    from app.services.attachments import HEIC, sniff
+
+    assert sniff(HEIC_PHOTO[:64]) == ("image", HEIC)
+    # a HEIF that names its brand only among the compatible ones (major "mif1")
+    mif1 = b"\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1heic"
+    assert sniff(mif1) == ("image", HEIC)
+    assert sniff(b"\x00\x00\x00\x18ftypavif\x00\x00\x00\x00avifmif1") is None  # not HEVC
+    assert sniff(b"\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp41") is None  # a video
+
+
+async def test_an_iphone_heic_photo_reaches_the_model_as_a_jpeg(
+    app_factory: AppFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import base64
+    import io
+
+    from PIL import Image
+
+    from app.services.images import image_size
+
+    seen = capture_requests(monkeypatch)
+    app = await owner_app(app_factory, chat_image_model_max_side=300)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = await new_chat(client)
+        photo = (await upload(client, chat["id"], "IMG_0001.HEIC", HEIC_PHOTO, "image/heic")).json()
+        assert photo["kind"] == "image" and photo["content_type"] == "image/heic"
+        status, _ = await send(client, chat["id"], "What is in the photo?", [photo["id"]])
+        assert status == 200
+        # the page shows the JPEG copy (few browsers show HEIC); the original stays
+        url = f"/api/v1/chats/{chat['id']}/attachments/{photo['id']}/content"
+        shown = await client.get(url)
+        assert shown.headers["content-type"] == "image/jpeg"
+        assert "IMG_0001.jpg" in shown.headers["content-disposition"]
+        original = await client.get(url, params={"original": "true"})
+        assert original.content == HEIC_PHOTO
+        assert original.headers["content-type"] == "image/heic"
+    [image] = seen[-1].messages[-1].images
+    assert image.media_type == "image/jpeg"
+    jpeg = base64.b64decode(image.data_b64)
+    assert jpeg == shown.content
+    assert image_size(jpeg, "image/jpeg") == (300, 100)  # downscaled to the long side
+    with Image.open(io.BytesIO(jpeg)) as decoded:
+        rgb = decoded.convert("RGB")
+    left, right = rgb.getpixel((10, 50)), rgb.getpixel((290, 50))
+    assert isinstance(left, tuple) and isinstance(right, tuple)
+    assert left[0] > 200 and left[2] < 60  # red stays red
+    assert right[2] > 200 and right[0] < 60  # blue stays blue
+
+
+async def test_a_broken_heic_is_kept_and_described(
+    app_factory: AppFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = capture_requests(monkeypatch)
+    app = await owner_app(app_factory)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = await new_chat(client)
+        broken = HEIC_PHOTO[:40] + b"\x00" * 100
+        photo = (await upload(client, chat["id"], "bad.heic", broken, "image/heic")).json()
+        assert photo["kind"] == "image"
+        await send(client, chat["id"], "And this?", [photo["id"]])
+    assert seen[-1].messages[-1].images == ()
+    assert "could not be decoded" in seen[-1].messages[-1].content

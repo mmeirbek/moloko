@@ -61,6 +61,9 @@ FAKE_CODEX = "\n".join(
         "#!/bin/sh",
         'printf \'%s\\n\' "$@" > "$CODEX_FAKE_DIR/args"',
         'cat > "$CODEX_FAKE_DIR/stdin"',
+        # the pictures it was given: kept to compare (the service removes its own copies)
+        'for a in "$@"; do case "$a" in --image=*) cp "${a#--image=}" "$CODEX_FAKE_DIR/";; '
+        "esac; done",
         'case "$1" in',
         '  login) echo "Logged in using ChatGPT" >&2; exit 0 ;;',
         '  --version) echo "codex-cli 0.166.0"; exit 0 ;;',
@@ -361,14 +364,14 @@ def test_a_text_only_model_gets_the_chat_without_its_pictures() -> None:
         messages=(
             ChatMessage(
                 role="user",
-                content="Что на фото?",
+                content="What is in the photo?",
                 images=(ImagePart(media_type="image/png", data_b64="AAAA"),),
             ),
         ),
     )
     plain = without_images(req)
     assert plain.messages[0].images == ()
-    assert plain.messages[0].content.startswith("Что на фото?")
+    assert plain.messages[0].content.startswith("What is in the photo?")
     assert "1 picture(s)" in plain.messages[0].content
 
 
@@ -421,3 +424,77 @@ async def test_saving_the_github_token_gives_it_to_codex(
         assert sent[-1] == {"token": token, "login": "owner"}
         await client.put("/api/v1/integrations/github", json={"enabled": False}, headers=headers)
     assert sent[-1] == {"token": None, "login": None}  # switched off: Codex loses it
+
+
+def test_codex_exec_gets_the_pictures_as_image_files_removed_after_the_run(
+    codex_server: str, tmp_path: Path
+) -> None:
+    import base64
+
+    auth = {"Authorization": "Bearer secret-token"}
+    jpeg, png = b"\xff\xd8\xff\xe0 a photo", b"\x89PNG\r\n\x1a\n a screenshot"
+    images = [
+        {"media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()},
+        {"media_type": "image/png", "data": base64.b64encode(png).decode()},
+    ]
+    body = {"cwd": "task1", "prompt": "What is in it?", "thread_id": "th-0", "images": images}
+    resp = httpx.post(f"{codex_server}/v1/run", headers=auth, json=body)
+    assert resp.status_code == 200 and json.loads(resp.text.splitlines()[-1])["code"] == 0
+    args = (tmp_path / "args").read_text().split("\n")
+    given = [a.removeprefix("--image=") for a in args if a.startswith("--image=")]
+    assert [Path(p).name for p in given] == ["picture-1.jpg", "picture-2.png"]
+    assert args.index("resume") < args.index(f"--image={given[0]}")  # resume's own option
+    assert args[-2] == "-"  # the prompt still comes on stdin
+    assert (tmp_path / "picture-1.jpg").read_bytes() == jpeg
+    assert (tmp_path / "picture-2.png").read_bytes() == png
+    assert not Path(given[0]).parent.exists()  # removed after the run
+    assert not list((tmp_path / "ws").rglob("picture-*"))  # never in the workspaces
+    bad = {"cwd": "task1", "prompt": "x", "images": [{"media_type": "text/html", "data": "PA=="}]}
+    assert httpx.post(f"{codex_server}/v1/run", headers=auth, json=bad).status_code == 400
+
+
+async def test_a_codex_chat_answer_sees_the_owners_photos(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.providers.base import ChatMessage, ChatRequest, ImagePart
+    from app.providers.codex_provider import CodexProvider
+
+    runs: list[dict[str, Any]] = []
+    app = await _codex_app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [TURN]))
+    photo = ImagePart(media_type="image/jpeg", data_b64="/9j/AAAA")
+    shot = ImagePart(media_type="image/png", data_b64="iVBORw0K")
+    req = ChatRequest(
+        model="gpt-6-sol",
+        messages=(
+            ChatMessage(role="user", content="Here is a photo", images=(photo,)),
+            ChatMessage(role="assistant", content="I see it."),
+            ChatMessage(role="user", content="And the screenshot?", images=(shot,)),
+        ),
+    )
+    _ = [c async for c in CodexProvider(app.state.settings).stream(req)]
+    [call] = runs
+    assert call["images"] == [
+        {"media_type": "image/jpeg", "data": "/9j/AAAA"},
+        {"media_type": "image/png", "data": "iVBORw0K"},
+    ]
+    assert "picture 1: see the images after the text]\nHere is a photo" in call["prompt"]
+    assert "Owner: [attached picture 2: see the images after the text]" in call["prompt"]
+    assert "cannot see" not in call["prompt"]
+
+
+def test_pictures_beyond_the_budget_are_left_out_oldest_first() -> None:
+    from app.providers.base import ChatMessage, ChatRequest, ImagePart
+    from app.providers.codex_provider import chat_prompt
+
+    old, new = ImagePart("image/png", "A" * 60), ImagePart("image/jpeg", "B" * 60)
+    req = ChatRequest(
+        model="m",
+        messages=(
+            ChatMessage(role="user", content="first", images=(old,)),
+            ChatMessage(role="user", content="second", images=(new,)),
+        ),
+    )
+    prompt, images = chat_prompt(req, image_budget=100)
+    assert images == (new,)
+    assert "[attached 1 picture(s) that are not sent again]\nfirst" in prompt
+    assert "[attached picture 1: see the images after the text]\nsecond" in prompt

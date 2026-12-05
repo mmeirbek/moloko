@@ -31,6 +31,20 @@ IMAGE_TYPES = {
 }
 
 
+HEIC = "image/heic"
+# ISO-BMFF brands of HEIF pictures coded with HEVC (an iPhone's photos: "heic").
+_HEIC_BRANDS = {b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx"}
+
+
+def is_heic(data: bytes) -> bool:
+    """An HEIC/HEIF picture: its ``ftyp`` box names an HEVC brand (major or compatible)."""
+    if data[4:8] != b"ftyp" or len(data) < 12:
+        return False
+    size = int.from_bytes(data[:4], "big")
+    brands = [data[8:12]] + [data[i : i + 4] for i in range(16, min(size, len(data)) - 3, 4)]
+    return any(b in _HEIC_BRANDS for b in brands)
+
+
 def sniff(data: bytes) -> tuple[str, str] | None:
     """(kind, content type) from the file's first bytes — the client's type is not trusted."""
     for magic, media in IMAGE_TYPES.items():
@@ -38,6 +52,8 @@ def sniff(data: bytes) -> tuple[str, str] | None:
             return IMAGE, media
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return IMAGE, "image/webp"
+    if is_heic(data):
+        return IMAGE, HEIC
     if data.startswith(b"%PDF-"):
         return PDF, "application/pdf"
     return None
