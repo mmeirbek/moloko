@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [[package]]
@@ -358,6 +358,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "faster-whisper" },
     { name = "huggingface-hub" },
+    { name = "onnx-asr", extra = ["cpu"] },
     { name = "python-multipart" },
     { name = "uvicorn" },
 ]
@@ -376,6 +377,7 @@ requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
     { name = "faster-whisper", specifier = "==1.2.1" },
     { name = "huggingface-hub", specifier = ">=0.36" },
+    { name = "onnx-asr", extras = ["cpu"], git = "https://github.com/istupakov/onnx-asr?rev=0f2e6efc380e4eeef6f63df97fff3f7cc6813cff" },
     { name = "python-multipart", specifier = "==0.0.33" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
@@ -436,6 +438,19 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/6f/c9/47094f597015009f310b8c900def59065ef1ff5a6fe7b51fc65ec58ec2c6/numpy-2.5.4-cp312-cp312-win32.whl", hash = "sha256:9968ab7e49b93ac6e1c3b2239732183152c9150f16308d30b66a372cffe3483c", size = 6138936, upload-time = "2026-10-10T20:03:01.626Z" },
     { url = "https://files.pythonhosted.org/packages/12/33/fefe62073dc8acfd0f2b9ed7c003af2f50aa61555e113e6db02b8f79f145/numpy-2.5.4-cp312-cp312-win_amd64.whl", hash = "sha256:a7b1b6353e36a7e50de2973a38d705c88ee93adcf120673cee7f45a4a3fa223a", size = 12573091, upload-time = "2026-10-10T20:03:04.349Z" },
     { url = "https://files.pythonhosted.org/packages/1a/07/161270b0c2eec56e4c905f6d6d22e1b836887b2cb189d3f5820aa588e9dd/numpy-2.5.4-cp312-cp312-win_arm64.whl", hash = "sha256:aa1cce2ff3f8d953de38b76bf44602caeb69f101430208f64a10067f7cb4b1d3", size = 10521630, upload-time = "2026-10-10T20:03:06.767Z" },
+]
+
+[[package]]
+name = "onnx-asr"
+version = "0.12.1.dev28+g0f2e6efc3"
+source = { git = "https://github.com/istupakov/onnx-asr?rev=0f2e6efc380e4eeef6f63df97fff3f7cc6813cff#0f2e6efc380e4eeef6f63df97fff3f7cc6813cff" }
+dependencies = [
+    { name = "numpy" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "onnxruntime" },
 ]
 
 [[package]]

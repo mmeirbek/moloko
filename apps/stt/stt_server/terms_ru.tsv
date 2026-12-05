@@ -1,0 +1,38 @@
+# Dev terms GigaAM may write in Cyrillic -> the usual Latin spelling (STT_TERMS=0 turns it off).
+# One per line: Cyrillic phrase <TAB> replacement. Matching ignores case; the words of a phrase
+# may be written together, apart or with a hyphen ("клод код", "клодкод", "клод-код").
+# Only whole, uninflected forms are listed: "гитхабе" stays as it is, never "GitHubе".
+пул реквест	pull request
+пулл реквест	pull request
+пул реквесты	pull requests
+пулл реквесты	pull requests
+мерж реквест	merge request
+клод код	Claude Code
+клод	Claude
+докер компоуз	Docker Compose
+докер композ	Docker Compose
+докер	Docker
+гитхаб	GitHub
+гит хаб	GitHub
+гитлаб	GitLab
+кубернетес	Kubernetes
+постгрес	Postgres
+постгрескьюэль	PostgreSQL
+фаст апи	FastAPI
+фастапи	FastAPI
+пайтон	Python
+тайпскрипт	TypeScript
+джаваскрипт	JavaScript
+опен эй ай	OpenAI
+опенэйай	OpenAI
+чат джи пи ти	ChatGPT
+чат джипити	ChatGPT
+эй пи ай	API
+вс код	VS Code
+ви эс код	VS Code
+графана	Grafana
+редис	Redis
+линукс	Linux
+убунту	Ubuntu
+в мейн	в main
+в мастер	в master

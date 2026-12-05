@@ -160,6 +160,40 @@ SOFTWARE.
 Whisper model weights (OpenAI, MIT; CTranslate2 conversions) are downloaded at run time
 by the `stt-models` service and are not part of this repository.
 
+## GigaAM v4 (MIT) and onnx-asr (MIT)
+
+`apps/stt` recognises Russian and English with GigaAM v4 by Sber / SaluteDevices
+(https://github.com/salute-developers/GigaAM, https://huggingface.co/ai-sage/GigaAM-v4), in the
+ONNX conversion `istupakov/gigaam-v4-onnx` (commit `a1aca9f`, int8, SHA-256 checked). The weights
+are downloaded at run time by the `stt-models` service and are not part of this repository.
+They run through onnx-asr by Ilya Stupakov (https://github.com/istupakov/onnx-asr), a
+dependency of `apps/stt` pinned to a commit in its `uv.lock`; it is not copied here.
+
+```
+MIT License
+
+Copyright (c) 2026 Giga  (GigaAM v4 and its ONNX conversion)
+Copyright (c) 2025 Ilya Stupakov  (onnx-asr)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Hugging Face text-embeddings-inference (Apache-2.0) and BAAI/bge-m3 (MIT)
 
 The optional `embed` and `embed-models` services run the official CPU image

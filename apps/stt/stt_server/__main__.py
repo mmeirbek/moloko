@@ -1,8 +1,9 @@
 """Commands:
 
 python -m stt_server serve       the HTTP API (port STT_PORT, default 8000)
-python -m stt_server download    fetch STT_MODEL once (needs the internet), then exit
-python -m stt_server bench F...  transcribe audio files with STT_MODEL and print timings
+python -m stt_server download    fetch STT_MODEL (and STT_GIGAAM_MODEL when STT_RU_ENGINE=gigaam)
+                                 once (needs the internet), then exit
+python -m stt_server bench F...  transcribe audio files as the service would; print timings
 """
 
 from __future__ import annotations
@@ -19,8 +20,10 @@ from stt_server.config import Config
 def _download(config: Config) -> int:
     from stt_server.catalog import download
 
+    names = [config.gigaam_model, config.model] if config.gigaam else [config.model]
     try:
-        download(config.models_dir, config.model)
+        for name in names:
+            download(config.models_dir, name)
     except Exception as exc:  # noqa: BLE001
         # Never block the rest of moloko: voice falls back to the provider (if any) and the
         # next `docker compose up` tries again. STT_DOWNLOAD_STRICT=1 makes this an error.
@@ -30,23 +33,26 @@ def _download(config: Config) -> int:
 
 
 def _bench(config: Config, files: list[str]) -> int:
-    from stt_server.engine import WhisperEngine
+    from stt_server.engine import Router
 
     started = time.monotonic()
-    engine = WhisperEngine(config)
-    print(f"model {config.model} loaded in {time.monotonic() - started:.1f}s", flush=True)
+    engine = Router(config)
+    print(f"ready in {time.monotonic() - started:.1f}s", flush=True)
     language = os.environ.get("BENCH_LANGUAGE") or None
+    words = os.environ.get("BENCH_WORDS") == "1"
     for path in files:
         # "-" = the recording on stdin: docker compose exec -T stt … bench - < voice.webm
         source = io.BytesIO(sys.stdin.buffer.read()) if path == "-" else open(path, "rb")  # noqa: SIM115
         with source as fh:
             started = time.monotonic()
-            result = engine.transcribe(fh, language, None)
+            result = engine.transcribe(fh, language, None, words)
         took = time.monotonic() - started
         print(
-            f"{path}\t{result.duration:.1f}s audio\t{took:.2f}s\t{result.language}\t{result.text}"
+            f"{path}\t{engine.route(language, words)}\t{result.duration:.1f}s audio"
+            f"\t{took:.2f}s\t{result.language}\t{result.text}"
         )
-    print(f"encoder runs saved by reuse: {engine.encoder.hits}")
+    if engine.whisper_load_seconds is not None:
+        print(f"whisper loaded on demand in {engine.whisper_load_seconds:.1f}s")
     return 0
 
 

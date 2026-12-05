@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1
-# moloko speech-to-text (apps/stt): faster-whisper on the CPU behind an OpenAI-compatible
-# API. Build context: repository root. linux/amd64 and linux/arm64.
-# The model is NOT baked in: the `stt-models` service downloads it once into a volume.
+# moloko speech-to-text (apps/stt): GigaAM v4 (onnx-asr / ONNX Runtime) and faster-whisper on
+# the CPU behind an OpenAI-compatible API. Build context: repository root. linux/amd64 and
+# linux/arm64. The models are NOT baked in: the `stt-models` service downloads them into a volume.
 
 FROM python:3.12.16-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
+# git: onnx-asr is pinned to a commit on GitHub (GigaAM v4 is not in a PyPI release yet).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir uv==0.11.32
 WORKDIR /app
 COPY apps/stt/pyproject.toml apps/stt/uv.lock apps/stt/.python-version ./

@@ -155,6 +155,10 @@ jobs:
           docker build -f infrastructure/docker/claude-code.Dockerfile -t moloko-claude-code:ci .
           docker build -f infrastructure/docker/chess.Dockerfile -t moloko-chess:ci .
           docker build -f infrastructure/docker/tts-piper.Dockerfile -t moloko-tts-piper:ci .
+      - name: Speech-to-text image loads its engines' libraries (no network, read-only)
+        run: >-
+          docker run --rm --network none --read-only --entrypoint python moloko-stt:ci
+          -c "import onnx_asr, onnxruntime, faster_whisper, stt_server.app; from stt_server.terms import Terms; Terms.load()"
       - name: Russian speech image reads Russian and English aloud (no network, read-only)
         run: infrastructure/scripts/smoke-tts-piper.sh moloko-tts-piper:ci
       - name: Chess image answers with Stockfish and Maia (no network, read-only)

@@ -1,16 +1,29 @@
-"""Whisper on the CPU (faster-whisper / CTranslate2). One loaded model; calls are blocking
-and run in a worker thread (the API limits how many run at once)."""
+"""Speech engines on the CPU, behind one ``Router``:
+
+- GigaAM v4 (onnx-asr, ONNX Runtime): Russian and English, ~0.1-0.2 s a phrase. Always loaded.
+- Whisper (faster-whisper / CTranslate2): word timestamps (video captions), other languages,
+  and everything when ``STT_RU_ENGINE=whisper``. With GigaAM in front it loads on first use
+  and is unloaded after ``STT_WHISPER_IDLE_SECONDS`` without a request.
+
+Calls are blocking and run in a worker thread (the API limits how many run at once)."""
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
+import gc
 import hashlib
 import logging
+import re
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, BinaryIO, Protocol
 
-from stt_server.catalog import model_dir
+from stt_server.catalog import is_complete, model_dir
 from stt_server.config import Config
+from stt_server.terms import Terms
 
 log = logging.getLogger("stt")
 
@@ -28,6 +41,10 @@ class Engine(Protocol):
     def transcribe(
         self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
     ) -> Transcription: ...
+
+
+class NotReady(RuntimeError):
+    """The model this request needs is not downloaded yet."""
 
 
 SAMPLE_RATE = 16000
@@ -195,3 +212,195 @@ class WhisperEngine:
                 if token:
                     timed.append((token, round(word.start, 3), round(word.end, 3)))
         return Transcription(" ".join(parts), info.language, duration, tuple(timed))
+
+
+def speech_parts(samples: Any, vad: bool, max_seconds: float) -> list[Any]:
+    """The speech in ``samples`` as pieces of at most ``max_seconds`` (Silero VAD; split at
+    pauses). Without VAD: plain slices. Empty list = silence."""
+    if not vad:
+        step = int(max_seconds * SAMPLE_RATE)
+        return [samples[i : i + step] for i in range(0, len(samples), step)]
+    from faster_whisper.vad import VadOptions, collect_chunks, get_speech_timestamps
+
+    chunks = get_speech_timestamps(samples, VadOptions(max_speech_duration_s=max_seconds))
+    if not chunks:
+        return []
+    parts, _ = collect_chunks(samples, chunks, max_duration=max_seconds)
+    return list(parts)
+
+
+_LATIN = re.compile(r"[A-Za-z]")
+_CYRILLIC = re.compile("[\u0400-\u04ff]")
+
+
+def script_language(text: str) -> str:
+    """GigaAM does not name the language; the letters it wrote do."""
+    return "en" if len(_LATIN.findall(text)) > len(_CYRILLIC.findall(text)) else "ru"
+
+
+class GigaamEngine:
+    """GigaAM v4 through onnx-asr. Its full-context encoder is meant for up to ~25 s, so
+    longer audio is cut at pauses into pieces of at most ``MAX_SECONDS``."""
+
+    MAX_SECONDS = 20.0
+
+    def __init__(self, config: Config) -> None:
+        import onnx_asr
+        import onnxruntime as rt
+
+        self.config = config
+        options = rt.SessionOptions()
+        if config.cpu_threads:
+            options.intra_op_num_threads = config.cpu_threads
+        options.inter_op_num_threads = 1
+        # Without this, the RNN-T decoder's many tiny calls wait on spinning worker
+        # threads: 0.5 s a phrase instead of 0.13 s (measured on the i5-12450H).
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        self.model: Any = onnx_asr.load_model(
+            config.gigaam_model,
+            str(model_dir(config.models_dir, config.gigaam_model)),
+            quantization="int8",
+            sess_options=options,
+        )
+        self.terms = Terms.load() if config.terms else None
+
+    def transcribe(
+        self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
+    ) -> Transcription:
+        del prompt, words  # no prompt; word times come from Whisper (the router decides)
+        samples = decode_audio(audio)
+        duration = len(samples) / SAMPLE_RATE
+        parts = [
+            p
+            for p in speech_parts(samples, self.config.vad, self.MAX_SECONDS)
+            if len(p) >= 0.2 * SAMPLE_RATE
+        ]
+        if not parts:  # silence
+            return Transcription("", language, duration)
+        texts = [str(self.model.recognize(part)).strip() for part in parts]
+        text = " ".join(t for t in texts if t)
+        lang = language or script_language(text)
+        if self.terms is not None and lang == "ru":
+            text = self.terms.apply(text)
+        return Transcription(text, lang, duration)
+
+
+def _release_memory() -> None:
+    gc.collect()
+    # Give the freed heap back to the OS (glibc); harmless elsewhere.
+    with contextlib.suppress(OSError, AttributeError):
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+class Router:
+    """The engine the API talks to. With ``STT_RU_ENGINE=gigaam``: GigaAM for ru/en speech,
+    Whisper (loaded lazily, unloaded when idle) for word timestamps and other languages.
+    With ``whisper``: Whisper for everything, loaded at start and kept, as before."""
+
+    def __init__(
+        self,
+        config: Config,
+        make_whisper: Callable[[Config], Engine] = WhisperEngine,
+        make_gigaam: Callable[[Config], Engine] = GigaamEngine,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.config = config
+        self._make_whisper = make_whisper
+        self._clock = clock
+        self._lock = threading.Lock()  # guards loading, unloading and the use count
+        self._whisper_ready = threading.Condition(self._lock)
+        self._whisper: Engine | None = None
+        self._whisper_loading = False
+        self._busy = 0
+        self._last_used = clock()
+        self.whisper_load_seconds: float | None = None
+        self.gigaam: Engine | None = make_gigaam(config) if config.gigaam else None
+        if not config.gigaam:
+            self._whisper = make_whisper(config)
+
+    # -- routing ---------------------------------------------------------------------
+    def route(self, language: str | None, words: bool) -> str:
+        if self.gigaam is None or words:
+            return "whisper"
+        if language is not None:
+            return "gigaam" if language in ("ru", "en") else "whisper"
+        allowed = self.config.languages
+        # GigaAM v4 knows Russian and English and needs no language detection; anything
+        # else (or "any language", an empty list) is Whisper's.
+        return "gigaam" if allowed and set(allowed) <= {"ru", "en"} else "whisper"
+
+    def transcribe(
+        self, audio: BinaryIO, language: str | None, prompt: str | None, words: bool = False
+    ) -> Transcription:
+        if self.route(language, words) == "gigaam":
+            assert self.gigaam is not None
+            return self.gigaam.transcribe(audio, language, prompt, words)
+        whisper = self._acquire_whisper()
+        try:
+            return whisper.transcribe(audio, language, prompt, words)
+        finally:
+            with self._lock:
+                self._busy -= 1
+                self._last_used = self._clock()
+
+    # -- Whisper's lifetime ----------------------------------------------------------
+    def _acquire_whisper(self) -> Engine:
+        with self._lock:
+            while self._whisper_loading:
+                self._whisper_ready.wait()
+            if self._whisper is not None:
+                self._busy += 1
+                return self._whisper
+            if not is_complete(self.config.models_dir, self.config.model):
+                raise NotReady(f"Whisper model {self.config.model} is not downloaded yet")
+            self._whisper_loading = True
+        started = self._clock()
+        try:
+            engine = self._make_whisper(self.config)
+        except BaseException:
+            with self._lock:
+                self._whisper_loading = False
+                self._whisper_ready.notify_all()
+            raise
+        took = self._clock() - started
+        log.info("whisper %s loaded on demand in %.1fs", self.config.model, took)
+        with self._lock:
+            self._whisper, self._whisper_loading = engine, False
+            self.whisper_load_seconds = took
+            self._busy += 1
+            self._whisper_ready.notify_all()
+            return engine
+
+    def unload_idle(self) -> bool:
+        """Drop Whisper after ``STT_WHISPER_IDLE_SECONDS`` without use (GigaAM mode only).
+        Returns True when it was unloaded."""
+        idle = self.config.whisper_idle_seconds
+        if self.gigaam is None or idle <= 0:
+            return False
+        with self._lock:
+            if self._whisper is None or self._busy or self._clock() - self._last_used < idle:
+                return False
+            self._whisper = None
+        _release_memory()
+        log.info("whisper %s unloaded after %.0fs idle", self.config.model, idle)
+        return True
+
+    def engines(self) -> dict[str, dict[str, Any]]:
+        """For /health: each engine's model and state (loaded | loading | unloaded)."""
+        with self._lock:
+            whisper_state = (
+                "loaded"
+                if self._whisper is not None
+                else "loading"
+                if self._whisper_loading
+                else "unloaded"
+            )
+        out: dict[str, dict[str, Any]] = {}
+        if self.gigaam is not None:
+            out["gigaam"] = {"model": self.config.gigaam_model, "state": "loaded"}
+        out["whisper"] = {
+            "model": self.config.model,
+            "state": whisper_state,
+            "downloaded": is_complete(self.config.models_dir, self.config.model),
+        }
+        return out
