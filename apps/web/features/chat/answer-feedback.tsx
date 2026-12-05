@@ -175,7 +175,7 @@ export function useAnswerFeedback(message: MessageOut) {
           {notice.kind === "rejected" && t("rejected")}
           {notice.kind === "saved" && t("saved")}{" "}
           {notice.kind !== "saved" && (
-            <Link href="/settings/agents#help" className="underline">
+            <Link href="/settings/memory#help" className="underline">
               {t("settingsLink")}
             </Link>
           )}

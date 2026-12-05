@@ -2,7 +2,8 @@
 
 import type { AgentOut } from "@moloko/shared-types";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { UserPlus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,8 @@ import { AgentSheet, usePhone } from "./agent-sheet";
 import { officeHud, type HudWords } from "./hud";
 import { behaviourFor, factsOf, failedLately, officeStateOf, STATE_ORDER, type OfficeState } from "./model/state";
 import { OfficeCanvas, type OfficeAgentView } from "./office-canvas";
-import { PixelPortrait } from "./pixel-portrait";
+import { DropTaskPrompt, OfficeRoster } from "./office-roster";
+import type { DropPrompt } from "./roster-drag";
 
 /** Who is in the office: the owner's agents and the Orchestrator (old temporary subagents
  *  from before 2026-11-02 never come back). */
@@ -34,14 +36,6 @@ function useNow(): number {
   }, []);
   return now;
 }
-
-const STATE_CHIP: Record<OfficeState, string> = {
-  needsOwner: "bg-amber-300 text-amber-950",
-  working: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
-  paused: "bg-muted text-muted-foreground",
-  done: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
-  idle: "bg-muted text-muted-foreground",
-};
 
 /**
  * The pixel office (art from Pixel Agents): the owner's agents at their desks, in the lounge or
@@ -63,6 +57,8 @@ export function OfficeView({
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [dropping, setDropping] = useState(false);
+  const [prompt, setPrompt] = useState<DropPrompt | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
   const agentsById = useRealtimeStore((s) => s.agents);
   const tasks = useRealtimeStore((s) => s.tasks);
   const runs = useRealtimeStore((s) => s.runs);
@@ -108,6 +104,7 @@ export function OfficeView({
 
   const map = (
     <div
+      ref={mapRef}
       data-testid="pixel-office"
       role="group"
       aria-label={t("canvasLabel", { count: shown.length })}
@@ -147,10 +144,12 @@ export function OfficeView({
           {toMessage(addToOffice.error).message}
         </p>
       )}
-      {shown.length === 0 && !compact && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-3 px-3 text-center text-sm text-muted-foreground">
-          {t("emptyAgents")}
-        </p>
+      {prompt && !compact && (
+        <DropTaskPrompt
+          key={prompt.agentId}
+          prompt={prompt}
+          onDone={() => setPrompt(null)}
+        />
       )}
       {selectedAgent && selectedView && !compact && !phone && (
         <AgentSheet phone={false} onClose={() => select(null)}>
@@ -167,25 +166,44 @@ export function OfficeView({
 
   if (compact) return map;
 
+  const newAgent = (
+    <Button
+      variant="outline"
+      size="icon"
+      className="size-11"
+      onClick={() => setAdding((v) => !v)}
+      aria-expanded={adding}
+      aria-label={t("newAgent")}
+      title={t("newAgent")}
+      data-testid="add-agent"
+    >
+      <UserPlus />
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground" data-testid="office-summary">
-          {t("summary.agents", { count: views.length })}
-          {byState.working > 0 && <> · {t("summary.working", { count: byState.working })}</>}
-          {byState.needsOwner > 0 && (
-            <>
-              {" · "}
-              <span className="font-semibold text-amber-700 dark:text-amber-300">
-                {t("summary.waiting", { count: byState.needsOwner })}
-              </span>
-            </>
-          )}
-        </p>
-        <Button variant="outline" onClick={() => setAdding((v) => !v)} aria-expanded={adding} data-testid="add-agent">
-          <UserPlus /> <span className="hidden sm:inline">{t("addAgent")}</span>
-        </Button>
-      </div>
+      <p className="min-w-0 text-sm text-muted-foreground" data-testid="office-summary">
+        {t("summary.agents", { count: views.length })}
+        {byState.working > 0 && <> · {t("summary.working", { count: byState.working })}</>}
+        {byState.needsOwner > 0 && (
+          <>
+            {" · "}
+            <span className="font-semibold text-amber-700 dark:text-amber-300">{t("summary.waiting", { count: byState.needsOwner })}</span>
+          </>
+        )}
+      </p>
+
+      {shown.length === 0 && (
+        <div className="flex flex-col items-start gap-3 rounded-xl bg-card p-4 pixel-frame sm:flex-row sm:items-center" data-testid="office-empty">
+          <p className="min-w-0 flex-1 text-sm">{t("emptyAgents")}</p>
+          <Button asChild>
+            <Link href="/office/agents/new">
+              <UserPlus /> {t("hire")}
+            </Link>
+          </Button>
+        </div>
+      )}
 
       {adding && (
         <AgentPalette
@@ -197,32 +215,16 @@ export function OfficeView({
         />
       )}
 
-      {map}
-
-      {/* The same as text: who needs the owner first. For screen readers and a quick look. */}
-      <ul className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap" aria-label={t("list")}>
-        {listed.map((v) => (
-          <li key={v.id} className="min-w-0">
-            <button
-              type="button"
-              onClick={() => select(v.id)}
-              className={cn(
-                "flex w-full min-w-0 items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 text-left text-sm sm:w-auto sm:rounded-full",
-                selected === v.id ? "border-primary bg-primary/5" : "hover:bg-accent/60",
-              )}
-            >
-              <PixelPortrait agentId={v.id} size={24} className="rounded-full" />
-              <span className="min-w-0 flex-1 truncate font-medium sm:max-w-40 sm:flex-none">{v.name}</span>
-              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs whitespace-nowrap", STATE_CHIP[v.state])}>
-                {t(`state.${v.state}`)}
-              </span>
-              {hud[v.id]?.tag && v.state !== "needsOwner" && (
-                <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{hud[v.id]!.tag}</span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* Laptop: the roster beside the map; phone: one row above it. */}
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <OfficeRoster
+          agents={listed.map((v) => ({ id: v.id, name: v.name, state: v.state, tag: hud[v.id]?.tag }))}
+          mapRef={mapRef}
+          onDrop={setPrompt}
+          end={newAgent}
+        />
+        {map}
+      </div>
 
       {selectedAgent && selectedView && phone && (
         <AgentSheet phone onClose={() => select(null)}>

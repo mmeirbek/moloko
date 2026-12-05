@@ -19,9 +19,9 @@ describe("recalled sources", () => {
     expect(recallHref({ ...base, type: "task", id: "t1" })).toBe("/tasks/t1");
     expect(recallKind({ ...base, type: "task", id: "t1" })).toBe("task");
     expect(recallHref({ ...base, agent_id: "ag" })).toBe("/office/agents/ag");
-    expect(recallHref(base)).toBe("/settings/agents");
+    expect(recallHref(base)).toBe("/settings/memory");
     expect(recallKind(base)).toBe("memory");
-    expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/settings/agents#episodes");
+    expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/settings/memory#episodes");
     expect(recallKind({ ...base, type: "episode", id: "e1" })).toBe("memory");
   });
 

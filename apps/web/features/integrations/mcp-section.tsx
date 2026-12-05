@@ -184,19 +184,20 @@ function GitHubMcp({ connected, present }: { connected: boolean; present: boolea
     <div className="flex flex-col gap-2 border border-dashed p-4 text-sm" data-testid="github-mcp">
       <p className="font-medium">{t("title")}</p>
       <p className="text-xs text-muted-foreground">{connected ? t("hint") : t("needsToken")}</p>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={readonly} onChange={(e) => setReadonly(e.target.checked)} />
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" className="size-4" checked={readonly} onChange={(e) => setReadonly(e.target.checked)} />
         {t("readonly")}
       </label>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
+      <div className="flex flex-wrap gap-x-4">
         {TOOLSETS.map((ts) => (
-          <label key={ts} className="flex items-center gap-1 text-xs">
+          <label key={ts} className="flex min-h-11 items-center gap-2 text-sm" title={ts}>
             <input
               type="checkbox"
               checked={toolsets.includes(ts)}
+              className="size-4"
               onChange={(e) => setToolsets((list) => (e.target.checked ? [...list, ts] : list.filter((x) => x !== ts)))}
             />
-            {ts}
+            {t(`toolsets.${ts}`)}
           </label>
         ))}
       </div>

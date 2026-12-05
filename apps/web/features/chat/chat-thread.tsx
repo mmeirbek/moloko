@@ -22,7 +22,7 @@ import { ArrowDown, Check, Clock, Copy, Network, RotateCcw, Sparkles } from "@/c
 import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useErrorMessage } from "@/features/auth/use-error-message";
+import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import type { VoiceMessage } from "@/features/voice/mic-button";
 import { autoReadEnabled, readAloud } from "@/features/voice/read-aloud";
@@ -46,10 +46,11 @@ import { ReadAloudButton } from "./read-aloud-button";
 import { ChatActions, ChatProject } from "./chat-actions";
 import { useChatTitle } from "./chat-title";
 import { usePickerModels } from "./use-models";
-import { Composer } from "./composer";
+import { Composer, MenuRow } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
 import { ModelPicker, modelLabel } from "./model-picker";
 import { PersonaPicker } from "./persona-picker";
+import { TurnOnProvider } from "./provider-off";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
 import { ChatWelcome } from "./welcome";
@@ -229,6 +230,7 @@ function DraftRestorer({ draft, onRestored }: { draft: string | null; onRestored
 export function ChatThread({ chatId }: { chatId: string }) {
   const t = useTranslations("chat");
   const tMemory = useTranslations("memory");
+  const tPersonas = useTranslations("personas");
   const personas = useQuery({ queryKey: personaKeys.all, queryFn: ({ signal }) => listPersonas(signal) });
   const tc = useTranslations("common");
   const toMessage = useErrorMessage();
@@ -431,6 +433,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
 
   const error = thread.sendError ?? handoffError ?? modelError;
   const sendError = error ? toMessage(error) : null;
+  const offProvider = disabledProvider(error);
   const loadFailed = Boolean(thread.loadError) && thread.messages.length === 0;
   const disabled = noModels || loadFailed;
 
@@ -443,7 +446,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
             <ChatFrame
               kind="chat"
               title={chat.data ? chatTitle(chat.data.title) : ""}
-              panelTitle={t("panel.title")}
               actions={chat.data && <ChatActions item={{ kind: "chat", id: chat.data.id }} title={chatTitle(chat.data.title)} starredAt={chat.data.starred_at} projectId={chat.data.project_id} />}
               panel={
                 <ChatPanel
@@ -517,6 +519,16 @@ export function ChatThread({ chatId }: { chatId: string }) {
                     className="flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
                   >
                     <span>{sendError.message}</span>
+                    {offProvider && (
+                      <TurnOnProvider
+                        size="sm"
+                        provider={offProvider}
+                        onDone={() => {
+                          thread.clearSendError();
+                          setModelError(null);
+                        }}
+                      />
+                    )}
                     <button
                       type="button"
                       className="text-xs underline"
@@ -554,9 +566,39 @@ export function ChatThread({ chatId }: { chatId: string }) {
                   onPaste={agentsMode ? undefined : files.onPaste}
                   onVoice={agentsMode ? undefined : sendVoice}
                   onVoiceMode={agentsMode || !voice.available ? undefined : voice.open}
+                  menu={
+                    models.data && models.data.length > 0 && !agentsMode ? (
+                      // Phones: the same three, each with its name, in the «+» sheet.
+                      <>
+                        {personas.data && personas.data.length > 0 && chat.data && (
+                          <MenuRow label={tPersonas("role")}>
+                            <PersonaPicker wide personas={personas.data} value={chat.data.persona_id ?? null} onChange={(id) => void choosePersona(id)} />
+                          </MenuRow>
+                        )}
+                        <MenuRow label={t("model")}>
+                          <ModelPicker wide models={models.data} value={selectedModel} onChange={chooseModel} />
+                        </MenuRow>
+                        {chat.data && (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={chat.data.learn_memory !== false}
+                            onClick={() => void toggleLearning()}
+                            className="flex min-h-11 items-center gap-3 rounded-lg text-left text-sm"
+                            data-testid="chat-learn-memory-menu"
+                          >
+                            <Sparkles className={cn("size-5", chat.data.learn_memory === false && "opacity-40")} aria-hidden />
+                            <span className="flex-1">
+                              {chat.data.learn_memory !== false ? tMemory("learnSwitchOn") : tMemory("learnSwitchOff")}
+                            </span>
+                          </button>
+                        )}
+                      </>
+                    ) : undefined
+                  }
                   model={
                     models.data && models.data.length > 0 && !agentsMode ? (
-                      // Role, model and memory (phones: in the composer's «+» menu).
+                      // Role, model and memory on a wide screen.
                       <>
                         {personas.data && personas.data.length > 0 && chat.data && (
                           <PersonaPicker

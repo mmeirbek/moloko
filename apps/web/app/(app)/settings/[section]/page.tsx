@@ -10,6 +10,7 @@ import { FullAccessForAllCard } from "@/features/agents/agent-full-access";
 import { AiServicesSection } from "@/features/settings/ai-services-section";
 import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
+import { CardBoundary } from "@/features/settings/card-boundary";
 import { MascotSection } from "@/features/settings/mascot-section";
 import { HelpSection } from "@/features/settings/help-section";
 import { MemorySection } from "@/features/settings/memory-section";
@@ -47,54 +48,59 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const CONTENT: Record<SectionId, () => ReactNode> = {
   ai: () => (
     <>
-      <ProvidersSection />
-      <AiServicesSection />
+      <CardBoundary><ProvidersSection /></CardBoundary>
+      <CardBoundary><AiServicesSection /></CardBoundary>
     </>
   ),
   notifications: () => (
     <>
-      <NotificationsSection />
-      <OutreachSection />
+      <CardBoundary><NotificationsSection /></CardBoundary>
+      <CardBoundary><OutreachSection /></CardBoundary>
     </>
   ),
   agents: () => (
     <>
-      <FullAccessForAllCard />
-      <KillSwitchCard />
-      <SpecGateCard />
-      <ProfileSection />
-      <HelpSection />
-      <PersonasSection />
-      <MemorySection />
+      <CardBoundary><FullAccessForAllCard /></CardBoundary>
+      <CardBoundary><KillSwitchCard /></CardBoundary>
+      <CardBoundary><SpecGateCard /></CardBoundary>
+      <CardBoundary><PersonasSection /></CardBoundary>
+    </>
+  ),
+  // What moloko knows about the owner: the profile every chat sees, the rules, the memory (owner, 2026-12-05).
+  memory: () => (
+    <>
+      <CardBoundary><ProfileSection /></CardBoundary>
+      <CardBoundary><HelpSection /></CardBoundary>
+      <CardBoundary><MemorySection /></CardBoundary>
     </>
   ),
   // Was its own page (/integrations redirects here): what the owner connects first, housekeeping after it.
   integrations: () => (
     <>
-      <GitHubSection />
-      <McpSection />
-      <IdeSection />
-      <SkillsSection />
-      <ToolsSection />
-      <SandboxSection />
-      <WorkspacesSection />
+      <CardBoundary><GitHubSection /></CardBoundary>
+      <CardBoundary><McpSection /></CardBoundary>
+      <CardBoundary><IdeSection /></CardBoundary>
+      <CardBoundary><SkillsSection /></CardBoundary>
+      <CardBoundary><ToolsSection /></CardBoundary>
+      <CardBoundary><SandboxSection /></CardBoundary>
+      <CardBoundary><WorkspacesSection /></CardBoundary>
     </>
   ),
   appearance: () => (
     <>
-      <AppearanceSection />
-      <MascotSection />
+      <CardBoundary><AppearanceSection /></CardBoundary>
+      <CardBoundary><MascotSection /></CardBoundary>
     </>
   ),
   system: () => (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <SystemStatus />
-        <AccountCard />
+        <CardBoundary><SystemStatus /></CardBoundary>
+        <CardBoundary><AccountCard /></CardBoundary>
       </div>
-      <SessionLifetimeCard />
-      <PasskeysCard />
-      <BackupsSection />
+      <CardBoundary><SessionLifetimeCard /></CardBoundary>
+      <CardBoundary><PasskeysCard /></CardBoundary>
+      <CardBoundary><BackupsSection /></CardBoundary>
     </>
   ),
 };
@@ -106,7 +112,7 @@ export default async function SettingsSectionPage({ params }: Params) {
   const t = await getTranslations("pages.settings");
   return (
     <Page className="max-w-3xl">
-      <Link href="/settings" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/settings" className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("title")}
       </Link>
       <section aria-labelledby="section-title" className="flex flex-col gap-4" data-testid={`settings-${section}`}>

@@ -61,7 +61,7 @@ export function AgentContactsField({
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{t("pick")}</legend>
             {colleagues.map((a) => (
-              <label key={a.id} className="flex items-center gap-2 text-sm">
+              <label key={a.id} className="flex min-h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={values.contactIds.includes(a.id)}

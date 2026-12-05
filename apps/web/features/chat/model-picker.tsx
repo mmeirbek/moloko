@@ -19,11 +19,14 @@ export function ModelPicker({
   value,
   onChange,
   className,
+  wide = false,
 }: {
   models: ModelOut[];
   value: string | null;
   onChange: (id: string | null) => void;
   className?: string;
+  /** Full width with the whole name (the phone's «+» sheet). */
+  wide?: boolean;
 }) {
   const t = useTranslations("chat");
   const byProvider = new Map<string, ModelOut[]>();
@@ -35,7 +38,10 @@ export function ModelPicker({
       <select
         aria-label={t("model")}
         title={t("model")}
-        className="h-9 max-w-44 min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-7 pl-3 text-xs text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:max-w-56"
+        className={cn(
+          "min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-7 pl-3 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+          wide ? "h-11 w-full rounded-lg text-sm text-foreground pixel-frame" : "h-9 max-w-44 text-xs text-muted-foreground sm:max-w-56",
+        )}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
       >

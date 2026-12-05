@@ -18,11 +18,13 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 **Where:** the sidebar → *New*, or any chat in the list.
 
-The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Office, Schedule, Chess,
-Videos, Settings), then your chats and tasks in one list (below). At the bottom, one line: a dot
-for the live connection and your name, then a gear (Settings), the theme switch and sign-out.
+The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Офис агентов, Schedule,
+Chess, Videos), then your chats and tasks in one list (below). At the bottom, one line: a dot
+for the live connection and your name, then a gear (Settings — the only way in on a computer),
+the theme switch and sign-out. The interface speaks to you as «вы».
 The language is chosen in Settings → Appearance.
 
+- The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
   Claude subscription).
@@ -32,12 +34,13 @@ The language is chosen in Settings → Appearance.
 - **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
   see the facts, profile, events, help rules and past chats the answer relied on. Numbers like
   [1] in the text lead to the source. Fix memory right there: *Неверно* (then type what is right),
-  *Не упоминай* (moloko still knows it but does not bring it up by itself; turn it back on in
-  Settings → Memory), close an event, switch off a rule, or *Отменить всё* that the answer
+  *Не упоминать* (moloko still knows it but does not bring it up by itself; turn it back on in
+  Settings → Память и профиль), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
 - When a request is real work, moloko hands it to its agents; their work shows right under your
   message on the same timeline as in a task, and their answer comes into the chat.
-- **The panel on the right** (the button at the right of the chat's header; a sheet on the phone):
+- **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
+  of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
   answer used from it, how many messages and what they cost — and the task you handed to the
   agents from this chat (its state, approvals, changes).
@@ -48,12 +51,13 @@ The language is chosen in Settings → Appearance.
   message box with its send button stays above the keyboard, fields never zoom the page, and
   dialogs open as sheets from the bottom.
 - **The list on a computer**, like ChatGPT's: under the places, **one scrollable list** of your chats
-  and tasks: what waits for you (badge *ждёт тебя* / *сломалось*) and what runs (*в работе*) stay
+  and tasks: what waits for you (badge *ждёт вас* / *сломалось*) and what runs (*в работе*) stay
   on top, then **Избранное** (starred), then the rest by date (*Сегодня / Вчера / 7 дней /
   30 дней / Раньше*); more loads as you scroll. A row's **⋯** menu: star, move to a project,
   delete.
 - **«Работа» on the phone** (the left button of the bottom bar) is the same in a sheet: *New* and
-  *Search* in its header, the places as five tiles, *Projects*, then the same list.
+  *Search* in its header, the places as five tiles (*Офис*, Schedule, Chess, Videos, Settings),
+  *Projects*, then the same list.
 - **Projects**: moloko gathers your chats into projects by itself — a chat about a project it
   already knows goes into it; when two or more chats are about the same new thing, it makes a new
   project. Open *Projects* to see them (*собрал moloko* marks its own), rename, merge, delete
@@ -61,11 +65,16 @@ The language is chosen in Settings → Appearance.
   the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
-  ChatGPT — **+** (attach files, *Отдать агентам*, the model, and in an open chat the role and
-  memory), the text, the microphone for dictation and a round sound-wave button that opens voice
-  mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle.
+  ChatGPT — **+** (attach files, *Отдать агентам*, then labelled rows: *Роль* and *Модель* with
+  the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text, the microphone for dictation and a round sound-wave button that opens voice
+  mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
+  first chat or task (or until you close it on that device).
   The tab bar steps aside while you type and the chat shrinks to the space above the keyboard,
   fields never zoom the page, and dialogs open as sheets from the bottom.
+
+- **No model to answer?** If a provider with models is switched off (say, Claude Code after you
+  turned it off), the new chat says *Провайдер Claude Code выключен* with a button that turns it
+  back on; sending a message says the same. moloko never turns a provider on by itself.
 
 ## 🎭 Roles
 
@@ -109,7 +118,7 @@ better-fitting role in one short line.
 
 ## 🧠 Memory
 
-**Where:** Settings → Agents → *Memory*.
+**Where:** Settings → Память и профиль → *Memory*.
 
 moloko learns facts about you from **your own messages** — never from web pages, files or agents'
 text, so nothing can plant a "fact" about you.
@@ -145,7 +154,7 @@ flowchart LR
 
 ### 🌙 Nightly tidy-up
 
-**Where:** Settings → Agents → *Nightly memory tidy-up*.
+**Where:** Settings → Память и профиль → *Nightly memory tidy-up*.
 
 Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
 cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
@@ -166,7 +175,7 @@ patterns in your recent events ("плохо спит перед дедлайна
 
 ## 🪪 Profile
 
-**Where:** Settings → Agents → *Your profile*.
+**Where:** Settings → Память и профиль → *Your profile*.
 
 Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
 projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts
@@ -176,7 +185,7 @@ write or lock it yourself.
 
 ## 👍 How to help me
 
-**Where:** under every answer, and Settings → Agents → *How to help me*.
+**Where:** under every answer, and Settings → Память и профиль → *How to help me*.
 
 - Tap 👍 or 👎 under an answer; a small row of reasons opens (*Too long*, *Tone*, *Pushy*…) with
   an optional "how should I answer next time?". A note like "пиши короче" becomes a rule at once.
@@ -262,16 +271,21 @@ The Chess page has three more tabs, made for the phone as much as the laptop:
   a colour. After each of your moves the teacher shows its verdict (best, good, inaccuracy,
   mistake, blunder — measured by the engine) and, for a mistake, says why in two or three
   sentences while the board shows your move in red, the reply you missed in orange and, one tap
-  later, the better move in green. *Hint* first points at a piece, then shows the move; *What's
-  the plan?* explains the position; *Take back* and *Retry* undo your move; a game survives a
-  page reload.
+  later, the better move in green. On a phone a one-line chip right under the board («?? Зевок ·
+  Почему?») opens the full comment. *Hint* first points at a piece, then shows the move; *What's
+  the plan?* explains the position (both work when it is your move, the page says so); *Take back*
+  and *Сыграть иначе* undo your move; *Перевернуть* flips the board; a game survives a page
+  reload.
 - **Lessons** — step-by-step lessons on the board: tactics (fork, pin, skewer, discovered
   attack), endgame basics (mate with the queen, opposition, the rule of the square) and openings
   (principles, Scholar's mate, London, Sicilian). Lessons from **your own games** appear once
   games are analysed: positions where you went wrong (find the better move) and the openings you
   play most. Progress is saved. *Remember my weak spots* keeps a note «Шахматы: мои слабые места»
   in Memory (project «шахматы»), updated after each game with the teacher.
-- **Ask** — move pieces on the board or paste a FEN or PGN and ask «что здесь делать?».
+- **Ask** — move pieces on the board or paste a FEN or PGN and ask «что здесь делать?». The
+  engine's lines show the chances (%) of the side to move.
+
+Opening names from lichess and chess.com are shown in Russian when moloko knows them.
 
 The teacher talks Russian. Every move it names is checked against the engine's lines — a sentence
 with a made-up move is never shown — and without a model it still answers from the engine alone.
@@ -302,7 +316,8 @@ post yourself:
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
 - **Render** runs on your server, one video at a time. The page shows the stages — Script →
-  Voice → Captions → Footage → Edit → Ready — with the current one live, a storyboard whose scene
+  Voice → Captions → Footage → Edit → Ready — with the current one live (tap a stage to open its
+  panel: on a phone that is the only way between Script, Voice and Video), a storyboard whose scene
   cards fill in as their footage is found, and the stage where a failed render stopped. The result
   plays in the page with the TikTok safe zone shown; *Share* opens the iPhone share sheet
   (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a sound in the
@@ -405,7 +420,7 @@ it *List skills* and *Read a skill* in its settings.
   press ↑/↓) to move it by 15 minutes; tap it to change time, day, length, kind or note. Add one
   with a single line like `18:00 gym 1h` or a template chip. Above the timeline: your habits
   (tap to check, a ring for counted ones like water ×8, the streak with a flame), *How are you*
-  (energy and mood, 1–5) and the *Plan for the day*; in the evening and for past days, the *Day
+  (energy and mood, 1–5, the chosen one named under its icon) and the *Plan for the day*; in the evening and for past days, the *Day
   review*. What the agents will do that day shows in grey (*moloko does it*).
 - **Week** — the seven days as small bars, what is done, habits; your *routines* (blocks that
   repeat on weekdays: pause, resume, delete) and archived habits (restore).
@@ -426,17 +441,28 @@ A pixel office in the style of [Pixel Agents](https://github.com/pixel-agents-hq
 work room with desks and old computers, a lounge with sofas. Every character is one of your real
 agents, and each one always looks the same.
 
-- **Working** — sits at its desk and types, its screen is on (reviewing: reads a sheet of paper).
+- **Working** — picks a free desk at random, sits and types, its screen is on (reviewing: reads a
+  sheet of paper). It keeps that desk until it has nothing to do.
 - **Needs you** (an approval or a question) — walks to *your desk*, gets in line, raises a hand,
   a «!» bubble over its head. The line is the first thing to look at.
 - **Done** — confetti, then a rest on a lounge sofa with a ✓ (a red ✕ if the task failed).
 - **Free** — strolls around the office. **Paused** — sits still at its desk with its screen off.
 
-Tap a character (or a line in the list under the map, where who needs you comes first): its task,
-what it is doing now, approve or decline right there, open the task, give it a new one, pause or
-stop. On a phone this is a sheet from the bottom (swipe down to close); on a computer a panel over
-the map. Light and dark themes; on a phone the lounge sits under the work room so characters stay
-big.
+**The roster** lists your agents, who needs you first: beside the map on a computer, one row above
+it on a phone (scroll it sideways).
+
+- **Drag an agent onto the map** (on the phone: hold it for a moment, then drag) to give it work:
+  a small prompt asks what to do. *Поручить* creates the task, and the agent walks to a free desk
+  and starts; *Без задачи* leaves it strolling in the office.
+- **Tap an agent** in the roster to open its settings.
+- **+** at the end of the roster (*Новый агент*) opens the templates and agents removed earlier;
+  drag one onto the map or press its button. *Свой агент* creates one from scratch.
+- With no agents yet, a card above the map says so, with *Нанять агента*.
+
+Tap a character on the map: its task, what it is doing now, approve or decline right there, open
+the task, give it a new one, pause or stop. On a phone this is a sheet from the bottom (swipe down
+to close); on a computer a panel over the map. Light and dark themes; on a phone the lounge sits
+under the work room so characters stay big.
 
 ## 📱 Phone app
 

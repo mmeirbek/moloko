@@ -48,7 +48,7 @@ export function hitHref(hit: SearchHitOut): string {
     case "memory":
       return hit.agent_id ? `/office/agents/${hit.agent_id}` : "/settings";
     case "episode":
-      return "/settings/agents#episodes";
+      return "/settings/memory#episodes";
     case "task":
       return `/tasks/${hit.source_id}`;
     case "agent_message":
@@ -102,6 +102,7 @@ export function SearchView() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={t("placeholder")}
+            title={t("placeholderHint")}
             aria-label={t("label")}
             className="pl-12"
             autoFocus
@@ -128,7 +129,7 @@ export function SearchView() {
               aria-pressed={on}
               onClick={() => setTypes((list) => (on ? list.filter((x) => x !== type) : [...list, type]))}
               className={cn(
-                "inline-flex items-center gap-1.5 border px-3 py-1 text-sm pointer-coarse:py-2",
+                "inline-flex min-h-11 items-center gap-1.5 border px-3 py-1 text-sm",
                 on ? "bg-accent text-accent-foreground" : "text-muted-foreground",
               )}
             >

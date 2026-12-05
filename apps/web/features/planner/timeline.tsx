@@ -8,7 +8,7 @@ import { Bot, Check, Plus, Repeat } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 import { CATEGORIES } from "./categories";
-import { clampStart, durationParts, hm, pillHeight, snap, STEP, timelineRows } from "./time";
+import { clampStart, durationParts, hm, pillHeight, showsEnd, snap, STEP, timelineRows } from "./time";
 
 const PX_PER_STEP = 14; // dragging a pill by 14 px moves the block by 15 minutes
 
@@ -36,12 +36,14 @@ function Connector({ dashed }: { dashed?: boolean }) {
 function BlockRow({
   block,
   current,
+  showEnd,
   onOpen,
   onMove,
   onToggle,
 }: {
   block: PlannerBlock;
   current: boolean;
+  showEnd: boolean;
   onOpen: () => void;
   onMove: (start: number) => void;
   onToggle: () => void;
@@ -86,7 +88,7 @@ function BlockRow({
     <li className="grid grid-cols-[2.75rem_3rem_minmax(0,1fr)_2.75rem] items-stretch gap-x-2.5" data-testid="planner-block">
       <div className="flex flex-col justify-between py-0.5 text-right text-xs tabular-nums">
         <span className={cn("font-medium", dy !== 0 && "text-sky")}>{hm(start)}</span>
-        {block.duration_min >= 45 && <span className="text-muted-foreground">{hm(start + block.duration_min)}</span>}
+        {showEnd && dy === 0 && <span className="text-muted-foreground">{hm(start + block.duration_min)}</span>}
       </div>
       <div className="relative flex justify-center py-1">
         <Connector />
@@ -195,7 +197,7 @@ export function Timeline({
   const rows = timelineRows(blocks, runs, now);
   return (
     <ol aria-label={t("timelineLabel")} className="isolate flex flex-col">
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         if (row.kind === "block") {
           const b = row.block;
           const current = now !== null && b.status !== "skipped" && now >= b.start_min && now < b.start_min + b.duration_min;
@@ -204,6 +206,7 @@ export function Timeline({
               key={b.id}
               block={b}
               current={current}
+              showEnd={showsEnd(rows, index)}
               onOpen={() => onOpen(b)}
               onMove={(start) => onMove(b, start)}
               onToggle={() => onToggle(b)}

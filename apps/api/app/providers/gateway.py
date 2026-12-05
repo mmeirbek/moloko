@@ -74,6 +74,20 @@ class ModelUnavailable(AppError):
     message = "The selected model is disabled or its provider is turned off."
 
 
+class ProviderDisabled(AppError):
+    """The model to use exists but its provider is switched off: «turn it on» is the fix, not
+    «add a provider» (a signed-in subscription the owner switched off looked unconfigured)."""
+
+    status_code = 409
+    code = "provider_disabled"
+
+    def __init__(self, provider: Provider) -> None:
+        super().__init__(
+            f"The provider «{provider.name}» is switched off. Turn it on in Settings → AI.",
+            details={"provider_id": str(provider.id), "provider_name": provider.name},
+        )
+
+
 @dataclass(frozen=True)
 class ModelTarget:
     """Everything needed to call one model. ``api_key`` is excluded from repr/logs."""
@@ -147,7 +161,9 @@ class ModelGateway:
             ).scalar_one_or_none()
             if config is None:
                 raise ModelUnavailable("The selected model no longer exists.")
-            if not config.enabled or not config.provider.enabled:
+            if config.enabled and not config.provider.enabled:
+                raise ProviderDisabled(config.provider)
+            if not config.enabled:
                 raise ModelUnavailable()
         else:
             usable = query.where(ModelConfig.enabled.is_(True), Provider.enabled.is_(True))
@@ -157,6 +173,15 @@ class ModelGateway:
                 )
             ).scalar_one_or_none()
             if config is None:
+                off = (
+                    await db.execute(
+                        query.where(ModelConfig.enabled.is_(True), Provider.enabled.is_(False))
+                        .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
+                        .limit(1)
+                    )
+                ).scalar_one_or_none()
+                if off is not None:
+                    raise ProviderDisabled(off.provider)
                 raise NoModelConfigured()
         return self.target_for(config)
 

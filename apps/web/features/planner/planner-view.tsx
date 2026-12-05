@@ -112,7 +112,7 @@ function WeekStrip({ data, selected, onPick }: { data: PlannerDays; selected: st
         <ChevronLeft />
       </Button>
       <ol className="grid min-w-0 flex-1 grid-cols-7 gap-0.5">
-        {data.days.map((d) => {
+        {(data.days ?? []).map((d) => {
           const on = d.day === selected;
           const busy = d.blocks.some((b) => b.status !== "skipped");
           return (
@@ -168,6 +168,7 @@ function QuickAdd({ day, blocks, fromMin, onAdded }: { day: string; blocks: Plan
   function submit(e: FormEvent) {
     e.preventDefault();
     if (parseQuickAdd(text)) add.mutate();
+    else document.getElementById("planner-quick")?.focus();
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-1">
@@ -184,7 +185,8 @@ function QuickAdd({ day, blocks, fromMin, onAdded }: { day: string; blocks: Plan
           enterKeyHint="done"
           autoComplete="off"
         />
-        <Button type="submit" className="h-11 shrink-0" disabled={!text.trim() || add.isPending} aria-label={t("add")}>
+        {/* Never greyed out (it read as broken in the dark theme): an empty line just focuses the field. */}
+        <Button type="submit" className="h-11 shrink-0" disabled={add.isPending} aria-label={t("add")}>
           <Plus />
           <span className="max-sm:sr-only">{t("add")}</span>
         </Button>
@@ -220,7 +222,7 @@ function DayPanel({
   const remove = useDeleteBlock(dataKey);
   const check = useCheckHabit(dataKey);
   const note = usePutNote(dataKey);
-  const day: PlannerDay | undefined = data.days.find((d) => d.day === selected);
+  const day: PlannerDay | undefined = (data.days ?? []).find((d) => d.day === selected);
   if (!day) return <LoadingState rows={4} />;
 
   const isToday = selected === data.today;

@@ -74,8 +74,27 @@ function Dot({ stage, state }: { stage: Stage; state: StageState }) {
   );
 }
 
-/** The stages of making a video, with live state from the project and its latest render. */
-export function StudioStages({ project }: { project: VideoProjectOut }) {
+/** Which panel works on a stage: the strip is the editor's only navigation (owner, 2026-12-05). */
+export const STAGE_TAB: Record<Stage, "script" | "voice" | "video"> = {
+  script: "script",
+  voice: "voice",
+  words: "voice",
+  stock: "video",
+  render: "video",
+  done: "video",
+};
+
+/** The stages of making a video, with live state from the project and its latest render. A tap
+ *  on a stage opens the panel that does it (on a phone the panels are one at a time). */
+export function StudioStages({
+  project,
+  tab,
+  onPick,
+}: {
+  project: VideoProjectOut;
+  tab?: "script" | "voice" | "video";
+  onPick?: (tab: "script" | "voice" | "video") => void;
+}) {
   const t = useTranslations("videos.studio");
   const writing = useWriting(project.id);
   const render = project.latest_render;
@@ -110,7 +129,7 @@ export function StudioStages({ project }: { project: VideoProjectOut }) {
           const state = states[stage];
           const next = STAGES[i + 1];
           return (
-            <li key={stage} className="relative flex flex-col items-center gap-1.5" data-stage={stage} data-state={state}>
+            <li key={stage} className="relative" data-stage={stage} data-state={state}>
               {next && (
                 <span className="absolute top-4 left-1/2 h-0.5 w-full -translate-y-1/2 overflow-hidden bg-muted" aria-hidden>
                   <span
@@ -121,17 +140,28 @@ export function StudioStages({ project }: { project: VideoProjectOut }) {
                   />
                 </span>
               )}
-              <Dot stage={stage} state={state} />
-              <span
+              <button
+                type="button"
+                onClick={() => onPick?.(STAGE_TAB[stage])}
+                aria-current={tab === STAGE_TAB[stage] ? "step" : undefined}
                 className={cn(
-                  "text-center text-[11px] leading-tight sm:text-xs",
-                  state === "active" ? "font-semibold text-foreground" : "text-muted-foreground",
-                  state === "failed" && "font-semibold text-destructive",
+                  "relative flex min-h-11 w-full flex-col items-center gap-1.5 rounded-lg pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  tab === STAGE_TAB[stage] && "max-lg:bg-accent/60",
                 )}
+                data-testid={`stage-${stage}`}
               >
-                {t(`stages.${stage}`)}
-              </span>
-              <span className="sr-only">{t(`states.${state}`)}</span>
+                <Dot stage={stage} state={state} />
+                <span
+                  className={cn(
+                    "text-center text-[11px] leading-tight sm:text-xs",
+                    state === "active" ? "font-semibold text-foreground" : "text-muted-foreground",
+                    state === "failed" && "font-semibold text-destructive",
+                  )}
+                >
+                  {t(`stages.${stage}`)}
+                </span>
+                <span className="sr-only">{t(`states.${state}`)}</span>
+              </button>
             </li>
           );
         })}

@@ -7,7 +7,7 @@ test("chat: streaming, markdown, history, attachments, stop, errors, second devi
   await page.goto("/office/agents");
   await page.getByTestId("new-chat-sidebar").click(); // «Новое»
   await page.waitForURL(/\/chat\/new$/);
-  const input = page.getByPlaceholder(/Спросите или поручите работу/);
+  const input = page.getByPlaceholder("Спросить moloko");
   /** The composer accepts a message only when no answer is running (Send button shown). */
   const say = async (text: string) => {
     await expect(page.getByRole("button", { name: "Отправить" })).toBeVisible({ timeout: 30_000 });

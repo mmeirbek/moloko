@@ -9,7 +9,7 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
 
   // «@Wri…» suggests the agent; the message becomes its task and the task opens.
   await page.goto("/chat/new");
-  const input = page.getByPlaceholder(/Спросите или поручите работу/);
+  const input = page.getByPlaceholder("Спросить moloko");
   await input.fill("@Wri");
   await page.getByRole("list", { name: "Кому поручить" }).getByRole("button", { name: writer.name }).click();
   await expect(input).toHaveValue(`@${writer.name} `);

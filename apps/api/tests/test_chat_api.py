@@ -257,6 +257,61 @@ async def test_no_model_configured_is_a_clear_error(app: FastAPI, owner: User) -
     assert resp.json()["error"]["code"] == "no_model_configured"
 
 
+async def switch_provider(client: httpx.AsyncClient, provider_id: str, enabled: bool) -> None:
+    resp = await client.patch(
+        f"/api/v1/providers/{provider_id}",
+        json={"enabled": enabled},
+        headers=await csrf_headers(client),
+    )
+    assert resp.status_code == 200, resp.text
+
+
+async def test_switched_off_provider_is_named_not_missing(app: FastAPI, owner: User) -> None:
+    """Enabled models behind a switched-off provider: the owner is told which provider to turn
+    on, not that no model is configured (a signed-in Claude Code looked unconfigured)."""
+    async with logged_in_client(app) as client:
+        model = await add_mock_model(client, name="Claude Code")
+        default_chat = await new_chat(client)
+        pinned_chat = await new_chat(client, model_config_id=model["id"])
+        await switch_provider(client, model["provider_id"], False)
+        for chat in (default_chat, pinned_chat):
+            resp = await client.post(
+                f"/api/v1/chats/{chat['id']}/messages",
+                json={"content": "hi"},
+                headers=await csrf_headers(client),
+            )
+            assert resp.status_code == 409
+            error = resp.json()["error"]
+            assert error["code"] == "provider_disabled"
+            assert error["details"] == {
+                "provider_id": model["provider_id"],
+                "provider_name": "Claude Code",
+            }
+
+        await switch_provider(client, model["provider_id"], True)
+        events = await send(client, default_chat["id"], "hi")
+    assert events[-1][0] == "message.completed"
+
+
+async def test_switched_off_models_are_not_a_disabled_provider(app: FastAPI, owner: User) -> None:
+    async with logged_in_client(app) as client:
+        model = await add_mock_model(client)
+        chat = await new_chat(client)
+        for m in (await client.get("/api/v1/models?include_disabled=true")).json():
+            await client.patch(
+                f"/api/v1/models/{m['id']}",
+                json={"enabled": False},
+                headers=await csrf_headers(client),
+            )
+        await switch_provider(client, model["provider_id"], False)
+        resp = await client.post(
+            f"/api/v1/chats/{chat['id']}/messages",
+            json={"content": "hi"},
+            headers=await csrf_headers(client),
+        )
+    assert resp.json()["error"]["code"] == "no_model_configured"
+
+
 async def test_disabled_model_is_rejected(app: FastAPI, owner: User) -> None:
     async with logged_in_client(app) as client:
         model = await add_mock_model(client)

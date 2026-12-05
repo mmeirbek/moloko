@@ -177,6 +177,7 @@ function PlusMenu({
   agents: boolean;
   onAgentsChange?: (on: boolean) => void;
   onAttach?: () => void;
+  /** The sheet's own rows (labelled role, model, memory), or the toolbar's pickers as they are. */
   model?: ReactNode;
   disabled?: boolean;
 }) {
@@ -224,11 +225,7 @@ function PlusMenu({
             <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} labelled className={cn("h-12 justify-start gap-3 rounded-lg px-3 text-sm [&_svg]:size-5", !agents && "text-foreground")} />
           )}
           {agents && <p className="px-3 pb-1 text-xs text-muted-foreground">{t("agentsModeHint")}</p>}
-          {model && (
-            <div className="flex flex-wrap items-center gap-1 border-t px-1 pt-2 [&_select]:h-11 [&_select]:max-w-none [&_select]:text-sm">
-              {model}
-            </div>
-          )}
+          {model && <div className="flex flex-col gap-2 border-t px-3 pt-3">{model}</div>}
         </div>
       </Dialog>
     </>
@@ -251,6 +248,7 @@ export function Composer({
   onAttach,
   chips,
   model,
+  menu,
   onPaste,
   onVoice,
   onVoiceMode,
@@ -273,6 +271,8 @@ export function Composer({
   chips?: ReactNode;
   /** The model picker. */
   model?: ReactNode;
+  /** Phones: the «+» sheet's rows for what `model` holds on a wide screen (see `MenuRow`). */
+  menu?: ReactNode;
   /** A paste with files in it (screenshots, copied files) attaches them. */
   onPaste?: (e: ClipboardEvent) => void;
   /** Send a recording at once as a voice message (its text plus the audio file). */
@@ -305,13 +305,15 @@ export function Composer({
         {mentions && <AgentMentions />}
         <div className="flex flex-col max-sm:flex-row max-sm:items-end max-sm:gap-0.5 max-sm:p-1.5">
           <span className="contents group-has-data-[testid=mic-recording]/composer:hidden">
-            <PlusMenu agents={agents} onAgentsChange={onAgentsChange} onAttach={onAttach} model={model} disabled={disabled} />
+            <PlusMenu agents={agents} onAgentsChange={onAgentsChange} onAttach={onAttach} model={menu ?? model} disabled={disabled} />
           </span>
           <ComposerPrimitive.Input
             rows={1}
             autoFocus
             disabled={disabled}
-            placeholder={(narrow ? placeholderShort : placeholder) ?? (agents ? t("placeholderAgents") : narrow ? t("placeholderShort") : t("placeholder"))}
+            placeholder={(narrow ? placeholderShort : placeholder) ?? (agents ? t("placeholderAgents") : t("placeholder"))}
+            // The «@agent» tip lives here and under the box, not in a placeholder too long for a phone.
+            title={mentions && !agents && !placeholder ? t("mentionTip") : undefined}
             className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6 group-has-data-[testid=mic-recording]/composer:max-sm:hidden"
           />
           <div className="flex flex-wrap items-center gap-1 px-2 pb-2 max-sm:shrink-0 max-sm:flex-nowrap max-sm:p-0">
@@ -351,5 +353,15 @@ export function Composer({
       </ComposerPrimitive.Root>
       {agents && <p className="px-4 text-xs text-muted-foreground max-sm:hidden">{t("agentsModeHint")}</p>}
     </div>
+  );
+}
+
+/** A labelled row of the phone's «+» sheet: «Роль», «Модель», … with its control under it. */
+export function MenuRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+      {label}
+      {children}
+    </label>
   );
 }

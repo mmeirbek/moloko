@@ -10,7 +10,7 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
     const title = `${text} ${unique("run")}`;
     await page.getByTestId("new-chat-sidebar").click();
     await page.waitForURL(/\/chat\/new$/);
-    const input = page.getByPlaceholder(/Спросите или поручите работу/);
+    const input = page.getByPlaceholder("Спросить moloko");
     await input.fill(`@Оркестратор ${title}`);
     await expect(page.getByTestId("mention-target")).toContainText("Оркестратор");
     await input.press("Enter");

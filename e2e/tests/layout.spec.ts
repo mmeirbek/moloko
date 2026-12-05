@@ -32,7 +32,7 @@ test("sidebar: drag to resize, keys, fold into the rail, remembered after reload
   await expect.poll(width).toBe(64);
   await page.reload();
   await expect.poll(width).toBe(64);
-  await sidebar.getByTestId("sidebar-sections").getByRole("link", { name: "Настройки" }).click();
+  await sidebar.getByTestId("sidebar-settings").click();
   await expect(page).toHaveURL(/\/settings/);
   // The gear in the place of the old RU/EN switch opens the settings too; the switch is gone.
   await page.goto("/chat/new");

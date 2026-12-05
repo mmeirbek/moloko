@@ -67,3 +67,11 @@ export function reasonKey(approval: Pick<ApprovalOut, "reason" | "category">): R
   if (approval.category === "write") return "write";
   return null;
 }
+
+/**
+ * What the approval changes: the backend's own words for this very call (a `git push` really
+ * reaches github.com), the generic text for the operation only when the backend gave none.
+ */
+export function consequencesText(approval: Pick<ApprovalOut, "consequences">, generic: string | null): string {
+  return approval.consequences.trim() || generic || "";
+}

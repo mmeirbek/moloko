@@ -1,7 +1,7 @@
 import type { PlannerBlock } from "@moloko/shared-types";
 import { describe, expect, it } from "vitest";
 
-import { addDays, hm, isoWeekday, nextFree, parseQuickAdd, timelineRows, weekStart } from "./time";
+import { addDays, hm, isoWeekday, nextFree, parseQuickAdd, showsEnd, timelineRows, weekStart } from "./time";
 
 const block = (start: number, duration: number, status: PlannerBlock["status"] = "planned"): PlannerBlock => ({
   id: `b${start}`,
@@ -60,5 +60,13 @@ describe("planner time", () => {
       "block@660",
       "block@690",
     ]);
+  });
+
+  it("never writes a block's end above an earlier time, nor right above the next one", () => {
+    const run = { schedule_id: "s", title: "news", start_min: 9 * 60 + 15, every_hours: null };
+    const rows = timelineRows([block(9 * 60, 150), block(12 * 60 + 30, 45), block(13 * 60 + 30, 90), block(16 * 60, 60)], [run], null);
+    const ends = rows.map((r, i) => (r.kind === "block" ? `${hm(r.at)}:${showsEnd(rows, i)}` : null)).filter(Boolean);
+    // 09:00–11:30 holds the 09:15 run; 12:30–13:15 is followed by 13:30; 13:30–15:00 has an hour after it
+    expect(ends).toEqual(["09:00:false", "12:30:false", "13:30:true", "16:00:true"]);
   });
 });

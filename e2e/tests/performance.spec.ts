@@ -10,17 +10,17 @@ test("performance targets", async ({ page, request }) => {
 
   let started = Date.now();
   await page.goto("/chat");
-  await expect(page.getByPlaceholder(/Спросите или поручите работу/)).toBeVisible();
+  await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
   results.mainPageMs = Date.now() - started;
 
   const chat = await api<{ id: string }>(request, "POST", "/chats", {});
   started = Date.now();
   await page.goto(`/chat/${chat.id}`);
-  await expect(page.getByPlaceholder(/Спросите или поручите работу/)).toBeVisible();
+  await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
   results.savedChatMs = Date.now() - started;
 
   await page.goto("/office/agents");
-  await expect(page.getByRole("link", { name: "Новый агент" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Новый агент" })).toBeVisible();
   await page.waitForTimeout(1000); // the realtime socket is connected
   const name = unique("Realtime");
   started = Date.now();

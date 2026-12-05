@@ -3,7 +3,7 @@
 import type { ChessGameOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { chessKeys, getChess, listChessGames, type ChessGameFilter } from "@/lib
 import { cn } from "@/lib/utils";
 
 import { ChessAccountsCard } from "./accounts-card";
+import { openingName } from "./openings";
 import { AskView } from "./teacher/ask-view";
 import { LessonsView } from "./teacher/lessons-view";
 import { PlayView } from "./teacher/play-view";
@@ -33,6 +34,7 @@ const RESULT_DOT: Record<string, string> = {
 function GameRow({ game }: { game: ChessGameOut }) {
   const t = useTranslations("chess");
   const format = useFormatter();
+  const locale = useLocale();
   const them = game.my_color === "white" ? game.black : game.white;
   const theirRating = game.my_color === "white" ? game.black_rating : game.white_rating;
   return (
@@ -53,7 +55,7 @@ function GameRow({ game }: { game: ChessGameOut }) {
               format.dateTime(new Date(game.played_at), { dateStyle: "medium" }),
               isSpeed(game.speed) ? t(`speed.${game.speed}`) : game.speed,
               t(`color.${game.my_color}`),
-              game.opening,
+              openingName(game.opening, locale),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -145,7 +147,9 @@ function GamesView() {
   const overview = useQuery({ queryKey: chessKeys.overview, queryFn: ({ signal }) => getChess(signal) });
   if (overview.isPending) return <LoadingState />;
   if (overview.error) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
-  const { available, accounts, statuses } = overview.data;
+  const { available } = overview.data;
+  const accounts = overview.data.accounts ?? [];
+  const statuses = overview.data.statuses ?? {};
   const waiting = (statuses.queued ?? 0) + (statuses.running ?? 0);
   return (
     <div className="flex flex-col gap-6">

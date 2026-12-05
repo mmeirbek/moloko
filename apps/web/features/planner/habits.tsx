@@ -102,7 +102,7 @@ export function HabitsRow({
                     <Icon className={cn("size-[18px]", done ? "text-background" : "")} />
                   </span>
                 </span>
-                <span className="w-full truncate text-center text-xs font-medium">{h.title}</span>
+                <span className="line-clamp-2 w-full text-center text-xs leading-tight font-medium break-words">{h.title}</span>
                 <span className="flex h-4 items-center gap-0.5 text-[11px] text-muted-foreground tabular-nums">
                   {h.target > 1 && !done ? (
                     `${count}/${h.target}`

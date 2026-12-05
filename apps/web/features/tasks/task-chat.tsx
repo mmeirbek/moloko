@@ -230,7 +230,6 @@ export function TaskChat({ taskId }: { taskId: string }) {
       meta={<Progress status={task.status} progress={task.progress} />}
       // The star and the project from the task as listed (a live copy may be older).
       actions={<ChatActions item={{ kind: "task", id: task.id }} title={task.title} starredAt={detail.data?.task.starred_at} projectId={detail.data?.task.project_id} />}
-      panelTitle={tChat("details")}
       panel={<TaskPanel task={task} run={run} subtasks={subtasks} inTask />}
       badge={waiting.length > 0}
     >

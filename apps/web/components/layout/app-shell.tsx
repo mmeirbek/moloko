@@ -25,7 +25,7 @@ import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
-import { OFFICE, SEARCH, SECTIONS, type NavItem } from "./nav-items";
+import { OFFICE, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
 import { shortcutTarget } from "./shortcuts";
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           {/* The places, right under «Новое» and «Поиск» (owner, 2026-12-04); the work list below them. */}
           <nav aria-label={t("nav.label")} className="contents" data-testid="sidebar-sections">
-            {SECTIONS.map((item) => (
+            {SIDEBAR_SECTIONS.map((item) => (
               <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
             ))}
           </nav>
@@ -272,9 +272,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
             ))}
           </div>
-          <p className="px-1 text-xs text-muted-foreground" data-testid="work-moved">
-            {t("work.moved.settings")}
-          </p>
         </nav>
         <Button
           variant="outline"

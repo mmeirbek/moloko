@@ -122,6 +122,7 @@ function MoveList({ moves, selected, onPick }: { moves: CoachMoveOut[]; selected
 
 function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) {
   const t = useTranslations("chess.teacher.play");
+  const tVerdict = useTranslations("chess.teacher.verdict");
   const toMessage = useErrorMessage();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -236,6 +237,26 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
             lastMove={lastMove}
           />
           <ChancesBar win={game.my_win} />
+          {/* Phones: the comment is below the fold; a one-line verdict right under the board opens it. */}
+          {shown?.verdict && BAD.has(shown.verdict) && (
+            <button
+              type="button"
+              className={cn(
+                "flex min-h-11 items-center gap-2 self-start rounded-lg bg-muted px-3 text-sm md:hidden",
+                "text-red-700 dark:text-red-300",
+              )}
+              onClick={() => {
+                document.getElementById("teacher-comment")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                if (shown.comment_kind === "template" && !streamingThis) comment(shown.ply, true);
+              }}
+              data-testid="verdict-chip"
+            >
+              <span className="font-mono font-semibold" aria-hidden>
+                {VERDICT_MARK[shown.verdict as Verdict]}
+              </span>
+              {tVerdict(shown.verdict as Verdict)} · <span className="underline underline-offset-2">{t("why")}</span>
+            </button>
+          )}
           <MoveList
             moves={game.moves}
             selected={reviewing ? shownPly : null}
@@ -270,6 +291,7 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
             />
           ) : shown ? (
             <TeacherBubble
+              id="teacher-comment"
               title={
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-mono">{moveNumber(shown.ply)} {shown.san}</span>
@@ -335,6 +357,7 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
                 disabled={!myTurn || hintMutation.isPending}
                 onClick={() => (activeHint?.stage === 1 ? setHint({ ...activeHint, stage: 2 }) : hintMutation.mutate())}
                 data-testid="hint-button"
+                title={myTurn ? undefined : t("onYourTurn")}
               >
                 <Lightbulb /> {activeHint?.stage === 1 ? t("showMove") : t("hint")}
               </Button>
@@ -344,6 +367,7 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
                 size="sm"
                 variant="outline"
                 disabled={!myTurn}
+                title={myTurn ? undefined : t("onYourTurn")}
                 onClick={() => void run(`plan-${game.fen}`, (h, s) => streamAsk({ fen: game.fen, question: t("planQuestion") }, h, s))}
               >
                 {t("plan")}
@@ -352,8 +376,8 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
             <Button size="sm" variant="outline" disabled={mine.length === 0 || takeback.isPending || game.status === "resigned"} onClick={() => takeback.mutate()}>
               <Undo2 /> {t("takeback")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setFlipped((f) => !f)} aria-label={t("flip")}>
-              <ArrowUpDown />
+            <Button size="sm" variant="ghost" onClick={() => setFlipped((f) => !f)} title={t("flip")}>
+              <ArrowUpDown /> {t("flipShort")}
             </Button>
             {!over ? (
               <Button
@@ -371,6 +395,7 @@ function Game({ initial, onNew }: { initial: CoachGameOut; onNew: () => void }) 
               </Button>
             )}
           </div>
+          {!over && !myTurn && <p className="text-xs text-muted-foreground">{t("onYourTurn")}</p>}
         </>
       }
     />

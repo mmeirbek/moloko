@@ -3,8 +3,9 @@
  * No DOM: the canvas draws `chars`, tests drive `sync` + `step`.
  *
  * Movement follows Pixel Agents: tile by tile along an A* path, 48 px/s, four directions; seated
- * poses sit 6 px lower. An agent keeps its desk while it is in the office; lounge seats and places
- * in the owner's queue are handed out in order and given back when it leaves them.
+ * poses sit 6 px lower. An agent that gets work picks a random free desk and keeps it until it has
+ * nothing to do (idle or done) — owner, 2026-12-05: «садится за случайный свободный стол». Lounge
+ * seats and places in the owner's queue are handed out in order and given back when it leaves them.
  */
 import { gridOf, pathTo, TILE, type Dir, type Grid, type Layout, type Seat } from "./layout";
 import { hash, seeded, variantOf } from "./look";
@@ -80,6 +81,17 @@ class Places {
     }
     return -1;
   }
+  /** A random free place (`rand` in [0, 1)), or the one it already has. */
+  takeRandom(id: string, rand: () => number): number {
+    const had = this.byAgent.get(id);
+    if (had !== undefined) return had;
+    const used = new Set(this.byAgent.values());
+    const free = Array.from({ length: this.size }, (_, i) => i).filter((i) => !used.has(i));
+    if (free.length === 0) return -1;
+    const i = free[Math.floor(rand() * free.length)]!;
+    this.byAgent.set(id, i);
+    return i;
+  }
   release(id: string): void {
     this.byAgent.delete(id);
   }
@@ -111,9 +123,8 @@ export class OfficeSim {
       this.lounge.release(id);
     }
     this.queue = this.queue.filter((id) => seen.has(id) && agents.find((a) => a.id === id)?.state === "needsOwner");
-    // stable desks: in the order agents are listed, so the same office looks the same
-    for (const a of agents) this.desks.take(a.id);
     for (const a of agents) {
+      if (a.state === "idle" || a.state === "done") this.desks.release(a.id);
       if (a.state === "needsOwner" && !this.queue.includes(a.id)) this.queue.push(a.id);
       if (a.behaviour.place !== "lounge") this.lounge.release(a.id);
     }
@@ -208,7 +219,7 @@ export class OfficeSim {
     const b = c.behaviour;
     switch (b.place) {
       case "desk": {
-        const i = this.desks.take(c.id);
+        const i = this.desks.takeRandom(c.id, c.rand);
         if (i >= 0) return { ...this.layout.desks[i]!, pose: b.pose };
         return { ...this.spare(c.id, "w"), pose: "stand" };
       }

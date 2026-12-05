@@ -201,7 +201,7 @@ export function SchedulesView() {
 
   if (list.isError && !list.data) return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
   if (!list.data) return <LoadingState />;
-  const { items, max_schedules: max, min_interval_minutes: minInterval } = list.data;
+  const { items = [], max_schedules: max, min_interval_minutes: minInterval } = list.data;
   const full = items.length >= max;
   const agentList = agents.data ?? [];
 

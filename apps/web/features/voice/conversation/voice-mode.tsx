@@ -91,7 +91,10 @@ export function VoiceModeScreen({
   const level = useCallback(() => (phase === "speaking" ? speechLevel() : micLevel.current), [phase, speechLevel]);
 
   const answer = phase === "thinking" || phase === "speaking" ? liveAnswer(messages) : "";
-  const noticeKey = state.notice ? (`notices.${state.notice}` as Parameters<typeof t>[0]) : null;
+  const micDenied = state.notice === "micDenied";
+  // iPhone and iPad: the microphone is allowed in the phone's settings, not on the page.
+  const notice = micDenied && isIos() ? "micDeniedIos" : state.notice;
+  const noticeKey = notice ? (`notices.${notice}` as Parameters<typeof t>[0]) : null;
   const status = muted && (phase === "listening" || phase === "hearing") ? t("muted") : t(`phase.${phase}`);
 
   function send() {
@@ -169,11 +172,17 @@ export function VoiceModeScreen({
       </div>
 
       <footer className="flex w-full max-w-xl flex-col items-center gap-3 pt-2 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] keyboard-open:pb-2">
-        {phase === "paused" && (
-          <Button className="h-12 w-full max-w-xs rounded-full text-base" onClick={() => void resume()} data-testid="voice-mode-resume">
-            <Mic /> {t("resume")}
-          </Button>
-        )}
+        {/* Without the microphone typing stays the main way; trying again is the quiet option. */}
+        {phase === "paused" &&
+          (micDenied ? (
+            <Button variant="outline" className="h-11 rounded-full" onClick={() => void resume()} data-testid="voice-mode-resume">
+              <Mic /> {t("retryMic")}
+            </Button>
+          ) : (
+            <Button className="h-12 w-full max-w-xs rounded-full text-base" onClick={() => void resume()} data-testid="voice-mode-resume">
+              <Mic /> {t("resume")}
+            </Button>
+          ))}
         <div className="flex w-full items-center gap-3">
           <form
             className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-foreground/25 pr-1.5 pl-4 transition-colors focus-within:border-ring"
@@ -267,4 +276,9 @@ function TimingsLine({ timings }: { timings: Timings }) {
       {t("timings", { total: s(timings.total), stt: s(timings.stt), model: s(timings.model), voice: s(timings.voice) })}
     </p>
   );
+}
+
+function isIos(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
