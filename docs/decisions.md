@@ -1573,11 +1573,83 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
   decision), so its prompt tells it to read with gh and leave changes to the agents. Gap, not
   changed here: Codex's gh ignores moloko's per-repository allow-list and could write without an
   approval if the model disobeys.
-- **Gap:** an agent's task run *by Claude Code* (an agent whose model is a Claude Code model)
-  still has no GitHub credential and no moloko tools, so it cannot clone a private repository.
-  Coding tasks reach private repositories through agents on API models (`github_checkout`) or
-  Codex. The same MCP endpoint, scoped to the task and going through `tools/runner.py`, is the
-  way to close it; it needs approvals to block an MCP call, so it is its own change.
+- **Gap (closed below, «Private repositories for Claude Code tasks»):** an agent's task run *by
+  Claude Code* still had no GitHub credential and no moloko tools, so it could not clone a
+  private repository.
+
+## Private repositories for Claude Code tasks (2026-12-05)
+
+Closes the gap above: an agent's task that Claude Code runs clones, fetches and pushes the
+owner's repositories (private ones included) with plain `git`, opens pull requests, and the
+GitHub token never reaches the CLI — not its environment, prompt, files or logs.
+
+- **A git HTTP proxy on the backend, not git operations done for the agent (MCP `github_clone`/
+  `github_push_branch`).** With the proxy the agent keeps ordinary git: clone, status, diff,
+  commit, fetch, rebase and push work the way the model knows, in its own workspace, and only the
+  one thing that needs the token — talking to github.com — crosses into moloko. Server-side git
+  operations would need moloko to run git against the workspace volume, re-implement fetch/push
+  options as tool arguments and still leave the model's own `git` without credentials. A
+  credential helper that hands out a short-lived GitHub credential was ruled out: whatever the
+  helper returns is readable by the model (`git credential fill`), and OAuth App tokens cannot be
+  narrowed to one repository or one hour.
+- **How git gets there.** `/v1/run` of the claude-code service takes `git: {url, key, name}`;
+  the service puts git settings in that run's environment (`GIT_CONFIG_*`, git ≥ 2.31):
+  `url.<AGENT_GIT_URL>/github.com/.insteadOf` for `https://github.com/`, `git@github.com:` and
+  `ssh://git@github.com/`, and `http.<AGENT_GIT_URL>/.extraHeader = Authorization: Bearer mgt_…`
+  for that URL only; the owner's GitHub login as commit author; `GIT_TERMINAL_PROMPT=0`. Nothing
+  is written to a file: the clone's `.git/config` keeps `https://github.com/…`, and the key is in
+  a header, not the URL, so it is not in git's messages or the access log. `GH_TOKEN` and
+  `GITHUB_TOKEN` are stripped from the CLI's environment, and `mgt_…` is redacted from stderr.
+- **The task key** (`services/agent_github.py`): `mgt_` + owner, task, run, expiry, HMAC with
+  `SECRET_KEY` (its own purpose string, so a chat key `mcc_…` never passes), minted for each CLI
+  turn, `AGENT_GIT_KEY_TTL_SECONDS` = 7200. It is checked on every request together with the
+  task: its run must be the task's current run and both must be `running` — a finished, paused,
+  failed or cancelled task ends its key at once. The model can read the key; it is worth only
+  that task's GitHub through moloko's rules while the task runs.
+- **The proxy** (`api/v1/agent_git.py`, `/api/v1/git/github.com/OWNER/REPO/…`): git's smart HTTP
+  only (`info/refs`, `git-upload-pack`, `git-receive-pack`), github.com pinned in code
+  (`integrations/github_git.py`), the token added as Basic auth upstream, answers streamed back.
+  Bearer-only and CSRF-exempt like the chat's MCP; errors are `text/plain`, which git prints as
+  `remote: moloko: …` (a missing, forged or expired key is a 401 like every route without its credential; `GIT_TERMINAL_PROMPT=0` keeps git from asking). Clone and fetch: with the token for repositories in the owner's
+  allow-list; any other repository is fetched **without** the token, so public repositories still
+  clone (the rewrite catches every github.com URL) and private ones stay closed. Each
+  `info/refs` leaves an `agent.git` audit row (repository, service, allowed).
+- **Push = an approved operation.** The proxy reads the ref updates at the head of the
+  `git-receive-pack` request (pkt-lines up to the flush, ≤ 1 MB; the pack streams on after) and
+  turns them into one operation, `github_push {repo, branches: {branch: commit}}`. Only
+  branches; deleting a branch and pushing tags are refused; a repository outside the allow-list
+  is refused. The operation goes through `authorize()` like any tool call, with one addition:
+  `permission="github_commit_files"` — whether the agent may publish at all is its permission for
+  `github_commit_files` (allowed tools, the owner's per-tool «deny»/«approve»), since a push is the
+  same act done another way; `github_push` is not in the registry, so no model is ever offered it
+  as a tool. It is `sensitive`: full access allows it, `restricted` denies it, otherwise it needs
+  the owner — an approval card bound to the exact branches and commits, or a standing approval
+  («Одобрить и больше не спрашивать») for the repository (`standing.scopes` already scopes every
+  `github_*` tool by `repo`). A `tool_calls` row records every push (denied, waiting, succeeded,
+  failed) and `audit_logs` the decision and the outcome.
+- **The push does not stop the task.** A native run stops at an approval and is re-queued by the
+  answer (`tools/runner.py`); a Claude Code turn is one CLI process that cannot be suspended. So
+  the proxy waits up to `AGENT_GIT_APPROVAL_WAIT_SECONDS` (60; the CLI's own command timeout is
+  about two minutes) for the owner's answer and otherwise answers the push like a server hook
+  does: `! [remote rejected] fix -> fix (Waiting for the owner's approval in moloko. …)`. The
+  task stays `running`; the card is in «Одобрения» and the push notification goes out as usual
+  (`approval.required`). Pushing the same commits again reuses the same card (no new card per
+  try) and goes through once it is approved (the approval is used once); approving with
+  «больше не спрашивать» also lets that push through outright and marks the card used. A
+  rejected push stays rejected until the commits change. `_resolve` re-queues only tasks in
+  `waiting_approval`, so answering such a card never touches the running task. The prompt tells
+  the model exactly this (go on, push the same commits later, never rewrite them meanwhile).
+- **Pull requests over the task's MCP.** The same key opens `api/v1/chat_mcp.py` for the task:
+  the chat's GitHub read tools plus `github_create_pull_request` (the agents' own tool, through
+  `authorize()` → the same card/standing/wait gate → `tool.run`). gh stays signed out on purpose.
+- **The prompt** (`agent_github.instruction`) says what is true: connected as @login, which
+  repositories, clone with `git clone https://github.com/OWNER/REPO.git`, never gh auth, tokens,
+  SSH keys or credentials in URLs; push to a new branch; approvals as above; PRs with
+  `github_create_pull_request`. Not connected / off / refused: say so and where to fix it.
+  `AGENT_GIT_URL=` (empty) turns it off.
+- **Not covered:** a force push is not told apart from a normal one (GitHub's branch protection
+  is the guard for the default branch; the card shows the exact commits); git LFS objects go to
+  GitHub's LFS host, which the proxy does not serve; Codex keeps its own `GH_TOKEN` (2026-11-05).
 
 ## Dependency register
 

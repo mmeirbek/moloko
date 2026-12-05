@@ -33,6 +33,11 @@ export function outcomeOf(calls: ToolCallOut[]): Outcome {
       if (sha && repo) {
         out.commits.push({ url: link?.[1] ?? `https://github.com/${repo}/commit/${sha}`, sha: sha.slice(0, 7), repo, branch: str(a.branch) });
       }
+    } else if (c.tool_name === "github_push" && repo) {
+      // a Claude Code task's git push: each branch, with the commit it was set to
+      for (const [branch, sha] of Object.entries((a.branches ?? {}) as Record<string, unknown>)) {
+        out.commits.push({ url: `https://github.com/${repo}/commit/${str(sha)}`, sha: str(sha).slice(0, 7), repo, branch });
+      }
     } else if (c.tool_name === "github_create_branch" && repo && str(a.branch)) {
       out.branches.push({ url: `https://github.com/${repo}/tree/${str(a.branch)}`, repo, branch: str(a.branch) });
     } else if (c.tool_name === "fs_write" || c.tool_name === "fs_append") {

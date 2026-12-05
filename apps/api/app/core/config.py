@@ -156,6 +156,15 @@ class Settings(BaseSettings):
     chat_mcp_url: str = "http://backend:8000/api/v1/chat-mcp"
     # How long one chat answer's tool key is accepted.
     chat_mcp_token_ttl_seconds: int = Field(900, ge=60, le=7200)
+    # Agents' tasks run by Claude Code: git in the CLI goes through moloko's git proxy, which
+    # adds the GitHub token on the server (services/agent_github.py); empty = no access to
+    # private repositories for those tasks. The same task key opens the task's MCP tools.
+    agent_git_url: str = "http://backend:8000/api/v1/git"
+    # How long one CLI turn's task key is accepted (a finished run ends it at once anyway).
+    agent_git_key_ttl_seconds: int = Field(7200, ge=300, le=86_400)
+    # How long a push / pull request waits for the owner's approval before git is told to
+    # try again later (the CLI's own command timeout is about two minutes).
+    agent_git_approval_wait_seconds: float = Field(60.0, ge=0, le=600)
     # The chat always reads the shared memory about the owner (pinned first) and uses it quietly.
     chat_pinned_memory: bool = True
     chat_summary_enabled: bool = True

@@ -1,6 +1,6 @@
 import type { EventOut, ToolCallOut, TurnOut } from "@moloko/shared-types";
 
-import { shortText } from "@/lib/notifications/text";
+import { pushedBranches, shortText } from "@/lib/notifications/text";
 
 import { commandKind, commandProgram, GROUPABLE } from "./step-words";
 
@@ -72,6 +72,8 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
       return { key: tool, params: { repo: s("repo", 50) } };
     case "github_commit_files":
       return { key: tool, params: { repo: s("repo", 50), branch: s("branch", 40) } };
+    case "github_push":
+      return { key: tool, params: { repo: s("repo", 50), branch: pushedBranches(args).slice(0, 40) } };
     case "github_read_file":
     case "github_write_file":
       return { key: tool, params: { file: file("path"), repo: s("repo", 50) } };

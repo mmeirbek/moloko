@@ -12,6 +12,7 @@ const BY_TOOL = new Set([
   "github_create_branch",
   "github_write_file",
   "github_commit_files",
+  "github_push",
   "github_create_pull_request",
   "memory_save",
   "browser_screenshot",

@@ -411,6 +411,14 @@ Coming next: view stats and a learning loop, automatic posting, music.
   the server is connected by itself — its models simply appear, no «Connect» needed (a provider
   or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
   truly no model: no subscription sign-in, no free model, no API key.
+- **Private repositories in Claude Code tasks.** With GitHub connected, a Claude Code agent
+  clones your repositories (private ones too) with plain `git clone https://github.com/…`, works
+  on them with git as usual and pushes a branch; moloko's server adds the credentials, so the
+  token never reaches the agent. Clone and fetch work for the repositories you allowed; a push
+  waits for your approval (or «Одобрить и больше не спрашивать» for that repository) — git tells
+  the agent to push again later, and the task keeps going meanwhile. Pull requests open with your
+  approval too. The agent needs «Коммит нескольких файлов» (`github_commit_files`) among its tools
+  (or full access) to push, and «Открыть pull request» to open one.
 
 ## 📐 Coding tasks: spec first
 

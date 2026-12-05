@@ -794,6 +794,7 @@
         "other": "Tool “{tool}”",
         "github_checkout": "Downloads {repo} into the work folder",
         "github_commit_files": "Saves the changes in {repo} ({branch})",
+        "github_push": "Pushes commits to {repo} ({branch})",
         "cmd_tests": "Tests",
         "cmd_browserTests": "Browser tests",
         "cmd_build": "Building the project",
@@ -827,6 +828,7 @@
         "github_list_repos": "Looked at the list of repositories",
         "github_checkout": "Downloaded {repo} into the work folder",
         "github_commit_files": "Saved the changes in {repo} ({branch})",
+        "github_push": "Pushed commits to {repo} ({branch})",
         "web_search": "Searched the web: {query}",
         "web_fetch": "Opened {host}",
         "browser_screenshot": "Took a screenshot of {host}",
@@ -1548,6 +1550,10 @@
       "github_commit_files": {
         "summary": "Commit to {repo}@{branch} (files: {count}): {message}",
         "consequences": "One commit with these files is pushed to this branch (it is created if it does not exist) and is visible to everyone with access."
+      },
+      "github_push": {
+        "summary": "git push to {repo}: {branch}",
+        "consequences": "The agent's commits are pushed to this branch on GitHub (created if it does not exist) and are visible to everyone with access to the repository."
       }
     },
     "reasons": {
@@ -1577,7 +1583,8 @@
         "otherIn": "use “{tool}” for {scope}",
         "terminal_run_packages": "run {scope} with package downloads",
         "github_checkout": "download {scope} into its folder",
-        "github_commit_files": "commit files to {scope}"
+        "github_commit_files": "commit files to {scope}",
+        "github_push": "git push to {scope}"
       }
     }
   },
@@ -1902,7 +1909,8 @@
       "terminal_run_packages": "Run {program} with package downloads",
       "terminal_run_packages_plain": "Run a command with package downloads",
       "github_checkout": "Download {repo} into the work folder",
-      "github_commit_files": "Commit files to GitHub ({repo}, {branch})"
+      "github_commit_files": "Commit files to GitHub ({repo}, {branch})",
+      "github_push": "Push commits to GitHub ({repo}, {branch})"
     },
     "taskQuestion": {
       "title": "An agent is waiting for your answer",

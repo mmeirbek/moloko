@@ -25,7 +25,9 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
                     "session_id": "..."|null, "wait_seconds": N|null,
                     "partial": bool, "fast": bool,
                     "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null,
-                    "mcp": {"url": "http://backend:8000/...", "key": "mcc_..."}|null}
+                    "mcp": {"url": "http://backend:8000/...", "key": "mcc_..."}|null,
+                    "git": {"url": "http://backend:8000/api/v1/git", "key": "mgt_...",
+                            "name": "<GitHub login>"|null}|null}
                    (409 if busy longer; at most 32 MB)
                    → JSON Lines: Claude Code's own events (``--output-format stream-json``),
                      then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
@@ -39,6 +41,11 @@ expansion, no slash commands).
 ``mcp``: moloko's own tools for this run (a chat answer's GitHub reads), the run's only MCP
 server (``--mcp-config`` + ``--strict-mcp-config``), reached over HTTP with a short-lived key;
 a fast run takes none (no tools).
+
+``git`` (an agent's task): ``git`` in the CLI's shell reaches GitHub through moloko's git proxy.
+GitHub URLs (https, ssh) are rewritten to ``url`` and the task's key goes along as a header for
+that URL only (``GIT_CONFIG_*``): the GitHub token never comes here — no ``GH_TOKEN``, no
+credential helper, nothing in a file; commits carry the owner's GitHub login.
 
 ``partial``: the answer's text streams as it is written (chat). ``fast`` (voice mode): one short
 answer without tools or session, low effort, from a process started ahead of time — Claude Code
@@ -95,6 +102,8 @@ _STRIPPED_ENV = (
     "CLAUDE_CODE_USE_VERTEX",
     "CLAUDE_CODE_USE_FOUNDRY",
     "AWS_BEARER_TOKEN_BEDROCK",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
 )
 
 _one_at_a_time = threading.Lock()
@@ -103,7 +112,7 @@ _state_lock = threading.Lock()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
     r"(sk-[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_.-]+|Bearer\s+\S+"
-    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|mcc_[A-Za-z0-9._-]{16,})"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|m[cg][ct]_[A-Za-z0-9._-]{16,})"
 )
 
 
@@ -165,6 +174,45 @@ def parse_mcp(raw: Any) -> dict[str, str] | None:
     return {"url": url, "key": key}
 
 
+def parse_git(raw: Any) -> dict[str, str] | None:
+    """The request's git proxy, checked: an http(s) URL, a plain key, a GitHub login or none.
+    ValueError otherwise."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("git must be an object")
+    url, key, name = raw.get("url"), raw.get("key"), raw.get("name")
+    if not isinstance(url, str) or not re.fullmatch(r"https?://[A-Za-z0-9._:/-]{1,300}", url):
+        raise ValueError("git.url must be an http(s) URL")
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{16,300}", key):
+        raise ValueError("git.key is not a key")
+    if name is not None and (
+        not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", name)
+    ):
+        raise ValueError("git.name is not a GitHub login")
+    return {"url": url.rstrip("/"), "key": key, "name": name or ""}
+
+
+def git_env(git: dict[str, str]) -> dict[str, str]:
+    """git's settings for one run, as environment variables: GitHub through the proxy."""
+    base = git["url"]
+    config = [
+        (f"url.{base}/github.com/.insteadOf", "https://github.com/"),
+        (f"url.{base}/github.com/.insteadOf", "git@github.com:"),
+        (f"url.{base}/github.com/.insteadOf", "ssh://git@github.com/"),
+        (f"http.{base}/.extraHeader", f"Authorization: Bearer {git['key']}"),
+    ]
+    if git["name"]:
+        config += [
+            ("user.name", git["name"]),
+            ("user.email", f"{git['name']}@users.noreply.github.com"),
+        ]
+    env = {"GIT_CONFIG_COUNT": str(len(config)), "GIT_TERMINAL_PROMPT": "0"}
+    for i, (key, value) in enumerate(config):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
+    return env
+
+
 def run_command(
     model: str | None,
     session_id: str | None,
@@ -201,14 +249,14 @@ def fast_command(model: str | None) -> list[str]:
     ]
 
 
-def _start(cmd: list[str], cwd: Path) -> subprocess.Popen[str]:
+def _start(cmd: list[str], cwd: Path, git: dict[str, str] | None = None) -> subprocess.Popen[str]:
     return subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
         cmd,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        env=run_env(),
+        env=run_env(git),
         cwd=str(cwd),
         start_new_session=True,  # so a stop ends Claude Code and everything it started
     )
@@ -313,8 +361,10 @@ def user_message(prompt: str, images: list[dict[str, str]]) -> str:
     return json.dumps(message) + "\n"
 
 
-def run_env() -> dict[str, str]:
+def run_env(git: dict[str, str] | None = None) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k not in _STRIPPED_ENV}
+    if git is not None:
+        env.update(git_env(git))
     if not env.get("CLAUDE_CODE_OAUTH_TOKEN"):
         env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)  # empty in .env = sign in with auth login
     env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"  # no telemetry or error reports
@@ -484,6 +534,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             images = parse_images(body.get("images"))
             mcp = parse_mcp(body.get("mcp"))
+            git = parse_git(body.get("git"))
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
@@ -512,7 +563,7 @@ class Handler(BaseHTTPRequestHandler):
                 partial = body.get("partial") is True
                 cmd = run_command(model, session, partial=partial, messages=bool(images), mcp=mcp)
                 text = user_message(prompt, images) if images else prompt
-                self._run(_start(cmd, cwd), text)
+                self._run(_start(cmd, cwd, git), text)
         finally:
             line.release()
 

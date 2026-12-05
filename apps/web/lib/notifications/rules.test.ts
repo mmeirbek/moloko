@@ -169,6 +169,10 @@ describe("plain words, not code", () => {
       key: "github_commit_files",
       params: { repo: "mmeirbek/moloko", branch: "ui" },
     });
+    expect(approvalOp("github_push", { repo: "mmeirbek/moloko", branches: { ui: "a".repeat(40) } })).toEqual({
+      key: "github_push",
+      params: { repo: "mmeirbek/moloko", branch: "ui" },
+    });
     expect(shortText("[[mock:sleep:1]] Отчёт ```py\nprint(1)\n```")).toBe("Отчёт");
     expect(shortText("слово ".repeat(40)).endsWith("…")).toBe(true);
   });

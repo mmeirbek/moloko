@@ -133,11 +133,15 @@ class ClaudeCodeClient:
         fast: bool = False,
         images: Sequence[ImagePart] = (),
         mcp: RemoteTools | None = None,
+        git: RemoteTools | None = None,
+        git_user: str | None = None,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """Claude Code's events (``--output-format stream-json``), then
         ``{"type": "moloko.exit", ...}``. Leaving the iteration early (a stop) ends the run.
         ``partial``: the text streams as it is written; ``fast``: a spoken answer (server.py);
-        ``mcp``: moloko's tools the CLI may call (a chat answer's GitHub reads)."""
+        ``mcp``: moloko's tools the CLI may call (a chat answer's GitHub reads, a task's
+        GitHub tools); ``git``: moloko's git proxy and the task's key, ``git_user`` the
+        owner's GitHub login for commits (services/agent_github.py)."""
         body: dict[str, Any] = {
             "cwd": cwd,
             "prompt": prompt,
@@ -152,6 +156,8 @@ class ClaudeCodeClient:
             body["wait_seconds"] = wait_seconds
         if mcp is not None:  # moloko's tools for this run (MCP over HTTP)
             body["mcp"] = {"url": mcp.url, "key": mcp.key}
+        if git is not None:  # git through moloko's proxy (an agent's task)
+            body["git"] = {"url": git.url, "key": git.key, "name": git_user}
         if images:  # the pictures of the prompt, after its text
             body["images"] = [{"media_type": i.media_type, "data": i.data_b64} for i in images]
         try:

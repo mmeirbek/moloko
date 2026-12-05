@@ -125,7 +125,12 @@ async def authorize(
     entry: CatalogEntry | None,
     args: dict[str, Any],
     ctx: ToolContext,
+    permission: str | None = None,
 ) -> Decision:
+    """``permission``: the tool whose place in the agent's allowed tools and the owner's
+    per-tool switch govern this call (default: the tool itself) — a Claude Code task's
+    ``git push`` is governed by ``github_commit_files`` (services/agent_github.py)."""
+    allowed_as = permission or name
     # 1. enabled + allowed
     if entry is None:
         return Decision(Verdict.DENY, f"There is no tool named '{name}'.")
@@ -133,7 +138,7 @@ async def authorize(
         return Decision(Verdict.DENY, "This tool is turned off.")
     if not entry.available:
         return Decision(Verdict.DENY, "This tool is not available right now (not configured).")
-    if not may_use(agent, name):
+    if not may_use(agent, allowed_as):
         return Decision(Verdict.DENY, "This agent is not allowed to use this tool.")
     # 2. arguments + scope
     if not isinstance(args, dict):
@@ -147,7 +152,7 @@ async def authorize(
         return Decision(Verdict.DENY, f"Outside the allowed scope: {exc}")
     # 3. + 4. category and autonomy
     category = await entry.tool.category_for(ctx, args)
-    override = tool_override(agent, name)
+    override = tool_override(agent, allowed_as)
     if override == "deny":
         return Decision(Verdict.DENY, "The owner blocked this tool for this agent.", category)
     if agent.full_access:
