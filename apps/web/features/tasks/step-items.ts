@@ -80,10 +80,12 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
     case "github_create_branch":
       return { key: tool, params: { branch: s("branch", 40), repo: s("repo", 50) } };
     case "github_list_issues":
+    case "github_list_pulls":
     case "github_list_commits":
     case "github_create_pull_request":
       return { key: tool, params: { repo: s("repo", 50) } };
     case "github_get_issue":
+    case "github_get_pull":
       return { key: tool, params: { number: s("number", 10), repo: s("repo", 50) } };
     case "web_search":
     case "knowledge_search":

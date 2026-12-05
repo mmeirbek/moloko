@@ -62,6 +62,15 @@ class ChatMessage:
 
 
 @dataclass(frozen=True)
+class RemoteTools:
+    """moloko's tools served over MCP (HTTP) for a provider that runs its own agent (Claude
+    Code): where they are and the short-lived key of this answer (never logged)."""
+
+    url: str
+    key: str = field(repr=False)
+
+
+@dataclass(frozen=True)
 class ChatRequest:
     model: str
     messages: tuple[ChatMessage, ...]
@@ -72,6 +81,8 @@ class ChatRequest:
     # A spoken conversation (voice mode): the first words matter more than depth. A provider
     # may answer faster for it (Claude Code: no tools, low effort, a process started ahead).
     voice: bool = False
+    # moloko's tools for a provider that cannot take ``tools`` (it runs its own agent).
+    remote_tools: RemoteTools | None = None
 
 
 @dataclass(frozen=True)

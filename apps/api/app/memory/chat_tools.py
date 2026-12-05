@@ -154,14 +154,18 @@ class ChatMemory:
     facts: dict[int, uuid.UUID]  # n → id, as numbered in this answer's prompt
     writes_offered: bool
     message_id: uuid.UUID | None = None  # the answer (None until saved: Telegram)
+    github: bool = False  # GitHub read tools ride along (services/chat_github.py)
     writes: int = 0
     ops: list[dict[str, Any]] = field(default_factory=list)  # → messages.memory_used.ops
     op_ids: list[uuid.UUID] = field(default_factory=list)  # memory_ops rows
 
     def tools(self) -> tuple[ToolSpec, ...]:
-        """Memory tools, and the day planner's (planner/chat_tools.py) riding along."""
+        """Memory tools, and the day planner's (planner/chat_tools.py) and GitHub's reads
+        (services/chat_github.py) riding along."""
+        from app.services import chat_github
+
         memory = (SPECS[SEARCH],) if not self.writes_offered else tuple(SPECS.values())
-        return memory + planner_tools.SPECS
+        return memory + planner_tools.SPECS + (chat_github.SPECS if self.github else ())
 
 
 @dataclass(frozen=True)
@@ -246,6 +250,8 @@ async def run(
             return await _write(sessionmaker, settings, mem, WRITE_OPS[call.name], call.arguments)
         if call.name in planner_tools.NAMES:
             return await _planner(sessionmaker, mem, call)
+        if mem.github and call.name.startswith("github_"):
+            return await _github(sessionmaker, settings, mem, call)
         raise Refused(f"Unknown tool {call.name[:60]!r}.")
     except Refused as exc:
         return Outcome(f"Refused: {exc}", is_error=True)
@@ -259,6 +265,20 @@ async def _planner(
         owner = await db.get(Message, mem.owner_message_id)
         words = owner.content if owner is not None and owner.user_id == mem.user_id else ""
     result = await planner_tools.run(sessionmaker, mem.user_id, mem.conversation_id, words, call)
+    return Outcome(result.content, is_error=result.is_error)
+
+
+async def _github(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    mem: ChatMemory,
+    call: ToolCall,
+) -> Outcome:
+    """GitHub's read tools: their own checks (allow-list, audit) in services/chat_github.py."""
+    from app.services import chat_github
+
+    async with sessionmaker() as db:
+        result = await chat_github.run_read(db, settings, mem.user_id, call.name, call.arguments)
     return Outcome(result.content, is_error=result.is_error)
 
 

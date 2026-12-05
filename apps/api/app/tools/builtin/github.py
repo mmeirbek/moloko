@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.integrations import github as gh
+from app.integrations import github_read
 from app.services.workspaces import record_changes, workspace_dir
 from app.tools.base import (
     BaseTool,
@@ -78,134 +79,66 @@ class GitHubTool(BaseTool):
                 raise ScopeError(f"invalid branch name: {args[key]}")
 
 
-class ListRepos(GitHubTool):
-    name = "github_list_repos"
-    title = "List GitHub repositories"
-    description = "List repositories the GitHub token can access."
+class GitHubReadTool(GitHubTool):
+    """A read tool: the work is in ``integrations/github_read.py`` (shared with the chat)."""
+
     category = ToolCategory.READ
-    input_schema = object_schema({"limit": LIMIT}, [])
 
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
         access = await _access(ctx)
-        data = await _call(
-            ctx, "GET", "/user/repos", params={"per_page": args.get("limit", 50), "sort": "pushed"}
-        )
-        rows = [r for r in data if access.repo_allowed(r["full_name"])]
-        lines = [
-            f"{r['full_name']} ({'private' if r.get('private') else 'public'}, "
-            f"default branch {r.get('default_branch')})"
-            for r in rows
-        ]
-        return ToolOutput("\n".join(lines) or "No repositories.")
-
-
-class ListDir(GitHubTool):
-    name = "github_list_dir"
-    title = "List a GitHub folder"
-    description = "List files in a folder of a repository."
-    category = ToolCategory.READ
-    input_schema = object_schema(
-        {"repo": REPO, "path": string_prop("Folder path", default=""), "ref": REF}, ["repo"]
-    )
-
-    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
-        params = {"ref": args["ref"]} if args.get("ref") else None
-        data = await _call(
-            ctx,
-            "GET",
-            f"/repos/{args['repo']}/contents/{args.get('path', '').strip('/')}",
-            params=params,
-        )
-        if isinstance(data, dict):
-            return ToolOutput(f"{data.get('path')} is a file ({data.get('size')} bytes).")
-        return ToolOutput(
-            "\n".join(f"{i['path']}{'/' if i['type'] == 'dir' else ''}" for i in data) or "(empty)"
-        )
-
-
-class ReadFile(GitHubTool):
-    name = "github_read_file"
-    title = "Read a GitHub file"
-    description = "Read a text file from a repository."
-    category = ToolCategory.READ
-    input_schema = object_schema(
-        {"repo": REPO, "path": string_prop("File path"), "ref": REF}, ["repo", "path"]
-    )
-
-    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
-        params = {"ref": args["ref"]} if args.get("ref") else None
-        data = await _call(
-            ctx, "GET", f"/repos/{args['repo']}/contents/{args['path'].strip('/')}", params=params
-        )
-        if not isinstance(data, dict) or data.get("type") != "file":
-            raise ToolFailed("Not a file.")
-        if int(data.get("size") or 0) > ctx.settings.workspace_max_file_bytes:
-            raise ToolFailed("The file is too large to read.")
         try:
-            return ToolOutput(gh.decode_content(data))
+            return ToolOutput(await github_read.READS[self.name](ctx.settings, access, args))
         except gh.GitHubError as exc:
             raise ToolFailed(str(exc)) from None
 
 
-class ListIssues(GitHubTool):
+class ListRepos(GitHubReadTool):
+    name = "github_list_repos"
+    title = "List GitHub repositories"
+    description = "List repositories the GitHub token can access."
+    input_schema = object_schema({"limit": LIMIT}, [])
+
+
+class ListDir(GitHubReadTool):
+    name = "github_list_dir"
+    title = "List a GitHub folder"
+    description = "List files in a folder of a repository."
+    input_schema = object_schema(
+        {"repo": REPO, "path": string_prop("Folder path", default=""), "ref": REF}, ["repo"]
+    )
+
+
+class ReadFile(GitHubReadTool):
+    name = "github_read_file"
+    title = "Read a GitHub file"
+    description = "Read a text file from a repository."
+    input_schema = object_schema(
+        {"repo": REPO, "path": string_prop("File path"), "ref": REF}, ["repo", "path"]
+    )
+
+
+STATE = {"type": "string", "enum": ["open", "closed", "all"]}
+NUMBER = {"type": "integer", "minimum": 1}
+
+
+class ListIssues(GitHubReadTool):
     name = "github_list_issues"
     title = "List GitHub issues"
     description = "List issues of a repository."
-    category = ToolCategory.READ
-    input_schema = object_schema(
-        {
-            "repo": REPO,
-            "state": {"type": "string", "enum": ["open", "closed", "all"]},
-            "limit": LIMIT,
-        },
-        ["repo"],
-    )
-
-    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
-        data = await _call(
-            ctx,
-            "GET",
-            f"/repos/{args['repo']}/issues",
-            params={"state": args.get("state", "open"), "per_page": args.get("limit", 30)},
-        )
-        lines = [
-            f"#{i['number']} [{i['state']}] {i['title']}"
-            + (" (pull request)" if "pull_request" in i else "")
-            for i in data
-        ]
-        return ToolOutput("\n".join(lines) or "No issues.")
+    input_schema = object_schema({"repo": REPO, "state": STATE, "limit": LIMIT}, ["repo"])
 
 
-class GetIssue(GitHubTool):
+class GetIssue(GitHubReadTool):
     name = "github_get_issue"
     title = "Read a GitHub issue"
     description = "Read one issue with its comments."
-    category = ToolCategory.READ
-    input_schema = object_schema(
-        {"repo": REPO, "number": {"type": "integer", "minimum": 1}}, ["repo", "number"]
-    )
-
-    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
-        issue = await _call(ctx, "GET", f"/repos/{args['repo']}/issues/{args['number']}")
-        comments = await _call(
-            ctx,
-            "GET",
-            f"/repos/{args['repo']}/issues/{args['number']}/comments",
-            params={"per_page": 20},
-        )
-        parts = [
-            f"#{issue['number']} {issue['title']} [{issue['state']}] by {issue['user']['login']}",
-            issue.get("body") or "",
-        ]
-        parts += [f"--- {c['user']['login']}:\n{c.get('body') or ''}" for c in comments]
-        return ToolOutput("\n\n".join(parts))
+    input_schema = object_schema({"repo": REPO, "number": NUMBER}, ["repo", "number"])
 
 
-class ListCommits(GitHubTool):
+class ListCommits(GitHubReadTool):
     name = "github_list_commits"
     title = "GitHub history"
     description = "List recent commits of a branch (optionally for one path)."
-    category = ToolCategory.READ
     input_schema = object_schema(
         {
             "repo": REPO,
@@ -216,19 +149,19 @@ class ListCommits(GitHubTool):
         ["repo"],
     )
 
-    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
-        params: dict[str, Any] = {"per_page": args.get("limit", 20)}
-        if args.get("ref"):
-            params["sha"] = args["ref"]
-        if args.get("path"):
-            params["path"] = args["path"]
-        data = await _call(ctx, "GET", f"/repos/{args['repo']}/commits", params=params)
-        lines = [
-            f"{c['sha'][:10]} {c['commit']['author']['date'][:10]} "
-            f"{c['commit']['message'].splitlines()[0][:120]}"
-            for c in data
-        ]
-        return ToolOutput("\n".join(lines) or "No commits.")
+
+class ListPulls(GitHubReadTool):
+    name = "github_list_pulls"
+    title = "List pull requests"
+    description = "List pull requests of a repository."
+    input_schema = object_schema({"repo": REPO, "state": STATE, "limit": LIMIT}, ["repo"])
+
+
+class GetPull(GitHubReadTool):
+    name = "github_get_pull"
+    title = "Read a pull request"
+    description = "Read one pull request: state, branches, size and its CI checks."
+    input_schema = object_schema({"repo": REPO, "number": NUMBER}, ["repo", "number"])
 
 
 class CreateBranch(GitHubTool):
@@ -695,6 +628,8 @@ GITHUB_TOOLS: tuple[BaseTool, ...] = (
     ListIssues(),
     GetIssue(),
     ListCommits(),
+    ListPulls(),
+    GetPull(),
     Checkout(),
     CreateBranch(),
     WriteFile(),

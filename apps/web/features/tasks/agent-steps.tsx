@@ -45,6 +45,8 @@ const QUIET = new Set([
   "github_list_commits",
   "github_list_repos",
   "github_get_issue",
+  "github_list_pulls",
+  "github_get_pull",
   "web_search",
   "web_fetch",
   "knowledge_search",

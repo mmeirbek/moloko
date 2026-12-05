@@ -16657,6 +16657,53 @@
         ]
       }
     },
+    "/api/v1/chat-mcp": {
+      "post": {
+        "operationId": "chat_mcp_api_v1_chat_mcp_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "moloko's chat tools for Claude Code (MCP, JSON-RPC)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/chats": {
       "get": {
         "operationId": "list_chats_api_v1_chats_get",

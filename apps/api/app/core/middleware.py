@@ -16,7 +16,8 @@ from app.core.errors import CsrfFailed, error_body
 from app.core.security import csrf_binding, verify_csrf_token
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
-TOKEN_ONLY_PREFIX = "/api/v1/ide/"  # noqa: S105 — a path, not a secret
+# Paths that authenticate with a bearer key only (never cookies): the IDE bridge, the chat's MCP.
+TOKEN_ONLY_PREFIX = ("/api/v1/ide/", "/api/v1/chat-mcp")
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 

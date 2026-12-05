@@ -6,7 +6,9 @@ The pictures the chat chose for the model (the new message's and the last few of
 conversation) go with it as image blocks of the same user message (``--input-format
 stream-json``), so the model sees them as it would through the API. A spoken answer (voice mode)
 runs without tools at low effort in a process started ahead, pictures included
-(claude_code_service/server.py). The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
+(claude_code_service/server.py). moloko's own tools reach a chat answer over MCP
+(``req.remote_tools``: GitHub reads, services/chat_github.py), never through the CLI's
+environment. The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
 
 from __future__ import annotations
 
@@ -76,6 +78,7 @@ class ClaudeCodeProvider:
             wait_seconds=VOICE_WAIT_SECONDS if req.voice else CHAT_WAIT_SECONDS,
             partial=True,
             fast=req.voice,
+            mcp=None if req.voice else req.remote_tools,
         ):
             if event.get("type") == "moloko.refused":
                 raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)

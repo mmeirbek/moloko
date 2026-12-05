@@ -26,12 +26,12 @@ from app.memory.context import OwnerContext, build_owner_context
 from app.memory.help import chat_scopes
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
-from app.providers.base import ChatMessage, ChatRequest, ImagePart
+from app.providers.base import ChatMessage, ChatRequest, ImagePart, RemoteTools
 from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_memory, voice_chat, voice_emotions
+from app.services import chat_github, chat_memory, voice_chat, voice_emotions
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -81,10 +81,12 @@ async def chat_system_prompt(
     persona_id: uuid.UUID | None = None,
     memory_tools: MemoryTools = None,
     cite: bool = False,
+    github: str = "",
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
-    the agents, when to use the memory tools, and (``cite``) to cite numbered sources as [n]
-    (none = no system prompt). History and attachments stay in the messages, fenced as data."""
+    the agents, when to use the memory tools, what it can do on GitHub (``github``:
+    services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
+    system prompt). History and attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
     from app.personas.service import ensure_personas, persona_instruction
 
@@ -98,6 +100,7 @@ async def chat_system_prompt(
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
         chat_tools.instruction(memory_tools == "write") if memory_tools else "",
+        github,
         CITE_INSTRUCTION if cite else "",
     ]
     return "\n\n".join(p for p in parts if p) or None
@@ -129,6 +132,7 @@ async def chat_prompt(
     memory_tools: MemoryTools = None,
     message: str = "",
     cite: bool = False,
+    github: str = "",
 ) -> BuiltPrompt:
     """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
     IDE: instructions, the clock, then what moloko knows (fenced data). ``recalled``: recall's
@@ -161,6 +165,7 @@ async def chat_prompt(
                 persona_id=persona_id,
                 memory_tools=memory_tools,
                 cite=cite and bool(owner.facts or sources),
+                github=github,
             ),
             now=now_local,
             owner=owner.text,
@@ -872,6 +877,15 @@ class ChatService:
         # Work goes to the agents by itself, with the message's files (task_files.py).
         hand_off = self.settings.chat_auto_handoff and queue is not None
         tools = await memory_tools_for(self.db, self.settings, conv, target)
+        github = await chat_github.for_answer(
+            self.db,
+            self.settings,
+            user_id,
+            target.provider_kind,
+            tool_loop=tools is not None,
+            voice=voice,
+            hand_off=hand_off,
+        )
         now = datetime.now(UTC)
         built = await chat_prompt(
             self.db,
@@ -886,6 +900,7 @@ class ChatService:
             memory_tools=tools,
             message=content,
             cite=True,
+            github=github.instruction,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,
@@ -923,6 +938,7 @@ class ChatService:
                 facts=built.owner.facts,
                 writes_offered=tools == "write",
                 message_id=assistant_msg.id,
+                github=github.tools,
             )
             if tools
             else None
@@ -945,6 +961,9 @@ class ChatService:
             else built.system,
             tools=memory.tools() if memory else (),
             voice=voice,
+            remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), github.mcp_key)
+            if github.mcp_key
+            else None,
         )
         state = streams.start(
             user_id=user_id,

@@ -57,6 +57,7 @@ from app.providers.base import (
     ChatMessage,
     ChatRequest,
     ChatResult,
+    RemoteTools,
     ToolCall,
     Usage,
     result_chunks,
@@ -583,7 +584,7 @@ async def answer_from_telegram(
     """The owner wrote in Telegram: the message goes into the moloko chat and gets an answer
     with the same instructions and data as a chat answer."""
     from app.memory import chat_tools
-    from app.services import chat_memory
+    from app.services import chat_github, chat_memory
     from app.services import usage as ledger
     from app.services.chat import chat_prompt, memory_tools_for
     from app.services.chat_tools_loop import Hooks, add_usage
@@ -600,6 +601,9 @@ async def answer_from_telegram(
         await ensure_within_budget(db, user_id, target)
         # The same memory tools and consent rules as a web chat answer.
         tools = await memory_tools_for(db, settings, conv, target)
+        github = await chat_github.for_answer(
+            db, settings, user_id, target.provider_kind, tool_loop=tools is not None
+        )
         # Like a web chat answer: the summary of older messages, the messages after it,
         # recall from other chats, and the same system prompt.
         cursor = chat_memory.summary_cursor(conv, settings)
@@ -635,6 +639,7 @@ async def answer_from_telegram(
             relevant=[r.id for r in recalled if r.type == "memory"],
             memory_tools=tools,
             message=text,
+            github=github.instruction,
         )
         system = built.system
         memory_used = built.used()
@@ -647,6 +652,7 @@ async def answer_from_telegram(
                 owner_message_id=owner_message.id,
                 facts=built.owner.facts,
                 writes_offered=tools == "write",
+                github=github.tools,
             )
             if tools
             else None
@@ -685,6 +691,9 @@ async def answer_from_telegram(
             system=system,
             max_tokens=settings.chat_max_output_tokens,
             tools=memory.tools() if memory else (),
+            remote_tools=RemoteTools(settings.chat_mcp_url.strip(), github.mcp_key)
+            if github.mcp_key
+            else None,
         ),
         memory,
         run_call,
