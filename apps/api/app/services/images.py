@@ -4,7 +4,10 @@ the model (longest side or bytes) gets a downscaled copy, made in a separate pro
 file can neither hang nor crash the API. Sizes are read from the file headers first;
 pictures with more than CHAT_IMAGE_MAX_PIXELS pixels are never decoded.
 
-    python -m app.services.images SRC DST FORMAT MAX_SIDE MAX_BYTES MEMORY_BYTES
+An iPhone's HEIC photo always gets a JPEG copy (no model and few browsers take HEIC): it is
+decoded with Pillow and pi-heif (libheif + libde265, decoding only) in the same child process.
+
+    python -m app.services.images SRC DST FORMAT MAX_SIDE MAX_BYTES MEMORY_BYTES [MAX_PIXELS]
 """
 
 from __future__ import annotations
@@ -20,12 +23,14 @@ from typing import Any
 
 from app.core.config import Settings
 
+HEIF = "heif"  # not an FFmpeg demuxer: decoded with Pillow + pi-heif
 # Our sniffed media type → FFmpeg demuxer.
 DEMUXERS = {
     "image/png": "png_pipe",
     "image/jpeg": "jpeg_pipe",
     "image/gif": "gif",
     "image/webp": "webp_pipe",
+    "image/heic": HEIF,
 }
 
 
@@ -102,6 +107,7 @@ async def make_model_copy(src: Path, dst: Path, media: str, settings: Settings) 
         str(settings.chat_image_model_max_side),
         str(settings.chat_image_model_max_bytes),
         str(memory),
+        str(settings.chat_image_max_pixels),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
         # No secrets for the decoder: a hostile picture must not be able to read them.
@@ -144,13 +150,31 @@ def _encode(frame: Any, codec: str, pix_fmt: str, quality: int | None) -> bytes:
 _ALPHA = {"rgba", "bgra", "argb", "abgr", "ya8", "pal8", "rgba64be", "rgba64le", "yuva420p"}
 
 
+def _heif_frame(src: str, max_pixels: int) -> Any:
+    """The primary picture of an HEIC file as a frame (rotation applied by libheif)."""
+    import av
+    import pi_heif  # type: ignore[import-untyped]
+    from PIL import Image
+
+    pi_heif.register_heif_opener()
+    Image.MAX_IMAGE_PIXELS = max_pixels  # a bigger picture is refused before it is decoded
+    with Image.open(src) as img:
+        if img.width * img.height > max_pixels:
+            raise ValueError("too many pixels")
+        rgb = img.convert("RGB")
+    return av.VideoFrame.from_image(rgb)  # type: ignore[no-untyped-call]
+
+
 def _downscale(
-    src: str, dst: str, demuxer: str, max_side: int, max_bytes: int
+    src: str, dst: str, demuxer: str, max_side: int, max_bytes: int, max_pixels: int = 0
 ) -> dict[str, object]:
     import av
 
-    with av.open(src, format=demuxer) as container:
-        frame = next(container.decode(video=0))  # the first frame of an animation
+    if demuxer == HEIF:
+        frame = _heif_frame(src, max_pixels or 100_000_000)
+    else:
+        with av.open(src, format=demuxer) as container:
+            frame = next(container.decode(video=0))  # the first frame of an animation
     width, height = frame.width, frame.height
     alpha = frame.format.name in _ALPHA
     side = min(max_side, max(width, height))
@@ -174,6 +198,7 @@ def _downscale(
 
 def main(argv: list[str]) -> int:
     src, dst, demuxer, max_side, max_bytes, memory = argv[1:7]
+    max_pixels = int(argv[7]) if len(argv) > 7 else 0
     try:
         import resource
 
@@ -182,7 +207,7 @@ def main(argv: list[str]) -> int:
     except (ImportError, ValueError, OSError):
         pass  # not on Linux: the time limit still applies
     try:
-        result = _downscale(src, dst, demuxer, int(max_side), int(max_bytes))
+        result = _downscale(src, dst, demuxer, int(max_side), int(max_bytes), max_pixels)
     except Exception:  # noqa: BLE001 — any decoder failure = not usable
         result = {"error": "the picture could not be decoded"}
     print(json.dumps(result))

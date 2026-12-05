@@ -28,7 +28,12 @@ The language is chosen in Settings → Appearance.
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
   Claude subscription).
-- Attach files and pictures (drop them on the chat), or hold the microphone to speak.
+- Attach files and pictures (drop them on the chat), or hold the microphone to speak. Every model
+  that can see pictures sees them — the Anthropic and OpenAI APIs, and also **Claude Code and
+  Codex on your subscriptions**: the photo goes to the model itself, you never have to put it in a
+  folder. Follow-up questions still see the chat's last few pictures (`CHAT_CONTEXT_IMAGES`, 4).
+  iPhone photos (HEIC) work too: they get a JPEG copy, at most 1568 px on the long side, which the
+  model and the page see; the HEIC itself is kept (the content link with `?original=true`).
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory.
 - **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
@@ -365,7 +370,9 @@ Coming next: view stats and a learning loop, automatic posting, music.
   *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Each step shows in the task's
+  folder, with full access there: commands, file edits, web search. Files you send to the task
+  land in its `inbox/` where the agent opens them (an iPhone photo also gets a JPEG copy there,
+  which the message names, since the CLIs view JPEG, not HEIC). Each step shows in the task's
   chat; writing to the task continues the same session; «Stop» ends it at once. No API key is used:
   Codex runs on your ChatGPT plan, Claude Code on your Claude Pro/Max plan, and both count tokens
   but cost nothing in moloko's budget. Connect them in Settings → AI models (Claude Code: sign in

@@ -1,5 +1,7 @@
 """Files the owner sends into a task's chat: they land in the task's workspace (``inbox/``)
-where its agents can read them; the owner's next message names them."""
+where its agents can read them; the owner's next message names them. An iPhone's HEIC photo
+also gets a JPEG copy next to it, and the message names the copy: the agents' tools (Claude
+Code's Read, Codex's image viewer) show JPEG, not HEIC."""
 
 from __future__ import annotations
 
@@ -14,8 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.state import TERMINAL_TASK, InvalidTransition, TaskStatus
 from app.core.config import Settings
 from app.schemas.tasks import TaskFileOut
+from app.services.attachments import HEIC, is_heic
 from app.services.audit import AuditService
 from app.services.files import FileStore, receive_upload
+from app.services.images import ImageNotUsable, make_model_copy
 from app.services.tasks import TaskService
 from app.services.workspaces import workspace_dir, workspace_for_task
 from app.tasks.queue import TaskEnqueuer
@@ -45,6 +49,8 @@ async def receive_task_file(
         size=received.size,
         content_type=received.content_type,
     )
+    if is_heic(received.head):
+        out = await _with_jpeg_copy(out, final, folder, root, settings)
     await AuditService(db).record(
         "task.file_received",
         "success",
@@ -57,6 +63,24 @@ async def receive_task_file(
     )
     await db.commit()
     return out
+
+
+async def _with_jpeg_copy(
+    out: TaskFileOut, original: Path, folder: Path, root: Path, settings: Settings
+) -> TaskFileOut:
+    """The HEIC photo's JPEG copy (photo.HEIC → photo.jpg, downscaled like the chat's); the
+    original stays. If it cannot be decoded, the HEIC alone is named."""
+    temp = folder / f".{uuid.uuid4().hex}"
+    try:
+        copy = await make_model_copy(original, temp, HEIC, settings)
+    except ImageNotUsable:
+        return out
+    name = f"{Path(out.filename).stem or 'photo'}.jpg"
+    size = copy.path.stat().st_size
+    final = await asyncio.to_thread(_place, copy.path, folder, name, root)
+    return TaskFileOut(
+        path=f"{INBOX}/{final.name}", filename=name, size=size, content_type="image/jpeg"
+    )
 
 
 def _place(temp: Path, folder: Path, filename: str, root: Path) -> Path:

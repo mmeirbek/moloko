@@ -16859,6 +16859,18 @@
               "title": "Attachment Id",
               "type": "string"
             }
+          },
+          {
+            "description": "An HEIC photo as uploaded, not its JPEG copy",
+            "in": "query",
+            "name": "original",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "An HEIC photo as uploaded, not its JPEG copy",
+              "title": "Original",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

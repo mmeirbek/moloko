@@ -22,13 +22,22 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
   POST /v1/check   → {"ok": bool, "error": str|null, ...status}   (one tiny model call)
   POST /v1/logout  → status after ``claude auth logout``
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
-                    "session_id": "..."|null, "wait_seconds": N|null}  (409 if busy longer)
+                    "session_id": "..."|null, "wait_seconds": N|null,
+                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null}
+                   (409 if busy longer; at most 32 MB)
                    → JSON Lines: Claude Code's own events (``--output-format stream-json``),
                      then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
+
+Pictures go to the model as image blocks of the prompt's user message: with images the prompt
+is sent with ``--input-format stream-json`` (one user message: the text, then "Picture N:" and
+each image), never written to disk. ``client_composed`` keeps the text as written (no ``@file``
+expansion, no slash commands).
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import contextlib
 import hmac
 import json
@@ -52,7 +61,9 @@ TIMEOUT = int(os.environ.get("CLAUDE_CODE_RUN_TIMEOUT_SECONDS", "3600"))
 QUEUE_WAIT = int(os.environ.get("CLAUDE_CODE_QUEUE_WAIT_SECONDS", "1800"))
 CHECK_MODEL = os.environ.get("CLAUDE_CODE_CHECK_MODEL", "haiku")
 STATE_FILE = Path(os.environ.get("HOME", "/claude-home")) / "moloko-state.json"
-MAX_BODY = 2_000_000
+MAX_BODY = 32_000_000  # a prompt with its pictures (base64)
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/gif", "image/webp")
+MAX_IMAGES = 100  # Anthropic's limit for one request
 STDERR_KEEP = 2000
 
 # Anything that could make Claude Code use (and bill) an API key or another provider, and the
@@ -111,11 +122,58 @@ def base_command(model: str | None) -> list[str]:
     return cmd
 
 
-def run_command(model: str | None, session_id: str | None) -> list[str]:
+def run_command(model: str | None, session_id: str | None, messages: bool = False) -> list[str]:
     cmd = base_command(model)
+    if messages:  # the prompt with pictures: one user message as JSON (user_message)
+        cmd += ["--input-format", "stream-json"]
     if session_id:
         cmd += ["--resume", session_id]
     return cmd  # the prompt comes on stdin
+
+
+def parse_images(raw: Any) -> list[dict[str, str]]:
+    """The request's pictures, checked: known types, real base64. ValueError otherwise."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_IMAGES:
+        raise ValueError("images must be a list")
+    images = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("media_type") not in IMAGE_TYPES:
+            raise ValueError("unknown picture type")
+        data = item.get("data")
+        if not isinstance(data, str) or not data:
+            raise ValueError("picture without data")
+        try:
+            base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("picture data is not base64") from None
+        images.append({"media_type": str(item["media_type"]), "data": data})
+    return images
+
+
+def user_message(prompt: str, images: list[dict[str, str]]) -> str:
+    """The prompt and its pictures as one stream-json user message (a line of stdin)."""
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for n, image in enumerate(images, start=1):
+        content.append({"type": "text", "text": f"Picture {n}:"})
+        content.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": image["media_type"],
+                    "data": image["data"],
+                },
+            }
+        )
+    message = {
+        "type": "user",
+        "message": {"role": "user", "content": content},
+        "parent_tool_use_id": None,
+        "client_composed": True,  # the text as written: no @file expansion, no /commands
+    }
+    return json.dumps(message) + "\n"
 
 
 def run_env() -> dict[str, str]:
@@ -276,7 +334,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
-            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 2 MB)"})
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "body required (at most 32 MB)"})
             return
         try:
             body = json.loads(self.rfile.read(length))
@@ -284,6 +342,11 @@ class Handler(BaseHTTPRequestHandler):
             cwd = inside_workspaces(str(body["cwd"]))
         except (KeyError, ValueError, TypeError):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "need cwd and prompt"})
+            return
+        try:
+            images = parse_images(body.get("images"))
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
         if cwd is None:
             self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
@@ -297,13 +360,26 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             model, session = body.get("model"), body.get("session_id")
-            self._run(prompt, str(model) if model else None, str(session) if session else None, cwd)
+            self._run(
+                prompt,
+                str(model) if model else None,
+                str(session) if session else None,
+                cwd,
+                images,
+            )
         finally:
             _one_at_a_time.release()
 
-    def _run(self, prompt: str, model: str | None, session_id: str | None, cwd: Path) -> None:
+    def _run(
+        self,
+        prompt: str,
+        model: str | None,
+        session_id: str | None,
+        cwd: Path,
+        images: list[dict[str, str]] | None = None,
+    ) -> None:
         proc = subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
-            run_command(model, session_id),
+            run_command(model, session_id, messages=bool(images)),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -325,7 +401,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             assert proc.stdin is not None and proc.stdout is not None
-            proc.stdin.write(prompt)
+            proc.stdin.write(user_message(prompt, images) if images else prompt)
             proc.stdin.close()
             for line in proc.stdout:
                 if not line.strip():

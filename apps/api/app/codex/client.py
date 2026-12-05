@@ -5,14 +5,14 @@ them is never logged; prompts are never logged either."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import httpx2
 
 from app.core.config import Settings
-from app.providers.base import ErrorKind, ModelInfo, ProviderError
+from app.providers.base import ErrorKind, ImagePart, ModelInfo, ProviderError
 
 
 @dataclass(frozen=True)
@@ -112,6 +112,7 @@ class CodexClient:
         model: str | None,
         thread_id: str | None,
         wait_seconds: int | None = None,
+        images: Sequence[ImagePart] = (),
     ) -> AsyncIterator[dict[str, Any]]:
         """Codex's events (``codex exec --json``), then ``{"type": "moloko.exit", ...}``.
         Leaving the iteration early (a stop) ends the run in the service."""
@@ -123,6 +124,8 @@ class CodexClient:
         }
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
+        if images:  # the pictures of the prompt, after its text
+            body["images"] = [{"media_type": i.media_type, "data": i.data_b64} for i in images]
         try:
             async with (
                 self._client(self._timeout + 60) as client,

@@ -1,8 +1,11 @@
 """Provider kind ``claude_code``: the models of the owner's Claude plan through Claude Code
 (service `claude-code`, issue #63). Agents' tasks with these models run in the task's workspace
 (runtimes/claude_code_run.py). A chat answer works too, as with Codex: the conversation goes to
-Claude Code as one prompt in a scratch folder of its own, without tools, and its messages stream
-back whole. The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
+Claude Code as one prompt in a scratch folder of its own, and its messages stream back whole.
+The pictures the chat chose for the model (the new message's and the last few of the
+conversation) go with it as image blocks of the same user message (``--input-format
+stream-json``), so the model sees them as it would through the API. The models are the CLI's
+own aliases (CLAUDE_CODE_MODELS)."""
 
 from __future__ import annotations
 
@@ -54,9 +57,11 @@ class ClaudeCodeProvider:
         self._folder.mkdir(parents=True, exist_ok=True)
         reader = StreamReader()
         texts: list[str] = []
+        prompt, images = chat_prompt(req)
         async for event in self._client.run(
             cwd=CHAT_FOLDER,
-            prompt=chat_prompt(req),
+            prompt=prompt,
+            images=images,
             model=req.model,
             session_id=None,
             wait_seconds=CHAT_WAIT_SECONDS,

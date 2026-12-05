@@ -230,3 +230,18 @@ async def test_a_note_written_while_codex_works_steers_its_turn(
     else:  # an older service: the note goes as the next turn, in the same thread
         assert len(runs) == 2 and "Use pytest" in runs[1]["prompt"]
         assert runs[1]["thread_id"] == "th-9"
+
+
+def test_pictures_go_into_the_turn_as_image_inputs(
+    app_server: server.AppServer, tmp_path: Path
+) -> None:
+    images = [{"media_type": "image/jpeg", "data": "/9j/AAAA"}]
+    events: list[dict[str, Any]] = []
+    server.run_turn(app_server, events.append, "ok", "gpt-6-sol", None, Path("/w/task1"), images)
+    assert events[-1]["type"] == "turn.completed"
+    [start] = [m for m in received(tmp_path) if m.get("method") == "turn/start"]
+    assert start["params"]["input"] == [
+        {"type": "text", "text": "ok"},
+        {"type": "text", "text": "Picture 1:"},
+        {"type": "image", "url": "data:image/jpeg;base64,/9j/AAAA"},
+    ]
