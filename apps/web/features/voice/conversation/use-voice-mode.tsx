@@ -33,17 +33,17 @@ export function useVoiceMode({
 }) {
   const tv = useTranslations("voiceMode");
   const available = useSyncExternalStore(noSubscribe, voiceModeAvailable, () => false);
-  const conversation = useConversation({ chatId, thread, model, codeNote: tv("codeNote") });
+  const conversation = useConversation({ chatId, thread, model, codeNote: tv("codeNote"), fillerText: tv("filler") });
   const [shown, setShown] = useState<{ showTimings: boolean; orb: boolean } | null>(null);
 
   function open() {
     const settings = loadVoiceMode();
-    conversation.open(settings.silenceMs); // first: still inside the tap
+    conversation.open(); // first: still inside the tap
     setShown({ showTimings: settings.showTimings, orb: settings.orb });
   }
   function settingsChanged() {
     const settings = loadVoiceMode();
-    conversation.setSilence(settings.silenceMs);
+    conversation.reloadSettings();
     setShown({ showTimings: settings.showTimings, orb: settings.orb });
   }
   function close() {

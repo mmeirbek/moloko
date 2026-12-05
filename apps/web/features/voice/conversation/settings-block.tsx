@@ -1,11 +1,23 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Label } from "@/components/ui/label";
+import { listPickerModels, modelKeys } from "@/lib/api/chat";
 
-import { defaultVoiceMode, loadVoiceMode, saveVoiceMode, SILENCE_MAX, SILENCE_MIN, type VoiceModeSettings } from "./settings";
+import {
+  defaultVoiceMode,
+  loadVoiceMode,
+  NUDGE_MAX,
+  NUDGE_MIN,
+  NUDGES_MAX,
+  saveVoiceMode,
+  SILENCE_MAX,
+  SILENCE_MIN,
+  type VoiceModeSettings,
+} from "./settings";
 
 /** Russian and English voices of this device (the list arrives late in some browsers). */
 function useDeviceVoices(): SpeechSynthesisVoice[] {
@@ -26,6 +38,7 @@ export function VoiceModeSettingsBlock() {
   const [s, setS] = useState<VoiceModeSettings>(defaultVoiceMode);
   useEffect(() => setS(loadVoiceMode()), []); // eslint-disable-line react-hooks/set-state-in-effect
   const voices = useDeviceVoices();
+  const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
   const change = (patch: Partial<VoiceModeSettings>) => {
     const next = { ...s, ...patch };
     setS(next);
@@ -54,6 +67,80 @@ export function VoiceModeSettingsBlock() {
           className="w-full max-w-sm"
         />
       </div>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={s.smartEnd} onChange={(e) => change({ smartEnd: e.target.checked })} data-testid="voice-mode-smart-end" />
+        {t("smartEnd")}
+      </label>
+      {s.smartEnd && <p className="-mt-2 text-xs text-muted-foreground">{t("smartEndHint")}</p>}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="voice-model">{t("model")}</Label>
+        <select
+          id="voice-model"
+          value={s.model}
+          onChange={(e) => change({ model: e.target.value })}
+          className="h-10 max-w-sm bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
+          data-testid="voice-mode-model"
+        >
+          <option value="auto">{t("modelAuto")}</option>
+          {(models.data ?? []).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.display_name || m.model}
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={s.filler} onChange={(e) => change({ filler: e.target.checked })} />
+        {t("filler")}
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={s.greet} onChange={(e) => change({ greet: e.target.checked })} data-testid="voice-mode-greet" />
+        {t("greet")}
+      </label>
+      {s.greet && <p className="-mt-2 text-xs text-muted-foreground">{t("greetHint")}</p>}
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={s.nudgeSeconds > 0}
+          onChange={(e) => change({ nudgeSeconds: e.target.checked ? defaultVoiceMode.nudgeSeconds : 0 })}
+          data-testid="voice-mode-nudge"
+        />
+        {t("nudge")}
+      </label>
+      {s.nudgeSeconds > 0 && (
+        <div className="flex flex-col gap-3 pl-6">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="voice-nudge-seconds">{t("nudgeSeconds", { seconds: s.nudgeSeconds })}</Label>
+            <input
+              id="voice-nudge-seconds"
+              type="range"
+              min={NUDGE_MIN}
+              max={NUDGE_MAX}
+              step={1}
+              value={s.nudgeSeconds}
+              onChange={(e) => change({ nudgeSeconds: Number(e.target.value) })}
+              className="w-full max-w-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="voice-nudge-max">{t("nudgeMax")}</Label>
+            <select
+              id="voice-nudge-max"
+              value={s.nudgeMax}
+              onChange={(e) => change({ nudgeMax: Number(e.target.value) })}
+              className="h-10 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
+              data-testid="voice-mode-nudge-max"
+            >
+              {Array.from({ length: NUDGES_MAX }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("nudgeHint")}</p>
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="voice-voice">{t("voice")}</Label>
         <select

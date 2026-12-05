@@ -92,6 +92,9 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
     # shown under, profile blocks, recall (memory.context.OwnerContext.used); NULL = older
     # answers and messages that are not chat answers.
     memory_used: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Voice mode: moloko spoke first, not in answer to a question — "greet" when the
+    # conversation opened, "nudge" after the owner stayed silent; NULL = an ordinary message.
+    initiative: Mapped[str | None] = mapped_column(String(16))
     completed_at: Mapped[datetime | None]
 
 

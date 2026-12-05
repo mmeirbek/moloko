@@ -7,6 +7,9 @@
  *       ▲                  ▲                                         │                    │
  *       └──────────────────┴────────── barge-in (owner speaks) ──────┴────────────────────┘
  *
+ * moloko may also take the turn itself while it is listening (`initiate`: a greeting, a follow-up
+ * after a silence — initiative.ts); the owner interrupts it like any answer.
+ *
  * An utterance heard while the previous one is still being transcribed is not a new question:
  * the owner paused mid-thought. Both texts are joined, in order, and sent as one message.
  */
@@ -41,13 +44,18 @@ export type TurnEvent =
   | { type: "resume" }
   /** The owner typed a question in the voice screen's «Ask…» line instead of saying it. */
   | { type: "typed"; text: string }
+  /** moloko speaks first: a greeting when the conversation opens, or a follow-up. */
+  | { type: "initiate"; kind: Initiative }
   | { type: "close" };
+
+export type Initiative = "greet" | "nudge";
 
 export type Effect =
   | { type: "stopSpeech" }
   | { type: "cancelAnswer" }
   | { type: "transcribe"; seq: number }
-  | { type: "send"; text: string };
+  | { type: "send"; text: string }
+  | { type: "speakFirst"; kind: Initiative };
 
 export const initialTurn: TurnState = { phase: "off", inflight: 0, seq: 0, parts: {}, notice: null };
 
@@ -121,6 +129,10 @@ export function turn(state: TurnState, event: TurnEvent): Result {
       effects.push({ type: "send", text });
       return { state: { ...state, phase: "thinking", inflight: 0, parts: {}, notice: null }, effects };
     }
+    case "initiate":
+      // Only into a silence: never over the owner, a transcript on its way or an answer.
+      if (phase !== "listening") return same(state);
+      return { state: { ...state, phase: "thinking", notice: null }, effects: [{ type: "speakFirst", kind: event.kind }] };
     case "audioStarted":
       return phase === "thinking" ? same({ ...state, phase: "speaking" }) : same(state);
     case "answerDone":

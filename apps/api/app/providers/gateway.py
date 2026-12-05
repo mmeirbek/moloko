@@ -16,7 +16,7 @@ import random
 import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any, TypeVar
 
@@ -232,14 +232,7 @@ class ModelGateway:
         temperature = (
             req.temperature if req.temperature is not None else target.params.get("temperature")
         )
-        return ChatRequest(
-            model=target.model,
-            messages=req.messages,
-            system=req.system,
-            max_tokens=int(max_tokens),
-            temperature=temperature,
-            tools=req.tools,
-        )
+        return replace(req, model=target.model, max_tokens=int(max_tokens), temperature=temperature)
 
     # --- calls -----------------------------------------------------------------
 
@@ -301,6 +294,18 @@ class ModelGateway:
             attempt += 1
         for chunk in result_chunks(await self.complete(target, req)):
             yield chunk
+
+    async def warm(self, target: ModelTarget) -> bool:
+        """Get ready for a spoken answer with this model (voice mode opened). False when the
+        provider has nothing to warm up."""
+        adapter = self._adapter_for(target)
+        try:
+            warm = getattr(adapter, "warm", None)
+            return bool(await warm(target.model)) if warm is not None else False
+        except ProviderError:
+            return False
+        finally:
+            await adapter.aclose()
 
     async def list_models(self, kind: str, api_key: str | None, base_url: str | None) -> list[Any]:
         adapter = self.adapter(kind, api_key, base_url)

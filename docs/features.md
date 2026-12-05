@@ -105,13 +105,26 @@ better-fitting role in one short line.
 - **Listen:** the 🔊 button under any answer. An answer to a spoken question is read aloud
   automatically (switch: Settings → AI, per device).
 - **Voice mode (talk hands-free):** the sound-wave button next to the microphone in an open chat. Just
-  talk; after a short pause moloko answers aloud, starting with the first sentence while the rest
-  is still being written. Speak over it to interrupt: it stops and listens. The screen is the orb
+  talk; moloko answers aloud as soon as you finish: a phrase that sounds finished is answered
+  after a short pause, an unfinished one after the pause you set. The answer starts with a short
+  first sentence and its voice starts on the first words while the rest is still being written
+  (about 1–1.5 s from the end of your phrase to moloko's voice with Claude Code). Speak over it to
+  interrupt: it stops and listens. The screen is the orb
   on black (white in the light theme) with one row at the bottom: **+ Спросить…** to type a
   question instead (answered aloud in the same chat), the mute button for your microphone and ✕
   to end. The settings button at the top changes this device's voice mode settings on the spot. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
-  Settings → AI (this device): the button, how long a pause ends your turn, which voice, and the
-  delay readout. With the screen locked it does not listen (needs the mobile app, sprint 26).
+  Settings → AI (this device): the button, how long a pause always ends your turn, «Отвечать
+  сразу, если фраза звучит законченной», «Модель для голоса» («Самая быстрая» = Claude Code
+  sonnet when you have it; your chat keeps its own model), «Говорить «Сейчас…», если ответ
+  задерживается» (off), which voice, and the delay readout (end of phrase · speech · model ·
+  phrase · voice). With the screen locked it does not listen (needs the mobile app, sprint 26).
+- **moloko speaks first:** when voice mode opens moloko greets you with a short line — the time of
+  day, what is next in today's plan or what is waiting for you («moloko начинает разговор», on).
+  When moloko has finished speaking and you stay silent, it gently goes on once after 8 s — a
+  question about what you discussed, a suggestion or «Что-то ещё?» («Продолжать, если я молчу»,
+  seconds, «Макс. подряд» 1–2); then it waits quietly until you speak. Never while you talk or
+  type, with the microphone muted, during a call or with the tab hidden. These lines are saved in
+  the chat like any answer, marked «moloko начал сам».
 - **The voice orb:** in voice mode a soft living ball, no face — it breathes when idle, swells
   with your voice while listening and with moloko's while it speaks, swirls while thinking. It
   shows the feeling of what moloko says as a colour: grey by default (calm), yellow joy, light blue

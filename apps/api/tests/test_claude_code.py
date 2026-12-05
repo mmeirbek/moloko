@@ -39,6 +39,7 @@ from tests.conftest import (
     logged_in_client,
     run_agent,
 )
+from tests.test_chat_api import read_sse
 
 SECRET = "sk-ant-oat01-" + "s" * 40  # what a real sign-in token looks like
 
@@ -164,7 +165,8 @@ FAKE_CLAUDE = "\n".join(
         "esac",
         'printf \'%s\\n\' "$@" > "$D/args"',
         'env > "$D/env"',
-        'cat > "$D/stdin"',
+        # whole, once read: a process started ahead is still waiting for its own
+        'cat > "$D/stdin.$$"; mv "$D/stdin.$$" "$D/stdin"',
         'pwd > "$D/cwd"',
         'mode=$(cat "$D/mode" 2>/dev/null || echo ok)',
         'case "$mode" in',
@@ -210,6 +212,7 @@ def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
+    server.SPARES.clear()
 
 
 AUTH = {"Authorization": "Bearer secret-token"}
@@ -299,6 +302,49 @@ def test_a_stop_ends_claude_code_at_once_and_a_timeout_ends_it_too(
     assert events[-1]["code"] != 0
 
 
+def test_a_spoken_answer_comes_from_a_process_started_ahead_and_never_waits_for_a_task(
+    service: str, tmp_path: Path
+) -> None:
+    warm = httpx.post(f"{service}/v1/warm", headers=AUTH, json={"cwd": "task1", "model": "sonnet"})
+    assert warm.json() == {"ok": True}
+    key = ((tmp_path / "ws" / "task1").resolve(), "sonnet")
+    spare = server.SPARES._ready[key][0]
+    args = list(spare.args)  # type: ignore[arg-type]
+    # one answer, no tools, no session, no thinking first, the text as it is written
+    for flag in ("--no-session-persistence", "--include-partial-messages"):
+        assert flag in args
+    assert args[args.index("--tools") + 1] == ""
+    assert args[args.index("--effort") + 1] == "low"
+    assert args[args.index("--input-format") + 1] == "stream-json"
+    assert args[args.index("--model") + 1] == "sonnet"
+
+    (tmp_path / "mode").write_text("hang")  # an agent's task holds the main line
+    with httpx.stream(
+        "POST", f"{service}/v1/run", headers=AUTH, json={"cwd": "task1", "prompt": "x"}
+    ) as resp:
+        next(resp.iter_lines())
+        (tmp_path / "mode").write_text("ok")
+        events = _run(service, prompt="Привет", model="sonnet", fast=True, wait_seconds=1)
+    assert events[-1]["code"] == 0 and spare.poll() is not None  # the one started ahead
+    said = json.loads((tmp_path / "stdin").read_text())
+    assert said["type"] == "user" and said["client_composed"] is True
+    assert said["message"]["content"] == [{"type": "text", "text": "Привет"}]
+    assert server.SPARES._ready[key][0] is not spare  # the next one is ready
+    # a sign-out ends the processes started with the old sign-in
+    httpx.post(f"{service}/v1/logout", headers=AUTH, timeout=30)
+    assert key not in server.SPARES._ready
+
+
+def test_a_spare_nobody_used_is_ended(service: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server, "SPARE_SECONDS", 0)
+    spares = server.Spares()
+    cwd = server.WORKSPACES / "task1"
+    spares.warm(cwd, None)
+    proc, timer = spares._ready[(cwd, None)]
+    timer.join()  # the expiry ran: the process is gone and forgotten
+    assert proc.poll() is not None and (cwd, None) not in spares._ready
+
+
 # --- the backend ---------------------------------------------------------------------------
 
 
@@ -309,6 +355,8 @@ def _fake_service(
         assert request.headers["authorization"] == "Bearer t"
         if request.url.path in ("/v1/status", "/v1/check", "/v1/logout"):
             return httpx2.Response(200, json=status)
+        if request.url.path == "/v1/warm":
+            return httpx2.Response(200, json={"ok": True})
         runs.append(json.loads(request.content))
         events = replies[min(len(runs) - 1, len(replies) - 1)]
         body = "".join(json.dumps(e) + "\n" for e in events)
@@ -540,6 +588,55 @@ async def test_the_settings_never_see_or_store_a_claude_sign_in(
     assert stored == [None]
 
 
+def _streamed(*pieces: str) -> list[dict[str, Any]]:
+    """A chat answer as Claude Code streams it with --include-partial-messages."""
+    start = {"type": "content_block_start", "index": 0, "content_block": {"type": "text"}}
+    deltas = [
+        {
+            "type": "stream_event",
+            "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": p}},
+        }
+        for p in pieces
+    ]
+    return [
+        _init(),
+        {"type": "stream_event", "event": start},
+        *deltas,
+        _say("".join(pieces)),
+        {**RESULT, "result": "".join(pieces)},
+        {"type": "moloko.exit", "code": 0, "stderr": ""},
+    ]
+
+
+async def test_a_chat_answer_streams_as_written_and_a_spoken_one_is_fast(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs: list[dict[str, Any]] = []
+    reply = _streamed("При", "вет!")
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [reply], SIGNED_IN))
+    async with logged_in_client(app) as client:
+        opus = (await _agent(client))["model_config_id"]
+        headers = await csrf_headers(client)
+        chat = (
+            await client.post("/api/v1/chats", json={"model_config_id": opus}, headers=headers)
+        ).json()
+        path = f"/api/v1/chats/{chat['id']}/messages"
+        for body in ({"content": "привет"}, {"content": "привет", "voice": True}):
+            async with client.stream("POST", path, json=body, headers=headers) as resp:
+                events = await read_sse(resp)
+            # the pieces as written, and the whole message is not added again after them
+            assert "".join(d["text"] for n, d in events if n == "message.delta") == "Привет!"
+        typed, spoken = runs
+        assert typed["partial"] and "fast" not in typed and typed["model"] == "opus"
+        assert spoken["partial"] and spoken["fast"]
+        assert spoken["model"] == "sonnet"  # CHAT_VOICE_MODEL
+        page = (await client.get(path)).json()["items"]
+        assert [m["content"] for m in page if m["role"] == "assistant"] == ["Привет!", "Привет!"]
+        warm = f"/api/v1/chats/{chat['id']}/voice/warm"
+        warmed = await client.post(warm, json={}, headers=headers)
+        assert warmed.json() == {"provider_kind": "claude_code", "model": "sonnet", "warmed": True}
+
+
 # --- pictures in the chat ------------------------------------------------------------------
 
 CHAT_TURN: list[dict[str, Any]] = [
@@ -633,3 +730,24 @@ async def test_the_chat_sends_claude_code_the_owners_photos_and_keeps_them_on_fo
     decoded = [base64.b64decode(i["data"]) for i in last["images"]]
     assert decoded == [png(40, 30), png(20, 20, (0, 0, 255))]  # in the order they were sent
     assert last["prompt"].index("picture 1") < last["prompt"].index("picture 2")
+
+
+def test_a_streamed_chat_answer_and_a_spoken_one_take_pictures_too(
+    service: str, tmp_path: Path
+) -> None:
+    picture = {"media_type": "image/png", "data": "iVBORw0KGgo="}
+    events = _run(service, prompt="Что на фото?", images=[picture], partial=True)
+    assert events[-1]["code"] == 0
+    args = (tmp_path / "args").read_text().split("\n")
+    assert "--include-partial-messages" in args
+    assert args[args.index("--input-format") + 1] == "stream-json"
+    blocks = json.loads((tmp_path / "stdin").read_text())["message"]["content"]
+    assert [b["type"] for b in blocks] == ["text", "text", "image"]
+
+    # voice mode: the process started ahead gets the same message, picture and all
+    events = _run(service, prompt="Это что?", model="sonnet", images=[picture], fast=True)
+    assert events[-1]["code"] == 0
+    message = json.loads((tmp_path / "stdin").read_text())
+    assert message["client_composed"] is True
+    assert message["message"]["content"][0]["text"] == "Это что?"
+    assert message["message"]["content"][2]["source"]["data"] == picture["data"]

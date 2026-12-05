@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import logging
 import mimetypes
 import os
+import time
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -29,7 +31,7 @@ from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_memory, voice_emotions
+from app.services import chat_memory, voice_chat, voice_emotions
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -44,6 +46,8 @@ DEFAULT_TITLE = "New chat"
 
 # A message the owner sent while an answer was being written: answered right after it.
 QUEUED = "queued"
+
+logger = logging.getLogger(__name__)
 
 
 class GenerationInProgress(Conflict):
@@ -654,12 +658,15 @@ class ChatService:
         attachment_ids: list[uuid.UUID] | None = None,
         queue: TaskEnqueuer | None = None,
         emotion_tags: bool = False,
+        voice: bool = False,
     ) -> tuple[Message, Message | None, StreamState | None]:
         """Send a message. While an answer is being written the message waits in line
         (owner: several messages in a row — status ``queued``) and is answered by itself
         right after it (``answer_next``); then the assistant message and stream are None.
         ``emotion_tags``: voice mode wants the feeling of the answer (issue #104); a message
-        that waits in line is answered without them."""
+        that waits in line is answered without them. ``voice``: a spoken answer
+        (services/voice_chat.py), likewise only when answered at once."""
+        started = time.monotonic()
         # Row lock: two concurrent sends to one conversation are serialised here.
         conv = await self._lock_conversation(user_id, conversation_id)
         files = (
@@ -695,8 +702,14 @@ class ChatService:
             await bus.commit(self.db)
             return waiting, None, None
 
-        target = await self.gateway.resolve(
-            self.db, user_id, model_config_id or conv.model_config_id
+        target = (
+            await voice_chat.target(
+                self.db, self.gateway, self.settings, user_id, conv, model_config_id
+            )
+            if voice
+            else await self.gateway.resolve(
+                self.db, user_id, model_config_id or conv.model_config_id
+            )
         )
         from app.services.usage import ensure_within_budget
 
@@ -711,8 +724,19 @@ class ChatService:
             completed_at=now,
         )
         assistant_msg, state = await self._start_answer(
-            conv, user_msg, files, target, model_config_id, streams, queue, emotion_tags
+            conv,
+            user_msg,
+            files,
+            target,
+            None if voice else model_config_id,  # voice mode leaves the chat's model as it was
+            streams,
+            queue,
+            emotion_tags,
+            voice,
         )
+        if voice:
+            ms = round((time.monotonic() - started) * 1000)
+            logger.info("voice_answer_prepared", extra={"ms": ms, "model": target.model})
         return user_msg, assistant_msg, state
 
     async def answer_next(
@@ -811,6 +835,7 @@ class ChatService:
         streams: ChatStreamManager,
         queue: TaskEnqueuer | None,
         emotion_tags: bool = False,
+        voice: bool = False,
     ) -> tuple[Message, StreamState]:
         """Answer one owner message (new, or the next in line): history, recall and memory,
         then the stream. Commits."""
@@ -842,6 +867,7 @@ class ChatService:
             chat_memory.recall_queries(
                 [m.content for m in history_messages if m.role == "user"] + [content]
             ),
+            time_box=self.settings.chat_voice_recall_timeout_seconds if voice else None,
         )
         # Work goes to the agents by itself (not with files: the agents do not see them).
         hand_off = self.settings.chat_auto_handoff and queue is not None and not files
@@ -912,10 +938,13 @@ class ChatService:
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            system=f"{built.system}\n\n{voice_emotions.INSTRUCTION}"
+            system=f"{built.system}\n\n{voice_chat.instruction(emotion_tags)}"
+            if voice
+            else f"{built.system}\n\n{voice_emotions.INSTRUCTION}"
             if emotion_tags
             else built.system,
             tools=memory.tools() if memory else (),
+            voice=voice,
         )
         state = streams.start(
             user_id=user_id,
@@ -928,5 +957,6 @@ class ChatService:
             ),
             memory=memory,
             emotion_tags=emotion_tags,
+            voice=voice,
         )
         return assistant_msg, state

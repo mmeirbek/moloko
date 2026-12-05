@@ -50,6 +50,7 @@ from app.api.v1 import (
     tokens,
     tooling,
     videos,
+    voice_chat,
 )
 
 public = APIRouter()
@@ -64,6 +65,7 @@ protected.include_router(providers.router)
 protected.include_router(codex.router)
 protected.include_router(claude_code.router)
 protected.include_router(chats.router)
+protected.include_router(voice_chat.router)
 protected.include_router(agents.router)
 protected.include_router(tasks.router)
 protected.include_router(events.router)

@@ -66,6 +66,9 @@ class ChatRequest:
     max_tokens: int | None = None
     temperature: float | None = None
     tools: tuple[ToolSpec, ...] = ()
+    # A spoken conversation (voice mode): the first words matter more than depth. A provider
+    # may answer faster for it (Claude Code: no tools, low effort, a process started ahead).
+    voice: bool = False
 
 
 @dataclass(frozen=True)

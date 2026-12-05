@@ -886,7 +886,7 @@ the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-drive
 - **Models** are the CLI's aliases, `CLAUDE_CODE_MODELS=sonnet,opus,haiku,fable` (from the alias
   list inside 2.1.331).
 - **One run at a time**, like Codex (a 15 GB laptop, one sign-in); a chat answer waits at most
-  90 s. A stop closes the connection and the service ends the CLI's process group at once, even
+  90 s. A spoken answer (voice mode) has a line of its own — see «Fast voice mode» below. A stop closes the connection and the service ends the CLI's process group at once, even
   in a long silent step (it watches the socket; the Codex service still waits for the next line).
 - **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
   driving the sign-in from the web UI (that would relay the sign-in through moloko).
@@ -1181,8 +1181,8 @@ choice below is the agent's and waits for the owner's review on the phone.
   sent as 16 kHz mono WAV (averaged down in the browser) with 500 ms pre-roll.
 - **Sentence by sentence while streaming** (`sentences.ts`): `.!?…` + space + a word that does
   not start in lower case, or a line break; abbreviations (ru/en list), initials, `3.14`, list
-  markers are not ends. The first sentence is cut at a comma after 80 chars (later 220) so speech
-  starts fast. Code blocks are not read: one phrase «Код — на экране.» per block. Emoji and
+  markers are not ends. The first words go out at the first clause (a comma after 12 chars, else a
+  space after 40; later sentences are cut after 220) so speech starts fast (2026-12-05). Code blocks are not read: one phrase «Код — на экране.» per block. Emoji and
   markdown are stripped.
 - **Speech queue** synthesises at most two sentences ahead, plays in order through the one
   AudioContext, and `cancel()` stops the clip, aborts the requests and ignores late results
@@ -1238,6 +1238,61 @@ choice below is the agent's and waits for the owner's review on the phone.
   where it began; the orb changes colour when that sentence starts to sound and returns to grey
   when moloko stops speaking. moloko's level comes from an `AnalyserNode` on the shared
   `AudioContext`; the device voice cannot be measured, so a soft synthetic level is used.
+
+## Fast voice mode; moloko speaks first (2026-12-05)
+
+Owner: «чтоб голосовой ассистент отвечал сразу», «чтоб он сам мог начинать голосовой разговор»
+(inside an open voice conversation; no push-initiated calls).
+
+- **Where the time went** (one turn on the owner's server, before): the 700 ms end-of-turn pause,
+  then upload + GigaAM (~0.2 s), then Claude Code opus: a new `claude -p` process per answer
+  (~0.2–1.3 s to start), adaptive thinking (~1 s on some answers), and — the big one — **the chat
+  path streamed whole messages**, so the first sentence existed only when the whole answer was
+  written (5–7 s). Measured with the CLI 2.1.335 on the same machine (`--tools ""`, a short
+  Russian question): first text after the prompt — opus cold 0.8–1.9 s, sonnet cold 1.4–2.0 s,
+  haiku 2.1–2.7 s (haiku always thinks first); a process started ahead with stream-json input and
+  `--effort low`: sonnet 0.69–0.98 s, opus 0.63–0.69 s, haiku 1.56–1.76 s.
+- **Claude Code chat answers stream as written** (`--include-partial-messages`; the provider
+  yields the text deltas and ignores the whole message that repeats them). Typed chat benefits too.
+- **A spoken answer is a `fast` run**: no tools, no session, `--effort low` (no thinking before
+  the first word), prompt as one stream-json message into **a process started ahead** (one per
+  folder and model, started by `POST /v1/warm` when voice mode opens and again after each fast
+  run, ended after `CLAUDE_CODE_SPARE_SECONDS` unused or on sign-out). Fast runs have **their own
+  one-at-a-time line**: they touch no workspace, and a spoken answer must not wait behind an hour-
+  long task. Agents' tasks are unchanged.
+- **Voice model**: `MessageCreate.voice` / the device setting «Модель для голоса». «Самая быстрая»
+  sends no model and the server uses `CHAT_VOICE_MODEL` (default `sonnet`: as fast to the first
+  word as opus with low effort, faster to finish, lighter on the plan's limits; haiku is slower
+  to the first word because it thinks). No model of that name → the chat's own. A spoken answer
+  never changes the chat's model. `ALLOW_PAID_API_KEYS` is untouched: the Claude Code models are
+  the plan's.
+- **The prompt asks for a short first sentence** and no lists/markdown (`services/voice_chat.py`);
+  recall is time-boxed to `CHAT_VOICE_RECALL_TIMEOUT_SECONDS` (0.5 s instead of 2 s).
+- **End of turn without a model**: at 300 ms of silence the phrase so far is transcribed ahead
+  (GigaAM, ~0.2 s); if it ends in `.`/`!`/`?` and not on a word that needs more («и», «потому
+  что», «в», "and"…) or «…», the turn ends there (`end-of-turn.ts`); otherwise the silence setting
+  ends it and the transcript made ahead is reused (no second upload). Rejected: pipecat smart-turn
+  (BSD-2, but an ONNX model in the browser needs onnxruntime-web wasm and a CSP change — the same
+  reasons as vad-web above). A cut-off is cheap: the owner's next words interrupt like a barge-in
+  and arrive as the next message. Switch: «Отвечать сразу, если фраза звучит законченной».
+- **TTS starts on the first clause** (see the splitter above); Piper renders 34 chars in ~60 ms
+  vs ~135 ms for a 96-char sentence (CPU, `ru_RU-denis-medium`), and the clause arrives from the
+  model ~0.3–0.5 s before its sentence ends. Piper already warms its voices at start; the browser's
+  connection is opened by the warm-up call.
+- **«Сейчас…» filler**: off by default (a canned word sounds robotic); when on, it plays once if
+  the first word takes over 1.2 s.
+- **The delay readout** splits end of speech → first sound into end of phrase, speech-to-text left
+  after it, model (to the first words), first clause, voice; the server logs
+  `voice_answer_prepared` (history, recall, prompt) and `voice_first_text` (ms).
+- **moloko speaks first**: `POST /chats/{id}/voice/speak-first {kind: greet|nudge}` streams an
+  ordinary assistant message marked `initiative`, priced and counted like any answer; 409 while an
+  answer is being written. The greeting gets today's plan and pending approvals as fenced data in
+  the owner's turn (never in the instructions). Follow-ups see the conversation. In the web app
+  (`initiative.ts`) a follow-up comes after `nudgeSeconds` of silence once moloko has spoken, at
+  most `nudgeMax` (1–2) in a row, then nothing until the owner speaks or types; never while the
+  owner talks or types, the microphone is muted, the conversation is paused or the tab is hidden.
+  Barge-in works on them as on any answer. Settings per device: «moloko начинает разговор» (on),
+  «Продолжать, если я молчу» (8 s), «Макс. подряд» (1).
 
 ## Sprint 25 — Desktop companion window (issue #97, 2026-12-03)
 

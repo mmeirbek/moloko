@@ -160,6 +160,12 @@ class Settings(BaseSettings):
     chat_recall_top_k: int = Field(5, ge=1, le=20)
     chat_recall_max_chars: int = Field(3000, ge=200, le=20_000)
     chat_recall_timeout_seconds: float = Field(2.0, gt=0, le=30)
+    # Voice mode: a spoken answer starts within a second or so. VOICE_MODEL = the model voice
+    # mode uses when the device asks for the fastest (the name of one of your models; the
+    # first enabled one with this name, else the chat's own). VOICE_RECALL_TIMEOUT_SECONDS =
+    # the recall's time box for a spoken answer.
+    chat_voice_model: str = "sonnet"
+    chat_voice_recall_timeout_seconds: float = Field(0.5, gt=0, le=30)
     chat_recall_types: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "memory",

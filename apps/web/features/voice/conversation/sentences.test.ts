@@ -10,6 +10,9 @@ function stream(text: string, options = {}, step = 3): { live: string[]; all: st
   return { live, all: [...live, ...splitter.flush()] };
 }
 
+/** No early first clause: these cases are about where sentences end. */
+const WHOLE = { firstClause: 1000, firstMax: 1000 };
+
 describe("sentence splitter", () => {
   it("gives Russian sentences while the answer is still streaming", () => {
     const { live, all } = stream("Привет! Как дела? Я рядом… Расскажи, что случилось.");
@@ -31,14 +34,14 @@ describe("sentence splitter", () => {
       "А. С. Пушкин родился в 1799 г. в Москве.",
       "Да.",
     ]);
-    expect(stream("Ask Dr. Smith, e.g. tomorrow. Then call Mr. Brown.").all).toEqual([
+    expect(stream("Ask Dr. Smith, e.g. tomorrow. Then call Mr. Brown.", WHOLE).all).toEqual([
       "Ask Dr. Smith, e.g. tomorrow.",
       "Then call Mr. Brown.",
     ]);
   });
 
   it("keeps numbers whole and reads list items one by one", () => {
-    expect(stream("Число пи равно 3.14, а e — 2,718. Запомни.").all).toEqual([
+    expect(stream("Число пи равно 3.14, а e — 2,718. Запомни.", WHOLE).all).toEqual([
       "Число пи равно 3.14, а e — 2,718.",
       "Запомни.",
     ]);
@@ -72,6 +75,17 @@ describe("sentence splitter", () => {
     const { live } = stream(long + " и вообще.", { firstMax: 60 });
     expect(live[0]!.length).toBeLessThanOrEqual(60);
     expect(live[0]!.endsWith(",")).toBe(true);
+  });
+
+  it("lets the voice start at the first clause, then goes by sentences", () => {
+    const { all: live } = stream("Сейчас в Алматы около нуля, а ночью до минус десяти, так что возьмите куртку. Удачи!");
+    expect(live).toEqual(["Сейчас в Алматы около нуля,", "а ночью до минус десяти, так что возьмите куртку.", "Удачи!"]);
+    // a comma right at the start is not a clause yet; a short whole sentence goes out as it is
+    expect(stream("Да, конечно. Сейчас.").live).toEqual(["Да, конечно."]);
+    // no comma: a space after about 40 characters
+    const first = stream("Погода в Алматы в декабре обычно морозная и довольно сухая.").live[0]!;
+    expect(first.length).toBeLessThanOrEqual(40);
+    expect(first.startsWith("Погода в Алматы")).toBe(true);
   });
 
   it("waits for the next word before deciding", () => {

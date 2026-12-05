@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { taskKeys } from "@/lib/api/agents";
-import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage } from "@/lib/api/chat";
+import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, speakFirst as postSpeakFirst } from "@/lib/api/chat";
 
 import { withOp } from "./memory-ops";
 
@@ -13,7 +13,8 @@ type Patch = (messages: MessageOut[]) => MessageOut[];
 
 /** What voice mode wants to know about a message it sends. */
 export type VoiceHooks = {
-  onAccepted?: (user: MessageOut, assistant: MessageOut | null) => void;
+  /** `user` is null when moloko spoke first. */
+  onAccepted?: (user: MessageOut | null, assistant: MessageOut | null) => void;
   onEmotion?: (mark: { at: number; emotion: string }) => void;
 };
 
@@ -116,7 +117,13 @@ export function useChatThread(chatId: string) {
       try {
         await sendMessage(
           chatId,
-          { content, model_config_id: modelConfigId, attachment_ids: attachmentIds, ...(voice?.onEmotion && { emotion_tags: true }) },
+          {
+            content,
+            model_config_id: modelConfigId,
+            attachment_ids: attachmentIds,
+            ...(voice && { voice: true }),
+            ...(voice?.onEmotion && { emotion_tags: true }),
+          },
           {
             onCreated: (user, assistant) => {
               accepted = true;
@@ -150,6 +157,41 @@ export function useChatThread(chatId: string) {
     [chatId, handlers, patch, queryClient],
   );
 
+  /** Voice mode: moloko speaks first; false when the server did not start it (busy, no model). */
+  const speakFirst = useCallback(
+    async (kind: "greet" | "nudge", modelConfigId: string | null, voice: VoiceHooks): Promise<boolean> => {
+      let assistantId: string | null = null;
+      let accepted = false;
+      const controller = new AbortController();
+      controllers.current.add(controller);
+      try {
+        await postSpeakFirst(
+          chatId,
+          { kind, model_config_id: modelConfigId, ...(voice.onEmotion && { emotion_tags: true }) },
+          {
+            onInitiated: (assistant) => {
+              accepted = true;
+              voice.onAccepted?.(null, assistant);
+              assistantId = assistant.id;
+              attached.current = assistant.id;
+              patch((ms) => [...ms, assistant]);
+            },
+            ...handlers(() => assistantId),
+            onEmotion: voice.onEmotion,
+          },
+          controller.signal,
+        );
+      } catch (error) {
+        // Not shown as an error: moloko simply stays quiet (it may be answering elsewhere).
+        if (!(error instanceof DOMException && error.name === "AbortError")) console.info("voice mode: moloko did not speak first", error);
+      } finally {
+        controllers.current.delete(controller);
+      }
+      return accepted;
+    },
+    [chatId, handlers, patch],
+  );
+
   const cancel = useCallback(async () => {
     if (!running) return;
     try {
@@ -168,6 +210,7 @@ export function useChatThread(chatId: string) {
     sendError,
     clearSendError: () => setSendError(null),
     send,
+    speakFirst,
     cancel,
   };
 }
