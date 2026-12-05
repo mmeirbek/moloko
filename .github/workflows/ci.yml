@@ -157,7 +157,7 @@ jobs:
           docker build -f infrastructure/docker/tts-piper.Dockerfile -t moloko-tts-piper:ci .
       - name: Russian speech image reads Russian and English aloud (no network, read-only)
         run: infrastructure/scripts/smoke-tts-piper.sh moloko-tts-piper:ci
-      - name: Chess image answers with Stockfish (no network, read-only)
+      - name: Chess image answers with Stockfish and Maia (no network, read-only)
         run: infrastructure/scripts/smoke-chess.sh moloko-chess:ci
       - name: Codex image runs the pinned Codex CLI and its service (as uid 10001, no network)
         run: >-

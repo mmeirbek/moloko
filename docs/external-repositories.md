@@ -119,6 +119,8 @@ You are the implementing coding agent for the project "shvluup". The full specif
 ### Chess (added 2026-12-03, issue #66)
 > The owner asked for a chess coach that knows his own games; checked on GitHub 2026-12-03.
 - USE (separate program): `official-stockfish/Stockfish` (GPL-3.0; release `sf_19`, 2026-09-05) — the official release binary in the `chess` image, SHA-256 pinned, spoken to over UCI. Never copied into or linked with moloko's code.
+- USE (separate program, 2026-12-05): `LeelaChessZero/lc0` (GPL-3.0; tag `v0.32.1`, commit checked) built from source in the `chess` image, and the Maia weights from `CSSLab/maia-chess` (GPL-3.0; pinned commit, SHA-256 per file) — the human-like opponent. Spoken to over UCI, never linked.
+- CONSIDERED (2026-12-05): `CSSLab/maia2` (MIT) — one PyTorch model for all ratings, but it needs PyTorch in the image and loads weights from Google Drive at run time. Not used.
 - USE (dependency): `jhlywa/chess.js` (BSD-2-Clause; 1.4.0) — rules, PGN, FEN, SAN in the `chess` service and the web app.
 - USE (dependency): `Clariity/react-chessboard` (MIT; 5.12.4, 2026-11-22) — the board in the web app.
 - AVOID: `niklasf/python-chess`, `lichess-org/chessground`, `niklasf/chessops`, `nmrugg/stockfish.js` (all GPL-3.0): they would put GPL code into the backend or the web bundle. Ideas only.

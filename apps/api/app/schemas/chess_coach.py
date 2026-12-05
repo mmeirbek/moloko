@@ -99,6 +99,7 @@ class CoachGameOut(BaseModel):
 class CoachLevelOut(BaseModel):
     level: int
     elo: int
+    kind: Literal["human", "engine"]  # Maia (plays like a human of `elo`) or Stockfish
 
 
 class CoachPrefsOut(BaseModel):

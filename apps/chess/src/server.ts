@@ -1,16 +1,20 @@
-// moloko's `chess` service: chess.js for the rules, Stockfish for the evaluations.
+// moloko's `chess` service: chess.js for the rules, Stockfish for the evaluations, Lc0 with the
+// Maia networks for an opponent that plays like a human of a given rating.
 // Only the backend and the worker reach it (internal network, a bearer token). It has no
 // internet, no volumes and no secrets of its own. Run with Node ≥ 22.18 (types are stripped).
 //
-//   GET  /health                              → {status, engines}
+//   GET  /health                              → {status, engines, maia: [ratings]}
 //   POST /v1/pgn/parse {pgn}                  → headers + plies with FENs and facts
 //   POST /v1/eval {fens[], multipv, nodes | movetime_ms} → engine lines per position
 //   POST /v1/facts {items: [{fen, uci?}]}     → tactical facts of a move, or of a position
-//   POST /v1/play {fen, nodes, skill? | elo?} → the engine's move at a chosen strength
+//   POST /v1/play {fen, maia}                 → Maia's move for that rating (1 node: pure policy)
+//   POST /v1/play {fen, nodes, skill? | elo?} → Stockfish's move at a chosen strength
 //
 // Scores are from White's point of view (cp = centipawns, mate = moves; + is good for White).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 
 import { parsePgn, position, RulesError, sanLine } from "./rules.ts";
 import { moveFacts, positionFacts } from "./tactics.ts";
@@ -33,6 +37,21 @@ const engines = Array.from(
   () => new Engine({ path: env("CHESS_ENGINE_PATH", "stockfish"), threads: num("CHESS_ENGINE_THREADS", 3), hashMb: num("CHESS_ENGINE_HASH_MB", 256) }),
 );
 const pool = new EnginePool(engines);
+
+// Maia: one Lc0 process (started on the first move), its network switched per rating. A network
+// is ~1.3 MB and one position is one forward pass, so a single process and thread is plenty.
+const MAIA_DIR = env("CHESS_MAIA_DIR", "/opt/maia");
+const maiaWeights = new Map<number, string>();
+try {
+  for (const name of readdirSync(MAIA_DIR)) {
+    const m = /^maia-(\d{4})\.pb\.gz$/.exec(name);
+    if (m) maiaWeights.set(Number(m[1]), join(MAIA_DIR, name));
+  }
+} catch {
+  // no Maia in this install: /v1/play only answers with Stockfish
+}
+const maiaEngine = new Engine({ path: env("CHESS_MAIA_PATH", "lc0"), threads: 1 });
+const maiaPool = new EnginePool([maiaEngine]);
 
 class HttpError extends Error {
   readonly status: number;
@@ -139,11 +158,31 @@ function facts(body: Record<string, unknown>): unknown {
   };
 }
 
-/** The engine's move for play: weaker by `Skill Level` or `UCI_Elo`, always within `nodes`. */
+function playedMove(fen: string, uci: string | null) {
+  if (!uci || uci === "(none)") throw new HttpError(422, "no legal move");
+  const move = moveFacts(fen, uci);
+  return { uci: move.uci, san: move.san, fen_after: move.fen_after, over: move.over };
+}
+
+/** The opponent's move. With `maia`, Maia of that rating band plays it the way Maia is meant to
+ * be used: one node, i.e. the network's most likely human move, no search. Otherwise Stockfish,
+ * weaker by `Skill Level` or `UCI_Elo`, always within `nodes`. */
 async function play(body: Record<string, unknown>): Promise<unknown> {
   if (typeof body.fen !== "string") throw new HttpError(400, "fen: a FEN string");
   const info = position(body.fen);
   if (info.over) throw new HttpError(422, "the game is over in this position");
+  if (body.maia != null) {
+    const weights = maiaWeights.get(Math.trunc(Number(body.maia)));
+    if (!weights) throw new HttpError(400, `maia: one of ${[...maiaWeights.keys()].join(", ") || "(none installed)"}`);
+    const deadline = Date.now() + TIMEOUT_MS;
+    return maiaPool.use(async (engine) => {
+      // Lc0's position cache (2M entries, ~90 MB) is useless at one node per move.
+      await engine.setOption("NNCacheSize", "1000");
+      await engine.setOption("WeightsFile", weights);
+      const found = await engine.search(info.fen, 1, { nodes: 1 }, deadline);
+      return playedMove(info.fen, found.bestmove);
+    });
+  }
   const nodes = Math.min(MAX_NODES, Math.max(1000, Math.trunc(Number(body.nodes ?? 200_000))));
   const strength: Strength = {};
   if (body.elo != null) strength.elo = Math.min(3190, Math.max(1320, Math.trunc(Number(body.elo))));
@@ -151,17 +190,14 @@ async function play(body: Record<string, unknown>): Promise<unknown> {
   const deadline = Date.now() + TIMEOUT_MS;
   return pool.use(async (engine) => {
     const found = await engine.search(info.fen, 1, { nodes }, deadline, strength);
-    const uci = found.bestmove;
-    if (!uci || uci === "(none)") throw new HttpError(422, "no legal move");
-    const move = moveFacts(info.fen, uci);
-    return { uci: move.uci, san: move.san, fen_after: move.fen_after, over: move.over };
+    return playedMove(info.fen, found.bestmove);
   });
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const path = (req.url ?? "/").split("?")[0];
   if (req.method === "GET" && path === "/health") {
-    send(res, 200, { status: "ok", engines: engines.length });
+    send(res, 200, { status: "ok", engines: engines.length, maia: [...maiaWeights.keys()].sort() });
     return;
   }
   if (!authorized(req)) throw new HttpError(401, "unauthorized");
@@ -196,10 +232,10 @@ const server = createServer((req, res) => {
   });
 });
 
-server.listen(PORT, "0.0.0.0", () => console.log(`chess service on :${PORT}, ${engines.length} engine(s)`));
+server.listen(PORT, "0.0.0.0", () => console.log(`chess service on :${PORT}, ${engines.length} engine(s), Maia: ${[...maiaWeights.keys()].sort().join(" ") || "none"}`));
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
-    for (const engine of engines) engine.kill();
+    for (const engine of [...engines, maiaEngine]) engine.kill();
     server.close(() => process.exit(0));
   });
 }

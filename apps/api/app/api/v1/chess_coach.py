@@ -89,7 +89,7 @@ async def overview(
     out = CoachOverviewOut(
         available=settings.chess_url is not None,
         model=await coach_explain.model_name(db, gateway, settings, ctx.user.id),
-        levels=[CoachLevelOut(level=lv.level, elo=lv.elo) for lv in coach.LEVELS],
+        levels=[CoachLevelOut(level=lv.level, elo=lv.elo, kind=lv.kind) for lv in coach.LEVELS],
         prefs=CoachPrefsOut.model_validate(prefs),
         game=game_out(game) if game else None,
     )

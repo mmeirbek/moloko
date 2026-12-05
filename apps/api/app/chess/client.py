@@ -44,7 +44,13 @@ class CoachEngine(Engine, Protocol):
     async def facts(self, items: list[dict[str, str]]) -> list[dict[str, Any]]: ...
 
     async def play(
-        self, fen: str, *, nodes: int, skill: int | None = None, elo: int | None = None
+        self,
+        fen: str,
+        *,
+        nodes: int,
+        skill: int | None = None,
+        elo: int | None = None,
+        maia: int | None = None,
     ) -> dict[str, Any]: ...
 
 
@@ -111,11 +117,20 @@ class ChessClient:
         return out
 
     async def play(
-        self, fen: str, *, nodes: int, skill: int | None = None, elo: int | None = None
+        self,
+        fen: str,
+        *,
+        nodes: int,
+        skill: int | None = None,
+        elo: int | None = None,
+        maia: int | None = None,
     ) -> dict[str, Any]:
-        """The engine's move at a chosen strength: ``{"uci", "san", "fen_after", "over"}``."""
+        """The opponent's move: Maia of rating ``maia`` (human-like), else Stockfish at a chosen
+        strength. ``{"uci", "san", "fen_after", "over"}``."""
         body: dict[str, Any] = {"fen": fen, "nodes": nodes}
-        if elo is not None:
+        if maia is not None:
+            body["maia"] = maia
+        elif elo is not None:
             body["elo"] = elo
         elif skill is not None:
             body["skill"] = skill
