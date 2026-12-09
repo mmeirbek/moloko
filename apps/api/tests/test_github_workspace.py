@@ -164,6 +164,8 @@ class FakeGitHub:
         path, method = request.url.path, request.method
         if request.url.host == self.archive_host:
             return httpx2.Response(200, content=self.archive)
+        if path == "/user":
+            return httpx2.Response(200, json={"login": "me"})
         if path == "/repos/me/app":
             return httpx2.Response(200, json={"default_branch": "main"})
         if path.startswith("/repos/me/app/tarball/"):

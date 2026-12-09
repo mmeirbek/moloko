@@ -61,6 +61,8 @@ class FakeGitHub:
         if url == "https://github.com/login/oauth/access_token":
             return httpx2.Response(200, json=self.answers.pop(0))
         if url == "https://api.github.com/user":
+            if request.headers.get("authorization") != f"Bearer {TOKEN}":
+                return httpx2.Response(401, json={"message": "Bad credentials"})
             return httpx2.Response(
                 200,
                 json={
@@ -222,3 +224,30 @@ async def test_client_id_is_needed_and_the_environment_wins(
     body = await state(app)
     assert body["oauth_client_id"] == "Ov23liFROMTHEENV0001"
     assert body["oauth_client_id_source"] == "env"
+
+
+async def test_saving_with_a_token_github_rejects_keeps_the_sign_in(
+    make_app: MakeApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The browser autofilled the owner's password into «Новый токен» and the owner pressed
+    «Сохранить»: the sign-in must survive, and the owner must see why nothing was saved."""
+    app = await make_app()
+    fake = FakeGitHub([{"access_token": TOKEN, "token_type": "bearer", "scope": "repo,workflow"}])
+    await start(app, fake, monkeypatch)
+    await tick(app, datetime.now(UTC) + timedelta(seconds=6))
+    async with app.state.db.sessionmaker() as db:
+        before = (await db.execute(select(Integration))).scalar_one().secret_encrypted
+
+    async with logged_in_client(app) as client:
+        resp = await client.put(
+            URL,
+            json={"token": "hunter2-correct-horse-battery", "allowed_repos": ["octo/app"]},
+            headers=await csrf_headers(client),
+        )
+    assert resp.status_code == 422, resp.text
+    assert "hunter2" not in resp.text
+    body = await state(app)
+    assert body["connected"] and body["auth_method"] == "oauth" and body["status"] == "ok"
+    assert body["allowed_repos"] == []  # nothing from the refused save was applied
+    async with app.state.db.sessionmaker() as db:
+        assert (await db.execute(select(Integration))).scalar_one().secret_encrypted == before

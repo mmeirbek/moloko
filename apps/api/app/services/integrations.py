@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.crypto import secret_box, secret_hint
+from app.core.errors import AppError
 from app.events import bus
 from app.integrations import github as gh
 from app.models.system import SystemSetting
@@ -131,6 +132,15 @@ class IntegrationService:
     async def update_github(
         self, user_id: uuid.UUID, data: GitHubIntegrationUpdate
     ) -> GitHubIntegrationOut:
+        token = data.token.get_secret_value().strip() if data.token is not None else None
+        user: dict[str, Any] | None = None
+        if token is not None:
+            # Ask GitHub before replacing anything: a browser that autofills a saved password
+            # into the token field must not cost the owner a working sign-in.
+            try:
+                user = await gh.call(self.settings, token, "GET", "/user") or {}
+            except gh.GitHubError as exc:
+                raise AppError(str(exc), code="github_token_rejected", status_code=422) from exc
         row = await gh.load_integration(self.db, user_id)
         if row is None:
             row = Integration(
@@ -143,8 +153,7 @@ class IntegrationService:
             row.config = {**row.config, "login": None, "auth": None, "avatar_url": None}
             row.status = "unknown"
             changed.append("token_cleared")
-        if data.token is not None:
-            token = data.token.get_secret_value().strip()
+        if token is not None:
             row.secret_encrypted = secret_box(self.settings).encrypt(token)
             row.secret_hint = secret_hint(token)
             row.config = {**row.config, "auth": "token", "device": None}
@@ -155,8 +164,9 @@ class IntegrationService:
         if data.allowed_repos is not None:
             row.config = {**row.config, "allowed_repos": data.allowed_repos}
             changed.append("allowed_repos")
-        if data.token is not None:
-            await self.check(row, data.token.get_secret_value().strip())
+        if user is not None:
+            row.last_checked_at = datetime.now(UTC)
+            self._checked(row, user)
         await AuditService(self.db).record(
             "integration.updated",
             "success",
@@ -222,6 +232,10 @@ class IntegrationService:
         except gh.GitHubError as exc:
             row.status, row.last_error = "error", str(exc)[:500]
             return
+        self._checked(row, user)
+
+    @staticmethod
+    def _checked(row: Integration, user: dict[str, Any]) -> None:
         avatar = str(user.get("avatar_url") or "")
         row.status, row.last_error = "ok", None
         row.config = {
