@@ -144,7 +144,9 @@ export function GitHubSection() {
               <Input
                 id={`${uid}-token`}
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
+                data-1p-ignore
+                data-lpignore="true"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 placeholder="github_pat_…"
