@@ -6,7 +6,8 @@ claude-code service gives the CLI this endpoint as its only MCP server (claude-c
 network). The key opens the GitHub read tools for the owner it was minted for, until it
 expires; everything else is refused. An agent's task run by Claude Code gets the same endpoint
 with its task key (``mgt_…``, services/agent_github.py): the reads plus
-``github_create_pull_request`` through the owner's approval, while the task runs. Like the IDE
+``github_create_pull_request`` and ``github_create_repository`` through the owner's approval,
+while the task runs. Like the IDE
 bridge it authenticates with a bearer key, never the session cookie, so CSRF does not apply
 (core/middleware.py).
 

@@ -38,7 +38,7 @@ The language is chosen in Settings → Appearance.
   открыты в moloko», «что в README sanlaq», «CI зелёный у PR #12?» — moloko reads it right in
   the chat (repositories, folders, files, issues, pull requests with their CI checks, commits),
   only in the repositories you allowed. Changing anything — «создай issue», «поправь README в
-  sanlaq и сделай PR» — goes to the agents as a task by itself, and publishing asks you first
+  sanlaq и сделай PR», «создай репозиторий» — goes to the agents as a task by itself, and publishing asks you first
   as usual. Not connected or the sign-in expired? The chat says so and where to fix it
   (Настройки → Интеграции → GitHub → «Войти через GitHub»). Voice mode answers at once without
   tools: it offers to look in the chat or hand the job to the agents.
@@ -417,8 +417,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
   token never reaches the agent. Clone and fetch work for the repositories you allowed; a push
   waits for your approval (or «Одобрить и больше не спрашивать» for that repository) — git tells
   the agent to push again later, and the task keeps going meanwhile. Pull requests open with your
-  approval too. The agent needs «Коммит нескольких файлов» (`github_commit_files`) among its tools
-  (or full access) to push, and «Открыть pull request» to open one.
+  approval too, and so do new repositories («Создать репозиторий»: private unless you ask for a
+  public one; added to your allowed repositories if you keep a list). The agent needs «Коммит
+  нескольких файлов» (`github_commit_files`) among its tools (or full access) to push,
+  «Открыть pull request» to open one and «Создать репозиторий» to create one.
 
 ## 📐 Coding tasks: spec first
 
@@ -554,7 +556,7 @@ hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md]
 
 **Where:** Settings → *Integrations* (`/settings/integrations`; the old `/integrations` still opens it).
 
-GitHub (read, pull requests with their CI checks, branch, commit, open pull requests), MCP servers, a sandboxed terminal (Python, Node.js,
+GitHub (read, pull requests with their CI checks, branch, commit, open pull requests, create repositories), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
 
 **GitHub sign-in.** Press «Войти через GitHub», copy the code, open github.com/login/device (on
@@ -580,6 +582,9 @@ refused, so nothing can slip past it.
 
 - Agents use tools only through permission checks; sensitive actions wait for your **approval**
   (with the exact action shown), unless you grant full access.
+- Several actions waiting? **«Одобрить всё»** (on *Одобрения* and in the island) approves, after one
+  confirmation, every request on your screen — each once, exactly as its own *Одобрить*; ones
+  answered or expired meanwhile are skipped, and you see how many were approved.
 - Commands run in fresh, locked-down containers with limits; downloads only from package registries
   when allowed.
 - API keys are encrypted and never reach the browser. Everything agents do is in the audit log

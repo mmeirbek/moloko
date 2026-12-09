@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.engine import lock_task, set_task_status
 from app.agents.state import TaskStatus
 from app.core.config import Settings
-from app.core.errors import Conflict, NotFound
+from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
 from app.models.agent import Agent
 from app.models.task import Task
@@ -156,6 +156,23 @@ class ApprovalService:
         await bus.commit(self.db)
         await self._enqueue(task)
         return approval
+
+    async def approve_many(self, user_id: uuid.UUID, ids: list[uuid.UUID]) -> dict[str, int]:
+        """«Одобрить всё»: approve, one by one exactly like a single approve, the requests the
+        owner saw. Ones answered or expired in the meantime (or not the owner's) are skipped."""
+        counts = {"approved": 0, "skipped": 0, "failed": 0}
+        for approval_id in dict.fromkeys(ids):
+            try:
+                await self.decide(user_id, approval_id, True)
+            except (NotFound, ApprovalNotPending):
+                await self.db.rollback()
+                counts["skipped"] += 1
+            except AppError:
+                await self.db.rollback()
+                counts["failed"] += 1
+            else:
+                counts["approved"] += 1
+        return counts
 
     async def _remember(self, user_id: uuid.UUID, approval: Approval) -> None:
         """«Одобрить и больше не спрашивать»: from now on this agent may do this kind of

@@ -62,6 +62,21 @@ class ApprovalDecision(BaseModel):
     always: bool = False
 
 
+class ApproveAllIn(BaseModel):
+    """«Одобрить всё»: the ids of the requests the owner saw (only those are approved)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class ApproveAllOut(BaseModel):
+    approved: int
+    # Already answered, expired or not found: nothing to approve any more.
+    skipped: int
+    failed: int
+
+
 class StandingApprovalOut(BaseModel):
     id: str
     tool: str
@@ -133,13 +148,16 @@ class GitHubOAuthClientUpdate(BaseModel):
         return value
 
 
+ALLOWED_REPOS_MAX = 100
+
+
 class GitHubIntegrationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     token: SecretStr | None = Field(default=None, min_length=20, max_length=300)
     clear_token: bool = False
     enabled: bool | None = None
-    allowed_repos: list[str] | None = Field(default=None, max_length=100)
+    allowed_repos: list[str] | None = Field(default=None, max_length=ALLOWED_REPOS_MAX)
 
     @field_validator("allowed_repos")
     @classmethod

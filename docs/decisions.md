@@ -1639,8 +1639,9 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
   rejected push stays rejected until the commits change. `_resolve` re-queues only tasks in
   `waiting_approval`, so answering such a card never touches the running task. The prompt tells
   the model exactly this (go on, push the same commits later, never rewrite them meanwhile).
-- **Pull requests over the task's MCP.** The same key opens `api/v1/chat_mcp.py` for the task:
-  the chat's GitHub read tools plus `github_create_pull_request` (the agents' own tool, through
+- **Pull requests and new repositories over the task's MCP.** The same key opens
+  `api/v1/chat_mcp.py` for the task: the chat's GitHub read tools plus
+  `github_create_pull_request` and `github_create_repository` (the agents' own tools, through
   `authorize()` → the same card/standing/wait gate → `tool.run`). gh stays signed out on purpose.
 - **The prompt** (`agent_github.instruction`) says what is true: connected as @login, which
   repositories, clone with `git clone https://github.com/OWNER/REPO.git`, never gh auth, tokens,
@@ -1650,6 +1651,15 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
 - **Not covered:** a force push is not told apart from a normal one (GitHub's branch protection
   is the guard for the default branch; the card shows the exact commits); git LFS objects go to
   GitHub's LFS host, which the proxy does not serve; Codex keeps its own `GH_TOKEN` (2026-11-05).
+
+## Creating GitHub repositories (2026-12-09)
+
+The owner asked the chat to create a repository; moloko had no tool for it, so the model probed
+`gh auth status` and answered «нет доступа», though GitHub worked.
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-09 | **`github_create_repository` is `sensitive`, private by default, and joins a non-empty allow-list.** The owner approves every new repository (no «больше не спрашивать»: there is no repository to scope it to); `private` defaults to true (owner: private unless asked for public); the repository starts with a README (`auto_init`). When `allowed_repos` is not empty, the new `owner/name` is added to it (`IntegrationService.allow_created_repo`, audited as the agent). The chat and task prompts say plainly «moloko cannot do that yet» for GitHub actions without a tool, never «no access». | A private repository can be made public later, not unseen. Without a first commit the Git Data API (`github_commit_files`, pull requests) has no branch to build on. Without the allow-list entry the agent could not push to the repository it just created. |
 
 ## Dependency register
 

@@ -17,6 +17,7 @@ from app.models.system import SystemSetting
 from app.models.tooling import Integration
 from app.sandbox.base import Sandbox
 from app.schemas.tooling import (
+    ALLOWED_REPOS_MAX,
     GitHubDeviceLoginOut,
     GitHubIntegrationOut,
     GitHubIntegrationUpdate,
@@ -171,6 +172,40 @@ class IntegrationService:
 
         await sync_github(self.db, self.settings, user_id)
         return await self.github(user_id)
+
+    async def allow_created_repo(
+        self, user_id: uuid.UUID, repo: str, agent_id: uuid.UUID | None
+    ) -> bool:
+        """A repository an agent just created joins the allow-list, if there is one — otherwise
+        the agent could not push to it. False: no list (every repository is allowed already) or
+        the list is full (the owner adds it in Settings)."""
+        row = (
+            await self.db.execute(
+                select(Integration)
+                .where(Integration.user_id == user_id, Integration.kind == "github")
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        repos = list((row.config or {}).get("allowed_repos") or []) if row else []
+        if row is None or not repos:
+            return False
+        if repo.lower() in {r.lower() for r in repos}:
+            return True
+        if len(repos) >= ALLOWED_REPOS_MAX:
+            return False
+        row.config = {**row.config, "allowed_repos": [*repos, repo]}
+        await AuditService(self.db).record(
+            "integration.updated",
+            "success",
+            actor_type="agent",
+            actor_id=agent_id,
+            user_id=user_id,
+            resource_type="integration",
+            resource_id="github",
+            details={"changed": ["allowed_repos"], "added_repo": repo},
+        )
+        await bus.commit(self.db)
+        return True
 
     async def test_github(self, user_id: uuid.UUID) -> GitHubIntegrationOut:
         row = await gh.load_integration(self.db, user_id)

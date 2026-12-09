@@ -81,6 +81,8 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
       return { key: tool, params: { path: s("path", 50) || "/", repo: s("repo", 50) } };
     case "github_create_branch":
       return { key: tool, params: { branch: s("branch", 40), repo: s("repo", 50) } };
+    case "github_create_repository":
+      return { key: tool, params: { repo: shortText([s("owner"), s("name")].filter(Boolean).join("/"), 50) } };
     case "github_list_issues":
     case "github_list_pulls":
     case "github_list_commits":

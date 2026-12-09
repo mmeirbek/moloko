@@ -16,6 +16,8 @@ from app.repositories.audit_logs import AuditLogRepository
 from app.schemas.tooling import (
     ApprovalDecision,
     ApprovalOut,
+    ApproveAllIn,
+    ApproveAllOut,
     AuditOut,
     AuditPage,
     GitHubIntegrationOut,
@@ -107,6 +109,18 @@ async def get_approval(
     approval_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep, queue: QueueDep
 ) -> ApprovalOut:
     return await _one(db, await ApprovalService(db, settings, queue).get(ctx.user.id, approval_id))
+
+
+@approvals_router.post(
+    "/approve-all", response_model=ApproveAllOut, summary="Approve the listed pending requests"
+)
+async def approve_all(
+    body: ApproveAllIn, ctx: CurrentAuth, db: DbSession, settings: SettingsDep, queue: QueueDep
+) -> ApproveAllOut:
+    """Each one exactly as a single approve (once, not «always»); requests already answered,
+    expired or not found are skipped."""
+    counts = await ApprovalService(db, settings, queue).approve_many(ctx.user.id, body.ids)
+    return ApproveAllOut(**counts)
 
 
 @approvals_router.post(

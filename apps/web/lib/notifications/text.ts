@@ -90,6 +90,11 @@ export function approvalOp(tool: string, args: Record<string, unknown> | undefin
       return { key: tool, params: { repo: s("repo"), branch: shortText(pushedBranches(a), 40) } };
     case "github_create_pull_request":
       return { key: tool, params: { repo: s("repo") } };
+    case "github_create_repository":
+      return {
+        key: a.private === false ? `${tool}_public` : tool,
+        params: { repo: shortText([a.owner, a.name].filter(Boolean).map(String).join("/"), 60) },
+      };
     case "memory_save":
       return { key: tool, params: { title: s("title") } };
     case "browser_screenshot": {

@@ -135,10 +135,11 @@ def instruction(state: GitHubState, *, reads: Reads, hand_off: bool) -> str:
             "GitHub requests go to the agents."
         )
     write = (
-        "Creating or changing anything on GitHub (issues, comments, branches, commits, pull "
-        "requests) and code work in a repository (cloning, editing files, running tests, "
-        "private repositories included) is done by the agents, with the owner's approval for "
-        "publishing. "
+        "Creating or changing anything on GitHub (new repositories, issues, comments, "
+        "branches, commits, pull requests) and code work in a repository (cloning, editing "
+        "files, running tests, private repositories included) is done by the agents, with the "
+        "owner's approval for publishing. If moloko has no way to do what is asked on GitHub, "
+        "say plainly that moloko cannot do that yet — never that there is no access. "
     )
     if hand_off:
         parts.append(

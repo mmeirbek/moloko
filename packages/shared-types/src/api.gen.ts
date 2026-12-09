@@ -366,6 +366,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/approve-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve the listed pending requests
+         * @description Each one exactly as a single approve (once, not «always»); requests already answered,
+         *     expired or not found are skipped.
+         */
+        post: operations["approve_all_api_v1_approvals_approve_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/{approval_id}": {
         parameters: {
             query?: never;
@@ -4379,6 +4400,23 @@ export interface components {
             task_id: string;
             /** Tool Name */
             tool_name: string;
+        };
+        /**
+         * ApproveAllIn
+         * @description «Одобрить всё»: the ids of the requests the owner saw (only those are approved).
+         */
+        ApproveAllIn: {
+            /** Ids */
+            ids: string[];
+        };
+        /** ApproveAllOut */
+        ApproveAllOut: {
+            /** Approved */
+            approved: number;
+            /** Failed */
+            failed: number;
+            /** Skipped */
+            skipped: number;
         };
         /** AssetOut */
         AssetOut: {
@@ -9859,6 +9897,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_all_api_v1_approvals_approve_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveAllIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveAllOut"];
                 };
             };
             /** @description Validation Error */

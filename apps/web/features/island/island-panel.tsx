@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ExternalLink } from "@/components/icons";
 import { ApprovalCard } from "@/features/approvals/approval-card";
 import { usePendingApprovals } from "@/features/approvals/approvals-view";
+import { ApproveAllButton } from "@/features/approvals/approve-all-button";
 import { AgentPalette } from "@/features/office/agent-palette";
 import { OfficeView } from "@/features/office/office-view";
 import { useRealtimeStore } from "@/lib/realtime/store";
@@ -54,6 +55,7 @@ export function IslandPanel({ className, onNavigate }: { className?: string; onN
               {t("approvals")}
               <span className="bg-amber-400 px-1.5 font-sans text-xs text-amber-950">{pending.length}</span>
             </h2>
+            <ApproveAllButton pending={pending} />
             <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-(--px)" data-testid="island-approvals">
               {pending.map((a) => (
                 <ApprovalCard key={a.id} approval={a} compact />

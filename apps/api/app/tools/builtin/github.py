@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.integrations import github as gh
 from app.integrations import github_read
+from app.services.integrations import IntegrationService
 from app.services.workspaces import record_changes, workspace_dir
 from app.tools.base import (
     BaseTool,
@@ -291,6 +292,94 @@ class CreatePullRequest(GitHubTool):
             },
         )
         return ToolOutput(f"Opened pull request #{data['number']}: {data['html_url']}")
+
+
+class CreateRepository(GitHubTool):
+    name = "github_create_repository"
+    title = "Create a GitHub repository"
+    description = (
+        "Create a new GitHub repository: private unless private is false; in the connected "
+        "account, or with owner in that organisation. It starts with a README on its "
+        "default branch, so it can be cloned and pushed to at once. Needs the owner's "
+        "approval (unless the owner gave this agent full access)."
+    )
+    category = ToolCategory.SENSITIVE
+    input_schema = object_schema(
+        {
+            "name": string_prop("Repository name", pattern=r"^[A-Za-z0-9_.-]{1,100}$"),
+            "owner": string_prop(
+                "Organisation to create it in (default: the connected account)",
+                pattern=r"^[A-Za-z0-9-]{1,39}$",
+            ),
+            "description": string_prop("Short description", maxLength=350),
+            "private": {"type": "boolean", "description": "Private repository (default: true)"},
+        },
+        ["name"],
+    )
+
+    async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
+        if args["name"] in (".", ".."):
+            raise ScopeError("invalid repository name")
+
+    def describe(self, args: dict[str, Any]) -> OperationInfo:
+        private = args.get("private", True) is not False
+        owner = args.get("owner")
+        where = f"{owner}/{args['name']}" if owner else f"{args['name']} in your account"
+        return OperationInfo(
+            summary=f"Create {'private' if private else 'public'} repository {where}",
+            resources=[f"github:{owner}/{args['name']}" if owner else f"github:{args['name']}"],
+            consequences=(
+                "A new repository appears under your GitHub account"
+                + (f" in the organisation {owner}" if owner else "")
+                + (
+                    "; only people you give access can see it."
+                    if private
+                    else "; it is public: anyone on the internet can see it."
+                )
+            ),
+        )
+
+    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
+        owner = args.get("owner")
+        body = {
+            "name": args["name"],
+            "description": args.get("description", ""),
+            "private": args.get("private", True) is not False,
+            # A first commit: github_commit_files and pull requests need a default branch to
+            # build on (the Git Data API answers 409 on an empty repository).
+            "auto_init": True,
+        }
+        access = await _access(ctx)
+        try:
+            data = await gh.call(
+                ctx.settings,
+                access.token,
+                "POST",
+                f"/orgs/{owner}/repos" if owner else "/user/repos",
+                json=body,
+            )
+        except gh.GitHubError as exc:
+            if "already exists" in str(exc):
+                where = f"{owner}/{args['name']}" if owner else args["name"]
+                raise ToolFailed(f"A repository {where} already exists on GitHub.") from None
+            raise ToolFailed(str(exc)) from None
+        repo = str(data["full_name"])
+        listed = ""
+        if access.allowed_repos:
+            async with ctx.sessionmaker() as db:
+                added = await IntegrationService(db, ctx.settings).allow_created_repo(
+                    ctx.user_id, repo, ctx.agent.id
+                )
+            listed = (
+                " It was added to moloko's allowed repositories."
+                if added
+                else " moloko's list of allowed repositories is full: the owner must add it "
+                "in Settings → Integrations → GitHub before you can use it."
+            )
+        return ToolOutput(
+            f"Created {'private' if data.get('private') else 'public'} repository {repo} "
+            f"(default branch {data.get('default_branch') or 'main'}): {data['html_url']}.{listed}"
+        )
 
 
 async def _workspace_root(ctx: ToolContext) -> Path:
@@ -635,4 +724,5 @@ GITHUB_TOOLS: tuple[BaseTool, ...] = (
     WriteFile(),
     CommitFiles(),
     CreatePullRequest(),
+    CreateRepository(),
 )

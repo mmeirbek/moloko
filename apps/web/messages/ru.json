@@ -780,6 +780,7 @@
         "github_get_pull": "Читает pull request #{number} в {repo}",
         "github_list_commits": "Смотрит коммиты в {repo}",
         "github_create_pull_request": "Открывает pull request в {repo}",
+        "github_create_repository": "Создаёт репозиторий {repo}",
         "github_list_repos": "Смотрит список репозиториев",
         "web_search": "Ищет в интернете: {query}",
         "web_fetch": "Открывает {host}",
@@ -825,6 +826,7 @@
         "github_get_pull": "Прочитал pull request #{number} в {repo}",
         "github_list_commits": "Посмотрел коммиты в {repo}",
         "github_create_pull_request": "Открыл pull request в {repo}",
+        "github_create_repository": "Создал репозиторий {repo}",
         "github_list_repos": "Посмотрел список репозиториев",
         "github_checkout": "Скачал {repo} в рабочую папку",
         "github_commit_files": "Сохранил изменения в {repo} ({branch})",
@@ -985,6 +987,7 @@
       "pullRequest": "Pull request #{number} в {repo}",
       "commit": "Коммит {sha} в {repo} ({branch})",
       "branch": "Ветка {branch} в {repo}",
+      "repository": "Репозиторий {repo}",
       "files": "{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} в рабочей папке — нажмите, чтобы открыть"
     },
     "planApproval": {
@@ -1481,6 +1484,14 @@
     "cancelTask": "Отменить задачу",
     "cancelConfirm": "Отменить всю задачу? Агент остановится.",
     "expiresIn": "истекает через {minutes} мин",
+    "all": {
+      "button": "Одобрить всё ({count})",
+      "confirm": "Одобрить {count, plural, one {# действие} few {# действия} many {# действий} other {# действия}}?",
+      "confirmHint": "Каждое будет одобрено один раз, как своей кнопкой «Одобрить». Уже отвеченные или истёкшие пропустятся.",
+      "result": "Одобрено: {approved}.",
+      "skipped": "Пропущено (уже отвечены или истекли): {count}.",
+      "failed": "Не удалось одобрить: {count} — откройте их ниже."
+    },
     "onlyThis": "Одобрение действует только на это действие с этими параметрами.",
     "badge": "Ждут одобрения: {count}",
     "pending": "Ждут решения",
@@ -1518,6 +1529,14 @@
       "github_create_pull_request": {
         "summary": "Открыть pull request в {repo}: {head} → {base} — {title}",
         "consequences": "Pull request будет опубликован от вашего имени; подписчики репозитория получат уведомление."
+      },
+      "github_create_repository": {
+        "summary": "Создать приватный репозиторий {repo} на GitHub",
+        "consequences": "В вашем аккаунте GitHub появится новый приватный репозиторий; его увидят только те, кому вы дадите доступ."
+      },
+      "github_create_repository_public": {
+        "summary": "Создать публичный репозиторий {repo} на GitHub",
+        "consequences": "В вашем аккаунте GitHub появится новый публичный репозиторий: его сможет увидеть любой в интернете."
       },
       "memory_save": {
         "summary": "Запомнить: {title}",
@@ -1649,6 +1668,7 @@
       "github_create_branch": "Создать ветку",
       "github_write_file": "Коммит файла",
       "github_create_pull_request": "Открыть pull request",
+      "github_create_repository": "Создать репозиторий",
       "memory_save": "Запомнить",
       "browser_screenshot": "Открыть сайт в браузере",
       "knowledge_search": "Поиск по памяти и файлам",
@@ -1684,6 +1704,7 @@
       "github_create_branch": "Создаёт новую ветку.",
       "github_write_file": "Сохраняет файл в ветку коммитом; в основную ветку — только с одобрения.",
       "github_create_pull_request": "Открывает pull request — всегда с вашего одобрения.",
+      "github_create_repository": "Создаёт новый репозиторий на GitHub (приватный, если не попросить публичный) — всегда с вашего одобрения.",
       "memory_save": "Записывает короткую заметку в свою память на будущее.",
       "browser_screenshot": "Открывает сайт в настоящем браузере и делает снимок — всегда с одобрения.",
       "knowledge_search": "Ищет по смыслу в своей памяти и файлах задачи.",
@@ -1901,6 +1922,8 @@
       "github_create_branch": "Создать ветку {branch} в {repo}",
       "github_write_file": "Сохранить файл {file} в GitHub ({repo})",
       "github_create_pull_request": "Открыть pull request в {repo}",
+      "github_create_repository": "Создать приватный репозиторий {repo}",
+      "github_create_repository_public": "Создать публичный репозиторий {repo}",
       "memory_save": "Сохранить в память: {title}",
       "browser_screenshot": "Открыть страницу {host}",
       "agent_ask": "Спросить агента {agent}",

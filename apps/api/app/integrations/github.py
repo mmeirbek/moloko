@@ -23,6 +23,7 @@ from app.models.tooling import Integration
 API = "https://api.github.com"
 ARCHIVE_HOSTS = frozenset({"codeload.github.com"})  # where /tarball redirects to
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
+CREATE_REPO_PATH = re.compile(r"^/(user|orgs/[A-Za-z0-9-]+)/repos$")
 BRANCH_RE = re.compile(r"^(?!/)(?!.*\.\.)(?!.*//)[A-Za-z0-9._/-]{1,200}(?<!/)(?<!\.lock)$")
 
 TRANSPORT: httpx2.AsyncBaseTransport | None = None  # tests
@@ -125,6 +126,13 @@ def _refused(resp: httpx2.Response) -> GitHubError:
     if request.method == "GET":
         return GitHubError(f"The token is not allowed to read this (check its permissions).{said}")
     fine_grained = request.headers.get("authorization", "").startswith("Bearer github_pat_")
+    if request.method == "POST" and CREATE_REPO_PATH.match(request.url.path):
+        return GitHubError(
+            "GitHub refused to create the repository. A sign-in through GitHub or a classic "
+            'token needs the "repo" scope (and, in an organisation, the right to create '
+            'repositories there); a fine-grained token needs "Administration: Read and write" '
+            f"for that account or organisation.{said}"
+        )
     if not fine_grained:  # a classic token: scopes, not permissions
         return GitHubError(
             "GitHub refused to write: the token may read but not change this repository. "
@@ -159,6 +167,9 @@ def raise_for(resp: httpx2.Response) -> None:
         raise GitHubError("GitHub reported a conflict (for example, the branch changed).")
     if resp.status_code == 422:
         message = _message(resp)
+        with contextlib.suppress(Exception):  # e.g. "name already exists on this account"
+            details = [str(e.get("message", "")) for e in resp.json().get("errors") or []]
+            message = "; ".join(m for m in [message, *details] if m)[:300]
         raise GitHubError(f"GitHub refused the request: {message or 'validation failed'}.")
     raise GitHubError(f"GitHub answered HTTP {resp.status_code}.")
 

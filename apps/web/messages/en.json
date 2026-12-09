@@ -780,6 +780,7 @@
         "github_get_pull": "Reads pull request #{number} in {repo}",
         "github_list_commits": "Looks at the commits of {repo}",
         "github_create_pull_request": "Opens a pull request in {repo}",
+        "github_create_repository": "Creates the repository {repo}",
         "github_list_repos": "Looks at the repositories",
         "web_search": "Searches the web: {query}",
         "web_fetch": "Opens {host}",
@@ -825,6 +826,7 @@
         "github_get_pull": "Read pull request #{number} in {repo}",
         "github_list_commits": "Looked at the commits in {repo}",
         "github_create_pull_request": "Opened a pull request in {repo}",
+        "github_create_repository": "Created the repository {repo}",
         "github_list_repos": "Looked at the list of repositories",
         "github_checkout": "Downloaded {repo} into the work folder",
         "github_commit_files": "Saved the changes in {repo} ({branch})",
@@ -985,6 +987,7 @@
       "pullRequest": "Pull request #{number} in {repo}",
       "commit": "Commit {sha} in {repo} ({branch})",
       "branch": "Branch {branch} in {repo}",
+      "repository": "Repository {repo}",
       "files": "{count, plural, one {# file} other {# files}} in the work folder — tap to open"
     },
     "planApproval": {
@@ -1481,6 +1484,14 @@
     "cancelTask": "Cancel task",
     "cancelConfirm": "Cancel the whole task? The agent will stop.",
     "expiresIn": "expires in {minutes} min",
+    "all": {
+      "button": "Approve all ({count})",
+      "confirm": "Approve {count, plural, one {# action} other {# actions}}?",
+      "confirmHint": "Each one is approved once, as with its own Approve button. Requests already answered or expired are skipped.",
+      "result": "Approved: {approved}.",
+      "skipped": "Skipped (already answered or expired): {count}.",
+      "failed": "Could not approve: {count} — open them below."
+    },
     "onlyThis": "The approval covers only this action with these parameters.",
     "badge": "Waiting for approval: {count}",
     "pending": "Waiting for you",
@@ -1518,6 +1529,14 @@
       "github_create_pull_request": {
         "summary": "Open pull request in {repo}: {head} → {base} — {title}",
         "consequences": "A pull request is published under your account; people watching the repository are notified."
+      },
+      "github_create_repository": {
+        "summary": "Create the private repository {repo} on GitHub",
+        "consequences": "A new private repository appears on your GitHub account; only people you give access can see it."
+      },
+      "github_create_repository_public": {
+        "summary": "Create the public repository {repo} on GitHub",
+        "consequences": "A new public repository appears on your GitHub account: anyone on the internet can see it."
       },
       "memory_save": {
         "summary": "Remember: {title}",
@@ -1649,6 +1668,7 @@
       "github_create_branch": "Create a branch",
       "github_write_file": "Commit a file",
       "github_create_pull_request": "Open a pull request",
+      "github_create_repository": "Create a repository",
       "memory_save": "Remember",
       "browser_screenshot": "Open a website in the browser",
       "knowledge_search": "Search memory and files",
@@ -1684,6 +1704,7 @@
       "github_create_branch": "Creates a new branch.",
       "github_write_file": "Commits a file to a branch; to the default branch only with approval.",
       "github_create_pull_request": "Opens a pull request — always with your approval.",
+      "github_create_repository": "Creates a new GitHub repository (private unless you ask for a public one) — always with your approval.",
       "memory_save": "Saves a short note to its own memory for later.",
       "browser_screenshot": "Opens a site in a real browser and takes a screenshot — always with approval.",
       "knowledge_search": "Searches its memory and task files by meaning.",
@@ -1901,6 +1922,8 @@
       "github_create_branch": "Create the branch {branch} in {repo}",
       "github_write_file": "Save {file} to GitHub ({repo})",
       "github_create_pull_request": "Open a pull request in {repo}",
+      "github_create_repository": "Create the private repository {repo}",
+      "github_create_repository_public": "Create the public repository {repo}",
       "memory_save": "Save to memory: {title}",
       "browser_screenshot": "Open the page {host}",
       "agent_ask": "Ask the agent {agent}",

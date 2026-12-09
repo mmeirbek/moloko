@@ -153,6 +153,7 @@ export type SystemLimits = Schemas["SystemLimits"];
 export type ToolOut = Schemas["ToolOut"];
 export type ToolUpdate = Schemas["ToolUpdate"];
 export type ApprovalOut = Schemas["ApprovalOut"];
+export type ApproveAllOut = Schemas["ApproveAllOut"];
 export type ToolCallOut = Schemas["ToolCallOut"];
 export type GitHubIntegrationOut = Schemas["GitHubIntegrationOut"];
 export type GitHubIntegrationUpdate = Schemas["GitHubIntegrationUpdate"];
