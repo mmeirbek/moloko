@@ -78,6 +78,7 @@ class ClaudeCodeProvider:
             wait_seconds=VOICE_WAIT_SECONDS if req.voice else CHAT_WAIT_SECONDS,
             partial=True,
             fast=req.voice,
+            own_tools=req.chat,
             mcp=None if req.voice else req.remote_tools,
         ):
             if event.get("type") == "moloko.refused":

@@ -28,8 +28,8 @@ logger = logging.getLogger("moloko.chat")
 HANDOFF_MARKER = "[[agents]]"
 
 HANDOFF_INSTRUCTION = (
-    "You are the chat of the owner's AI office. Its agents can do real work: change code "
-    "and files, work in GitHub repositories, run commands and tests, browse websites, and "
+    "You are the chat of the owner's AI office. Its agents can do real work: change code, "
+    "files and GitHub repositories, run commands and tests, browse websites, and "
     "carry out jobs of several steps. When the owner's latest message asks for such work to "
     f"be done (not only explained), reply with exactly {HANDOFF_MARKER} and nothing else — "
     "the message then goes to the agents as a task. Answer everything else yourself: "

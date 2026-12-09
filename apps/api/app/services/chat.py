@@ -961,6 +961,7 @@ class ChatService:
             else built.system,
             tools=memory.tools() if memory else (),
             voice=voice,
+            chat=True,
             remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), github.mcp_key)
             if github.mcp_key
             else None,

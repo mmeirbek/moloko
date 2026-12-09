@@ -83,6 +83,9 @@ class ChatRequest:
     voice: bool = False
     # moloko's tools for a provider that cannot take ``tools`` (it runs its own agent).
     remote_tools: RemoteTools | None = None
+    # An answer in a conversation with the owner. A provider that runs its own agent uses its
+    # own tools only then; anything else (a plan, a summary) is a plain model reply.
+    chat: bool = False
 
 
 @dataclass(frozen=True)

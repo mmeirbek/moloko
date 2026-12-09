@@ -1573,6 +1573,12 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
   ran `gh auth status`, looked for `GH_TOKEN`, `~/.ssh`, and told the owner «доступа нет». A
   chat run (`partial`) now gets `--disallowedTools "Bash(gh *)" "Bash(git *)" "Bash(ssh *)"`
   (a deny holds under `bypassPermissions`); agents' tasks keep git through the proxy.
+  The same day the chat handed «проверь доступ к GitHub» to the agents, and the Orchestrator's
+  plan call — through the same CLI, with its shell and without moloko's tools — probed again
+  and answered «нет доступа». Now only a chat answer (`ChatRequest.chat`: the web chat and
+  Telegram) gets the CLI's own tools; every other request through Claude Code (plans,
+  summaries, memory) is a plain reply (`own_tools: false` → `--tools ""`). The hand-off
+  prompt no longer lists reading GitHub as the agents' work.
 - **Codex in the chat** already has the owner's token as `GH_TOKEN` (2026-11-05, owner's
   decision), so its prompt tells it to read with gh and leave changes to the agents. Gap, not
   changed here: Codex's gh ignores moloko's per-repository allow-list and could write without an
