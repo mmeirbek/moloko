@@ -46,7 +46,7 @@ export function VoiceModeSettingsBlock() {
   };
 
   return (
-    <fieldset className="mt-4 flex flex-col gap-3 border-t pt-4 text-sm" data-testid="voice-mode-settings">
+    <fieldset className="mt-4 flex min-w-0 flex-col gap-3 border-t pt-4 text-sm" data-testid="voice-mode-settings">
       <legend className="sr-only">{t("title")}</legend>
       <p className="font-medium">{t("title")}</p>
       <p className="-mt-2 text-xs text-muted-foreground">{t("hint")}</p>
