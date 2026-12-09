@@ -1569,6 +1569,10 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
   to fix it (Настройки → Интеграции → GitHub → «Войти через GitHub»). Voice mode keeps no tools
   (a process started ahead, `--tools ""`): it says it will look in the chat or hand it to the
   agents. `CHAT_GITHUB_TOOLS=false` keeps the honest prompt and drops the tools.
+- **The prompt alone was not enough** (2026-12-09): with GitHub connected, a chat answer still
+  ran `gh auth status`, looked for `GH_TOKEN`, `~/.ssh`, and told the owner «доступа нет». A
+  chat run (`partial`) now gets `--disallowedTools "Bash(gh *)" "Bash(git *)" "Bash(ssh *)"`
+  (a deny holds under `bypassPermissions`); agents' tasks keep git through the proxy.
 - **Codex in the chat** already has the owner's token as `GH_TOKEN` (2026-11-05, owner's
   decision), so its prompt tells it to read with gh and leave changes to the agents. Gap, not
   changed here: Codex's gh ignores moloko's per-repository allow-list and could write without an

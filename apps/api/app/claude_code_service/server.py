@@ -213,6 +213,9 @@ def git_env(git: dict[str, str]) -> dict[str, str]:
     return env
 
 
+CHAT_DENIED = ("Bash(gh *)", "Bash(git *)", "Bash(ssh *)")
+
+
 def run_command(
     model: str | None,
     session_id: str | None,
@@ -223,8 +226,10 @@ def run_command(
     cmd = base_command(model)
     if mcp is not None:  # only moloko's server: none from the home folder or a repository
         cmd += ["--mcp-config", mcp_config(mcp), "--strict-mcp-config"]
-    if partial:
-        cmd.append("--include-partial-messages")
+    if partial:  # a chat answer
+        # The chat's shell has no GitHub sign-in on purpose; probing it made the model tell
+        # the owner «нет доступа» while GitHub was connected. moloko's tools are the way.
+        cmd += ["--disallowedTools", *CHAT_DENIED, "--include-partial-messages"]
     if messages:  # the prompt with pictures: one user message as JSON (user_message)
         cmd += ["--input-format", "stream-json"]
     if session_id:
