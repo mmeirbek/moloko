@@ -691,6 +691,7 @@ async def answer_from_telegram(
             system=system,
             max_tokens=settings.chat_max_output_tokens,
             tools=memory.tools() if memory else (),
+            chat=True,
             remote_tools=RemoteTools(settings.chat_mcp_url.strip(), github.mcp_key)
             if github.mcp_key
             else None,

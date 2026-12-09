@@ -131,6 +131,7 @@ class ClaudeCodeClient:
         wait_seconds: int | None = None,
         partial: bool = False,
         fast: bool = False,
+        own_tools: bool = True,
         images: Sequence[ImagePart] = (),
         mcp: RemoteTools | None = None,
         git: RemoteTools | None = None,
@@ -152,6 +153,8 @@ class ClaudeCodeClient:
             body["partial"] = True
         if fast:
             body["fast"] = True
+        if not own_tools:  # a plain model reply: no shell, no files (server.py)
+            body["own_tools"] = False
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
         if mcp is not None:  # moloko's tools for this run (MCP over HTTP)

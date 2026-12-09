@@ -628,6 +628,7 @@ async def test_a_chat_answer_streams_as_written_and_a_spoken_one_is_fast(
             assert "".join(d["text"] for n, d in events if n == "message.delta") == "Привет!"
         typed, spoken = runs
         assert typed["partial"] and "fast" not in typed and typed["model"] == "opus"
+        assert "own_tools" not in typed  # the chat keeps Claude Code's own tools
         assert spoken["partial"] and spoken["fast"]
         assert spoken["model"] == "sonnet"  # CHAT_VOICE_MODEL
         page = (await client.get(path)).json()["items"]
@@ -751,3 +752,35 @@ def test_a_streamed_chat_answer_and_a_spoken_one_take_pictures_too(
     assert message["client_composed"] is True
     assert message["message"]["content"][0]["text"] == "Это что?"
     assert message["message"]["content"][2]["source"]["data"] == picture["data"]
+
+
+# --- Claude Code's own tools only in a chat answer ------------------------------------------
+
+
+async def test_only_a_chat_answer_gets_claude_codes_own_tools(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Orchestrator's plan went through Claude Code with its shell: asked to check GitHub,
+    it ran `gh auth status` and answered «нет доступа» instead of planning. Only a chat answer
+    may use the CLI's own tools; every other request is a plain model reply."""
+    from app.providers.base import ChatMessage, ChatRequest
+    from app.providers.claude_code_provider import ClaudeCodeProvider
+
+    runs: list[dict[str, Any]] = []
+    turn = [_init(), _say("ok"), RESULT, {"type": "moloko.exit", "code": 0, "stderr": ""}]
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [turn], SIGNED_IN))
+    provider = ClaudeCodeProvider(app.state.settings)
+    asked = (ChatMessage(role="user", content="Проверь доступ к GitHub"),)
+    await provider.complete(ChatRequest(model="opus", messages=asked))  # a plan, a summary…
+    await provider.complete(ChatRequest(model="opus", messages=asked, chat=True))  # Telegram
+    plan, chat = runs
+    assert plan["own_tools"] is False
+    assert "own_tools" not in chat
+
+
+def test_a_run_without_own_tools_gets_none(service: str, tmp_path: Path) -> None:
+    _run(service, prompt="Plan it", partial=True, own_tools=False)
+    args = (tmp_path / "args").read_text().split("\n")
+    assert args[args.index("--tools") + 1] == ""
+    _run(service, prompt="Hello", partial=True)
+    assert "--tools" not in (tmp_path / "args").read_text().split("\n")
