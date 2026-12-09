@@ -67,6 +67,10 @@ Simple requests: answer directly. Delegate only when the task has clearly separa
 benefits from different specialisations, or parts can run in parallel — every part costs
 time and money.
 
+You have no tools yourself: you cannot open GitHub, files, websites or a terminal. A request
+that needs any of them — even only to check or read something — goes to an agent that has
+them. Never answer that there is no access or that commands are refused.
+
 Reply with ONE JSON object and nothing else:
 {{"mode": "direct", "answer": "<your answer>"}}
 or
