@@ -391,3 +391,17 @@ async def test_an_api_model_reads_github_with_the_same_tools_in_the_chat_loop(
     [result] = [m.content for m in second.messages if m.role == "tool"]
     assert "#7 [open] Fix the README (fix/readme → main, by octo)" in result
     assert 'trust="untrusted"' in result
+
+
+def test_a_chat_answer_cannot_probe_github_from_the_shell(service: str, tmp_path: Path) -> None:
+    """The chat's shell has no GitHub sign-in on purpose. Asked about GitHub, Claude Code ran
+    `gh auth status` and told the owner there was no access while GitHub was connected: in a
+    chat answer gh, git and ssh are refused, so moloko's GitHub tools are the only way."""
+    from tests.test_claude_code import _run
+
+    _run(service, prompt="Есть доступ к GitHub?", partial=True)
+    args = (tmp_path / "args").read_text().split("\n")
+    denied = args[args.index("--disallowedTools") + 1 :][:3]
+    assert denied == ["Bash(gh *)", "Bash(git *)", "Bash(ssh *)"]
+    _run(service, prompt="Fix it")  # an agent's task keeps git (through moloko's proxy)
+    assert "--disallowedTools" not in (tmp_path / "args").read_text().split("\n")
