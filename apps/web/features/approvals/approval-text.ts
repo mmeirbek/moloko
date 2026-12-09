@@ -41,6 +41,8 @@ export function opParams(approval: Pick<ApprovalOut, "tool_name" | "args">): Rec
       return { repo: s("repo"), head: s("head"), base: s("base"), title: s("title") };
     case "github_push":
       return { repo: s("repo"), branch: pushedBranches(a) };
+    case "github_create_repository":
+      return { repo: [s("owner"), s("name")].filter(Boolean).join("/"), visibility: a.private === false ? "public" : "private" };
     case "memory_save":
       return { title: s("title") };
     case "browser_screenshot":
@@ -59,6 +61,7 @@ export function opKey(toolName: string, params: Record<string, string>): string 
   if (toolName === "fs_write" && params.mode === "append") return "fs_append";
   if (toolName === "terminal_run" && params.network === "packages") return "terminal_run_packages";
   if (toolName === "github_checkout" && params.overwrite === "true") return "github_checkout_overwrite";
+  if (toolName === "github_create_repository" && params.visibility === "public") return "github_create_repository_public";
   return toolName;
 }
 

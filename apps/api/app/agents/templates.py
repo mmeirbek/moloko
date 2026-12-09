@@ -102,6 +102,7 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
             "github_write_file",
             "github_commit_files",
             "github_create_pull_request",
+            "github_create_repository",
             *TEAM,
         ),
     ),

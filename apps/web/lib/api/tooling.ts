@@ -1,5 +1,6 @@
 import type {
   ApprovalOut,
+  ApproveAllOut,
   AuditPage,
   GitHubIntegrationOut,
   GitHubIntegrationUpdate,
@@ -43,6 +44,10 @@ export const resolveApproval = (id: string, action: "approve" | "reject" | "canc
 /** Approve and don't ask again: the agent may do this kind of action from now on. */
 export const approveAlways = (id: string) =>
   api.request<ApprovalOut>(`/approvals/${id}/approve`, { method: "POST", body: { always: true } });
+
+/** «Одобрить всё»: approve the listed requests (each once); answered or expired ones are skipped. */
+export const approveAll = (ids: string[]) =>
+  api.request<ApproveAllOut>("/approvals/approve-all", { method: "POST", body: { ids } });
 
 export const integrationsStatus = (signal?: AbortSignal) =>
   api.request<IntegrationsStatus>("/integrations/status", { signal });

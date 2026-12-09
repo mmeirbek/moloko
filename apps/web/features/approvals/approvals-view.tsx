@@ -8,6 +8,7 @@ import { listApprovals, toolingKeys } from "@/lib/api/tooling";
 import { pendingApprovals, useRealtimeStore } from "@/lib/realtime/store";
 
 import { ApprovalCard } from "./approval-card";
+import { ApproveAllButton } from "./approve-all-button";
 import { EmptyState } from "@/features/mascot/empty-state";
 import { LoadingState } from "@/features/system/query-state";
 
@@ -38,9 +39,12 @@ export function ApprovalsView() {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3" aria-labelledby="pending-title">
-        <h2 id="pending-title" className="font-pixel text-lg">
-          {t("pending")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="pending-title" className="font-pixel text-lg">
+            {t("pending")}
+          </h2>
+          <ApproveAllButton pending={pending} />
+        </div>
         {loading && <LoadingState />}
         {!loading && pending.length === 0 && (
           <EmptyState title={t("none")} hint={t("noneHint")} mood="happy" className="border border-dashed" />

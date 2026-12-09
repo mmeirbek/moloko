@@ -1735,6 +1735,50 @@
         "title": "ApprovalOut",
         "type": "object"
       },
+      "ApproveAllIn": {
+        "additionalProperties": false,
+        "description": "«Одобрить всё»: the ids of the requests the owner saw (only those are approved).",
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "ApproveAllIn",
+        "type": "object"
+      },
+      "ApproveAllOut": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "approved",
+          "skipped",
+          "failed"
+        ],
+        "title": "ApproveAllOut",
+        "type": "object"
+      },
       "AssetOut": {
         "properties": {
           "attribution": {
@@ -15904,6 +15948,48 @@
           }
         },
         "summary": "List Approvals",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/v1/approvals/approve-all": {
+      "post": {
+        "description": "Each one exactly as a single approve (once, not «always»); requests already answered,\nexpired or not found are skipped.",
+        "operationId": "approve_all_api_v1_approvals_approve_all_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveAllIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveAllOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve the listed pending requests",
         "tags": [
           "approvals"
         ]

@@ -30,6 +30,8 @@ OPS: dict[str, dict[str, str]] = {
         "github_commit_files": "Сохранить файлы в GitHub ({repo}, {branch})",
         "github_push": "Отправить коммиты в GitHub ({repo}, {branch})",
         "github_create_pull_request": "Открыть pull request в {repo}",
+        "github_create_repository": "Создать приватный репозиторий {repo}",
+        "github_create_repository_public": "Создать публичный репозиторий {repo}",
         "memory_save": "Сохранить в память: {title}",
         "browser_screenshot": "Открыть страницу {host}",
         "agent_ask": "Спросить агента {agent}",
@@ -51,6 +53,8 @@ OPS: dict[str, dict[str, str]] = {
         "github_commit_files": "Commit files to GitHub ({repo}, {branch})",
         "github_push": "Push commits to GitHub ({repo}, {branch})",
         "github_create_pull_request": "Open a pull request in {repo}",
+        "github_create_repository": "Create the private repository {repo}",
+        "github_create_repository_public": "Create the public repository {repo}",
         "memory_save": "Save to memory: {title}",
         "browser_screenshot": "Open the page {host}",
         "agent_ask": "Ask the agent {agent}",
@@ -184,6 +188,10 @@ def approval_text(locale: str, tool_name: str, args: dict[str, Any] | None) -> s
         )
     if tool_name == "github_create_pull_request":
         return ops[tool_name].format(repo=short_text(str(a.get("repo", "")), 60))
+    if tool_name == "github_create_repository":
+        name = "/".join(str(a[k]) for k in ("owner", "name") if a.get(k))
+        key = tool_name if a.get("private", True) is not False else f"{tool_name}_public"
+        return ops[key].format(repo=short_text(name, 60))
     if tool_name == "memory_save":
         return ops[tool_name].format(title=short_text(str(a.get("title", "")), 60))
     if tool_name == "browser_screenshot":

@@ -17,12 +17,14 @@ describe("what a task left behind", () => {
       ),
       call("github_write_file", { repo: "me/app", branch: "fix-login", path: "a.ts" }, "Committed a.ts to fix-login (abcdef1234)."),
       call("github_create_pull_request", { repo: "me/app" }, "Opened pull request #12: https://github.com/me/app/pull/12"),
+      call("github_create_repository", { name: "new.app" }, "Created private repository me/new.app (default branch main): https://github.com/me/new.app."),
       call("fs_write", { path: "report.md", content: "…" }),
       call("fs_write", { path: "tmp.txt", content: "…" }),
       call("fs_delete", { path: "tmp.txt" }),
       call("fs_move", { source: "report.md", destination: "out/report.md" }),
       call("fs_write", { path: "never.txt" }, "", "failed"),
     ]);
+    expect(o.repositories).toEqual([{ url: "https://github.com/me/new.app", repo: "me/new.app" }]);
     expect(o.pullRequests).toEqual([{ number: "12", url: "https://github.com/me/app/pull/12", repo: "me/app" }]);
     expect(o.commits).toEqual([
       { url: "https://github.com/me/app/commit/1a2b3c4d5e6f", sha: "1a2b3c4", repo: "me/app", branch: "fix-login" },

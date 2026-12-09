@@ -1,8 +1,9 @@
 import type { ToolCallOut } from "@moloko/shared-types";
 
 /** What a task left behind, from what its agents actually did (owner: «трудно найти ответ,
- *  файлы, ссылки на GitHub»): pull requests, commits, branches, and files of the workspace. */
+ *  файлы, ссылки на GitHub»): new repositories, pull requests, commits, branches, and files of the workspace. */
 export interface Outcome {
+  repositories: { url: string; repo: string }[];
   pullRequests: { url: string; number: string; repo: string }[];
   commits: { url: string; sha: string; repo: string; branch: string }[];
   branches: { url: string; repo: string; branch: string }[];
@@ -16,7 +17,7 @@ const REPO = /^[\w.-]+\/[\w.-]+$/;
 
 /** Pure: tested. Calls in the order they ran. */
 export function outcomeOf(calls: ToolCallOut[]): Outcome {
-  const out: Outcome = { pullRequests: [], commits: [], branches: [], files: [] };
+  const out: Outcome = { repositories: [], pullRequests: [], commits: [], branches: [], files: [] };
   const files = new Map<string, number>();
   let order = 0;
   for (const c of calls) {
@@ -24,7 +25,10 @@ export function outcomeOf(calls: ToolCallOut[]): Outcome {
     const a = c.args as Record<string, unknown>;
     const repo = REPO.test(str(a.repo)) ? str(a.repo) : "";
     const result = c.result ?? "";
-    if (c.tool_name === "github_create_pull_request") {
+    if (c.tool_name === "github_create_repository") {
+      const made = /repository (\S+) \(/.exec(result)?.[1] ?? "";
+      if (REPO.test(made)) out.repositories.push({ url: `https://github.com/${made}`, repo: made });
+    } else if (c.tool_name === "github_create_pull_request") {
       const m = /#(\d+):\s*(https:\/\/github\.com\/\S+)/.exec(result);
       if (m) out.pullRequests.push({ number: m[1]!, url: m[2]!, repo });
     } else if (c.tool_name === "github_commit_files" || c.tool_name === "github_write_file") {
@@ -53,4 +57,4 @@ export function outcomeOf(calls: ToolCallOut[]): Outcome {
   return out;
 }
 
-export const isEmpty = (o: Outcome) => !o.pullRequests.length && !o.commits.length && !o.branches.length && !o.files.length;
+export const isEmpty = (o: Outcome) => !o.repositories.length && !o.pullRequests.length && !o.commits.length && !o.branches.length && !o.files.length;
