@@ -35,14 +35,15 @@ async def owner_app(app_factory: AppFactory, **overrides: Any) -> FastAPI:
 class FakeStt:
     """Stands in for the `stt` service (its HTTP API)."""
 
-    def __init__(self, status: str = "ready", fail: bool = False) -> None:
+    def __init__(self, status: str = "ready", fail: bool = False, model: str = "small") -> None:
         self.status = status
+        self.model = model
         self.fail = fail
         self.calls: list[dict[str, str]] = []
 
     def handler(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/health":
-            return httpx2.Response(200, json={"status": self.status, "model": "small"})
+            return httpx2.Response(200, json={"status": self.status, "model": self.model})
         if self.fail:
             return httpx2.Response(500, json={"error": {"message": "boom"}})
         body = request.content.decode("latin-1")
@@ -108,6 +109,7 @@ async def test_local_whisper_is_used_first_and_costs_nothing(app_factory: AppFac
         assert info["voice_available"] is True and info["available"] is False
         assert info["voice_engine"] == "local" and info["voice_model"] == "small"
         assert info["local_stt_status"] == "ready" and info["local_stt_model"] == "small"
+        assert info["local_stt_ru_en_model"] is None
         resp = await transcribe(client, "ru")
         assert resp.status_code == 200 and resp.json() == {"text": "Привет из Whisper"}
         resp = await transcribe(client, "")
@@ -120,6 +122,16 @@ async def test_local_whisper_is_used_first_and_costs_nothing(app_factory: AppFac
     assert {(r.provider_kind, r.model, r.cost_usd) for r in rows} == {
         ("local", "small", Decimal(0))
     }
+
+
+async def test_reports_gigaam_for_russian_and_english(app_factory: AppFactory) -> None:
+    # The service routes ru/en to GigaAM (STT_RU_ENGINE=gigaam): the card must not say Whisper.
+    app = await owner_app(app_factory, stt_url="http://stt:8000", stt_model="small")
+    FakeStt(model="gigaam-v4-e2e-rnnt").install(app)
+    async with logged_in_client(app) as client:
+        info = (await client.get("/api/v1/ai/settings")).json()
+    assert info["local_stt_ru_en_model"] == "gigaam-v4-e2e-rnnt"
+    assert info["local_stt_model"] == "small"
 
 
 async def test_falls_back_to_the_provider_when_whisper_is_not_ready(

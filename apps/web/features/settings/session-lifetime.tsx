@@ -97,14 +97,14 @@ function SessionLifetimeForm({ data }: { data: SessionSettingsOut }) {
         </p>
         <p className="text-muted-foreground">{t("expires", { date: date(data.current_session_expires_at) })}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="session-ttl">{t("duration")}</Label>
           <select
             id="session-ttl"
             value={choice}
             onChange={(e) => setChoice(e.target.value)}
-            className="h-10 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
+            className="h-10 w-full min-w-0 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
           >
             <option value="default">{t("defaultOption", { duration: duration(data.default_ttl_hours) })}</option>
             {presets.map((h) => (

@@ -163,7 +163,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
             id={id("model")}
             value={values.modelId}
             onChange={(e) => set("modelId", e.target.value)}
-            className="h-10 bg-background px-2 text-sm pixel-frame pixel-sunken"
+            className="h-10 w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
           >
             <option value="">{ta("defaultModel")}</option>
             {models.data?.map((m) => (

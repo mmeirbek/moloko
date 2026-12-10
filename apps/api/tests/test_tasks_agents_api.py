@@ -146,8 +146,6 @@ async def test_task_create_list_filter_search_and_history(
         assert len(latest) == 2 and latest[0]["seq"] < latest[1]["seq"]
         all_agent = (await client.get(f"/api/v1/events?agent_id={agent['id']}&limit=500")).json()
         assert [e["id"] for e in latest] == [e["id"] for e in all_agent[-2:]]
-        one = (await client.get(f"/api/v1/events/{history[0]['id']}")).json()
-        assert one["id"] == history[0]["id"]
 
         finished_edit = await client.patch(
             f"/api/v1/tasks/{draft['id']}", json={"title": "x"}, headers=await csrf_headers(client)

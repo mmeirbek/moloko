@@ -100,6 +100,85 @@ function AddServer({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** «Токен сохранён» with a way to replace or remove it (never shown back), or to add one. */
+function ServerToken({ server }: { server: McpServerOut }) {
+  const t = useTranslations("integrations.mcp");
+  const confirm = useConfirm();
+  const toMessage = useErrorMessage();
+  const invalidate = useInvalidate();
+  const uid = useId();
+  const [editing, setEditing] = useState(false);
+  const [token, setToken] = useState("");
+  const done = () => {
+    setEditing(false);
+    setToken("");
+    invalidate();
+  };
+  const save = useMutation({ mutationFn: () => updateMcpServer(server.id, { token }), onSuccess: done });
+  const clear = useMutation({ mutationFn: () => updateMcpServer(server.id, { clear_token: true }), onSuccess: done });
+  const error = save.error ?? clear.error;
+  return (
+    <div className="flex flex-col gap-2 text-sm" data-testid="mcp-token">
+      {editing ? (
+        <form
+          className="flex flex-col gap-1.5"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            if (token) save.mutate();
+          }}
+        >
+          <Label htmlFor={`${uid}-token`}>{server.has_token ? t("newToken") : t("token")}</Label>
+          <Input
+            id={`${uid}-token`}
+            type="password"
+            autoComplete="new-password"
+            data-1p-ignore
+            data-lpignore="true"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            autoFocus
+          />
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={!token || save.isPending}>
+              {t("saveToken")}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              {t("cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">{server.has_token ? t("tokenSaved") : t("noToken")}</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => setEditing(true)}>
+            {server.has_token ? t("replaceToken") : t("addToken")}
+          </Button>
+          {server.has_token && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={clear.isPending}
+              onClick={async () => {
+                if (await confirm({ title: t("clearTokenConfirm", { name: server.name }), confirmLabel: t("clearToken"), destructive: true }))
+                  clear.mutate();
+              }}
+            >
+              {t("clearToken")}
+            </Button>
+          )}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {toMessage(error).message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ServerCard({ server }: { server: McpServerOut }) {
   const t = useTranslations("integrations.mcp");
   const confirm = useConfirm();
@@ -154,6 +233,8 @@ function ServerCard({ server }: { server: McpServerOut }) {
           </Button>
         </div>
       </div>
+      {/* The GitHub server takes its token from Integrations → GitHub. */}
+      {server.auth_source !== "github" && <ServerToken server={server} />}
       {server.tools.length > 0 && (
         <ul className="divide-y border-t">
           {server.tools.map((tool) => (

@@ -1464,6 +1464,17 @@
             ],
             "title": "Local Stt Model"
           },
+          "local_stt_ru_en_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Stt Ru En Model"
+          },
           "local_stt_status": {
             "enum": [
               "off",
@@ -10771,67 +10782,6 @@
         "title": "RitualsOut",
         "type": "object"
       },
-      "RoutineCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "category": {
-            "default": "other",
-            "enum": [
-              "sleep",
-              "morning",
-              "focus",
-              "coding",
-              "chess",
-              "tiktok",
-              "sport",
-              "meal",
-              "rest",
-              "social",
-              "errand",
-              "other"
-            ],
-            "title": "Category",
-            "type": "string"
-          },
-          "duration_min": {
-            "default": 60,
-            "maximum": 960.0,
-            "minimum": 5.0,
-            "title": "Duration Min",
-            "type": "integer"
-          },
-          "start_min": {
-            "maximum": 1435.0,
-            "minimum": 0.0,
-            "title": "Start Min",
-            "type": "integer"
-          },
-          "title": {
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "weekdays": {
-            "items": {
-              "maximum": 7.0,
-              "minimum": 1.0,
-              "type": "integer"
-            },
-            "maxItems": 7,
-            "minItems": 1,
-            "title": "Weekdays",
-            "type": "array"
-          }
-        },
-        "required": [
-          "title",
-          "start_min",
-          "weekdays"
-        ],
-        "title": "RoutineCreate",
-        "type": "object"
-      },
       "RoutineOut": {
         "properties": {
           "active": {
@@ -15995,49 +15945,6 @@
         ]
       }
     },
-    "/api/v1/approvals/{approval_id}": {
-      "get": {
-        "operationId": "get_approval_api_v1_approvals__approval_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "approval_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Approval Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApprovalOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Approval",
-        "tags": [
-          "approvals"
-        ]
-      }
-    },
     "/api/v1/approvals/{approval_id}/approve": {
       "post": {
         "description": "With ``{\"always\": true}``: approve and don't ask again — this agent may do this kind\nof action from now on (see ``always`` on the approval for what it covers).",
@@ -18907,49 +18814,6 @@
         ]
       }
     },
-    "/api/v1/events/{event_id}": {
-      "get": {
-        "operationId": "get_event_api_v1_events__event_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "event_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Event Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Event",
-        "tags": [
-          "events"
-        ]
-      }
-    },
     "/api/v1/git/github.com/{owner}/{name}/git-receive-pack": {
       "post": {
         "operationId": "receive_pack_api_v1_git_github_com__owner___name__git_receive_pack_post",
@@ -21309,64 +21173,6 @@
         ]
       }
     },
-    "/api/v1/observations": {
-      "get": {
-        "operationId": "list_observations_api_v1_observations_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "proposed",
-                    "accepted",
-                    "rejected"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ObservationOut"
-                  },
-                  "title": "Response List Observations Api V1 Observations Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Observations",
-        "tags": [
-          "memory"
-        ]
-      }
-    },
     "/api/v1/observations/{observation_id}/accept": {
       "post": {
         "operationId": "accept_observation_api_v1_observations__observation_id__accept_post",
@@ -22387,45 +22193,6 @@
           }
         },
         "summary": "List Routines",
-        "tags": [
-          "planner"
-        ]
-      },
-      "post": {
-        "operationId": "create_routine_api_v1_planner_routines_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoutineCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoutineOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Routine",
         "tags": [
           "planner"
         ]
@@ -26206,49 +25973,6 @@
           }
         },
         "summary": "Download a stock clip from the search into the project (and onto a scene)",
-        "tags": [
-          "videos"
-        ]
-      }
-    },
-    "/api/v1/videos/renders/{render_id}": {
-      "get": {
-        "operationId": "get_render_api_v1_videos_renders__render_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "render_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Render Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RenderOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Render",
         "tags": [
           "videos"
         ]

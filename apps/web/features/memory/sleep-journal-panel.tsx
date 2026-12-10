@@ -32,7 +32,7 @@ function quoted(titles: string[]) {
   return titles.map((t) => `«${t}»`).join(", ");
 }
 
-/** One change of a night, in words, with its way back (undo) or the owner's yes/no. */
+/** One change of a tidy-up, in words, with its way back (undo) or the owner's yes/no. */
 function SleepItem({ run, item }: { run: SleepRunOut; item: SleepItemOut }) {
   const t = useTranslations("sleep");
   const toMessage = useErrorMessage();
@@ -195,8 +195,8 @@ function SleepRun({ run, open }: { run: SleepRunOut; open: boolean }) {
   );
 }
 
-/** Settings → memory: «Ночью я…» — what the nightly tidy-ups changed, with undo per item and
- * yes/no for what they only propose. The newest night is open. */
+/** Settings → memory: «Пока вы молчали, я…» — what the tidy-ups changed, with undo per item and
+ * yes/no for what they only propose. The newest run is open. */
 export function SleepJournalPanel() {
   const t = useTranslations("sleep");
   const journal = useQuery({ queryKey: sleepKeys.all, queryFn: ({ signal }) => getSleepJournal(signal) });

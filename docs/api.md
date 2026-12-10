@@ -124,7 +124,7 @@ Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`
 | GET | `/tasks/{id}/checkpoints` | Git checkpoints of the task's workspace (sprint 22) |
 | GET | `/tasks/{id}/checkpoints/{cid}/files` · `/patch?path=` | What a checkpoint changed: files with line counts; one file's diff (capped) |
 | POST | `/tasks/{id}/checkpoints/{cid}/revert` | Put the workspace back (409 `workspace_busy` while a task works in it); the state before becomes a checkpoint |
-| GET | `/events?after_seq&run_id&task_id&agent_id&limit&latest` · `/events/{id}` | Event log (oldest → newest; `latest=true` returns the newest `limit` events — used by the Agent Inspector) |
+| GET | `/events?after_seq&run_id&task_id&agent_id&limit&latest` | Event log (oldest → newest; `latest=true` returns the newest `limit` events — used by the Agent Inspector) |
 | GET | `/system/state` | `{engine_stopped, active_tasks}` |
 | POST | `/system/stop-all` · `/system/start` | Kill switch |
 
@@ -196,7 +196,6 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/memory-sleep?limit` | The nightly tidy-up's journal: `{enabled, runs}`, newest first. A run: `{started_at, finished_at, calls, cost_usd, merged, closed, proposed, stopped, error, items}`; `stopped` = a cap (`max_calls` \| `max_usd` \| `budget` \| `model_unpriced`), `error` an error code (`interrupted` = the worker stopped mid-run). Items: `merge` \| `merge_proposed` \| `close` \| `episode` \| `observation` \| `help` \| `profile`, with the facts they closed (`{id, title, current}`), the merged fact, the episode, the observation or help rule, and `can_undo` |
 | POST | `/memory-sleep/runs/{run_id}/items/{item_id}/undo` | Undo one item → the run. Merged facts come back (the merged fact is deleted), a closed fact is current again (an episode made from it is withdrawn), profile blocks get their previous text. `409 sleep_item_changed` when it changed since (merge again later in a chain: undo the newer one first) |
 | POST | `/memory-sleep/runs/{run_id}/items/{item_id}/accept` / `/reject` | The owner's answer to a proposed merge of pinned facts: merged now (stays pinned, undoable) / never proposed again |
-| GET | `/observations?status` | Patterns the tidy-up noticed: `{text, kind: pattern\|mood\|habit, status: proposed\|accepted\|rejected, episode_ids}`. Only accepted ones reach chat prompts |
 | POST | `/observations/{id}/accept` / `/reject` | Accept (chats see it from now on) / reject (never shown, never proposed again); either can be changed back. Audit `memory.observation_*` |
 | GET | `/tasks?agent_id={id}&status=all` | Per-agent task history (already available since Sprint 3) |
 
@@ -206,7 +205,7 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 |---|---|---|
 | GET | `/tools` | Built-in + MCP tools: `name, title, description, group, category, source, enabled, available, input_schema` |
 | PATCH | `/tools/{name}` | `{enabled?, category?}` (category only for MCP tools) |
-| GET | `/approvals?status&task_id&limit` · `/approvals/{id}` | Approval requests (pending ones are also in the WS snapshot) |
+| GET | `/approvals?status&task_id&limit` | Approval requests (pending ones are also in the WS snapshot) |
 | POST | `/approvals/{id}/approve` · `/reject` · `/cancel-task` | Decide ONE operation; cancel-task cancels the whole run |
 | GET | `/integrations/status` | Sandbox (configured, ok, image, limits, network, allowed commands), web search, GitHub |
 | GET / PUT | `/integrations/github` | `{token?, clear_token?, enabled?, allowed_repos?}` — the token is never returned (`token_hint` only) |
@@ -362,7 +361,6 @@ POST/PATCH/DELETE need CSRF. All under `/api/v1/videos`.
 | GET | `/stock/search?q` | Pexels / Pixabay clips (`StockItem[]`, cached `VIDEO_STOCK_CACHE_SECONDS`; empty without keys); `502 video_stock_failed` |
 | POST | `/projects/{id}/stock` | `StockPick {query, provider, clip_id, scene}` — the server repeats the search, downloads that clip (allowlisted hosts, size-capped) and puts it on the scene → `201 AssetOut` |
 | POST | `/projects/{id}/render` | `202 RenderOut` — queued; `409 video_render_busy` (one already running for it), `409 video_no_script` |
-| GET | `/renders/{id}` | `RenderOut {id, status (queued\|running\|done\|failed\|cancelled), step (voice\|words\|stock\|render), output_asset_id, poster_asset_id, duration_s, error, timings, …}` |
 | POST | `/renders/{id}/cancel` | Stops between steps → `RenderOut`; `409 video_render_finished` |
 | POST | `/projects/{id}/posts` | `PostCreate {platform, url?, render_id?}` → `201 PostOut`; the project becomes `posted` |
 | DELETE | `/posts/{id}` | `204`; with no posts left the project is `ready` again |

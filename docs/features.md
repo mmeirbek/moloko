@@ -125,7 +125,8 @@ better-fitting role in one short line.
   сразу, если фраза звучит законченной», «Модель для голоса» («Самая быстрая» = Claude Code
   sonnet when you have it; your chat keeps its own model), «Говорить «Сейчас…», если ответ
   задерживается» (off), which voice, and the delay readout (end of phrase · speech · model ·
-  phrase · voice). With the screen locked it does not listen (needs the mobile app, sprint 26).
+  phrase · voice). With the screen locked it does not listen, in the browser or in the mobile
+  app (the app holds the microphone only while it is on screen).
 - **moloko speaks first:** when voice mode opens moloko greets you with a short line — the time of
   day, what is next in today's plan or what is waiting for you («moloko начинает разговор», on).
   When moloko has finished speaking and you stay silent, it gently goes on once after 8 s — a
@@ -186,15 +187,15 @@ flowchart LR
   answer says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
   saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
-### 🌙 Nightly tidy-up
+### 🌙 Memory tidy-up
 
-**Where:** Settings → Память и профиль → *Nightly memory tidy-up*.
+**Where:** Settings → Память и профиль → *Уборка памяти*.
 
 Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
 cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
 turns them into an event, so it can ask how it went), keeps the profile short, and looks for
 patterns in your recent events ("плохо спит перед дедлайнами"). The journal says what it did —
-«Ночью я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
+«Пока вы молчали, я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
 
 - Patterns are only **proposed**: moloko's guesses never become facts, and none reaches a chat
   until you accept it. Mood and health guesses too.
@@ -202,7 +203,7 @@ patterns in your recent events ("плохо спит перед дедлайна
   suggested. Nothing is deleted.
 - It also suggests help rules: from 👎 reasons that repeat, and from its own first messages you
   left without an answer three times ("write first less often").
-- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a night,
+- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a run,
   within your monthly limit; a model with no known price is not used (give it a price, or set a
   priced one as `MEMORY_SLEEP_MODEL`). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
   turns it off for the server.
@@ -280,7 +281,8 @@ product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-1
 moloko reviews the games you play on **lichess** and **chess.com**:
 
 - Enter your usernames on the Chess page (*Accounts*). No passwords or tokens: only your public
-  games are read. New games arrive on their own every 15 minutes; *Import now* asks at once.
+  games are read. New games arrive on their own every 15 minutes; *Import now* starts an import
+  within a minute.
 - Every game is analysed by **Stockfish** on your server: accuracy, blunders, mistakes and
   inaccuracies, the Lichess way. New games are analysed within minutes; the up to 200 older games
   of the first import only at night (01–07 your time), so the laptop stays quiet in the day.
@@ -338,7 +340,7 @@ first ([deployment.md](deployment.md), section 8f). Without it you can still pla
 moloko helps make short vertical videos in your style — from an idea to a 1080×1920 MP4 you
 post yourself:
 
-- **Idea → script.** Write the idea, tap *Write the script* (or ask the «Видеопродюсер» agent):
+- **Idea → script.** Write the idea, tap *Write with moloko* (or ask the «Видеопродюсер» agent):
   one model call writes a hook and 3–12 short scenes in Russian, using what moloko knows about
   you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
   text and a b-roll search query.
@@ -380,6 +382,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
   into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
   the chat's own: write to the agent while it works, stop it, continue or reply after; export the
   answer as Markdown or PDF.
+- **Change a task** before the agent starts or while it waits: *Изменить* under your request edits
+  the title and the description, and — before it starts — the agent.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the
   clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» in the office
   and on the agent's page, and the chat with *Отдать агентам* or «@Кодер …» (the chat's files go
@@ -533,7 +537,7 @@ under the work room so characters stay big.
   PWA on Android has the same share target.
 - Microphone for voice mode; the status bar follows moloko's light or dark theme; Android's back
   button goes back through pages.
-- **Settings → Theme and language → Server address in the app** (shown only in the app) changes
+- **Settings → Appearance → Server address in the app** (shown only in the app) changes
   the address.
 - **iPhone without a paid Apple account:** installed with SideStore and the owner's Apple ID,
   refreshed every 7 days; **no notifications in the app** — keep the PWA for them. Passkeys don't
@@ -558,6 +562,8 @@ hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md]
 
 GitHub (read, pull requests with their CI checks, branch, commit, open pull requests, create repositories), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
+An MCP server's card says «Токен сохранён» (never the token itself), with *Заменить* and *Удалить
+токен*; a server without one offers *Добавить токен*.
 
 **GitHub sign-in.** Press «Войти через GitHub», copy the code, open github.com/login/device (on
 an iPhone the link opens Safari), paste the code and approve. The card then shows «Подключено как

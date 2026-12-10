@@ -148,14 +148,14 @@ function Form({ data }: { data: OutreachOut }) {
         {t("enabled")}
       </label>
       <p className="text-xs text-muted-foreground">{t("enabledHint")}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-interval`}>{t("interval")}</Label>
           <select
             id={`${uid}-interval`}
             value={s.interval_minutes}
             onChange={(e) => set("interval_minutes", Number(e.target.value))}
-            className="h-10 bg-background px-2 pixel-frame pixel-sunken"
+            className="h-10 w-full min-w-0 bg-background px-2 pixel-frame pixel-sunken"
           >
             {[30, 60, 120, 240, 480].map((m) => (
               <option key={m} value={m}>

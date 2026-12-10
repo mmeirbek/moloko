@@ -345,13 +345,6 @@ class SleepService:
 
     # --- observations ------------------------------------------------------------------------
 
-    async def observations(self, user_id: uuid.UUID, status: str | None) -> list[ObservationOut]:
-        query = select(Observation).where(Observation.user_id == user_id)
-        if status:
-            query = query.where(Observation.status == status)
-        rows = await self.db.execute(query.order_by(Observation.created_at.desc()).limit(200))
-        return [observation_out(o) for o in rows.scalars()]
-
     async def decide_observation(
         self, user_id: uuid.UUID, observation_id: uuid.UUID, accept: bool
     ) -> ObservationOut:

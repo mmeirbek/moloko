@@ -154,6 +154,7 @@ function AnswerActions({ message }: { message: MessageOut }) {
 function AssistantMessage() {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
+  const te = useTranslations("errors");
   const message = useCurrentMessage();
   const retry = useContext(RetryContext);
   const failed = message?.status === "failed";
@@ -161,7 +162,10 @@ function AssistantMessage() {
   const streaming = message?.status === "streaming";
   const errorText = (m: MessageOut) => {
     const key = `errors.${m.error_code}` as Parameters<typeof t>[0];
-    return t.has(key) ? t(key) : m.error_message;
+    if (t.has(key)) return t(key);
+    // Any other backend code: its general text (provider_disabled is in chat.errors above).
+    const general = (m.error_code ?? "") as Parameters<typeof te>[0];
+    return general && te.has(general) ? te(general) : m.error_message;
   };
   // «Что я использовал»: collapsed until opened, or until a [n] in the text is tapped.
   const [usedOpen, setUsedOpen] = useState(false);

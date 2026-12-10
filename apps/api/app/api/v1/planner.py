@@ -27,7 +27,6 @@ from app.schemas.planner import (
     RitualRunOut,
     Rituals,
     RitualsOut,
-    RoutineCreate,
     RoutineOut,
     RoutineUpdate,
 )
@@ -79,11 +78,6 @@ async def delete_block(block_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> 
 @router.get("/routines", response_model=list[RoutineOut])
 async def list_routines(ctx: CurrentAuth, db: DbSession) -> list[RoutineOut]:
     return await PlannerService(db).routines(ctx.user.id)
-
-
-@router.post("/routines", response_model=RoutineOut, status_code=status.HTTP_201_CREATED)
-async def create_routine(body: RoutineCreate, ctx: CurrentAuth, db: DbSession) -> RoutineOut:
-    return RoutineOut.model_validate(await PlannerService(db).create_routine(ctx.user.id, body))
 
 
 @router.patch("/routines/{routine_id}", response_model=RoutineOut)
