@@ -32,12 +32,20 @@ from app.models.agent import Agent
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
 from app.providers.base import Usage
-from app.providers.gateway import ModelTarget, estimate_cost, target_price
+from app.providers.gateway import ModelTarget, PaidKeysDisabled, estimate_cost, target_price
+from app.providers.registry import is_paid
+from app.services import owner_settings
 
 BUDGET_KEY = "budget"
 ALERTS_KEY = "budget_alerts"
 AGENT_ALERTS_PREFIX = "agent_budget_alerts:"  # + the agent's id: alerts sent this month
 MAX_PARENT_HOPS = 10  # subagents nest at most MAX_SUBAGENT_DEPTH (≤ 5) deep
+
+
+OWNER_PAID_OFF = (
+    "You switched paid API keys off (Settings → AI models → Background work): use Codex "
+    "with your ChatGPT sign-in, a free platform or a local model."
+)
 
 
 class BudgetExceeded(AppError):
@@ -202,7 +210,14 @@ async def ensure_within_budget(
     """Called before a model call: refuse only when the owner asked to stop at the limit.
     With ``target``: a free model always goes through (the limit is about money); a model
     whose price is unknown is refused, because its calls would never count against the limit
-    (the 2026-11 Anthropic bill that the costs page missed)."""
+    (the 2026-11 Anthropic bill that the costs page missed). A paid model is refused when the
+    owner switched paid keys off."""
+    if (
+        target is not None
+        and is_paid(target.provider_kind, target.base_url)
+        and await owner_settings.paid_keys_off(db, user_id)
+    ):
+        raise PaidKeysDisabled(OWNER_PAID_OFF)
     if is_free(target):
         return
     budget = await get_budget(db, user_id)

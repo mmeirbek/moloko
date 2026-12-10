@@ -64,6 +64,7 @@ from app.providers.base import (
 )
 from app.providers.gateway import ModelGateway, ModelTarget
 from app.schemas.chat import MessageOut
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.outreach")
 
@@ -208,6 +209,7 @@ async def outreach_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """OUTREACH_MODEL → CHAT_SUMMARY_MODEL → the owner's default model (by name)."""
+    settings = await owner_settings.effective(db, user_id, settings)
     default = await gateway.resolve(db, user_id, None)
     name = (settings.outreach_model or settings.chat_summary_model).strip()
     if not name or name == default.model:

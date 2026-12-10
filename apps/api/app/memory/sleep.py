@@ -42,6 +42,7 @@ from app.models.user import User
 from app.providers.base import ChatMessage, ChatRequest, Usage
 from app.providers.gateway import ModelGateway, ModelTarget, estimate_cost, target_price
 from app.providers.pricing import cost_of
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.memory.sleep")
 
@@ -190,6 +191,7 @@ async def sleep_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """MEMORY_SLEEP_MODEL → MEMORY_LEARN_MODEL → CHAT_SUMMARY_MODEL → the default model."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.memory_sleep_model.strip()
     if name:
         found = await model_by_name(db, gateway, user_id, name)
@@ -212,10 +214,10 @@ async def keep_profile_short(
     the limit, rewrite the profile asking for that length. Locked blocks are never written."""
     from app.memory.profile import consolidate, ensure_blocks
 
-    if not settings.profile_enabled:
-        return
     short = int(settings.profile_block_max_chars * PROFILE_SHARE)
     async with sessionmaker() as db:
+        if not (await owner_settings.effective(db, user_id, settings)).profile_enabled:
+            return
         blocks = await ensure_blocks(db, user_id)
         before = {k: b.revision for k, b in blocks.items()}
         await db.commit()

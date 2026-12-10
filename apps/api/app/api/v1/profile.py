@@ -24,6 +24,7 @@ from app.schemas.profile import (
     ProfileRestore,
     ProfileRevisionOut,
 )
+from app.services import owner_settings
 from app.services.audit import AuditService
 
 router = APIRouter(prefix="/profile", tags=["memory"])
@@ -46,7 +47,7 @@ async def get_profile(ctx: CurrentAuth, db: DbSession, settings: SettingsDep) ->
     blocks = await ensure_blocks(db, ctx.user.id)
     await db.commit()
     return ProfileOut(
-        enabled=settings.profile_enabled,
+        enabled=(await owner_settings.effective(db, ctx.user.id, settings)).profile_enabled,
         max_chars=settings.profile_block_max_chars,
         blocks=[_out(blocks[b.key]) for b in BLOCKS],
         last_consolidated_at=await last_consolidated_at(db, ctx.user.id),

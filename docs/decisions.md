@@ -1671,6 +1671,12 @@ The owner asked the chat to create a repository; moloko had no tool for it, so t
 |---|---|---|
 | 2026-12-09 | **`github_create_repository` is `sensitive`, private by default, and joins a non-empty allow-list.** The owner approves every new repository (no «больше не спрашивать»: there is no repository to scope it to); `private` defaults to true (owner: private unless asked for public); the repository starts with a README (`auto_init`). When `allowed_repos` is not empty, the new `owner/name` is added to it (`IntegrationService.allow_created_repo`, audited as the agent). The chat and task prompts say plainly «moloko cannot do that yet» for GitHub actions without a tool, never «no access». | A private repository can be made public later, not unseen. Without a first commit the Git Data API (`github_commit_files`, pull requests) has no branch to build on. Without the allow-list entry the agent could not push to the repository it just created. |
 
+## The owner's values for .env switches (2026-12-10)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-10 | **Background models and several switches have a per-owner value** in one `system_settings` row (`app/services/owner_settings.py`, Settings → ИИ-модели → Фоновая работа); absent = the `.env` value. Code reads them through `owner_settings.effective(db, user_id, settings)` where a request or job uses them (the `*_target` model pickers, the switch checks), never through the global `Settings` alone. A new owner-facing switch joins that list, or it is invisible from the phone. `ALLOW_PAID_API_KEYS` in `.env` stays a ceiling: the owner's value can only switch paid keys off, enforced in `ensure_within_budget` before every model call and in the providers API. The approval lifetime is bounded to 5 minutes … 7 days. | The owner runs moloko from the phone and could neither see nor change these. |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

@@ -42,7 +42,7 @@ from app.models.agent import Agent, AgentRun
 from app.models.task import Task
 from app.models.tooling import Approval, ToolCall, Workspace
 from app.providers.base import ToolSpec
-from app.services import chat_github
+from app.services import chat_github, owner_settings
 from app.services.audit import AuditService
 from app.tools.base import (
     BaseTool,
@@ -410,6 +410,7 @@ async def _open_approval(
         return existing
     row = await _new_call(db, grant, tool, args, digest, decision, "awaiting_approval")
     info = tool.describe_for(settings, args)
+    mine = await owner_settings.effective(db, grant.key.user_id, settings)
     approval = Approval(
         user_id=grant.key.user_id,
         agent_id=grant.agent.id,
@@ -425,7 +426,7 @@ async def _open_approval(
         consequences=info.consequences[:2000],
         reason=decision.reason[:500],
         status="pending",
-        expires_at=now + timedelta(minutes=settings.approval_ttl_minutes),
+        expires_at=now + timedelta(minutes=mine.approval_ttl_minutes),
     )
     db.add(approval)
     await db.flush()

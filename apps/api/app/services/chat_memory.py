@@ -40,6 +40,7 @@ from app.models.search import SearchChunk
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
 from app.search.query import Hit, Scope, fuse, search
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.chat")
 
@@ -254,6 +255,8 @@ async def _recall(
     top_k = settings.chat_recall_top_k
     # Its own session: search() commits (embedding usage) and may be cut off by the timeout.
     async with AsyncSession(engine, expire_on_commit=False) as db:
+        if not (await owner_settings.effective(db, user_id, settings)).chat_recall_enabled:
+            return []
         rankings = [
             await search(
                 db,
@@ -316,7 +319,7 @@ async def recall(
     """Best matches from the owner's other chats, tasks and memory; [] when off, on a
     timeout (``time_box``, else CHAT_RECALL_TIMEOUT_SECONDS) or on any error — the chat works
     without it."""
-    if not settings.chat_recall_enabled or not settings.chat_recall_types:
+    if not settings.chat_recall_types:
         return []
     queries = [q for q in (" ".join(q.split())[:RECALL_QUERY_MAX_CHARS] for q in queries) if q]
     if not queries:
@@ -377,6 +380,7 @@ async def summary_target(
     chat_target: ModelTarget,
 ) -> ModelTarget:
     """CHAT_SUMMARY_MODEL (one of the owner's enabled models, by name) or the chat's model."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.chat_summary_model.strip()
     if not name or name == chat_target.model:
         return chat_target

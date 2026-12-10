@@ -253,3 +253,5 @@ export type MistakeGroupOut = Schemas["MistakeGroupOut"];
 export type MistakePositionOut = Schemas["MistakePositionOut"];
 export type OpeningOut = Schemas["OpeningOut"];
 export type LessonProgressOut = Schemas["LessonProgressOut"];
+export type OwnerSettingsOut = Schemas["OwnerSettingsOut"];
+export type OwnerSettingsIn = Schemas["OwnerSettingsIn"];

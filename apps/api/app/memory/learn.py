@@ -50,6 +50,7 @@ from app.models.provider import ModelConfig, Provider
 from app.models.system import SystemSetting
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.memory.learn")
 
@@ -539,6 +540,7 @@ async def learn_target(
 ) -> ModelTarget:
     """MEMORY_LEARN_MODEL, else CHAT_SUMMARY_MODEL, else the chat's model (by name, one of
     the owner's enabled models)."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = (settings.memory_learn_model or settings.chat_summary_model).strip()
     if not name or name == chat_target.model:
         return chat_target
@@ -628,6 +630,7 @@ async def learn_from_message(
             upto = answer.created_at
         if conv is None:
             return None
+        settings = await owner_settings.effective(db, conv.user_id, settings)
         if not conv.learn_memory or not await learning_enabled(db, conv.user_id, settings):
             # Written while learning was off: never read later, when it is switched back on.
             conv.memory_learned_upto_at = upto

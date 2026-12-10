@@ -27,6 +27,7 @@ from app.models.usage import UsageRecord
 from app.providers.gateway import ModelGateway
 from app.providers.registry import env_api_key, paid_blocked
 from app.services import embed as local_embed
+from app.services import owner_settings
 from app.services.stt import AudioTooLarge, LocalStt, LocalSttFailed
 
 logger = logging.getLogger("moloko.voice")
@@ -104,6 +105,7 @@ async def save_settings(db: AsyncSession, user_id: uuid.UUID, value: dict[str, A
 async def resolve(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> AuxTarget:
+    settings = await owner_settings.effective(db, user_id, settings)  # paid keys may be off
     chosen = await load_settings(db, user_id)
     query = select(Provider).where(
         Provider.user_id == user_id,

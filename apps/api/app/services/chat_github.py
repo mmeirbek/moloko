@@ -36,6 +36,7 @@ from app.core.config import Settings
 from app.integrations import github as gh
 from app.integrations import github_read
 from app.providers.base import ToolSpec
+from app.services import owner_settings
 from app.services.audit import AuditService
 from app.tools.base import ToolCategory
 from app.tools.builtin.github import GITHUB_TOOLS
@@ -176,7 +177,8 @@ async def for_answer(
     tool calls (the memory tools are on and the provider takes our tools)."""
     state = await github_state(db, settings, user_id)
     reads: Reads = "none"
-    if not settings.chat_github_tools or state.state != "ok":
+    enabled = (await owner_settings.effective(db, user_id, settings)).chat_github_tools
+    if not enabled or state.state != "ok":
         pass
     elif voice:
         reads = "voice"

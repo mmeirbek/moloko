@@ -3417,5 +3417,112 @@
     },
     "retry": "Try again",
     "toChat": "Open the chat"
+  },
+  "ownerSettings": {
+    "title": "Background work",
+    "description": "Which models work in the background and what is on. “As on the server” is the value from the server's .env.",
+    "models": "Background models",
+    "switches": "Switched on",
+    "fromServer": "from the server",
+    "mine": "your choice",
+    "asServer": "As on the server ({value})",
+    "chain": "fallback",
+    "on": "on",
+    "off": "off",
+    "reset": "As on the server",
+    "now": "Now: {value}",
+    "job": {
+      "chat_summary_model": {
+        "label": "Long chat summary",
+        "hint": "Folds older messages; fallback: the chat's own model."
+      },
+      "memory_learn_model": {
+        "label": "Learning facts",
+        "hint": "Reads your messages and updates facts; fallback: the summary model, then the chat's."
+      },
+      "memory_sleep_model": {
+        "label": "Nightly memory tidy-up",
+        "hint": "Merges duplicates and keeps the profile short; fallback: the learning model."
+      },
+      "projects_model": {
+        "label": "Sorting chats into projects",
+        "hint": "Fallback: the learning model, then your default."
+      },
+      "outreach_model": {
+        "label": "Writing first",
+        "hint": "Morning digest and reminders; fallback: the summary model, then your default."
+      },
+      "chess_coach_model": {
+        "label": "Chess teacher",
+        "hint": "Fallback: the game review model."
+      },
+      "chess_review_model": {
+        "label": "Game reviews",
+        "hint": "Fallback: the summary model, then your default."
+      },
+      "video_script_model": {
+        "label": "Video scripts",
+        "hint": "Fallback: your default model."
+      },
+      "chat_voice_model": {
+        "label": "Voice mode",
+        "hint": "A fast model for spoken answers; without it, the chat's model."
+      }
+    },
+    "switch": {
+      "chat_auto_handoff": {
+        "label": "Chat hands work to the agents",
+        "hint": "Code, repositories and multi-step jobs go to the agents without a separate command."
+      },
+      "projects_auto_enabled": {
+        "label": "Sort chats into projects",
+        "hint": "A chat that went quiet moves into a fitting project by itself."
+      },
+      "chat_recall_enabled": {
+        "label": "Recall in chat",
+        "hint": "Before answering, moloko looks for related things in other chats, tasks and memory."
+      },
+      "chat_github_tools": {
+        "label": "GitHub in chat",
+        "hint": "The chat reads your repositories, issues and PRs; changes are made by the agents."
+      },
+      "memory_episodes": {
+        "label": "Episodes in memory",
+        "hint": "What happened in your life and how it ended — the chat sees recent ones."
+      },
+      "profile_enabled": {
+        "label": "Profile",
+        "hint": "Five short notes about you that every chat and agent sees."
+      },
+      "chess_coach_enabled": {
+        "label": "Chess teacher explains with a model",
+        "hint": "Off: template explanations, no model call."
+      },
+      "chess_review_enabled": {
+        "label": "Game reviews by a model",
+        "hint": "Off: a short template review, no model call."
+      }
+    },
+    "approvalTtl": "How long an approval waits",
+    "approvalTtlHint": "An agent's request waits this long for your yes, then expires.",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "paidKeys": "Allow paid keys",
+    "paidKeysHint": "Off: Anthropic and the paid OpenAI API are never called; Codex, Claude Code, free and local models keep working.",
+    "paidKeysForbidden": "Forbidden on the server (ALLOW_PAID_API_KEYS=false) — it cannot be turned on here.",
+    "server": {
+      "title": "Set only on the server",
+      "description": "These change in the server's .env; shown here so you know them.",
+      "backupHour": "Daily backup",
+      "backupHourValue": "at {hour}:00 UTC",
+      "workspaceTtl": "Folders of finished tasks",
+      "workspaceKept": "kept forever",
+      "workspaceDays": "deleted after {count, plural, one {# day} other {# days}}",
+      "outreach": "Writing first (server)",
+      "memoryLearn": "Learning facts (server)",
+      "allowed": "allowed",
+      "forbidden": "off"
+    }
   }
 }

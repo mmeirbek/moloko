@@ -38,6 +38,7 @@ from app.models.memory import Memory
 from app.models.sleep import Observation
 from app.models.task import Task
 from app.schemas.agents import MemorySettings
+from app.services import owner_settings
 
 MAX_ROWS = 500
 
@@ -241,6 +242,7 @@ async def build_owner_context(
     episodes (``today`` = the owner's local date) within EPISODES_CONTEXT_MAX_CHARS."""
     from app.memory.profile import owner_profile
 
+    settings = await owner_settings.effective(db, user_id, settings)
     owner = await owner_profile(db, user_id, settings, scopes)
     profile, keys, prefs = owner.text, owner.keys, tuple(owner.prefs)
     episodes: list[Episode] = []

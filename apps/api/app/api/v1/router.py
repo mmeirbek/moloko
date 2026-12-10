@@ -35,6 +35,7 @@ from app.api.v1 import (
     memory_sleep,
     memory_used,
     outreach,
+    owner_settings,
     passkeys,
     personas,
     planner,
@@ -72,6 +73,7 @@ protected.include_router(agents.router)
 protected.include_router(tasks.router)
 protected.include_router(events.router)
 protected.include_router(system.router)
+protected.include_router(owner_settings.router)
 protected.include_router(runs.router)
 protected.include_router(schedules.router)
 protected.include_router(planner.router)

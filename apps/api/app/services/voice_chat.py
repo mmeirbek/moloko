@@ -22,7 +22,7 @@ from app.models.chat import Conversation, Message
 from app.models.provider import ModelConfig, Provider
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
-from app.services import voice_emotions
+from app.services import owner_settings, voice_emotions
 
 if TYPE_CHECKING:
     from app.services.chat import ChatService
@@ -68,6 +68,7 @@ async def target(
     model with that name); else the chat's own model."""
     if model_config_id is not None:
         return await gateway.resolve(db, user_id, model_config_id)
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.chat_voice_model.strip()
     if name:
         config = (

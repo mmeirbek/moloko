@@ -31,7 +31,7 @@ from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_github, chat_memory, voice_chat, voice_emotions
+from app.services import chat_github, chat_memory, owner_settings, voice_chat, voice_emotions
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -875,7 +875,8 @@ class ChatService:
             time_box=self.settings.chat_voice_recall_timeout_seconds if voice else None,
         )
         # Work goes to the agents by itself, with the message's files (task_files.py).
-        hand_off = self.settings.chat_auto_handoff and queue is not None
+        mine = await owner_settings.effective(self.db, user_id, self.settings)
+        hand_off = mine.chat_auto_handoff and queue is not None
         tools = await memory_tools_for(self.db, self.settings, conv, target)
         github = await chat_github.for_answer(
             self.db,
