@@ -330,3 +330,70 @@ async def test_mock_tools_directive_drives_tool_calls_offline(tool_app: FastAPI)
     assert detail["task"]["status"] == "completed"
     assert "mock" in detail["task"]["result"]
     assert [c.status for c in await tool_calls(tool_app, task_id)] == ["succeeded", "succeeded"]
+
+
+async def _paused_with_approval(tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        mock_provider,
+        "_handlers",
+        [scripted(("fs_write", {"path": "a.txt", "content": "A"}), "ok")],
+    )
+
+
+async def test_a_task_approved_while_its_agent_is_paused_waits_for_resume(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _paused_with_approval(tool_app, monkeypatch)
+    queue: RecordingQueue = tool_app.state.queue
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write a file")).json()["task"]["id"]
+        await drain(tool_app, queue)
+        assert (await task_of(tool_app, task_id)).status == "waiting_approval"
+        pause = await client.post(
+            f"/api/v1/agents/{agent['id']}/pause", headers=await csrf_headers(client)
+        )
+        assert pause.status_code == 200 and pause.json()["status"] == "paused"
+        pending = (await approvals(tool_app, task_id))[0]
+        assert (await decide(client, pending.id, "approve")).status_code == 200
+        await drain(tool_app, queue)  # the worker picks the task up: the agent is paused
+        task = await task_of(tool_app, task_id)
+        assert (task.status, task.status_reason) == ("waiting", "paused")
+        assert not ws_file(tool_app, "a.txt")
+
+        resume = await client.post(
+            f"/api/v1/agents/{agent['id']}/resume", headers=await csrf_headers(client)
+        )
+        assert resume.status_code == 200, resume.text
+        await drain(tool_app, queue)
+    assert (await task_of(tool_app, task_id)).status == "completed"
+    assert ws_file(tool_app, "a.txt")
+
+
+async def test_pausing_an_agent_whose_task_is_queued_parks_the_task(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _paused_with_approval(tool_app, monkeypatch)
+    queue: RecordingQueue = tool_app.state.queue
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write a file")).json()["task"]["id"]
+        await drain(tool_app, queue)
+        pending = (await approvals(tool_app, task_id))[0]
+        assert (await decide(client, pending.id, "approve")).status_code == 200
+        assert (await task_of(tool_app, task_id)).status == "queued"
+        pause = await client.post(
+            f"/api/v1/agents/{agent['id']}/pause", headers=await csrf_headers(client)
+        )
+        assert pause.status_code == 200, pause.text
+        task = await task_of(tool_app, task_id)
+        assert (task.status, task.status_reason) == ("waiting", "paused")
+        await drain(tool_app, queue)  # the leftover job finds it paused and does nothing
+        assert (await task_of(tool_app, task_id)).status == "waiting"
+
+        resume = await client.post(
+            f"/api/v1/agents/{agent['id']}/resume", headers=await csrf_headers(client)
+        )
+        assert resume.status_code == 200, resume.text
+        await drain(tool_app, queue)
+    assert (await task_of(tool_app, task_id)).status == "completed"

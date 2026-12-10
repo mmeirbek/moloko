@@ -92,6 +92,7 @@ def test_completed_and_failed_are_terminal_for_subagents_only() -> None:
         (T.RUNNING, T.CANCELLED),
         (T.WAITING, T.CANCELLED),
         (T.RUNNING, T.QUEUED),  # recovery: safe to resume
+        (T.QUEUED, T.WAITING),  # its agent was paused before it started
     ],
 )
 def test_spec_task_transitions_are_allowed(old: T, new: T) -> None:
