@@ -47,6 +47,7 @@ from app.models import (
     UsageRecord,
     User,
 )
+from app.models.provider import Provider
 from app.models.search import vector_literal
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
@@ -112,7 +113,7 @@ async def setup(app_factory: AppFactory, **overrides: Any) -> tuple[FastAPI, Use
     owner = await make_owner(app)
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-    await price(app, Decimal(0))  # the mock has no catalogue price; a free model
+    await price(app, Decimal(0))  # a free model
     return app, owner
 
 
@@ -461,6 +462,8 @@ async def test_an_unpriced_model_is_not_used(app_factory: AppFactory, sleeper: S
         await db.execute(
             update(ModelConfig).values(input_price_per_mtok=None, output_price_per_mtok=None)
         )
+        # The mock itself is free: stand it in for a paid provider without a listed price.
+        await db.execute(update(Provider).values(kind="openai", base_url=None))
         await db.commit()
     await fact(app, owner, "Кофе", "Не пьёт кофе")
     await fact(app, owner, "кофе", "Бросил кофе")

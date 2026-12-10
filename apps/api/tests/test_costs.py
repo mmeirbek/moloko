@@ -56,7 +56,8 @@ async def test_costs_per_agent_and_model_and_the_budget(
         assert sources["agent"]["name"] == "Counter" and sources["agent"]["calls"] >= 1
         assert sources["chat"]["calls"] == 1
         assert [m["model"] for m in costs["by_model"]] == [model["model"]]
-        assert costs["by_day"] and costs["budget"]["monthly_limit_usd"] is None
+        assert costs["by_day"] and costs["budget"]["monthly_limit_usd"] == "10"  # the default
+        assert costs["budget"]["chosen"] is False
 
         # A limit below what is spent: one warning for 80 % and 100 %, then a hard stop.
         resp = await client.put(

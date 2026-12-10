@@ -4678,6 +4678,12 @@ export interface components {
         };
         /** BudgetOut */
         BudgetOut: {
+            /**
+             * Chosen
+             * @description False: never saved; the install's default limit (stop) applies.
+             * @default true
+             */
+            chosen?: boolean;
             /** Hard Stop */
             hard_stop: boolean;
             /** Monthly Limit Usd */
@@ -5403,6 +5409,12 @@ export interface components {
             month: string;
             /** Output Tokens */
             output_tokens: number;
+            /**
+             * Paid Provider
+             * @description A provider billed per call (paid API key) is enabled.
+             * @default false
+             */
+            paid_provider?: boolean;
             /**
              * Resets At
              * @description When the month (and the limit) renews

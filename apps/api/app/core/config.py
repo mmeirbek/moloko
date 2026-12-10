@@ -7,6 +7,7 @@ Everything configurable lives here and is read from environment variables
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
@@ -102,6 +103,9 @@ class Settings(BaseSettings):
     # enabled or called, and OPENAI_API_KEY / ANTHROPIC_API_KEY are ignored. Codex with the
     # ChatGPT sign-in, local models and the free platforms keep working (owner, 2026-12-01).
     allow_paid_api_keys: bool = True
+    # The monthly cost limit (USD, stop at the limit) until the owner saves one in Settings →
+    # Costs. Empty = no limit on a fresh install. A budget the owner saved is never changed.
+    default_monthly_limit_usd: Decimal | None = Field(Decimal(10), ge=0)
 
     # --- Chat -----------------------------------------------------------------
     chat_context_max_messages: int = Field(40, ge=1, le=500)
@@ -637,6 +641,7 @@ class Settings(BaseSettings):
         "chess_url",
         "chess_service_token",
         "tts_local_role_voice",
+        "default_monthly_limit_usd",
         mode="before",
     )
     @classmethod

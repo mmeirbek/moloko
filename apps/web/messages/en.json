@@ -2070,6 +2070,8 @@
     "near": "Close to the limit.",
     "over": "Over the limit.",
     "noLimit": "No limit set — set one below.",
+    "defaultLimitNotice": "A paid API key is on and you have not chosen a monthly limit yet, so moloko stops paid calls at {limit} this month. Set your own limit below.",
+    "noLimitNotice": "A paid API key is on and there is no monthly limit: nothing stops the spending. Set a limit below.",
     "pastMonth": "A past month",
     "perDay": "Per day",
     "perDayMax": "Most expensive day: {max}",

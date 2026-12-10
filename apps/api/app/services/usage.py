@@ -4,6 +4,7 @@ Every model call adds a `usage_records` row (`record`). The owner sets a monthly
 in Settings → Costs; crossing the warning share and the limit emits one
 `budget.warning` event each per month (in-app + push notifications). With "stop at the
 limit" on, new model calls are refused with `budget_exceeded` (`ensure_within_budget`).
+Until the owner saves a budget, `DEFAULT_MONTHLY_LIMIT_USD` applies with the stop on.
 
 An agent may also have its own monthly limit (`agents.monthly_budget_usd`). Its
 subagents' calls count against it (`budget_agent_id`: the nearest persistent agent or
@@ -26,6 +27,8 @@ from sqlalchemy import Date, case, cast, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
+from app.core.db import DEFAULT_LIMIT_INFO
 from app.core.errors import AppError
 from app.events import bus
 from app.models.agent import Agent
@@ -33,6 +36,7 @@ from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
 from app.providers.base import Usage
 from app.providers.gateway import ModelTarget, estimate_cost, target_price
+from app.providers.pricing import Price, cost_of
 
 BUDGET_KEY = "budget"
 ALERTS_KEY = "budget_alerts"
@@ -68,6 +72,8 @@ class Budget:
     hard_stop: bool = False
     # The month the limit covers starts at midnight on the 1st in the owner's time zone.
     timezone: str = "UTC"
+    # False: the owner never saved a budget, so the install's default applies.
+    chosen: bool = True
 
 
 # Costs that count against budgets: priced when the call happened, or estimated for a call
@@ -108,7 +114,10 @@ async def get_budget(db: AsyncSession, user_id: uuid.UUID) -> Budget:
         )
     ).scalar_one_or_none()
     if row is None:
-        return Budget()
+        # A fresh install stops at a small default limit until the owner picks one (a paid key
+        # with no limit is how the $140 bill happened). A saved budget is never changed.
+        default = db.info.get(DEFAULT_LIMIT_INFO, Settings.model_fields[DEFAULT_LIMIT_INFO].default)
+        return Budget(monthly_limit_usd=default, hard_stop=True, chosen=False)
     value = row.value or {}
     limit = value.get("monthly_limit_usd")
     return Budget(
@@ -161,9 +170,10 @@ async def spent_this_month(
 def is_free(target: ModelTarget | None) -> bool:
     """A call that costs nothing (Codex with the ChatGPT sign-in, local models, the free
     platforms, or a price the owner set to 0): limits never stop it (owner, 2026-12-01)."""
-    if target is None:
-        return False
-    price = target_price(target)
+    return target is not None and _zero(target_price(target))
+
+
+def _zero(price: Price | None) -> bool:
     return price is not None and not (
         price.input or price.output or price.cache_write or price.cache_read
     )
@@ -203,12 +213,29 @@ async def ensure_within_budget(
     With ``target``: a free model always goes through (the limit is about money); a model
     whose price is unknown is refused, because its calls would never count against the limit
     (the 2026-11 Anthropic bill that the costs page missed)."""
-    if is_free(target):
+    if target is None:
+        await _ensure_spend(db, user_id, check_price=False, price=None)
+    else:
+        await _ensure_spend(db, user_id, check_price=True, price=target_price(target))
+
+
+async def ensure_price_within_budget(
+    db: AsyncSession, user_id: uuid.UUID, price: Price | None
+) -> None:
+    """The same check for a call that is not a chat model (embeddings, speech): ``price`` is
+    its list price, None when unknown."""
+    await _ensure_spend(db, user_id, check_price=True, price=price)
+
+
+async def _ensure_spend(
+    db: AsyncSession, user_id: uuid.UUID, *, check_price: bool, price: Price | None
+) -> None:
+    if _zero(price):
         return
     budget = await get_budget(db, user_id)
     if not budget.hard_stop or budget.monthly_limit_usd is None:
         return
-    if target is not None and target_price(target) is None:
+    if check_price and price is None:
         raise ModelUnpriced()
     spent = await spent_this_month(db, user_id, budget)
     if spent >= budget.monthly_limit_usd:
@@ -223,6 +250,39 @@ async def ensure_within_budget(
                 "resets_at": resets.isoformat(),
             },
         )
+
+
+async def record_service_call(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    provider_kind: str,
+    model: str,
+    price: Price | None,
+    source: str,
+    input_units: int | None,
+    output_units: int | None = 0,
+) -> None:
+    """Add an embedding or speech call to the ledger and check the monthly budget. Units are
+    what ``price`` is per million of (tokens; characters for speech output)."""
+    cost = (
+        Decimal(0)
+        if _zero(price)
+        else cost_of(price, input_tokens=input_units, output_tokens=output_units)
+    )
+    db.add(
+        UsageRecord(
+            user_id=user_id,
+            source=source,
+            provider_kind=provider_kind,
+            model=model,
+            input_tokens=input_units or 0,
+            output_tokens=output_units or 0,
+            cost_usd=cost,
+        )
+    )
+    await db.flush()
+    await check_budget(db, user_id)
 
 
 # --- per-agent budgets ----------------------------------------------------------------
@@ -575,6 +635,7 @@ async def summary(db: AsyncSession, user_id: uuid.UUID, month: str | None = None
             "hard_stop": budget.hard_stop,
             "percent": float(spent / limit * 100) if limit else None,
             "timezone": budget.timezone,
+            "chosen": budget.chosen,
         },
         "by_agent": [_agent_row(r, agents.get(r[0]), this_month) for r in by_agent],
         "by_model": [
@@ -593,6 +654,24 @@ async def summary(db: AsyncSession, user_id: uuid.UUID, month: str | None = None
             {"day": r[0], "cost_usd": Decimal(str(r[1])), "tokens": int(r[2])} for r in by_day
         ],
     }
+
+
+async def paid_provider_enabled(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> bool:
+    """Whether a provider billed per call can be used right now (the costs page warns when
+    one is on and the owner never chose a limit)."""
+    from app.models.provider import Provider
+    from app.providers.registry import is_paid
+
+    if not settings.allow_paid_api_keys:
+        return False
+    rows = (
+        await db.execute(
+            select(Provider.kind, Provider.base_url).where(
+                Provider.user_id == user_id, Provider.enabled.is_(True)
+            )
+        )
+    ).all()
+    return any(is_paid(kind, base_url) for kind, base_url in rows)
 
 
 def _agent_row(r: Any, agent: Agent | None, this_month: bool) -> dict[str, Any]:

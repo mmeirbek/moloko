@@ -573,9 +573,11 @@ first time, register your own OAuth App on GitHub and paste its Client ID
 
 **Where:** Settings → *Costs*.
 
-Every model call is in the ledger, with its cost — built-in Claude prices (others: enter the price
-on the model). Prompt caching cuts the cost of long agent work. Set a **monthly limit** with "stop
-at the limit"; agents can have their own budgets. With the limit on, a model with no known price is
+Every model call is in the ledger, with its cost — built-in Claude prices and OpenAI embedding and
+speech prices (others: enter the price on the model). Prompt caching cuts the cost of long agent
+work. Until you set your own **monthly limit**, moloko stops paid calls at $10 a month
+(`DEFAULT_MONTHLY_LIMIT_USD`); set your limit with "stop at the limit"; agents can have their own
+budgets. With the limit on, a model with no known price is
 refused, so nothing can slip past it.
 
 ## 🔒 Safety and approvals

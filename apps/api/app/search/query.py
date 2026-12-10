@@ -20,6 +20,7 @@ from app.models.search import SearchChunk, vector_literal
 from app.providers.gateway import ModelGateway
 from app.services import ai_services
 from app.services.embed import LocalEmbedFailed
+from app.services.usage import BudgetExceeded, ModelUnpriced
 
 logger = logging.getLogger("moloko.search")
 
@@ -168,6 +169,9 @@ async def _by_meaning(
         vectors = await ai_services.embed_texts(db, gateway, settings, user_id, engine, [query])
     except LocalEmbedFailed as exc:  # the local model went away: words still work
         logger.warning("search_query_embed_failed", extra={"error": str(exc)})
+        return []
+    except (BudgetExceeded, ModelUnpriced) as exc:  # the monthly limit: words still work
+        logger.info("search_query_embed_stopped", extra={"error": exc.code})
         return []
     await db.commit()
     query_vector = vectors[0]
