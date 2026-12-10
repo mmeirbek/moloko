@@ -29,7 +29,8 @@ from typing import Any, Literal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.engine import agent_is_busy, lock_agent, task_payload
+from app.agents.engine import lock_agent, task_payload
+from app.agents.waiting import has_room
 from app.agents.state import AgentType, TaskStatus, TaskType
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
@@ -276,7 +277,7 @@ async def check_start(db: AsyncSession, s: Schedule) -> Agent:
     agent = await _target_agent(db, s)
     if not await model_config_is_free(db, s.user_id, agent.model_config_id):
         await ensure_within_budget(db, s.user_id)  # a free model runs whatever the limit
-    if agent_is_busy(agent):
+    if not await has_room(db, agent):  # busy, or an Orchestrator with all its plans under way
         raise AgentBusy()
     return agent
 

@@ -68,26 +68,31 @@ IN_FLIGHT = (
 )
 
 
-async def plans_in_flight(db: AsyncSession, orchestrator: Agent, *, besides: uuid.UUID) -> int:
-    rows = await db.execute(
+async def plans_in_flight(
+    db: AsyncSession, orchestrator: Agent, *, besides: uuid.UUID | None = None
+) -> int:
+    query = (
         select(func.count())
         .select_from(Task)
         .where(
             Task.agent_id == orchestrator.id,
             Task.parent_task_id.is_(None),
             Task.status.in_(IN_FLIGHT),
-            Task.id != besides,
         )
     )
-    return int(rows.scalar_one())
+    if besides is not None:
+        query = query.where(Task.id != besides)
+    return int((await db.execute(query)).scalar_one())
 
 
-async def has_room(db: AsyncSession, agent: Agent, task: Task) -> bool:
-    """The agent can take ``task`` now: not busy, and an Orchestrator below its plan limit."""
+async def has_room(db: AsyncSession, agent: Agent, task: Task | None = None) -> bool:
+    """The agent can take ``task`` (or a new task) now: not busy, and an Orchestrator below
+    its plan limit."""
     if agent_is_busy(agent):
         return False
     if agent.agent_type == AgentType.ORCHESTRATOR.value:
-        return await plans_in_flight(db, agent, besides=task.id) < _max_plans
+        besides = task.id if task is not None else None
+        return await plans_in_flight(db, agent, besides=besides) < _max_plans
     return True
 
 

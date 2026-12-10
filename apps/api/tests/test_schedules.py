@@ -481,6 +481,38 @@ async def test_no_wait_setting_skips_a_busy_run_at_once(app_factory: Any) -> Non
     assert (s.last_outcome, s.last_reason) == ("skipped", "agent_busy")
 
 
+async def test_an_orchestrator_with_all_plans_under_way_waits_instead_of_failing(
+    app_factory: Any,
+) -> None:
+    app = await app_factory(orchestrator_max_tasks_at_once=1)
+    queue = RecordingQueue()
+    app.state.queue = queue
+    async with app.state.db.sessionmaker() as session:
+        from app.services.users import UserService
+        from tests.conftest import OWNER_PASSWORD, OWNER_USERNAME, executor_for
+
+        await UserService(session).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        sid = (await create(client)).json()["id"]
+        plan = await client.post(
+            "/api/v1/runs",
+            json={"title": "Plan", "description": "[[mock:plan:1]]"},
+            headers=await csrf_headers(client),
+        )
+        # Only the Orchestrator plans: its plan waits for its part, the Orchestrator is free
+        # but its one plan slot is taken.
+        task_id = uuid.UUID(plan.json()["task"]["id"])
+        queue.enqueued.remove(task_id)
+        await executor_for(app).execute(task_id)
+    due = (await load(app, sid)).next_run_at
+    assert due is not None
+    await due_pass(app, queue, due + timedelta(seconds=1))
+    s = await load(app, sid)
+    assert s.last_outcome is None and s.busy_since is not None  # waits for the slot
+    assert await tasks_of(app, sid) == []
+
+
 async def test_kill_switch_skips_and_deleted_agent_switches_off(
     app: FastAPI, owner: User, queue: RecordingQueue
 ) -> None:
