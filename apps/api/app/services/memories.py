@@ -15,6 +15,7 @@ from app.core.errors import AppError, NotFound
 from app.events import bus
 from app.memory.chat_tools import mark_undone
 from app.memory.context import MemoryContext, build_memory_context
+from app.memory.learn import learning_enabled
 from app.models.agent import Agent
 from app.models.chat import Message
 from app.models.memory import Memory, MemoryRevision
@@ -28,6 +29,16 @@ class InvalidMemory(AppError):
     status_code = 422
     code = "invalid_memory"
     message = "This memory entry is not valid."
+
+
+class LearningOff(AppError):
+    status_code = 403
+    code = "learning_off"
+    message = "Learning is off in Settings → Memory: moloko saves nothing new."
+
+
+# Written without the owner in the loop, so the owner can undo it (``_undo``).
+UNDOABLE_SOURCES = ("learned", "chat", "sleep", "ide")
 
 
 class MemoryService:
@@ -134,7 +145,7 @@ class MemoryService:
         user_id: uuid.UUID,
         memory: Memory,
         *,
-        actor: Literal["user", "system"] = "user",
+        actor: Literal["user", "system", "agent"] = "user",
         **details: object,
     ) -> None:
         """The audit row and the event (other devices refresh memory), in the caller's
@@ -180,6 +191,36 @@ class MemoryService:
         await self._audit("memory.created", user_id, memory)
         await bus.commit(self.db)
         return memory
+
+    async def save_from_ide(
+        self, user_id: uuid.UUID, *, title: str, content: str, project: str | None
+    ) -> Memory:
+        """A fact or project note the IDE model saved over the MCP bridge. The IDE reads
+        untrusted repositories, so this is consent-gated like the chat's own writes: learning
+        must be on, the row says it came from the IDE (``created_by="ide"``), the audit
+        journal records it, and the owner can undo it in Settings → Memory."""
+        await self.require_learning(user_id)
+        project = project.strip() if project else None
+        memory = Memory(
+            user_id=user_id,
+            agent_id=None,
+            memory_type=MemoryType.PROJECT.value if project else MemoryType.USER.value,
+            project=project,
+            title=title.strip()[:200] or "IDE",
+            content=self._check_content(content),
+            revision=1,
+            created_by="ide",
+        )
+        self.db.add(memory)
+        await self.db.flush()
+        self.db.add(self._revision(memory, "ide"))
+        await self._audit("memory.created", user_id, memory, actor="agent", source="ide")
+        await bus.commit(self.db)
+        return memory
+
+    async def require_learning(self, user_id: uuid.UUID) -> None:
+        if not await learning_enabled(self.db, user_id, self.settings):
+            raise LearningOff()
 
     async def keep_note(
         self, user_id: uuid.UUID, *, project: str, title: str, content: str | None
@@ -299,7 +340,7 @@ class MemoryService:
         restored: Memory | None = None
         memory_id = memory.id
         await mark_undone(self.db, user_id, memory_id)  # the chat's op, if it made this
-        if memory.created_by in ("learned", "chat", "sleep") and memory.valid_to is None:
+        if memory.created_by in UNDOABLE_SOURCES and memory.valid_to is None:
             replaced = list(
                 (
                     await self.db.execute(

@@ -166,7 +166,8 @@ flowchart LR
     learn -- "nothing lasting" --> skip["— nothing"]
 ```
 
-- ✨ marks what moloko learned; *Undo* brings back what it replaced.
+- ✨ marks what moloko learned; *Undo* brings back what it replaced. «Из IDE» marks what your
+  coding agent saved ([Your IDE](#-your-ide)); *Undo* removes it.
 - 👁 *Не упоминать* keeps a fact known (moloko finds it when it searches its memory) but out of
   what it brings up by itself; the crossed eye marks such facts, and the same button turns it
   back on.
@@ -551,6 +552,10 @@ under the work room so characters stay big.
 
 Your coding agent gets six tools: who you are, search your memory and work, remember, ask moloko,
 hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md](../apps/mcp/README.md).
+
+The coding agent saves to memory only when you ask it to, and only while learning is on: with
+learning off, «remember» and the session note are refused. What it saved shows in Settings →
+Память и профиль → *Memory* marked «Из IDE»; *Undo* or delete it there.
 
 ## 🔌 Tools and integrations
 

@@ -111,6 +111,11 @@ that dispatcher; never write memory from the chat another way.
 - Reflection stays the safety net: what the chat saved is a current fact, so the next
   reflection sees it among the known facts and does not add it again.
 
+IDE writes (`moloko_remember`, the session-log hook) go through
+`MemoryService.save_from_ide`: learning must be on, it writes the audit row and
+`created_by="ide"`, and the owner sees and undoes it in Settings. The IDE model reads
+untrusted repositories; never add an IDE write path that skips it.
+
 ## The nightly tidy-up
 
 `memory/sleep.py` (runner, caps, lock) and `memory/sleep_steps.py` (the steps). A worker cron

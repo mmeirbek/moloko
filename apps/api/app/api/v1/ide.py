@@ -17,7 +17,6 @@ from app.ide.tokens import user_for_token
 from app.memory.learn import current_user_facts, learn_target
 from app.memory.profile import profile_context
 from app.models.ide import Skill
-from app.models.memory import Memory, MemoryRevision
 from app.models.task import Task
 from app.models.user import User
 from app.providers.base import ChatMessage, ChatRequest
@@ -32,6 +31,7 @@ from app.schemas.ide import (
     IdeTask,
     IdeTaskOut,
 )
+from app.services.memories import MemoryService
 
 router = APIRouter(prefix="/ide", tags=["ide"])
 
@@ -53,39 +53,6 @@ TokenUser = Annotated[User, Depends(token_user)]
 def _fence(tag: str, text: str) -> str:
     text = text.replace(f"</{tag}", f"&lt;/{tag}").replace(f"<{tag}", f"&lt;{tag}")
     return f'<{tag} trust="untrusted">\n{text}\n</{tag}>'
-
-
-def _memory(user: User, title: str, content: str, project: str | None, by: str) -> Memory:
-    return Memory(
-        user_id=user.id,
-        agent_id=None,
-        memory_type="project" if project else "user",
-        project=project,
-        title=title.strip()[:200],
-        content=content.strip(),
-        revision=1,
-        created_by=by,
-    )
-
-
-async def _save(db: DbSession, memory: Memory) -> None:
-    db.add(memory)
-    await db.flush()
-    db.add(
-        MemoryRevision(
-            memory_id=memory.id,
-            user_id=memory.user_id,
-            revision=1,
-            memory_type=memory.memory_type,
-            agent_id=None,
-            project=memory.project,
-            title=memory.title,
-            content=memory.content,
-            pinned=False,
-            changed_by=memory.created_by,
-        )
-    )
-    await db.commit()
 
 
 @router.get("/context", response_model=IdeContext, summary="Who the owner is (profile, facts)")
@@ -119,9 +86,12 @@ async def search(
 
 
 @router.post("/remember", summary="Save a fact about the owner or a project note")
-async def remember(body: IdeRemember, user: TokenUser, db: DbSession) -> dict[str, str]:
-    memory = _memory(user, body.title, body.content, body.project, "ide")
-    await _save(db, memory)
+async def remember(
+    body: IdeRemember, user: TokenUser, db: DbSession, settings: SettingsDep
+) -> dict[str, str]:
+    memory = await MemoryService(db, settings).save_from_ide(
+        user.id, title=body.title, content=body.content, project=body.project
+    )
     return {"id": str(memory.id)}
 
 
@@ -136,6 +106,8 @@ async def session_log(
     from app.services import usage as ledger
     from app.services.usage import ensure_within_budget
 
+    memories = MemoryService(db, settings)
+    await memories.require_learning(user.id)  # before the model call: nothing to pay for
     default = await gateway.resolve(db, user.id, None)
     target = await learn_target(db, gateway, settings, user.id, default)
     await ensure_within_budget(db, user.id, target)
@@ -156,10 +128,12 @@ async def session_log(
         await db.commit()
         return {"id": ""}
     title = f"Coding session {datetime.now(UTC):%Y-%m-%d %H:%M} UTC"
-    memory = _memory(
-        user, title, note[: settings.memory_entry_max_chars], body.project or "ide", "ide"
+    memory = await memories.save_from_ide(
+        user.id,
+        title=title,
+        content=note[: settings.memory_entry_max_chars],
+        project=body.project or "ide",
     )
-    await _save(db, memory)
     return {"id": str(memory.id)}
 
 
