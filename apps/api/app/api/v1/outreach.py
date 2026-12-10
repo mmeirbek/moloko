@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.models.tooling import Integration
 from app.outreach import telegram
-from app.outreach.engine import TELEGRAM_KIND, _secrets, digest, heartbeat, new_link_code
+from app.outreach.engine import TELEGRAM_KIND, _secrets, digest, heartbeat
 from app.outreach.settings import (
     OutreachSettings,
     get_settings,
@@ -21,7 +21,9 @@ from app.outreach.settings import (
     save_settings,
     save_state,
     sent_today,
+    telegram_conflict,
 )
+from app.outreach.telegram_chat import new_link_code
 from app.schemas.outreach import (
     OutreachOut,
     OutreachRunOut,
@@ -71,6 +73,7 @@ async def _out(db: AsyncSession, user_id: object, settings: Settings) -> Outreac
             linked=bool(link and (link.config or {}).get("chat_id")),
             link_code=state.telegram_link_code if link else None,
             token_hint=link.secret_hint if link else None,
+            conflict=link is not None and telegram_conflict(state, datetime.now(UTC)),
         ),
     )
 
@@ -130,14 +133,18 @@ async def connect_telegram(
     if link is None:
         link = Integration(user_id=ctx.user.id, kind=TELEGRAM_KIND)
         db.add(link)
+    # A new token for the same bot (issued in @BotFather to lock out another reader) keeps
+    # the linked chat; another bot is linked again.
+    kept = (link.config or {}).get("chat_id") if (link.config or {}).get("bot") == bot else None
     link.secret_encrypted = _secrets(settings).encrypt(token)
     link.secret_hint = "…" + token[-4:]
-    link.config = {"bot": bot, "chat_id": None}
+    link.config = {"bot": bot, "chat_id": kept}
     link.enabled = True
-    link.status = "linking"
+    link.status = "ok" if kept else "linking"
     state = await get_state(db, ctx.user.id, lock=True)
-    state.telegram_link_code = new_link_code()
+    state.telegram_link_code = None if kept else new_link_code()
     state.telegram_offset = 0
+    state.telegram_conflicts, state.telegram_conflict_at = 0, None
     await save_state(db, ctx.user.id, state)
     await AuditService(db).record(
         "integration.connected",

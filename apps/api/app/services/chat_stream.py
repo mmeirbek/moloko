@@ -417,8 +417,9 @@ class ChatStreamManager:
     async def _run(self, state: StreamState, target: ModelTarget, request: ChatRequest) -> None:
         try:
             result = await self._answer(state, target, request)
-            if result is not None and result.tool_calls and not state.text.strip():
-                # The model only kept calling tools: no answer to show (never a blank success).
+            silent = result is not None and not (result.text or "").strip()
+            if result is not None and not state.text.strip() and (result.tool_calls or silent):
+                # No answer to show: never a blank success.
                 await self._finish(
                     state,
                     target,
@@ -427,6 +428,12 @@ class ChatStreamManager:
                     error=(
                         "memory_tool_steps",
                         "The model kept searching memory without answering. Ask again.",
+                        new_error_id(),
+                    )
+                    if result.tool_calls
+                    else (
+                        "empty_answer",
+                        "The model sent an empty answer. Ask again.",
                         new_error_id(),
                     ),
                 )

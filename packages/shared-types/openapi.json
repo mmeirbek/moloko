@@ -8845,7 +8845,7 @@
           },
           "telegram": {
             "default": false,
-            "description": "Also send to Telegram (when connected)",
+            "description": "Also send to Telegram (switched on when the chat is linked)",
             "title": "Telegram",
             "type": "boolean"
           },
@@ -8853,6 +8853,12 @@
             "default": "UTC",
             "title": "Timezone",
             "type": "string"
+          },
+          "timezone_chosen": {
+            "default": false,
+            "description": "The owner set the time zone; the app never replaces it with the device's",
+            "title": "Timezone Chosen",
+            "type": "boolean"
           }
         },
         "title": "OutreachSettings",
@@ -13559,6 +13565,12 @@
             ],
             "description": "The bot's @username",
             "title": "Bot"
+          },
+          "conflict": {
+            "default": false,
+            "description": "Another program reads this bot's messages (Telegram answers 409 to moloko)",
+            "title": "Conflict",
+            "type": "boolean"
           },
           "connected": {
             "description": "A bot token is saved",

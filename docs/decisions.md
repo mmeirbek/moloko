@@ -547,12 +547,18 @@ tokens (~65k per call), none of them using the prompt cache.
   (server was off); not counted in the cap.
 - **Delivery**: an assistant message in the owner's "moloko" chat (created on demand, id in
   `outreach_state`), `chat.message_completed` + `moloko.reached_out` events → in-app toast and Web
-  Push (new kind `moloko`, on by default per device), and Telegram when linked and chosen.
+  Push (new kind `moloko`, on by default per device), and Telegram when chosen (linking the chat
+  switches it on; the owner can switch it off).
 - **Telegram** (official Bot API, the owner's own bot): token checked with `getMe`, encrypted in
   `integrations` (kind `telegram`). The chat is linked by sending `/start <6-digit code>` shown in
   Settings; only that chat is served, others are ignored. Polling `getUpdates` every 10 s from the
-  worker (no public webhook needed behind Tailscale). A Telegram message goes into the moloko chat
-  and is answered with the same instructions and data as a chat answer (non-streaming).
+  worker (no public webhook needed behind Tailscale). A Telegram message is a web chat message:
+  `ChatService.send` in the worker (its own `ChatStreamManager`), so the row lock, prompt, tools,
+  failure messages, summary and learning are the web's. While the web is answering that chat the
+  update is left in Telegram and taken on a later poll; never two answers on two histories.
+  Voice is transcribed like web voice input; photos are not read (the worker does not mount
+  chat files) and the bot says so. Telegram allows one `getUpdates` reader per token: repeated
+  409s mean another program reads the bot, and Settings says so (only a new token stops it).
 - Ledger: checks and digests as `outreach`, Telegram answers as `chat`.
 
 ## Sprint 15 — Voice both ways (2026-12-01)
@@ -717,8 +723,7 @@ Design: section 4 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
   `CHAT_MEMORY_WRITES_PER_ANSWER` writes per answer. In the web chat each step that called a
   tool goes to the ledger when it ends (a later cut-off does not lose it); the answer's tokens
   are the sum. An answer that only called tools and said nothing fails (`memory_tool_steps`).
-- **Telegram gets the same tools and rules** (same dispatcher and loop, one `complete()` per
-  step); the ops show and undo in the moloko chat on the web. The IDE answer gets none (it has
+- **Telegram gets the same tools and rules** (it is a chat answer, see Sprint 14); the ops show and undo in the moloko chat on the web. The IDE answer gets none (it has
   no chat to quote), nor do Codex and Claude Code (they run their own agent).
 - **Undo** reuses `POST /memories/{id}/undo` and marks the op and the answer's
   `memory_used.ops` entry `undone`. The quote is stored only as a hash (`memory_ops`).

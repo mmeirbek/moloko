@@ -15,7 +15,7 @@ from app.events import outbox
 from app.models import AgentEvent, User
 from app.models.chat import Message
 from app.models.usage import UsageRecord
-from app.outreach import engine, telegram
+from app.outreach import engine, telegram, telegram_chat
 from app.outreach.engine import DIGEST_INSTRUCTIONS, HEARTBEAT_INSTRUCTIONS, parse_decision
 from app.outreach.settings import (
     OutreachSettings,
@@ -84,6 +84,11 @@ def test_timing_rules() -> None:
     assert digest_due(d, OutreachState(), morning)  # 09:00
     assert not digest_due(d, OutreachState(digest_date=date(2026, 12, 1)), morning)
     assert not digest_due(d, OutreachState(), datetime(2026, 12, 1, 9, 0, tzinfo=UTC))  # 14:00
+    # "Don't write today" and quiet hours silence the digest too.
+    paused_today = d.model_copy(update={"pause_until": date(2026, 12, 1)})
+    assert not digest_due(paused_today, OutreachState(), morning)
+    late_quiet = d.model_copy(update={"quiet_start": "08:00", "quiet_end": "10:00"})
+    assert not digest_due(late_quiet, OutreachState(), morning)
 
     with pytest.raises(ValueError):
         OutreachSettings(timezone="Mars/Base")
@@ -124,7 +129,7 @@ async def test_heartbeat_silent_then_writes_into_its_chat(
         resp = await client.post("/api/v1/outreach/check-now", headers=await csrf_headers(client))
         assert resp.json() == {"sent": False, "message": None}
         sent = brain.heartbeats[-1].messages[0].content
-        assert "<facts" in sent and "Job interview" in sent
+        assert "<memory" in sent and "Job interview" in sent  # memory/context.py's fence
 
         brain.decision = {"send": True, "message": "Tomorrow is the interview — want a quick mock?"}
         resp = await client.post("/api/v1/outreach/check-now", headers=await csrf_headers(client))
@@ -221,16 +226,17 @@ async def test_telegram_link_and_reply(
 
         # A stranger's message and a wrong code do nothing; the right code links the chat.
         inbox += [telegram.Update(1, 999, "hi"), telegram.Update(2, 555, f"/start {code}")]
-        await engine.poll_telegram(sessionmaker, gateway, settings)
+        await telegram_chat.poll_telegram(sessionmaker, gateway, settings, app.state.chat_streams)
         assert sent == [(555, "moloko 🐄 ✓")]
-        tg = (await client.get("/api/v1/outreach")).json()["telegram"]
-        assert tg["linked"] and tg["link_code"] is None
+        out = (await client.get("/api/v1/outreach")).json()
+        assert out["telegram"]["linked"] and out["telegram"]["link_code"] is None
+        assert out["settings"]["telegram"] is True  # linking turns delivery there on
 
         # The owner writes; the answer comes back to Telegram and lives in the moloko chat,
         # with what memory it used, like a web chat answer.
         fact = (await remember(client, title="Tea", content="Likes green tea")).json()
         inbox += [telegram.Update(3, 555, "what's up"), telegram.Update(4, 999, "intruder")]
-        await engine.poll_telegram(sessionmaker, gateway, settings)
+        await telegram_chat.poll_telegram(sessionmaker, gateway, settings, app.state.chat_streams)
         assert sent[-1] == (555, "Echo: what's up") and len(sent) == 2
         async with sessionmaker() as db:
             used = (
