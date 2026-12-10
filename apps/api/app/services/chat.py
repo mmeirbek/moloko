@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +31,7 @@ from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_github, chat_memory, voice_chat, voice_emotions
+from app.services import chat_github, chat_mcp_memory, chat_memory, voice_chat, voice_emotions
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -62,7 +62,7 @@ class InvalidAttachment(AppError):
 
 
 # Which memory tools an answer gets: none, search only, or search and writing.
-MemoryTools = Literal["search", "write"] | None
+MemoryTools = chat_tools.Offer
 
 # Our text (instructions): the numbers themselves are on the fenced data blocks.
 CITE_INSTRUCTION = (
@@ -80,11 +80,13 @@ async def chat_system_prompt(
     hand_off: bool = False,
     persona_id: uuid.UUID | None = None,
     memory_tools: MemoryTools = None,
+    no_tools_note: bool = False,
     cite: bool = False,
     github: str = "",
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
-    the agents, when to use the memory tools, what it can do on GitHub (``github``:
+    the agents, when to use the memory tools (``no_tools_note``: that this answer has none),
+    what it can do on GitHub (``github``:
     services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
     system prompt). History and attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
@@ -99,7 +101,11 @@ async def chat_system_prompt(
         role,
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
-        chat_tools.instruction(memory_tools == "write") if memory_tools else "",
+        chat_tools.instruction(memory_tools == "write")
+        if memory_tools
+        else chat_tools.INSTRUCTION_NONE
+        if no_tools_note
+        else "",
         github,
         CITE_INSTRUCTION if cite else "",
     ]
@@ -164,6 +170,8 @@ async def chat_prompt(
                 hand_off=hand_off,
                 persona_id=persona_id,
                 memory_tools=memory_tools,
+                # The tools are on, but not for this answer: it must not claim it saved.
+                no_tools_note=settings.chat_memory_tools and not memory_tools,
                 cite=cite and bool(owner.facts or sources),
                 github=github,
             ),
@@ -174,19 +182,6 @@ async def chat_prompt(
         )
     )
     return BuiltPrompt(system, owner, sources)
-
-
-async def memory_tools_for(
-    db: AsyncSession, settings: Settings, conv: Conversation, target: ModelTarget
-) -> MemoryTools:
-    """Which memory tools this chat's answer gets (memory/chat_tools.py): none when off or
-    when the model runs its own agent (Codex, Claude Code); writing only while learning is
-    on in the chat and in Settings."""
-    from app.providers.registry import runs_app_tools
-
-    if not settings.chat_memory_tools or not runs_app_tools(target.provider_kind):
-        return None
-    return "write" if await chat_tools.writes_allowed(db, settings, conv) else "search"
 
 
 def make_title(content: str, max_chars: int) -> str:
@@ -876,7 +871,14 @@ class ChatService:
         )
         # Work goes to the agents by itself, with the message's files (task_files.py).
         hand_off = self.settings.chat_auto_handoff and queue is not None
-        tools = await memory_tools_for(self.db, self.settings, conv, target)
+        tools = await chat_tools.offered(
+            self.db,
+            self.settings,
+            conv,
+            target.provider_kind,
+            voice=voice,
+            mcp=streams.redis is not None,
+        )
         github = await chat_github.for_answer(
             self.db,
             self.settings,
@@ -943,6 +945,12 @@ class ChatService:
             if tools
             else None
         )
+        mcp_key = github.mcp_key
+        if memory is not None and chat_tools.over_mcp(self.settings, target.provider_kind):
+            assert streams.redis is not None
+            memory.github = mcp_key is not None
+            mcp_key = await chat_mcp_memory.bind(streams.redis, self.settings, memory)
+            memory = None  # Claude Code calls them itself, over MCP
 
         request = ChatRequest(
             model=target.model,
@@ -962,8 +970,8 @@ class ChatService:
             tools=memory.tools() if memory else (),
             voice=voice,
             chat=True,
-            remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), github.mcp_key)
-            if github.mcp_key
+            remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), mcp_key)
+            if mcp_key
             else None,
         )
         state = streams.start(

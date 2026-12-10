@@ -26,6 +26,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -580,13 +581,15 @@ async def answer_from_telegram(
     settings: Settings,
     user_id: uuid.UUID,
     text: str,
+    redis: Redis | None = None,
 ) -> str:
     """The owner wrote in Telegram: the message goes into the moloko chat and gets an answer
-    with the same instructions and data as a chat answer."""
+    with the same instructions and data as a chat answer. ``redis``: where a Claude Code
+    answer's memory tools are bound to its key (none: it gets no memory tools)."""
     from app.memory import chat_tools
-    from app.services import chat_github, chat_memory
+    from app.services import chat_github, chat_mcp_memory, chat_memory
     from app.services import usage as ledger
-    from app.services.chat import chat_prompt, memory_tools_for
+    from app.services.chat import chat_prompt
     from app.services.chat_tools_loop import Hooks, add_usage
     from app.services.chat_tools_loop import answer as answer_with_tools
     from app.services.usage import ensure_within_budget
@@ -600,7 +603,9 @@ async def answer_from_telegram(
         target = await gateway.resolve(db, user_id, conv.model_config_id)
         await ensure_within_budget(db, user_id, target)
         # The same memory tools and consent rules as a web chat answer.
-        tools = await memory_tools_for(db, settings, conv, target)
+        tools = await chat_tools.offered(
+            db, settings, conv, target.provider_kind, mcp=redis is not None
+        )
         github = await chat_github.for_answer(
             db, settings, user_id, target.provider_kind, tool_loop=tools is not None
         )
@@ -657,6 +662,13 @@ async def answer_from_telegram(
             if tools
             else None
         )
+    mcp_key = github.mcp_key
+    bound = memory is not None and chat_tools.over_mcp(settings, target.provider_kind)
+    if memory is not None and bound:
+        assert redis is not None
+        memory.github = mcp_key is not None
+        mcp_key = await chat_mcp_memory.bind(redis, settings, memory)
+        memory = None  # Claude Code calls them itself, over MCP
     history = tuple(ChatMessage(role=r, content=c) for r, c in reversed(rows))  # type: ignore[arg-type]
     earlier = Usage()
 
@@ -692,9 +704,7 @@ async def answer_from_telegram(
             max_tokens=settings.chat_max_output_tokens,
             tools=memory.tools() if memory else (),
             chat=True,
-            remote_tools=RemoteTools(settings.chat_mcp_url.strip(), github.mcp_key)
-            if github.mcp_key
-            else None,
+            remote_tools=RemoteTools(settings.chat_mcp_url.strip(), mcp_key) if mcp_key else None,
         ),
         memory,
         run_call,
@@ -702,6 +712,8 @@ async def answer_from_telegram(
         Hooks(on_step=on_step),
     )
     assert result is not None
+    if bound and redis is not None and mcp_key:  # what the answer did with its tools
+        memory = await chat_mcp_memory.after_answer(redis, settings, mcp_key)
     last_step = result.usage  # earlier steps are in the ledger already
     result = replace(result, usage=add_usage(earlier, result.usage))  # the answer: every step
     answer = (result.text or "").strip() or "…"
@@ -734,7 +746,10 @@ async def answer_from_telegram(
 
 
 async def poll_telegram(
-    sessionmaker: async_sessionmaker[AsyncSession], gateway: ModelGateway, settings: Settings
+    sessionmaker: async_sessionmaker[AsyncSession],
+    gateway: ModelGateway,
+    settings: Settings,
+    redis: Redis | None = None,
 ) -> int:
     """Worker, every few seconds: new Telegram messages of every owner with a bot."""
     async with sessionmaker() as db:
@@ -762,7 +777,7 @@ async def poll_telegram(
             logger.info("telegram_poll_failed", extra={"error": str(exc)[:100]})
             continue
         for update in updates:
-            reply = await _handle_update(sessionmaker, gateway, settings, user_id, update)
+            reply = await _handle_update(sessionmaker, gateway, settings, user_id, update, redis)
             if reply:
                 try:
                     await telegram.send_message(token, update.chat_id, reply)
@@ -778,6 +793,7 @@ async def _handle_update(
     settings: Settings,
     user_id: uuid.UUID,
     update: telegram.Update,
+    redis: Redis | None = None,
 ) -> str | None:
     async with sessionmaker() as db:
         state = await get_state(db, user_id, lock=True)
@@ -813,6 +829,6 @@ async def _handle_update(
     if text.startswith("/start"):
         return None
     try:
-        return await answer_from_telegram(sessionmaker, gateway, settings, user_id, text)
+        return await answer_from_telegram(sessionmaker, gateway, settings, user_id, text, redis)
     except AppError as exc:
         return telegram_error_text(exc)

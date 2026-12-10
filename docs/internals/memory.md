@@ -97,8 +97,9 @@ stored text only mirrors them (`sync_help_style`).
 ## Memory tools in the chat
 
 The chat searches memory and, while learning is on, remembers, corrects and forgets facts in
-the answer itself (`memory/chat_tools.py`, the loop in `services/chat_tools_loop.py`). Every
-chat memory op goes through that dispatcher; never write memory from the chat another way.
+the answer itself (`memory/chat_tools.py`, the loop in `services/chat_tools_loop.py`; Claude
+Code calls them over MCP, `services/chat_mcp_memory.py`). Every chat memory op goes through
+that dispatcher; never write memory from the chat another way.
 
 - Consent is the server's, not the model's: `quote` must be the owner's words in this chat
   since the learning cursor, writing needs learning on at the moment of the call, and only

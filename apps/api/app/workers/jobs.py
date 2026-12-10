@@ -204,7 +204,7 @@ async def telegram_poll(ctx: dict[str, Any]) -> None:
     from app.outreach.engine import poll_telegram
 
     if ctx["settings"].outreach_enabled:
-        await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+        await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"], ctx["redis"])
 
 
 async def github_login(ctx: dict[str, Any]) -> None:

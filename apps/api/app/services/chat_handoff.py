@@ -48,8 +48,15 @@ class Handoff:
 
 
 def wants_agents(text: str) -> bool:
-    """The model's answer asks to hand the message to the agents."""
-    return text.strip().startswith(HANDOFF_MARKER)
+    """The model's answer asks to hand the message to the agents: it starts or ends with the
+    marker (Claude Code often writes a sentence before it)."""
+    text = text.strip()
+    return text.startswith(HANDOFF_MARKER) or text.endswith(HANDOFF_MARKER)
+
+
+def without_marker(text: str) -> str:
+    """An answer as the owner may see it: never with the marker."""
+    return text.replace(HANDOFF_MARKER, "").strip() if HANDOFF_MARKER in text else text
 
 
 async def hand_to_agents(

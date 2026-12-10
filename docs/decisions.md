@@ -719,7 +719,18 @@ Design: section 4 of `docs/superpowers/specs/2026-12-03-memory-v3-design.md`.
   are the sum. An answer that only called tools and said nothing fails (`memory_tool_steps`).
 - **Telegram gets the same tools and rules** (same dispatcher and loop, one `complete()` per
   step); the ops show and undo in the moloko chat on the web. The IDE answer gets none (it has
-  no chat to quote), nor do Codex and Claude Code (they run their own agent).
+  no chat to quote), nor does Codex (it runs its own agent and takes no tools of ours).
+- **Claude Code gets them over the chat's MCP endpoint** (2026-12-10). Without them the owner's
+  «запомни / забудь / поставь блок» got a confident «готово» and nothing changed. The answer's
+  `ChatMemory` (owner, chat, the message answered, the answer, the numbered facts, search or
+  write) is bound to the answer's `mcc_` key in Valkey under the key's signed nonce, for twice
+  the key's lifetime (Telegram reads what was done after the answer); the model holds only the
+  key, so it cannot rebind it. Calls go through the same dispatcher, one at a time per answer.
+  The state is per-answer scratch; what a call changed is in PostgreSQL. A spoken answer has no
+  tools.
+- **No tools, honest prompt.** Whenever the tools are on but an answer has none (Codex, voice,
+  the IDE) its prompt says it cannot save, forget or plan anything from this answer, so it
+  never claims it did.
 - **Undo** reuses `POST /memories/{id}/undo` and marks the op and the answer's
   `memory_used.ops` entry `undone`. The quote is stored only as a hash (`memory_ops`).
 
@@ -885,8 +896,13 @@ the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-drive
   survives a reload. «Sign out» runs `claude auth logout`.
 - **Models** are the CLI's aliases, `CLAUDE_CODE_MODELS=sonnet,opus,haiku,fable` (from the alias
   list inside 2.1.331).
-- **One run at a time**, like Codex (a 15 GB laptop, one sign-in); a chat answer waits at most
-  90 s. A spoken answer (voice mode) has a line of its own — see «Fast voice mode» below. A stop closes the connection and the service ends the CLI's process group at once, even
+- **One run at a time per line** (a 15 GB laptop, one sign-in): agents' tasks; provider calls
+  (chat answers, plans, summaries: `partial`), which waited behind an hour-long task and showed
+  «провайдер недоступен» (2026-12-10); spoken answers (see «Fast voice mode» below). A chat
+  answer waits at most 90 s; a `409 busy` is the error kind `busy`, never retried. Provider
+  calls run with `--no-session-persistence`: a transcript of every chat answer in
+  `claude-code-home` was a second copy of chats and memory that forgetting and deleting a chat
+  never reached. Tasks keep their sessions (they resume them). A stop closes the connection and the service ends the CLI's process group at once, even
   in a long silent step (it watches the socket; the Codex service still waits for the next line).
 - **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
   driving the sign-in from the web UI (that would relay the sign-in through moloko).
@@ -1556,7 +1572,9 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
   than mounting the `mcp` package's server in the API: no second app, nothing to stream.
 - **API models get the same tools in the chat's own loop**, riding along with the memory and
   planner tools (`ChatMemory.github`), so they share the dispatcher. They come only while the
-  memory tools are on (`CHAT_MEMORY_TOOLS`); Telegram gets them too.
+  memory tools are on (`CHAT_MEMORY_TOOLS`); Telegram gets them too. Claude Code's key opens
+  the memory and planner tools too when the answer is bound to it (see «Memory v3: memory
+  tools in the chat»).
 - **Writes go to the agents, not to approval cards in the chat.** The chat already hands work to
   the Orchestrator by itself (`[[agents]]`, owner 2026-11-03); approvals are bound to a run's
   tool call (`tools/runner.py`: arguments hash, «Одобрить и больше не спрашивать» per agent and
