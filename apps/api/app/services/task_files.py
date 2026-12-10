@@ -99,7 +99,7 @@ async def copy_chat_files(
     attachment_ids: list[uuid.UUID],
 ) -> list[TaskFileOut]:
     """Files the owner attached in the chat, for a task started from that message (the
-    «Агентам» switch, ``[[agents]]``, «@Агент …»): copied into the task's inbox/ like files
+    «Передать агентам», ``[[agents]]``, «@Агент …»): copied into the task's inbox/ like files
     sent to the task, and kept on the task — ``extra.files`` (its prompt names them) and
     ``extra.pictures`` (they go to the model as images). The caller commits."""
     if not attachment_ids:

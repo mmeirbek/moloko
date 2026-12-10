@@ -150,7 +150,8 @@ def instruction(state: GitHubState, *, reads: Reads, hand_off: bool) -> str:
         )
     else:
         parts.append(
-            write + "Tell the owner to send it to the agents (the «Агентам» switch in the chat)."
+            write + "Tell the owner that this is work for moloko's agents and that they can give "
+            "it to them from moloko's web chat («@Агент …» names one agent)."
         )
     return " ".join(parts)
 

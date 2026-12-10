@@ -4,7 +4,8 @@ question gets a quick answer from the model, work becomes a task by itself).
 The chat model is told what the office's agents can do; when the owner's message asks for
 such work, it answers only with ``HANDOFF_MARKER``. That answer is never shown: the message
 goes to the Orchestrator as a task linked to the chat (its final answer is posted back into
-the chat, as with the «Агентам» switch), and the owner's message links to the agents' work.
+the chat), and the owner's message links to the agents' work: the web shows «Передаю
+агентам: <title>» there, with the task's cancel.
 """
 
 from __future__ import annotations

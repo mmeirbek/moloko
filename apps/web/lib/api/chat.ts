@@ -75,7 +75,8 @@ export type StreamHandlers = {
   /** The answer searched or changed memory (a chip in the thread; also saved on the answer). */
   onMemoryOp?: (op: MemoryOpOut) => void;
   /** The chat gave the message to the agents (its answer is removed; theirs comes later). */
-  onHandedOff?: (handoff: { message_id: string; task_id: string; run_id: string }) => void;
+  /** `run_id` is null while the task waits in line for the Orchestrator (linked once it starts). */
+  onHandedOff?: (handoff: { message_id: string; task_id: string; run_id: string | null }) => void;
   /** Voice mode (issue #104): the feeling of the answer from offset `at` (the server strips the tags). */
   onEmotion?: (mark: { at: number; emotion: string }) => void;
 };
@@ -99,7 +100,7 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
     } else if (event === "message.emotion") {
       handlers.onEmotion?.({ at: Number(d.at) || 0, emotion: String(d.emotion ?? "") });
     } else if (event === "message.handed_off") {
-      handlers.onHandedOff?.({ message_id: String(d.message_id), task_id: String(d.task_id), run_id: String(d.run_id) });
+      handlers.onHandedOff?.({ message_id: String(d.message_id), task_id: String(d.task_id), run_id: d.run_id ? String(d.run_id) : null });
     }
   }
 }

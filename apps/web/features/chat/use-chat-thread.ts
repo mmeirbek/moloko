@@ -57,13 +57,13 @@ export function useChatThread(chatId: string) {
         void queryClient.invalidateQueries({ queryKey: chatKeys.list });
       },
       // Work for the agents: the chat's answer goes away, the question links to their run.
-      onHandedOff: ({ message_id, run_id }: { message_id: string; run_id: string }) => {
+      onHandedOff: ({ message_id, run_id }: { message_id: string; run_id: string | null }) => {
         patch((ms) => {
           const at = ms.findIndex((m) => m.id === message_id);
           const question = [...ms.slice(0, Math.max(at, 0))].reverse().find((m) => m.role === "user");
           return ms
             .filter((m) => m.id !== message_id)
-            .map((m) => (m.id === question?.id ? { ...m, agent_run_id: run_id } : m));
+            .map((m) => (m.id === question?.id && run_id ? { ...m, agent_run_id: run_id } : m));
         });
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
         void queryClient.invalidateQueries({ queryKey: chatKeys.list });

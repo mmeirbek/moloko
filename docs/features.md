@@ -50,8 +50,12 @@ The language is chosen in Settings → Appearance.
   *Не упоминать* (moloko still knows it but does not bring it up by itself; turn it back on in
   Settings → Память и профиль), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
-- When a request is real work, moloko hands it to its agents; their work shows right under your
-  message on the same timeline as in a task, and their answer comes into the chat.
+- When a request is real work, moloko hands it to its agents by itself (`CHAT_AUTO_HANDOFF`) and
+  says so under your message: «Передаю агентам: <task>» — tap it to open the task, or *Отменить*
+  to stop it right there (agents' work costs money). Their work shows under the line on the same
+  timeline as in a task, and their answer comes into the chat. To give work to one particular
+  agent, start the message with «@Кодер …». A long, multi-step message that the chat answered
+  itself gets a *Передать агентам* button.
 - **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
   of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
@@ -78,7 +82,7 @@ The language is chosen in Settings → Appearance.
   the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
-  ChatGPT — **+** (attach files, *Отдать агентам*, then labelled rows: *Роль* and *Модель* with
+  ChatGPT — **+** (attach files, then labelled rows: *Роль* and *Модель* with
   the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text, the microphone for dictation and a round sound-wave button that opens voice
   mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
   first chat or task (or until you close it on that device).
@@ -383,8 +387,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
   answer as Markdown or PDF.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the
   clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» in the office
-  and on the agent's page, and the chat with *Отдать агентам* or «@Кодер …» (the chat's files go
-  with the task). The files land in the task's folder (`inbox/`), your message names them, and the
+  and on the agent's page, and the chat when it hands work to the agents or with «@Кодер …» (the
+  chat's files go with the task). The files land in the task's folder (`inbox/`), your message names them, and the
   photos go to the agent's model itself — whatever model it has (Claude, OpenAI-type, Codex, Claude
   Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
   part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
