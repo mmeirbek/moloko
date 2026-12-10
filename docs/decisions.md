@@ -117,7 +117,7 @@ External repository checked: **FoundationAgents/AOrchestra** (REFERENCE, Apache-
 | 2026-10-31 | **Limits in code**: `MAX_ACTIVE_SUBAGENTS_PER_RUN` (5) is counted over the whole run tree and enforced by a scheduler that serialises on the root run's row lock; the limit is snapshotted into the root run at delegation. `MAX_SUBAGENT_DEPTH` (2) is enforced when a subagent is created (`DepthLimitExceeded`) and by refusing `delegate` in plans at the last level (recorded as a plan warning). Tests replay the ordered event log to prove the peak of active subagents equals the limit under parallel completions. | Spec 7.2, 14.5, Sprint 4 "Done when". |
 | 2026-10-31 | "Active" = subtask `queued` or `running`. An orchestrating subagent waiting for its own children does **not** hold a slot. | Otherwise five waiting orchestrators could deadlock the tree. |
 | 2026-10-31 | The orchestrator's task goes to `waiting` (`waiting_for_subtasks`) while subagents work; the scheduler re-queues it when all its subtasks are finished (aggregation phase). The worker slot is free while waiting, and waiting time doesn't count towards the orchestrator's run timeout. | No worker blocked on children; restart-safe. |
-| 2026-10-31 | Dependants of a failed/cancelled subtask are cancelled (`dependency_failed`). The synthesis reports failed parts as `error` inputs; if **no** subtask succeeded the run fails `subtasks_failed`. | Spec invariant 10: never present a partial failure as success. |
+| 2026-10-31 | Dependants of a failed/cancelled subtask are cancelled (`dependency_failed`). *Changed 2026-12-10:* a plan is `completed` only when **every** part completed; otherwise it fails `subtasks_failed` without a merge, its result listing each part's outcome. «Продолжить» on a failed or cancelled plan keeps the saved plan: finished parts (and their results) are kept, only the others run again (run phase `continue_plan`; a re-run part that depends on a finished one depends on that earlier task). Plans also move on when a part ends without a run (cancel, archive, an agent freed by stop): the API hooks and the worker sweep run the scheduler for every plan waiting for its parts. | Spec invariant 10: never present a partial failure as success. |
 | 2026-10-31 | **Reviewer step**: when the plan sets `review`, a Reviewer subagent checks the completed results before synthesis. | Spec 14.3 step 9. |
 | 2026-10-31 | **Agent↔agent messages** (`agent_messages`): delivered only when both agents belong to the same run tree (`agents.run_id` = root run); otherwise stored as `refused` (without the content) and audited. Inputs are injected into prompts fenced as `<input …>` data. | Spec 14.4, invariant 13. |
 | 2026-10-31 | Subagents are **archived** when their root run ends (completed, failed or cancelled); their tasks, messages and events stay. | They leave the office, history stays. |
@@ -636,7 +636,9 @@ tokens (~65k per call), none of them using the prompt cache.
   (`app/agents/waiting.py`, like `parts_done`) resumes the same run when the Orchestrator is free.
   Skipped when `CODING_SPEC_GATE=false`, the owner's switch is off, or full access for all agents
   is on (approvals off by the owner's choice). Events `plan.approval_required` / `plan.decided`;
-  push and in-app notice as an approval.
+  push and in-app notice as an approval. A waiting plan holds none of the
+  `ORCHESTRATOR_MAX_TASKS_AT_ONCE` slots (unanswered plans must not block every hand-off) and is
+  cancelled (`plan_approval_expired`) after `PLAN_APPROVAL_TTL_HOURS` by the worker sweep.
 - **Specialists**: templates Architect (designs, no write tools) and Debugger (reproduce → prove
   the cause → smallest fix → regression test), both with skills.
 

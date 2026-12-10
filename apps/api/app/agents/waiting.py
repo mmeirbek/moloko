@@ -57,7 +57,9 @@ def max_plans() -> int:
 WAITING_FOR_AGENT = "waiting_for_agent"
 # A plan whose parts are all done, waiting for its Orchestrator to merge them.
 PARTS_DONE = "parts_done"
-# Sprint 18: the owner approved or rejected a coding plan; it waits for its Orchestrator.
+# Sprint 18: a coding plan waits for the owner's yes (orchestrator/plan_approval.py) …
+PLAN_APPROVAL = "plan_approval"
+# … the owner approved or rejected it; it waits for its Orchestrator.
 PLAN_DECIDED = "plan_decided"
 # The Orchestrator's plans that count toward ORCHESTRATOR_MAX_TASKS_AT_ONCE.
 IN_FLIGHT = (
@@ -78,6 +80,9 @@ async def plans_in_flight(
             Task.agent_id == orchestrator.id,
             Task.parent_task_id.is_(None),
             Task.status.in_(IN_FLIGHT),
+            # A plan waiting for the owner's yes does not hold a slot: a few unanswered plans
+            # must not block every new task (it expires after PLAN_APPROVAL_TTL_HOURS).
+            ~((Task.status == TaskStatus.WAITING.value) & (Task.status_reason == PLAN_APPROVAL)),
         )
     )
     if besides is not None:

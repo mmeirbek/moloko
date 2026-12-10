@@ -166,23 +166,63 @@ async def create_subtasks(
     db: AsyncSession, *, orchestrator: Agent, parent_task: Task, plan: Plan
 ) -> list[Task]:
     """One task per part, each for a persistent agent; new agents are created first."""
-    root = root_run_id(parent_task)
     by_name = {a.name: a for a in await owner_agents(db, orchestrator.user_id)}
     for new in plan.new_agents:
         by_name[new.name] = await create_agent(
             db, orchestrator=orchestrator, spec=new, task=parent_task
         )
+    workers: dict[str, Agent | None] = {spec.key: by_name[spec.agent] for spec in plan.subtasks}
+    return await _add_parts(db, parent_task=parent_task, plan=plan, workers=workers, done={})
+
+
+async def redo_subtasks(
+    db: AsyncSession,
+    *,
+    orchestrator: Agent,
+    parent_task: Task,
+    plan: Plan,
+    done: dict[str, str],
+    earlier: dict[str, uuid.UUID | None],
+) -> list[Task]:
+    """A continued plan: a part for every key not in ``done`` (key → the earlier attempt's
+    finished task), for the agent that had it before (``earlier``: key → agent). A part that
+    depends on a finished one depends on that earlier task, so it gets its result as input.
+    No new agents: the plan made them the first time."""
+    by_name = {a.name: a for a in await owner_agents(db, orchestrator.user_id)}
+    workers: dict[str, Agent | None] = {}
+    for spec in plan.subtasks:
+        if spec.key in done:
+            continue
+        agent_id = earlier.get(spec.key)
+        # an agent removed since gets no part: the scheduler cancels it (agent_unavailable)
+        workers[spec.key] = (
+            await db.get(Agent, agent_id) if agent_id is not None else by_name.get(spec.agent)
+        )
+    return await _add_parts(db, parent_task=parent_task, plan=plan, workers=workers, done=done)
+
+
+async def _add_parts(
+    db: AsyncSession,
+    *,
+    parent_task: Task,
+    plan: Plan,
+    workers: dict[str, Agent | None],
+    done: dict[str, str],
+) -> list[Task]:
+    root = root_run_id(parent_task)
     tasks_by_key: dict[str, Task] = {}
     for spec in plan.subtasks:
-        worker = by_name[spec.agent]
+        if spec.key not in workers:
+            continue
+        worker = workers[spec.key]
         task = Task(
-            user_id=orchestrator.user_id,
+            user_id=parent_task.user_id,
             title=spec.title,
             description=with_spec(spec.instructions, plan),
             task_type=TaskType.SUBTASK.value,
             status=TaskStatus.CREATED.value,
             priority=parent_task.priority,
-            agent_id=worker.id,
+            agent_id=worker.id if worker is not None else None,
             parent_task_id=parent_task.id,
             created_by="agent",
             depends_on=[],
@@ -190,7 +230,7 @@ async def create_subtasks(
                 "key": spec.key,
                 "assigned": True,
                 "root_run": str(root),
-                "specialization": worker.specialization,
+                "specialization": worker.specialization if worker is not None else None,
                 # the model the Orchestrator picked for this part (runtimes/native.py)
                 **({"model_config_id": spec.model} if spec.model else {}),
                 **({"pictures": spec.pictures} if spec.pictures else {}),
@@ -200,7 +240,12 @@ async def create_subtasks(
         tasks_by_key[spec.key] = task
     await db.flush()
     for spec in plan.subtasks:
-        tasks_by_key[spec.key].depends_on = [str(tasks_by_key[k].id) for k in spec.depends_on]
+        if spec.key in tasks_by_key:
+            tasks_by_key[spec.key].depends_on = [
+                str(tasks_by_key[k].id) if k in tasks_by_key else done[k]
+                for k in spec.depends_on
+                if k in tasks_by_key or k in done
+            ]
     for task in tasks_by_key.values():
         await bus.emit(
             db,

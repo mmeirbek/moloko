@@ -15,9 +15,16 @@ import uuid
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.engine import agent_is_busy, lock_agent, lock_run, lock_task, set_task_status
+from app.agents.engine import (
+    agent_is_busy,
+    lock_agent,
+    lock_run,
+    lock_task,
+    raise_task_progress,
+    set_task_status,
+)
 from app.agents.state import TERMINAL_TASK, AgentStatus, AgentType, TaskStatus, TaskType
 from app.agents.waiting import resume_merge, wait_to_merge
 from app.events import bus
@@ -79,11 +86,18 @@ async def schedule_tree(
 
     tasks = await tree_tasks(db, root_run_id)
     by_id = {str(t.id): t for t in tasks}
+    # A continued plan's parts may depend on parts an earlier attempt finished (runtime.py).
+    earlier = {d for t in tasks for d in t.depends_on if d not in by_id}
+    if earlier:
+        rows = await db.execute(select(Task).where(Task.id.in_([uuid.UUID(d) for d in earlier])))
+        by_id.update({str(t.id): t for t in rows.scalars()})
     agents = {
         a.id: a
         for a in (
             await db.execute(
-                select(Agent).where(Agent.id.in_([t.agent_id for t in tasks if t.agent_id]))
+                select(Agent).where(
+                    Agent.id.in_([t.agent_id for t in by_id.values() if t.agent_id])
+                )
             )
         ).scalars()
     }
@@ -123,7 +137,7 @@ async def schedule_tree(
                 to_enqueue.append(parent.id)
             else:
                 await wait_to_merge(db, parent)
-        _update_progress(parent, children)
+        await _update_progress(db, parent, children)
 
     # 4. Start ready parts within the active limit.
     orchestrator = await db.get(Agent, root_run.agent_id)
@@ -182,13 +196,11 @@ def with_inputs(description: str, deps: list[Task], agents: dict[uuid.UUID, Agen
     )
 
 
-def _update_progress(parent: Task, children: list[Task]) -> None:
+async def _update_progress(db: AsyncSession, parent: Task, children: list[Task]) -> None:
     if not children:
         return
     done = sum(1 for c in children if TaskStatus(c.status) in TERMINAL_TASK)
-    progress = int(done * 100 / len(children))
-    if parent.status not in (TaskStatus.COMPLETED.value,) and progress != parent.progress:
-        parent.progress = min(progress, 99)
+    await raise_task_progress(db, parent, min(int(done * 100 / len(children)), 99))
 
 
 async def _report(db: AsyncSession, task: Task, agents: dict[uuid.UUID, Agent]) -> None:
@@ -238,3 +250,38 @@ async def after_task(sessionmaker: object, task_id: uuid.UUID, queue: TaskEnqueu
         for root in roots:
             if root is not None:
                 await schedule_tree(db, root, queue)
+
+
+async def sweep_plans(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    queue: TaskEnqueuer | None,
+    user_id: uuid.UUID | None = None,
+) -> int:
+    """A pass over every plan still waiting for its parts. Plans move on after a part's run
+    (after_task); this also covers a part that ended without one (cancelled, its agent
+    archived) and an agent freed elsewhere — worker sweep and after a cancel / stop / archive.
+    Returns how many tasks it enqueued."""
+    query = select(Task.run_id).where(
+        Task.parent_task_id.is_(None),
+        Task.run_id.is_not(None),
+        Task.status == TaskStatus.WAITING.value,
+        Task.status_reason == WAITING_FOR_SUBTASKS,
+    )
+    if user_id is not None:
+        query = query.where(Task.user_id == user_id)
+    async with sessionmaker() as db:
+        roots = [r for r in (await db.execute(query)).scalars() if r is not None]
+    count = 0
+    for root in roots:
+        async with sessionmaker() as db:
+            count += len(await schedule_tree(db, root, queue))
+    return count
+
+
+async def after_change(db: AsyncSession, queue: TaskEnqueuer | None, user_id: uuid.UUID) -> None:
+    """API hook after a cancel / stop / archive (already committed): a part that ended, or an
+    agent freed for a part, moves its plan on now. Uses fresh sessions."""
+    try:
+        await sweep_plans(async_sessionmaker(db.bind, expire_on_commit=False), queue, user_id)
+    except Exception:  # noqa: BLE001 — the worker's sweeper retries within seconds
+        logger.warning("plan_sweep_failed", extra={"user_id": str(user_id)})

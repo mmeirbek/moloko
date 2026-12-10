@@ -6,7 +6,10 @@
            wait (task ``waiting``; the Orchestrator is free for other tasks) ─┐ scheduler
     aggregating ◄── all parts finished (re-queued when the Orchestrator is free) ◄┘
         └─ synthesis (checked critically when plan.review) → completed
-           (or failed if no part succeeded)
+           (failed instead, naming the parts, unless every part completed)
+
+    «Продолжить» on a failed / cancelled plan (phase ``continue_plan``): the same plan, only
+    the parts that did not finish run again; the finished ones' results go to the merge.
 
 Every part goes to one of the owner's persistent agents (no temporary subagents). Limits
 (parts, new agents, active parts, steps, time) are enforced in code.
@@ -18,6 +21,7 @@ import asyncio
 import time
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,8 +32,8 @@ from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.chat import Conversation, Message
 from app.models.task import Task
-from app.orchestrator.messaging import format_inputs, inbox
-from app.orchestrator.parts import create_subtasks, owner_agents, owner_models
+from app.orchestrator.messaging import format_inputs, inbox, send_message
+from app.orchestrator.parts import create_subtasks, owner_agents, owner_models, redo_subtasks
 from app.orchestrator.plan import Plan, PlanError, parse_plan
 from app.orchestrator.prompts import planning_system, synthesis_system
 from app.orchestrator.scheduler import WAITING_FOR_SUBTASKS
@@ -64,6 +68,10 @@ async def inputs_for(db: AsyncSession, agent: Agent, run_id: uuid.UUID) -> str:
     return format_inputs(messages, names)
 
 
+def _plan_of(stored: dict[str, Any] | None) -> Plan:
+    return Plan.model_validate({k: v for k, v in (stored or {}).items() if k != "warnings"})
+
+
 def with_owner_context(system: str, setup: RunSetup) -> str:
     """The Orchestrator's protocol prompt, then the owner's form of address (an
     instruction), then saved memory (data, always last)."""
@@ -79,10 +87,10 @@ class OrchestratorRuntime(NativeRuntime):
             if setup.run.phase in (None, "planning"):
                 await self._plan(ctx, setup, segment_started)
             elif setup.run.phase == "approved":  # Sprint 18: the owner approved the plan
-                plan = Plan.model_validate(
-                    {k: v for k, v in (setup.run.plan or {}).items() if k != "warnings"}
-                )
-                await self._delegate(ctx, plan)
+                await self._delegate(ctx, _plan_of(setup.run.plan))
+            elif setup.run.phase == "continue_plan":
+                if not await self._continue_plan(ctx, setup):
+                    await self._aggregate(ctx, setup, segment_started)  # nothing left to redo
             else:
                 await self._aggregate(ctx, setup, segment_started)
 
@@ -102,7 +110,7 @@ class OrchestratorRuntime(NativeRuntime):
                 "max_steps_exceeded", f"The orchestrator used all {setup.max_steps} steps."
             )
         await self._ensure_working(ctx)
-        await self._budget_gate(ctx)
+        await self._budget_gate(ctx, setup.target)
         request = ChatRequest(
             model=setup.target.model,
             messages=await self._with_pictures(ctx, transcript, {}),
@@ -206,6 +214,11 @@ class OrchestratorRuntime(NativeRuntime):
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
             run.phase = "awaiting_plan"
+            # expires after PLAN_APPROVAL_TTL_HOURS (plan_approval.expire_plan_approvals)
+            task.extra = {
+                **(task.extra or {}),
+                "plan_approval_since": datetime.now(UTC).isoformat(),
+            }
             await set_task_status(db, task, TaskStatus.WAITING, reason=PLAN_APPROVAL, run=run)
             if agent.current_task_id == task.id:
                 await release_agent(db, agent, to=AgentStatus.IDLE, reason="plan_needs_approval")
@@ -270,6 +283,72 @@ class OrchestratorRuntime(NativeRuntime):
             await self._wait_for_subtasks(db, agent, task, run)
             await bus.commit(db)
 
+    async def _continue_plan(self, ctx: RunContext, setup: RunSetup) -> bool:
+        """The saved plan of the attempt this one continues: its finished parts are kept (their
+        results go to this run's merge), the others run again. False: nothing to redo."""
+        async with ctx.sessionmaker() as db:
+            agent = await lock_agent(db, ctx.agent_id)
+            task = await lock_task(db, ctx.task_id)
+            run = await lock_run(db, ctx.run_id)
+            if TaskStatus(task.status) != TaskStatus.RUNNING:
+                return True
+            old_run = await db.get(AgentRun, uuid.UUID(str(run.state["continue_plan"])))
+            assert old_run is not None and old_run.plan is not None
+            plan = _plan_of(old_run.plan)
+            old_parts = list(
+                (
+                    await db.execute(
+                        select(Task).where(
+                            Task.parent_task_id == old_run.task_id,
+                            Task.task_type == TaskType.SUBTASK.value,
+                        )
+                    )
+                ).scalars()
+            )
+            # key → the finished task; earlier continuations' finished parts count too
+            done: dict[str, str] = dict((old_run.state or {}).get("carried") or {})
+            done |= {
+                str(p.extra["key"]): str(p.id)
+                for p in old_parts
+                if p.status == TaskStatus.COMPLETED.value and (p.extra or {}).get("key")
+            }
+            for task_id in done.values():
+                finished = await db.get(Task, uuid.UUID(task_id))
+                sender = await db.get(Agent, finished.agent_id) if finished else None
+                if finished is not None and sender is not None:
+                    await send_message(
+                        db,
+                        sender=sender,
+                        receiver=agent,
+                        message_type="task_result",
+                        summary=f"{finished.title}: completed (earlier attempt)",
+                        result=finished.result,
+                        task_id=finished.id,
+                        tree_run=run.id,
+                    )
+            run.plan = old_run.plan
+            run.state = {
+                **run.state,
+                "carried": done,
+                "max_active_parts": ctx.settings.max_active_parts_per_run,
+            }
+            setup.run.plan, setup.run.state = run.plan, run.state
+            redo = await redo_subtasks(
+                db,
+                orchestrator=agent,
+                parent_task=task,
+                plan=plan,
+                done=done,
+                earlier={str(p.extra["key"]): p.agent_id for p in old_parts if p.extra},
+            )
+            if redo:
+                run.phase = "delegating"
+                await self._wait_for_subtasks(db, agent, task, run)
+            else:  # straight to the merge; a restart must not send the results twice
+                run.phase = "aggregating"
+            await bus.commit(db)
+        return bool(redo)
+
     async def _wait_for_subtasks(
         self, db: AsyncSession, agent: Agent, task: Task, run: AgentRun
     ) -> None:
@@ -293,17 +372,15 @@ class OrchestratorRuntime(NativeRuntime):
                     )
                 ).scalars()
             )
-            plan = Plan.model_validate(
-                {k: v for k, v in (setup.run.plan or {}).items() if k != "warnings"}
-            )
-            completed = [
-                c
-                for c in children
-                if c.status == TaskStatus.COMPLETED.value and c.task_type == TaskType.SUBTASK.value
-            ]
+            plan = _plan_of(setup.run.plan)
+            parts = [c for c in children if c.task_type == TaskType.SUBTASK.value]
             inputs = await inputs_for(db, setup.agent, ctx.run_id)
-        if not completed:
-            raise LimitExceeded("subtasks_failed", "None of the subtasks finished successfully.")
+        # Invariant 10: a plan is completed only when every part is.
+        carried = (setup.run.state or {}).get("carried") or {}
+        unfinished = [p for p in parts if p.status != TaskStatus.COMPLETED.value]
+        if unfinished or not (parts or carried):
+            await self._fail_parts(ctx, parts, unfinished, len(carried))
+            return
 
         async with ctx.sessionmaker() as db:
             run = await lock_run(db, ctx.run_id)
@@ -318,6 +395,24 @@ class OrchestratorRuntime(NativeRuntime):
         system = with_owner_context(synthesis_system(review=plan.review, spec=spec), setup)
         result = await self._call(ctx, setup, system, transcript, segment_started)
         await self._complete(ctx, result.text)
+
+    async def _fail_parts(
+        self, ctx: RunContext, parts: list[Task], unfinished: list[Task], carried: int
+    ) -> None:
+        """Not every part finished: the plan fails (no merge is paid for), and says which
+        parts did what. «Продолжить» runs only the unfinished ones again."""
+        total = len(parts) + carried
+        lines = [f"- {carried} part(s) completed in an earlier attempt"] if carried else []
+        for p in parts:
+            reason = (p.error_message or p.status_reason) if p in unfinished else None
+            lines.append(f"- {p.title}: {p.status}" + (f" — {reason}" if reason else ""))
+        names = ", ".join(f"«{p.title}»" for p in unfinished)
+        message = f"{total - len(unfinished)} of {total} parts finished" + (
+            f"; not finished: {names}" if names else ""
+        )
+        await self._fail(
+            ctx, "subtasks_failed", message, result="Parts of the plan:\n" + "\n".join(lines)
+        )
 
     async def _owner_notes(self, ctx: RunContext) -> tuple[str, list[str]]:
         """What the owner wrote to the whole task (the parts at work got it too), and the
@@ -353,9 +448,15 @@ class OrchestratorRuntime(NativeRuntime):
         await self._report_to_chat(ctx)
 
     async def _fail(
-        self, ctx: RunContext, code: str, message: str, *, error_id: str | None = None
+        self,
+        ctx: RunContext,
+        code: str,
+        message: str,
+        *,
+        error_id: str | None = None,
+        result: str | None = None,
     ) -> None:
-        await super()._fail(ctx, code, message, error_id=error_id)
+        await super()._fail(ctx, code, message, error_id=error_id, result=result)
         await self._report_to_chat(ctx)
 
     async def _report_to_chat(self, ctx: RunContext) -> None:

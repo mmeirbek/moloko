@@ -30,8 +30,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import lock_agent, task_payload
-from app.agents.waiting import has_room
 from app.agents.state import AgentType, TaskStatus, TaskType
+from app.agents.waiting import has_room
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus

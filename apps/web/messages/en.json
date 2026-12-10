@@ -735,7 +735,7 @@
       "output_truncated": "The model's replies kept getting cut off by the length limit — the task was stopped. Split it into smaller parts.",
       "max_steps_exceeded": "The agent used all its steps without finishing. Raise the step limit or split the task.",
       "run_timeout": "The task ran past its time limit.",
-      "subtasks_failed": "None of the parts of the task finished.",
+      "subtasks_failed": "Not every part of the task finished, so nothing was merged. “Continue” runs only the unfinished parts again and keeps the finished ones.",
       "internal_error": "The agent hit an internal error — it was logged.",
       "invalid_plan": "The Orchestrator made an invalid plan.",
       "budget_exceeded": "The monthly spending limit was reached.",

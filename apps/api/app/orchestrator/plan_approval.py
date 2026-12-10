@@ -5,14 +5,17 @@ switch, and not "full access for all agents"), the task waits with the reason
 ``plan_approval`` and the Orchestrator is free for other work. The owner approves (the parts are
 created) or rejects with feedback (the Orchestrator plans again with the feedback as an owner
 note). Both continue through the same line as a finished plan (``app/agents/waiting.py``).
+A waiting plan holds none of the Orchestrator's plan slots, and is cancelled when nobody answers
+within ``PLAN_APPROVAL_TTL_HOURS``.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import lock_run, lock_task, set_task_reason
 from app.agents.state import TaskStatus
@@ -20,6 +23,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, NotFound
 from app.events import bus
 from app.models.system import SystemSetting
+from app.models.task import Task
 
 PLAN_APPROVAL = "plan_approval"
 PLAN_DECIDED = "plan_decided"
@@ -95,3 +99,51 @@ async def decide(
         payload={"approved": approve},
     )
     await set_task_reason(db, task, PLAN_DECIDED)
+
+
+async def expire_plan_approvals(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    settings: Settings,
+    *,
+    now: datetime | None = None,
+) -> int:
+    """Worker sweeper: a plan nobody answered within PLAN_APPROVAL_TTL_HOURS is cancelled
+    (the owner can continue it or start over). Returns how many."""
+    from app.services.audit import AuditService
+    from app.services.tasks import TaskService  # tasks → orchestrator at import time
+
+    now = now or datetime.now(UTC)
+    ttl = timedelta(hours=settings.plan_approval_ttl_hours)
+    async with sessionmaker() as db:
+        rows = (
+            await db.execute(
+                select(Task.id, Task.extra, Task.updated_at).where(
+                    Task.status == TaskStatus.WAITING.value, Task.status_reason == PLAN_APPROVAL
+                )
+            )
+        ).all()
+    due = [task_id for task_id, extra, updated_at in rows if _since(extra, updated_at) + ttl <= now]
+    count = 0
+    for task_id in due:
+        async with sessionmaker() as db:
+            task = await lock_task(db, task_id)
+            if task.status != TaskStatus.WAITING.value or task.status_reason != PLAN_APPROVAL:
+                continue
+            await TaskService(db, None)._cancel_tree(task, "plan_approval_expired")
+            await AuditService(db).record(
+                "task.cancelled",
+                "success",
+                actor_type="system",
+                user_id=task.user_id,
+                resource_type="task",
+                resource_id=str(task.id),
+                details={"reason": "plan_approval_expired"},
+            )
+            await bus.commit(db)
+            count += 1
+    return count
+
+
+def _since(extra: dict[str, object] | None, updated_at: datetime) -> datetime:
+    value = (extra or {}).get("plan_approval_since")
+    return datetime.fromisoformat(value) if isinstance(value, str) else updated_at

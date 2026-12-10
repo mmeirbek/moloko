@@ -532,6 +532,7 @@ class NativeRuntime:
                 if fallback is None:
                     raise
                 target = fallback
+                await self._budget_gate(ctx, target)  # the agent's own model may cost money
                 request = replace(request, model=target.model)
                 result = await ctx.control.guard(ctx.gateway.complete(target, request))
             steps += 1
@@ -820,7 +821,13 @@ class NativeRuntime:
             await bus.commit(db)
 
     async def _fail(
-        self, ctx: RunContext, code: str, message: str, *, error_id: str | None = None
+        self,
+        ctx: RunContext,
+        code: str,
+        message: str,
+        *,
+        error_id: str | None = None,
+        result: str | None = None,
     ) -> None:
         error = (code, message, error_id or new_error_id())
         logger.warning(
@@ -833,7 +840,9 @@ class NativeRuntime:
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
             try:
-                await set_task_status(db, task, TaskStatus.FAILED, error=error, run=run)
+                await set_task_status(
+                    db, task, TaskStatus.FAILED, error=error, run=run, result=result
+                )
             except InvalidTransition:
                 return
             await turns.close_open(db, run.id, "failed", agent_id=agent.id, error_code=code)
