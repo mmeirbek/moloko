@@ -162,9 +162,6 @@ async def _signed_in(
         details={"changed": ["oauth_login"], "scopes": answer.scope},
     )
     await bus.commit(db)
-    from app.codex.github import sync_github  # Codex's git and gh act as the owner too
-
-    await sync_github(db, settings, row.user_id)
 
 
 async def poll_due(

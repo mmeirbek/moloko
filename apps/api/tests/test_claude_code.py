@@ -391,6 +391,10 @@ async def _app(
 
 
 async def _agent(client: httpx.AsyncClient) -> dict[str, Any]:
+    """An agent working with a Claude Code model: it needs full access (check_cli_model)."""
+    from tests.test_full_access import full_access_for_all
+
+    assert (await full_access_for_all(client)).status_code == 200
     headers = await csrf_headers(client)
     provider = await client.post(
         "/api/v1/providers", json={"kind": "claude_code", "name": "Claude Code"}, headers=headers

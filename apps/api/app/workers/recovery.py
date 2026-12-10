@@ -2,9 +2,9 @@
 
 1. ``running`` tasks were interrupted: their open turn is closed as ``interrupted``. If
    the checkpoint shows no side-effecting operation in flight → back to ``queued``
-   (resume from the checkpoint). Otherwise → ``waiting`` with
-   reason ``unknown_outcome``: the user decides — we never auto-repeat an operation
-   whose outcome is unknown.
+   (resume from the checkpoint); an agent CLI's turn with a session to go on in counts as
+   resumable. Otherwise → ``waiting`` with reason ``unknown_outcome``: the user decides — we
+   never auto-repeat an operation whose outcome is unknown.
 2. ``queued`` tasks are (re-)enqueued.
 3. ``waiting`` / ``waiting_approval`` tasks stay as they are.
 4. Agents that look active without an active task are reset.
@@ -19,11 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import (
+    hold_unknown_outcome,
     lock_agent,
     lock_run,
     lock_task,
     release_agent,
-    set_agent_status,
     set_task_status,
 )
 from app.agents.state import (
@@ -64,29 +64,10 @@ async def recover(
                 db, run.id, "interrupted", agent_id=task.agent_id, error_code="restarted"
             )
             in_flight = (run.state or {}).get("in_flight")
-            if in_flight and in_flight.get("side_effects"):
-                await set_task_status(
-                    db, task, TaskStatus.WAITING, reason="unknown_outcome", run=run
-                )
-                await bus.emit(
-                    db,
-                    user_id=task.user_id,
-                    type="task.updated",
-                    task_id=task.id,
-                    agent_id=task.agent_id,
-                    run_id=run.id,
-                    payload={
-                        "reason": "unknown_outcome",
-                        "operation": in_flight,
-                        "needs_user_decision": True,
-                    },
-                )
-                if task.agent_id:
-                    agent = await lock_agent(db, task.agent_id)
-                    if AgentStatus(agent.status) in (AgentStatus.WORKING, AgentStatus.PLANNING):
-                        await set_agent_status(
-                            db, agent, AgentStatus.WAITING, reason="unknown_outcome"
-                        )
+            # A CLI turn (Codex, Claude Code) goes on in its own session after a restart
+            # (``resumable``): the driver sends a short note instead of the task.
+            if in_flight and in_flight.get("side_effects") and not in_flight.get("resumable"):
+                await hold_unknown_outcome(db, task, run, in_flight)
                 stats["needs_decision"] += 1
             else:
                 await set_task_status(

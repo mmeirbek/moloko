@@ -47,6 +47,11 @@ export function hasFullAccess(agent?: Pick<AgentOut, "agent_type" | "full_access
 }
 
 /** The body of PUT /agents/{id}/full-access: the password only when turning it on. */
+/** Claude Code and Codex models: the CLI does the task with its own tools (backend: check_cli_model). */
+export function isCliModel(providerKind: string): boolean {
+  return providerKind === "claude_code" || providerKind === "codex";
+}
+
 export function fullAccessBody(enabled: boolean, password = ""): AgentFullAccessUpdate {
   return enabled ? { enabled, password } : { enabled };
 }

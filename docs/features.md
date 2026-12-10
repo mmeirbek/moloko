@@ -399,7 +399,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
   *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Files you send to the task
+  folder, with full access there: commands, file edits, web search. Because the agent's tool
+  settings cannot limit the CLI, only an agent with «Полный доступ» can have such a model (the
+  agent form says so next to the model). If the server restarts or you pause it mid-task, it
+  goes on in the same session from where it stopped instead of starting the task over. Files you send to the task
   land in its `inbox/` where the agent opens them (an iPhone photo also gets a JPEG copy there,
   which the message names, since the CLIs view JPEG, not HEIC), and the photos go to the model
   itself with your message. Each step shows in the task's
@@ -411,16 +414,17 @@ Coming next: view stats and a learning loop, automatic posting, music.
   the server is connected by itself — its models simply appear, no «Connect» needed (a provider
   or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
   truly no model: no subscription sign-in, no free model, no API key.
-- **Private repositories in Claude Code tasks.** With GitHub connected, a Claude Code agent
+- **Private repositories in Claude Code and Codex tasks.** With GitHub connected, such an agent
   clones your repositories (private ones too) with plain `git clone https://github.com/…`, works
   on them with git as usual and pushes a branch; moloko's server adds the credentials, so the
-  token never reaches the agent. Clone and fetch work for the repositories you allowed; a push
-  waits for your approval (or «Одобрить и больше не спрашивать» for that repository) — git tells
-  the agent to push again later, and the task keeps going meanwhile. Pull requests open with your
-  approval too, and so do new repositories («Создать репозиторий»: private unless you ask for a
-  public one; added to your allowed repositories if you keep a list). The agent needs «Коммит
-  нескольких файлов» (`github_commit_files`) among its tools (or full access) to push,
-  «Открыть pull request» to open one and «Создать репозиторий» to create one.
+  token never reaches the agent. Clone and fetch work for the repositories you allowed. These
+  agents have full access, so a push, a pull request («Открыть pull request») and a new
+  repository («Создать репозиторий»: private unless you ask for a public one; added to your
+  allowed repositories if you keep a list) go through without asking — unless you set
+  «спрашивать» for «Коммит нескольких файлов» (`github_commit_files`, which covers a push) or
+  for those tools in the agent's settings. Then a push waits for your approval (or «Одобрить и
+  больше не спрашивать» for that repository): git tells the agent to push again later, and the
+  task keeps going meanwhile.
 
 ## 📐 Coding tasks: spec first
 

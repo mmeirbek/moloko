@@ -6,28 +6,36 @@ chat, keeps its usage, its thread (to go on with the owner's notes) and its fina
 
 Codex acts inside the codex container — the isolation boundary — not through
 app/tools/runner.py, so its actions are records here (``agent.codex_step``), not tool calls.
+GitHub reaches it the way it reaches Claude Code (services/agent_github.py): git through
+moloko's proxy and moloko's GitHub tools over MCP, with a short-lived task key per turn; the
+GitHub token never reaches the codex service.
 """
 
 from __future__ import annotations
 
 import time
 from collections.abc import Sequence
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from app.codex.client import CodexClient
-from app.providers.base import ProviderError, Usage
+from app.providers.base import ProviderError, RemoteTools, Usage
 from app.runtimes.cli_run import (
     EXCERPT,
     drop_notes,
     emit_step,
+    first_prompt,
+    guarded,
     open_cli_turn,
     peek_notes,
     record_usage,
     save_state,
+    session_started,
     skills_section,
     take_notes,
     turn_pictures,
 )
+from app.services import agent_github
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -103,68 +111,95 @@ async def run_with_codex(
     async with ctx.sessionmaker() as db:
         workspace = await workspace_for_task(db, ctx.settings, ctx.task_id)
         await db.commit()
+        github = await agent_github.for_task(db, ctx.settings, ctx.user_id)
     thread_id: str | None = (setup.run.state or {}).get("codex_thread_id")
     steps = setup.steps
     final = ""
-    text: str = codex_prompt(system + await skills_section(ctx, setup, workspace.id), prompt)
+    skills = await skills_section(ctx, setup, workspace.id)
+    task = codex_prompt(f"{system}{skills}\n\n{github.instruction}", prompt)
+    text = await first_prompt(ctx, setup, thread_id, task)
+    if text != task:
+        pictures = ()  # going on after a cut-off turn: the thread has them already
     started = time.monotonic()
-    while True:
-        await runtime._ensure_working(ctx)
-        images = await turn_pictures(ctx, workspace.id, pictures)
-        await open_cli_turn(ctx, setup, text, images)
-        completed = False
-        exit_code: int | None = None
-        stderr = ""
-        steered_at = 0.0
-        async for event in client.run(
-            cwd=str(workspace.id),
-            prompt=text,
-            model=setup.target.model,
-            thread_id=thread_id,
-            images=images,
-        ):
-            await ctx.control.check()  # pause / stop: leaving the stream ends Codex
-            kind = event.get("type")
-            if thread_id and time.monotonic() - steered_at >= STEER_EVERY_SECONDS:
-                # The owner wrote while Codex works: into the running turn (app-server).
-                steered_at = time.monotonic()
-                count, note = await peek_notes(ctx)
-                if count and await client.steer(thread_id, note):
-                    await drop_notes(ctx, count)
-            if kind == "thread.started" and event.get("thread_id"):
-                thread_id = str(event["thread_id"])
-                await save_state(ctx, {"codex_thread_id": thread_id})
-            elif kind == "item.completed" and isinstance(event.get("item"), dict):
-                item = event["item"]
-                if item.get("type") == "agent_message" and item.get("text"):
-                    final = str(item["text"])
-                    steps += 1
-                    await emit_step(
-                        ctx, steps, "agent.message", {"step": steps, "text": final[:EXCERPT]}
-                    )
-                elif (shown := step_of(item)) is not None:
-                    steps += 1
-                    await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **shown})
-            elif kind == "turn.completed":
-                completed = True
-                await _usage(ctx, setup, event.get("usage") or {})
-                await runtime._snapshot(ctx, "turn")
-            elif kind in ("turn.failed", "error"):
-                error = event.get("error") if kind == "turn.failed" else event
-                raise failure(str((error or {}).get("message", "Codex failed")))
-            elif kind == "moloko.exit":
-                exit_code = int(event.get("code") or 0)
-                stderr = str(event.get("stderr") or "")
-        if not completed:
-            raise failure(
-                stderr.strip().splitlines()[-1] if stderr.strip() else f"Codex exited ({exit_code})"
+
+    def elapsed() -> float:
+        return setup.elapsed + time.monotonic() - started
+
+    try:
+        while True:
+            await runtime._ensure_working(ctx)
+            images = await turn_pictures(ctx, workspace.id, pictures)
+            await open_cli_turn(ctx, setup, text, images, cli="codex", session=thread_id)
+            git = mcp = None
+            if github.on:  # a fresh task key for each turn: GitHub through moloko
+                key = agent_github.mint_key(
+                    ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id)
+                )
+                git = RemoteTools(ctx.settings.agent_git_url.strip(), key)
+                if ctx.settings.chat_mcp_url.strip():
+                    mcp = RemoteTools(ctx.settings.chat_mcp_url.strip(), key)
+            completed = False
+            exit_code: int | None = None
+            stderr = ""
+            steered_at = 0.0
+            events = client.run(
+                cwd=str(workspace.id),
+                prompt=text,
+                model=setup.target.model,
+                thread_id=thread_id,
+                images=images,
+                mcp=mcp,
+                git=git,
+                git_user=github.login,
             )
-        # The owner wrote while Codex worked: it goes on in the same thread with the notes.
-        notes, pictures = await take_notes(ctx)
-        if not notes:
-            break
-        text = notes
-    await save_state(ctx, {"elapsed_seconds": setup.elapsed + time.monotonic() - started})
+            # Closed at once when we leave (a stop, a pause, the time limit): the service
+            # interrupts Codex's turn as soon as the connection closes.
+            async with aclosing(events):
+                async for event in guarded(ctx, events):
+                    kind = event.get("type")
+                    if thread_id and time.monotonic() - steered_at >= STEER_EVERY_SECONDS:
+                        # The owner wrote while Codex works: into the running turn (app-server).
+                        steered_at = time.monotonic()
+                        count, note = await peek_notes(ctx)
+                        if count and await client.steer(thread_id, note):
+                            await drop_notes(ctx, count)
+                    if kind == "thread.started" and event.get("thread_id"):
+                        thread_id = str(event["thread_id"])
+                        await session_started(ctx, "codex_thread_id", thread_id)
+                    elif kind == "item.completed" and isinstance(event.get("item"), dict):
+                        item = event["item"]
+                        if item.get("type") == "agent_message" and item.get("text"):
+                            final = str(item["text"])
+                            steps += 1
+                            message = {"step": steps, "text": final[:EXCERPT]}
+                            await emit_step(ctx, steps, "agent.message", message, elapsed=elapsed())
+                        elif (shown := step_of(item)) is not None:
+                            steps += 1
+                            step = {"step": steps, **shown}
+                            await emit_step(ctx, steps, "agent.codex_step", step, elapsed=elapsed())
+                    elif kind == "turn.completed":
+                        completed = True
+                        await _usage(ctx, setup, event.get("usage") or {})
+                        await runtime._snapshot(ctx, "turn")
+                    elif kind in ("turn.failed", "error"):
+                        error = event.get("error") if kind == "turn.failed" else event
+                        raise failure(str((error or {}).get("message", "Codex failed")))
+                    elif kind == "moloko.exit":
+                        exit_code = int(event.get("code") or 0)
+                        stderr = str(event.get("stderr") or "")
+            if not completed:
+                raise failure(
+                    stderr.strip().splitlines()[-1]
+                    if stderr.strip()
+                    else f"Codex exited ({exit_code})"
+                )
+            # The owner wrote while Codex worked: it goes on in the same thread with the notes.
+            notes, pictures = await take_notes(ctx)
+            if not notes:
+                break
+            text = notes
+    finally:  # also when stopped, paused or failed: the time it ran counts
+        await save_state(ctx, {"elapsed_seconds": elapsed()})
     return final
 
 

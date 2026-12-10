@@ -3,10 +3,17 @@ its usage and the owner's notes the same way, so the task page shows either one 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import TYPE_CHECKING, Any
 
-from app.agents.engine import lock_run, lock_task, raise_task_progress, step_progress
+from app.agents.control import Interrupted, Signal
+from app.agents.engine import (
+    hold_unknown_outcome,
+    lock_run,
+    lock_task,
+    raise_task_progress,
+    step_progress,
+)
 from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.providers.base import ImagePart, Usage
@@ -17,6 +24,12 @@ if TYPE_CHECKING:
     from app.runtimes.native import RunSetup
 
 EXCERPT = 2000
+# What a CLI is sent when its run goes on after it was cut off mid-turn (a worker restart, a
+# pause): never the task again — what it already did (pushes, pull requests, new repositories)
+# would happen twice.
+RESUME_NOTE = (
+    "Работа была прервана перезапуском. Проверь, что уже сделано, и продолжи с того места."  # noqa: RUF001
+)
 
 
 async def save_state(ctx: RunContext, values: dict[str, Any]) -> None:
@@ -36,11 +49,47 @@ async def turn_pictures(
     return await load_pictures(ctx.settings, workspace_dir(ctx.settings, workspace_id), pictures)
 
 
-async def open_cli_turn(
-    ctx: RunContext, setup: RunSetup, prompt: str, pictures: Sequence[ImagePart] = ()
-) -> None:
-    """One prompt to the CLI (the task, or the owner's notes) is one turn of the run."""
+def cut_off_turn(state: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The CLI turn this run was in when it was cut off (a restart, a pause), if any."""
+    in_flight = (state or {}).get("in_flight")
+    return in_flight if isinstance(in_flight, dict) and in_flight.get("cli") else None
+
+
+async def first_prompt(ctx: RunContext, setup: RunSetup, session: str | None, task: str) -> str:
+    """What the run's first CLI turn sends: the task — or, when this run was cut off in the
+    middle of a turn, a short note into the same session. Without a session to go on in the
+    outcome is unknown, and the task waits for the owner instead (Interrupted)."""
+    cut_off = cut_off_turn(setup.run.state)
+    if cut_off is None:
+        return task
+    if session:
+        return RESUME_NOTE
     async with ctx.sessionmaker() as db:
+        task_row = await lock_task(db, ctx.task_id)
+        run = await lock_run(db, ctx.run_id)
+        await hold_unknown_outcome(db, task_row, run, cut_off)
+        await bus.commit(db)
+    raise Interrupted(Signal.PAUSE)  # the run stops here; the task is waiting, not failed
+
+
+async def open_cli_turn(
+    ctx: RunContext,
+    setup: RunSetup,
+    prompt: str,
+    pictures: Sequence[ImagePart] = (),
+    *,
+    cli: str,
+    session: str | None,
+) -> None:
+    """One prompt to the CLI (the task, or the owner's notes) is one turn of the run. Until it
+    ends, the run's checkpoint marks it in flight: it has side effects, and it can go on after
+    a restart only in its session (``resumable``; set once the CLI names its session)."""
+    async with ctx.sessionmaker() as db:
+        run = await lock_run(db, ctx.run_id)
+        run.state = {
+            **(run.state or {}),
+            "in_flight": {"cli": cli, "side_effects": True, "resumable": session is not None},
+        }
         await turns.open_turn(
             db,
             user_id=ctx.user_id,
@@ -60,10 +109,41 @@ async def open_cli_turn(
         await bus.commit(db)
 
 
-async def emit_step(ctx: RunContext, steps: int, kind: str, payload: dict[str, Any]) -> None:
+async def session_started(ctx: RunContext, key: str, session: str) -> None:
+    """The CLI named its session (``key`` in the run's state): the turn in flight can now go
+    on in it after a restart."""
+    async with ctx.sessionmaker() as db:
+        run = await lock_run(db, ctx.run_id)
+        state = {**(run.state or {}), key: session}
+        if cut_off_turn(state) is not None:
+            state["in_flight"] = {**state["in_flight"], "resumable": True}
+        run.state = state
+        await bus.commit(db)
+
+
+async def guarded(
+    ctx: RunContext, events: AsyncIterator[dict[str, Any]]
+) -> AsyncIterator[dict[str, Any]]:
+    """The CLI's events, given up as soon as the run is stopped or paused — also while the CLI
+    is silent in a long command (RunControl.guard). Leaving the stream ends the CLI."""
+    while True:
+        try:
+            event = await ctx.control.guard(anext(events))
+        except StopAsyncIteration:
+            return
+        await ctx.control.check()  # a quick stream is checked event by event
+        yield event
+
+
+async def emit_step(
+    ctx: RunContext, steps: int, kind: str, payload: dict[str, Any], *, elapsed: float
+) -> None:
+    """One step the task's chat shows; the run's time so far is saved with it, so a pause or a
+    restart never gives the run its time back."""
     async with ctx.sessionmaker() as db:
         run = await lock_run(db, ctx.run_id)
         run.steps = steps
+        run.state = {**(run.state or {}), "elapsed_seconds": elapsed}
         message = str(payload.get("text") or "") if kind == "agent.message" else None
         await turns.add_item(db, ctx.run_id, payload, output=message)
         task = await lock_task(db, ctx.task_id)
@@ -93,6 +173,8 @@ async def record_usage(
 
     async with ctx.sessionmaker() as db:
         run = await lock_run(db, ctx.run_id)
+        # the turn ended: nothing of it is in flight any more
+        run.state = {k: v for k, v in (run.state or {}).items() if k != "in_flight"}
         total = dict(run.usage or {})
         total["input_tokens"] = total.get("input_tokens", 0) + (usage.input_tokens or 0)
         total["output_tokens"] = total.get("output_tokens", 0) + (usage.output_tokens or 0)

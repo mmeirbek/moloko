@@ -241,3 +241,26 @@ def agent_is_busy(agent: Agent) -> bool:
     return agent.current_task_id is not None or AgentStatus(agent.status) in ACTIVE_AGENT | {
         AgentStatus.PAUSED
     }
+
+
+async def hold_unknown_outcome(
+    db: AsyncSession, task: Task, run: AgentRun, operation: dict[str, Any]
+) -> None:
+    """The run stopped while ``operation`` (one with side effects) was in flight: its outcome is
+    unknown, so it is never repeated by itself — the task waits for the owner, who checks the
+    result and resumes or cancels. The marker is cleared: resuming is the owner's decision."""
+    run.state = {k: v for k, v in (run.state or {}).items() if k != "in_flight"}
+    await set_task_status(db, task, TaskStatus.WAITING, reason="unknown_outcome", run=run)
+    await emit(
+        db,
+        user_id=task.user_id,
+        type="task.updated",
+        task_id=task.id,
+        agent_id=task.agent_id,
+        run_id=run.id,
+        payload={"reason": "unknown_outcome", "operation": operation, "needs_user_decision": True},
+    )
+    if task.agent_id:
+        agent = await lock_agent(db, task.agent_id)
+        if AgentStatus(agent.status) in (AgentStatus.WORKING, AgentStatus.PLANNING):
+            await set_agent_status(db, agent, AgentStatus.WAITING, reason="unknown_outcome")
