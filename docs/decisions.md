@@ -450,7 +450,7 @@ The owner answered a questionnaire on what makes moloko convenient (phone and la
 | 2026-11-04 | **A model the Orchestrator picks must answer as a chat model** (owner's task failed: «Ни одна из частей задачи не выполнилась», `subtasks_failed`). Its parts ran on `gpt-5.2-codex` and `gpt-5-search-api` — imported with all 134 models of the owner's OpenAI account, but OpenAI serves them only through the Responses API / as a search model, so every part got `model_not_found`. Now (1) plans are offered only chat-capable models (`model_profiles.chat_capable`: no speech, pictures, search, embeddings, moderation, completions-only; on api.openai.com itself no `codex` / `-pro` models); (2) when a picked model still refuses a part (`model_not_found` / `bad_request`), the part goes on with its agent's own model, the pick is dropped from the task, and the model is marked `params.not_for_plans` so plans no longer offer it. | Owner's bug report. |
 | 2026-11-04 | **Codex with the ChatGPT sign-in for coding** (owner: «надо использовать Вариант 2 — Codex с входом через ChatGPT, чтоб я мог использовать модели для кодинга»). Spec 13.5 / open question 26.1 — subscription access — decided by the owner, after checking OpenAI's current docs (developers.openai.com → learn.chatgpt.com, 2026-11-04): ChatGPT sign-in for `codex exec` is an officially documented workflow «for enterprise and other trusted private automation» on «trusted private infrastructure» (the owner's Tailscale-only server is that); API keys stay OpenAI's recommendation; `auth.json` is a credential; one sign-in must not serve concurrent jobs or several machines. What we built: service `codex` (`infrastructure/docker/codex.Dockerfile`: the openai/codex release binary 0.166.0, Apache-2.0, SHA-256 pinned for amd64/arm64, plus Python, Node.js 22, git; `apps/api/app/codex_service/server.py`, standard library only) — reached only by backend and worker over its own internal network `codex-rpc` with `CODEX_SERVICE_TOKEN`, out to the internet on `codex-out`; no docker socket, no database, mounts only the workspaces and its `codex-home` (the sign-in; not backed up). The owner signs in inside the container (`codex login --device-auth`); moloko never sees the credentials. One run at a time. Provider kind `codex` (no API key): its models come from `codex debug models`; they do agents' tasks only (a chat request is refused; the chat's pickers hide them). An agent whose model — its own or the Orchestrator's pick for a part — is a Codex model has its task done by `codex exec --json` in the task's workspace (`runtimes/codex_run.py`): our role, memory (fenced as data) and address go first in its prompt; its commands, file changes and searches show as `agent.codex_step` in the task's chat, its messages as the agent's notes; usage goes to the ledger (no price); its thread is kept (`run.state.codex_thread_id`) and the owner's notes continue it; a plan limit is reported as `provider_rate_limited`. Codex acts with its own tools inside its container (the isolation boundary, like the sandbox) — not through `app/tools/runner.py`, which is the deliberate exception to that rule for this runtime; its actions are records, not tool calls. Codex's own sandbox is off (`--dangerously-bypass-approvals-and-sandbox`): bubblewrap cannot nest in the container, and every agent has full access by the owner's decision. | Owner's decision; spec 13.5 checked. |
 | 2026-11-05 | **Codex models answer in the chat too; a text-only model gets the chat without its pictures** (owner: «Провайдер отклонил запрос… кодекс модели не работают»). The owner had made `gpt-6-sol` (Codex) the default model, and the chat refused Codex models (they were for agents' tasks only). Now a chat answer with a Codex model runs `codex exec` in a scratch folder `.codex-chat` of the workspaces volume: the conversation goes as one prompt (Codex keeps no chat history between calls), Codex's messages stream back as they come (whole messages, not tokens), its usage is counted; moloko's chat tools are not passed (Codex has its own); it waits at most 90 s for an agent's Codex run to finish (one run at a time), else «busy». Codex models are shown in the chat's pickers again. Separately, a free model that takes text only (Groq's GPT-OSS answered 400 «messages[1].content must be a string» to a picture) now gets the same request once more with the pictures replaced by a note, instead of failing. | Owner's bug report. |
-| 2026-11-05 | **Codex's commands work, and Codex acts on GitHub as the owner** (a Codex agent wrote: «инструмент не запустился: codex-code-mode-host: No such file or directory»; owner: «молоко надо дать разрешение в мой GitHub-аккаунт, чтоб он мог использовать его смело от моего имени»). (1) Codex 0.166 runs its commands through a helper `codex-code-mode-host`, looked up next to its own binary — now installed from the same release (SHA-256 pinned per architecture), plus `gh` (GitHub CLI, Debian package) and `openssh-client` in the image. (2) The GitHub token the owner saves in Settings → Integrations → GitHub (encrypted in PostgreSQL, as before) is also sent to the codex service (`PUT /v1/github`, internal network + token) when saved and at startup, and removed there when the owner disconnects or turns it off; the service keeps it in `codex-home/moloko-github.json` (0600, not backed up) and gives each Codex run `GH_TOKEN`/`GITHUB_TOKEN`, a git credential helper for https://github.com and the owner's GitHub login as git author (`<login>@users.noreply.github.com`). Codex's commands never see `CODEX_SERVICE_TOKEN`; GitHub tokens are redacted from stderr. The token's own repository and permission choice on GitHub is the limit for Codex (moloko's per-repository allow-list applies to its own GitHub tools only). The settings text now says which permissions to grant: Contents, Issues, Pull requests, Workflows — Read and write; Metadata — Read. | Owner's request. |
+| 2026-11-05 | **Codex's commands work, and Codex acts on GitHub as the owner** (a Codex agent wrote: «инструмент не запустился: codex-code-mode-host: No such file or directory»; owner: «молоко надо дать разрешение в мой GitHub-аккаунт, чтоб он мог использовать его смело от моего имени»). (1) Codex 0.166 runs its commands through a helper `codex-code-mode-host`, looked up next to its own binary — now installed from the same release (SHA-256 pinned per architecture), plus `gh` (GitHub CLI, Debian package) and `openssh-client` in the image. (2) Codex reaches the owner's GitHub the way Claude Code tasks do (2026-12-10, «Private repositories for Claude Code tasks»): no GitHub token ever goes to the codex service; an agent's task gets git through moloko's proxy with a short-lived task key and moloko's GitHub tools over MCP, a chat answer the chat's GitHub reads over MCP. Until 2026-12-10 the service kept the owner's permanent token (`codex-home/moloko-github.json`, removed at its start since) and gave every run `GH_TOKEN` and a credential helper — with `danger-full-access` that let Codex push anywhere and create or delete repositories past the allow-list and the approvals. | Owner's request; the token part replaced for safety. |
 
 ## Sprint 9 — Costs under control (owner request, 2026-11-30)
 
@@ -893,8 +893,8 @@ the owner's behalf (design: `docs/superpowers/specs/2026-12-03-claude-code-drive
 - **One run at a time**, like Codex (a 15 GB laptop, one sign-in); a chat answer waits at most
   90 s. A spoken answer (voice mode) has a line of its own — see «Fast voice mode» below. A stop closes the connection and the service ends the CLI's process group at once, even
   in a long silent step (it watches the socket; the Codex service still waits for the next line).
-- **Not in this sprint:** the owner's GitHub token for Claude Code's `git`/`gh` (Codex has it);
-  driving the sign-in from the web UI (that would relay the sign-in through moloko).
+- **Not in this sprint:** GitHub for Claude Code's `git` (since: «Private repositories for
+  Claude Code tasks»); driving the sign-in from the web UI (that would relay the sign-in through moloko).
 
 ## Phone usability pass (issue #64, 2026-12-03)
 
@@ -1542,7 +1542,8 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
 
 - **Reads in the chat go through moloko, not through a credential in the CLI.** The token must
   not be readable by the model, written to a file or the environment, or reach a log. A git
-  credential helper or `GH_TOKEN` (what Codex has) gives the model's shell the token itself;
+  credential helper or `GH_TOKEN` (what Codex had until 2026-12-10) gives the model's shell the
+  token itself;
   a helper is one `git credential fill` away. Instead the backend serves the agents' GitHub
   **read** tools (`integrations/github_read.py`, shared with `tools/builtin/github.py`, plus new
   `github_list_pulls` and `github_get_pull` with CI checks) through one narrow dispatcher,
@@ -1584,10 +1585,8 @@ repositories». So the model probed `gh auth status`, failed, and reported no ac
   Telegram) gets the CLI's own tools; every other request through Claude Code (plans,
   summaries, memory) is a plain reply (`own_tools: false` → `--tools ""`). The hand-off
   prompt no longer lists reading GitHub as the agents' work.
-- **Codex in the chat** already has the owner's token as `GH_TOKEN` (2026-11-05, owner's
-  decision), so its prompt tells it to read with gh and leave changes to the agents. Gap, not
-  changed here: Codex's gh ignores moloko's per-repository allow-list and could write without an
-  approval if the model disobeys.
+- **Codex in the chat** gets the same reads over MCP (`mcp_servers.moloko` in the run's config,
+  2026-12-10); it no longer has the owner's token.
 - **Gap (closed below, «Private repositories for Claude Code tasks»):** an agent's task run *by
   Claude Code* still had no GitHub credential and no moloko tools, so it could not clone a
   private repository.
@@ -1608,7 +1607,10 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
   helper returns is readable by the model (`git credential fill`), and OAuth App tokens cannot be
   narrowed to one repository or one hour.
 - **How git gets there.** `/v1/run` of the claude-code service takes `git: {url, key, name}`;
-  the service puts git settings in that run's environment (`GIT_CONFIG_*`, git ≥ 2.31):
+  the service puts git settings in that run's environment (`GIT_CONFIG_*`, git ≥ 2.31). Codex
+  tasks get the same since 2026-12-10, through Codex's `shell_environment_policy.set` (Codex
+  builds each command's environment itself and drops names like `*KEY*`/`*TOKEN*`; the
+  app-server is one long-lived process, so the settings travel in each thread's `config`):
   `url.<AGENT_GIT_URL>/github.com/.insteadOf` for `https://github.com/`, `git@github.com:` and
   `ssh://git@github.com/`, and `http.<AGENT_GIT_URL>/.extraHeader = Authorization: Bearer mgt_…`
   for that URL only; the owner's GitHub login as commit author; `GIT_TERMINAL_PROMPT=0`. Nothing
@@ -1665,7 +1667,7 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
   `AGENT_GIT_URL=` (empty) turns it off.
 - **Not covered:** a force push is not told apart from a normal one (GitHub's branch protection
   is the guard for the default branch; the card shows the exact commits); git LFS objects go to
-  GitHub's LFS host, which the proxy does not serve; Codex keeps its own `GH_TOKEN` (2026-11-05).
+  GitHub's LFS host, which the proxy does not serve.
 
 ## Creating GitHub repositories (2026-12-09)
 
@@ -1675,6 +1677,39 @@ The owner asked the chat to create a repository; moloko had no tool for it, so t
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-09 | **`github_create_repository` is `sensitive`, private by default, and joins a non-empty allow-list.** The owner approves every new repository (no «больше не спрашивать»: there is no repository to scope it to); `private` defaults to true (owner: private unless asked for public); the repository starts with a README (`auto_init`). When `allowed_repos` is not empty, the new `owner/name` is added to it (`IntegrationService.allow_created_repo`, audited as the agent). The chat and task prompts say plainly «moloko cannot do that yet» for GitHub actions without a tool, never «no access». | A private repository can be made public later, not unseen. Without a first commit the Git Data API (`github_commit_files`, pull requests) has no branch to build on. Without the allow-list entry the agent could not push to the repository it just created. |
+
+## Agent CLIs as runs of moloko: who, restarts, stops, time (2026-12-10)
+
+Codex and Claude Code do an agent's task with their own tools in their containers, outside
+`tools/runner.py`. Four things followed from that and were wrong.
+
+- **Only an agent with «Полный доступ» works with a CLI model** (`tools/policy.check_cli_model`).
+  The CLI's shell, files and web cannot be limited by `allowed_tools` or the autonomy level, so a
+  CLI model quietly gave any agent full access. Now assigning one to an agent without full
+  access is refused (`cli_model_needs_full_access`, the agent form says why next to the model),
+  a run of such an agent fails with that code before the CLI is called (full access can be taken
+  away after the model was chosen), and the Orchestrator lists CLI models only when some agent
+  may use them, naming those agents; a pick for any other agent falls back to its own model,
+  and a new agent it creates gets the default model instead. The Orchestrator itself may use a
+  CLI model: its calls are plain replies (`ChatRequest.chat` false → Claude Code `--tools ""`,
+  Codex without shell or web search in a read-only sandbox). Under full access a push or a pull
+  request through moloko's gate is allowed like any sensitive tool; the owner's per-tool
+  «спрашивать» (`github_commit_files`, `github_create_pull_request`) still asks.
+- **A turn in flight is marked.** Each CLI turn sets `run.state.in_flight` (`cli`,
+  `side_effects`, `resumable` once the CLI named its session or thread) and clears it when the
+  turn ends. After a restart or a pause in the middle of a turn the run goes on in the same
+  session with a short note («Работа была прервана перезапуском…»), never the task again —
+  pushes, pull requests and new repositories would happen twice. Without a session the outcome
+  is unknown: the task waits for the owner (`unknown_outcome`, recovery or the driver), and
+  resuming it sends the task again on the owner's word.
+- **Stop and pause reach a silent CLI.** The event stream is read under `RunControl.guard`, so a
+  long command that prints nothing no longer keeps the run going; leaving the stream closes the
+  connection and the service ends the CLI.
+- **One time limit.** A task's time is `RUN_TIMEOUT_SECONDS` (or the agent's stricter limit),
+  measured across pauses and restarts for every runtime: a CLI run saves its time with each step
+  and when it stops. `CODEX_RUN_TIMEOUT_SECONDS` and `CLAUDE_CODE_RUN_TIMEOUT_SECONDS` only bound
+  one CLI process in its service (a chat answer, one turn) as a backstop; they never lengthen a
+  task.
 
 ## Dependency register
 

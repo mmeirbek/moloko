@@ -170,6 +170,7 @@
     "passkey_limit_reached": "Too many passkeys. Delete one you no longer use first.",
     "passkey_already_registered": "This passkey is already added.",
     "full_access_not_allowed": "Only your own persistent agents can get full access — not the Orchestrator.",
+    "cli_model_needs_full_access": "Claude Code and Codex models work with full access — turn it on for this agent or choose another model.",
     "password_required": "Enter your moloko password to confirm.",
     "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in.",
     "help_rule_rejected": "I can't take that rule: a rule changes how I answer (length, format, tone, language, how pushy), but it can't make me agree or stay quiet about a mistake or a risk.",
@@ -1104,6 +1105,8 @@
       "specializationHint": "For example: development, research, finance.",
       "modelHint": "If empty, the agent uses the default model from Settings.",
       "modelUnavailable": "Model unavailable (disabled)",
+      "cliNeedsFullAccess": "Claude Code and Codex models work with full access — turn it on for this agent (below, under autonomy), or its tasks won't start.",
+      "cliNeedsFullAccessNew": "Claude Code and Codex models work with full access — turn it on for this agent. Create the agent with another model, turn on full access, then choose this one.",
       "systemPromptHint": "Added to the agent's system prompt in every task.",
       "autonomy": "Autonomy",
       "autonomyLevels": {
@@ -1724,7 +1727,7 @@
   },
   "integrations": {
     "github": {
-      "description": "Agents work on GitHub on your behalf: they read repositories, issues and history, download code, create branches, commits, issues and pull requests. Agents on a Codex model get the same access for git and gh (the official GitHub CLI) — commits carry your GitHub name.",
+      "description": "Agents work on GitHub on your behalf: they read repositories, issues and history, download code, create branches, commits, issues and pull requests. Agents on Codex and Claude Code models use plain git through moloko — the token never reaches them, and commits carry your GitHub name.",
       "error": "Connection error: {error}",
       "connected": "Connected as {login} (token {hint}).",
       "notConnected": "Not connected.",

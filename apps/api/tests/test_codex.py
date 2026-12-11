@@ -92,7 +92,6 @@ def codex_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[st
     monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
     monkeypatch.setattr(server, "TOKEN", "secret-token")
     monkeypatch.setattr(server, "MODE", "exec")  # one `codex exec` per prompt
-    monkeypatch.setattr(server, "GITHUB_FILE", tmp_path / "home" / "moloko-github.json")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -137,20 +136,13 @@ def test_the_service_runs_codex_and_streams_its_events(codex_server: str, tmp_pa
     assert (tmp_path / "stdin").read_text() == "Fix it"
 
 
-def _fake_service(
-    runs: list[dict[str, Any]],
-    replies: list[list[dict[str, Any]]],
-    github: list[dict[str, Any]] | None = None,
-) -> Any:
-    github = github if github is not None else []
-
+def _fake_service(runs: list[dict[str, Any]], replies: list[list[dict[str, Any]]]) -> Any:
     def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.headers["authorization"] == "Bearer t"
         if request.url.path == "/v1/models":
             return httpx2.Response(200, json=[{"id": "gpt-6-sol", "name": "GPT-6 Sol"}])
-        if request.url.path == "/v1/github":
-            github.append(json.loads(request.content))
-            return httpx2.Response(200, json={"ok": True, "github": True})
+        if request.url.path == "/v1/run" and request.method != "POST":
+            return httpx2.Response(404)
         if request.url.path == "/v1/status":
             return httpx2.Response(200, json={"logged_in": True, "mode": "chatgpt", "version": "v"})
         if request.url.path == "/v1/steer":  # an older service: notes wait for the next turn
@@ -214,6 +206,10 @@ async def _codex_app(
 
 
 async def _codex_agent(client: httpx.AsyncClient) -> dict[str, Any]:
+    """An agent working with a Codex model: it needs full access (check_cli_model)."""
+    from tests.test_full_access import full_access_for_all
+
+    assert (await full_access_for_all(client)).status_code == 200
     headers = await csrf_headers(client)
     provider = await client.post(
         "/api/v1/providers", json={"kind": "codex", "name": "Codex (ChatGPT)"}, headers=headers
@@ -380,50 +376,130 @@ async def _owner(app: FastAPI) -> User | None:
         return (await db.execute(select(User))).scalar_one_or_none()
 
 
-def test_codex_runs_with_the_owners_github_access(codex_server: str, tmp_path: Path) -> None:
-    """Saved GitHub access: Codex's git and gh act as the owner; the token never shows."""
+def test_codex_never_gets_a_github_token_and_reaches_github_through_moloko(
+    codex_server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Codex had the owner's permanent GitHub token (GH_TOKEN, a credential helper): it could
+    push anywhere and create or delete repositories past the allow-list and the approvals.
+    Now a task's git goes through moloko's proxy with the task's short-lived key, like Claude
+    Code's, and moloko's GitHub tools come over MCP."""
     auth = {"Authorization": "Bearer secret-token"}
-    token = "github_pat_" + "y" * 40
-    saved = httpx.put(
-        f"{codex_server}/v1/github", headers=auth, json={"token": token, "login": "meirbek"}
+    monkeypatch.setenv("GH_TOKEN", "github_pat_" + "y" * 40)
+    monkeypatch.setenv("GITHUB_TOKEN", "github_pat_" + "y" * 40)
+    assert "GH_TOKEN" not in server.run_env() and "GITHUB_TOKEN" not in server.run_env()
+    assert "CODEX_SERVICE_TOKEN" not in server.run_env()
+    gone = httpx.put(f"{codex_server}/v1/github", headers=auth, json={"token": "x"})
+    assert gone.status_code in (404, 501)  # nothing takes a GitHub token any more
+    key = "mgt_" + "k" * 40
+    resp = httpx.post(
+        f"{codex_server}/v1/run",
+        headers=auth,
+        json={
+            "cwd": "task1",
+            "prompt": "Clone it",
+            "git": {"url": "http://backend:8000/api/v1/git", "key": key, "name": "meirbek"},
+            "mcp": {"url": "http://backend:8000/api/v1/chat-mcp", "key": key},
+        },
     )
-    assert saved.json() == {"ok": True, "github": True}
-    assert oct(server.GITHUB_FILE.stat().st_mode & 0o777) == "0o600"
-    env = server.run_env()
-    assert env["GH_TOKEN"] == token and env["GITHUB_TOKEN"] == token
-    config = {
+    assert resp.status_code == 200
+    args = (tmp_path / "args").read_text().split("\n")
+    config = [args[i + 1] for i, a in enumerate(args) if a == "-c"]
+    [env] = [c for c in config if c.startswith("shell_environment_policy.set=")]
+    assert '"url.http://backend:8000/api/v1/git/github.com/.insteadOf"' in env
+    assert f'"Authorization: Bearer {key}"' in env and '"user.name"' in env
+    assert "credential" not in env and "GH_TOKEN" not in env
+    assert f'mcp_servers.moloko.http_headers={{"Authorization" = "Bearer {key}"}}' in config
+    assert 'mcp_servers.moloko.default_tools_approval_mode="approve"' in config
+    assert key not in server.redact(f"fatal: {key} rejected")
+    bad = httpx.post(
+        f"{codex_server}/v1/run",
+        headers=auth,
+        json={"cwd": "task1", "prompt": "x", "git": {"url": "file:///etc", "key": key}},
+    )
+    assert bad.status_code == 400
+
+
+def test_the_git_settings_reach_codexs_commands() -> None:
+    """Codex builds each command's environment itself and drops names like *KEY*: the git
+    settings go through shell_environment_policy.set, which it applies after that."""
+    git = {"url": "http://backend:8000/api/v1/git", "key": "mgt_" + "k" * 40, "name": ""}
+    config = server.run_config(git, None)
+    env = config["shell_environment_policy.set"]
+    pairs = {
         env[f"GIT_CONFIG_KEY_{i}"]: env[f"GIT_CONFIG_VALUE_{i}"]
         for i in range(int(env["GIT_CONFIG_COUNT"]))
     }
-    assert "x-access-token" in config["credential.https://github.com.helper"]
-    assert config["user.name"] == "meirbek"
-    assert config["user.email"] == "meirbek@users.noreply.github.com"
-    assert "CODEX_SERVICE_TOKEN" not in env
-    assert token not in server.redact(f"fatal: {token} rejected")
-    # taken away again
-    httpx.put(f"{codex_server}/v1/github", headers=auth, json={"token": None})
-    assert "GH_TOKEN" not in server.run_env() and not server.GITHUB_FILE.exists()
+    assert pairs["http.http://backend:8000/api/v1/git/.extraHeader"].endswith(git["key"])
+    assert env["GIT_TERMINAL_PROMPT"] == "0"
+    params = server.thread_params(None, Path("/w"), config)
+    assert params["config"] == config and params["sandbox"] == "danger-full-access"
 
 
-async def test_saving_the_github_token_gives_it_to_codex(
+def test_a_plain_reply_gets_no_shell_and_a_read_only_sandbox(
+    codex_server: str, tmp_path: Path
+) -> None:
+    auth = {"Authorization": "Bearer secret-token"}
+    httpx.post(
+        f"{codex_server}/v1/run",
+        headers=auth,
+        json={"cwd": "task1", "prompt": "Plan it", "own_tools": False},
+    )
+    args = (tmp_path / "args").read_text().split("\n")
+    assert "--dangerously-bypass-approvals-and-sandbox" not in args
+    assert args[args.index("--sandbox") + 1] == "read-only"
+    assert "features.shell_tool=false" in args and 'web_search="disabled"' in args
+    params = server.thread_params(None, Path("/w"), server.run_config(None, None, False), False)
+    assert params["sandbox"] == "read-only" and params["config"]["features.shell_tool"] is False
+
+
+async def test_only_a_chat_answer_gets_codexs_own_tools_and_github_reads(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Orchestrator's plan, memory and outreach calls ran full Codex with its shell."""
+    from app.providers.base import ChatMessage, ChatRequest, RemoteTools
+    from app.providers.codex_provider import CodexProvider
+
+    runs: list[dict[str, Any]] = []
+    app = await _codex_app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [TURN]))
+    provider = CodexProvider(app.state.settings)
+    asked = (ChatMessage(role="user", content="Проверь доступ к GitHub"),)
+    tools = RemoteTools("http://backend:8000/api/v1/chat-mcp", "mcc_" + "k" * 40)
+    await provider.complete(ChatRequest(model="gpt-6-sol", messages=asked))  # a plan…
+    await provider.complete(
+        ChatRequest(model="gpt-6-sol", messages=asked, chat=True, remote_tools=tools)
+    )
+    plan, chat = runs
+    assert plan["own_tools"] is False and "mcp" not in plan
+    assert "own_tools" not in chat and chat["mcp"] == {"url": tools.url, "key": tools.key}
+
+
+async def test_a_codex_task_gets_a_task_key_never_the_github_token(
     app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.integrations import github as gh
+    from app.services import agent_github
     from tests.test_tools_integrations import github_mock
 
-    sent: list[dict[str, Any]] = []
-    app = await _codex_app(app_factory, tmp_path, monkeypatch, _fake_service([], [TURN], sent))
+    runs: list[dict[str, Any]] = []
+    app = await _codex_app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [TURN]))
     monkeypatch.setattr(gh, "TRANSPORT", github_mock([]))
     token = "github_pat_" + "z" * 40
     async with logged_in_client(app) as client:
-        headers = await csrf_headers(client)
         resp = await client.put(
-            "/api/v1/integrations/github", json={"token": token}, headers=headers
+            "/api/v1/integrations/github",
+            json={"token": token},
+            headers=await csrf_headers(client),
         )
         assert resp.status_code == 200, resp.text
-        assert sent[-1] == {"token": token, "login": "owner"}
-        await client.put("/api/v1/integrations/github", json={"enabled": False}, headers=headers)
-    assert sent[-1] == {"token": None, "login": None}  # switched off: Codex loses it
+        agent = await _codex_agent(client)
+        await run_agent(client, agent["id"], "Склонируй me/app")
+        await drain(app, app.state.queue)
+    [call] = runs
+    assert token not in json.dumps(call)
+    key = agent_github.read_key(app.state.settings, call["git"]["key"])
+    assert key is not None and str(key.task_id) and call["git"]["name"] == "owner"
+    assert call["mcp"]["key"] == call["git"]["key"]
+    assert "git clone https://github.com/" in call["prompt"]
 
 
 def test_codex_exec_gets_the_pictures_as_image_files_removed_after_the_run(

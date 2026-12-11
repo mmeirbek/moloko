@@ -3,7 +3,9 @@
 a chat answer runs too (owner: «кодекс модели не работают» — the chat's default was a Codex
 model): the conversation goes to Codex as one prompt in a scratch folder of its own, with the
 pictures the owner attached as image inputs, and its reply streams back message by message
-(Codex streams whole messages, not tokens)."""
+(Codex streams whole messages, not tokens). Only a chat answer (``ChatRequest.chat``) gets
+Codex's own tools and moloko's GitHub reads over MCP (``req.remote_tools``); every other
+request (a plan, a summary, memory) is a plain reply without a shell."""
 
 from __future__ import annotations
 
@@ -99,7 +101,8 @@ class CodexProvider:
         return result
 
     async def stream(self, req: ChatRequest) -> AsyncIterator[ChatChunk]:
-        # moloko's chat tools are not passed on: Codex has its own (search, commands)
+        # moloko's own tools reach a chat answer over MCP (GitHub reads); a request that is not
+        # a chat answer (a plan, a summary, memory) is a plain reply without Codex's tools
         self._folder.mkdir(parents=True, exist_ok=True)
         texts: list[str] = []
         usage = Usage()
@@ -112,6 +115,8 @@ class CodexProvider:
             model=req.model,
             thread_id=None,
             wait_seconds=CHAT_WAIT_SECONDS,
+            own_tools=req.chat,
+            mcp=req.remote_tools if req.chat else None,
         ):
             kind = event.get("type")
             raw_item = event.get("item")

@@ -4,19 +4,30 @@ tasks. Only the backend and the worker reach it (their own network, a shared tok
 signs in once inside the container: ``docker compose exec codex codex login --device-auth``.
 
 The container is the sandbox (no docker socket, no database, only the agents' workspaces and
-its own home with ``auth.json``), so Codex runs with its own sandbox off. One run at a time:
-OpenAI says one ``auth.json`` must not serve concurrent jobs. Standard library only — this file
-is copied into the image as it is (infrastructure/docker/codex.Dockerfile).
+its own home with ``auth.json``), so an agent's task runs with Codex's own sandbox off. One run
+at a time: OpenAI says one ``auth.json`` must not serve concurrent jobs. Standard library only —
+this file is copied into the image as it is (infrastructure/docker/codex.Dockerfile).
+
+No GitHub credential ever comes here (no ``GH_TOKEN``, no credential helper, nothing in a
+file). ``git`` (an agent's task): GitHub URLs are rewritten to moloko's git proxy and the
+task's short-lived key goes along as a header for that URL only, through Codex's
+``shell_environment_policy.set`` (the same settings the claude-code service gives Claude Code,
+docs/decisions.md «Private repositories for Claude Code tasks»). ``mcp``: moloko's tools for
+this run (GitHub reads; a task's pull requests and new repositories), one HTTP MCP server with
+that key. ``own_tools: false``: a plain model reply (an Orchestrator's plan, a summary) — no
+shell, no web search, a read-only sandbox.
 
 API (all but /v1/health need ``Authorization: Bearer $CODEX_SERVICE_TOKEN``):
   GET  /v1/health  → {"ok": true}
   GET  /v1/status  → {"logged_in": bool, "mode": "chatgpt"|"api_key"|null, "version": str}
   GET  /v1/models  → [{"id": "...", "name": "..."}]   (the signed-in account's models)
-  PUT  /v1/github  {"token": "..."|null, "login": "..."|null} — the owner's GitHub access for
-                   Codex's git and gh (kept in its home next to the sign-in; null = remove)
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "thread_id": "..."|null, "wait_seconds": N|null,
-                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null}
+                    "own_tools": bool (default true),
+                    "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null,
+                    "mcp": {"url": "http://backend:8000/...", "key": "mcc_..."}|null,
+                    "git": {"url": "http://backend:8000/api/v1/git", "key": "mgt_...",
+                            "name": "<GitHub login>"|null}|null}
                    (409 if busy longer; at most 32 MB). Pictures go with the prompt: as
                    app-server image inputs (data URLs), or with CODEX_MODE=exec as
                    ``--image`` files in a temporary folder of /tmp, removed after the run
@@ -71,9 +82,11 @@ _one_at_a_time = threading.Lock()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
     r"(sk-[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_.-]+|Bearer\s+\S+"
-    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|m[cg][ct]_[A-Za-z0-9._-]{16,})"
 )
-GITHUB_FILE = Path(os.environ.get("CODEX_HOME", "/codex-home")) / "moloko-github.json"
+# Where an older version kept the owner's GitHub token: removed at start (main).
+OLD_GITHUB_FILE = Path(os.environ.get("CODEX_HOME", "/codex-home")) / "moloko-github.json"
+_STRIPPED_ENV = ("CODEX_SERVICE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
 
 
 def redact(text: str) -> str:
@@ -131,18 +144,23 @@ def write_images(images: list[dict[str, str]]) -> tuple[str, list[str]]:
 
 
 def exec_command(
-    model: str | None, thread_id: str | None, cwd: Path, images: list[str] | None = None
+    model: str | None,
+    thread_id: str | None,
+    cwd: Path,
+    images: list[str] | None = None,
+    config: dict[str, Any] | None = None,
+    own_tools: bool = True,
 ) -> list[str]:
     # exec's own options come before the `resume` subcommand
-    cmd = [CODEX, "exec"]
-    cmd += [
-        "--json",
-        "--skip-git-repo-check",
+    cmd = [CODEX, "exec", "--json", "--skip-git-repo-check"]
+    if own_tools:
         # the container is the sandbox: Codex's own (bubblewrap) cannot nest inside it
-        "--dangerously-bypass-approvals-and-sandbox",
-        "-C",
-        str(cwd),
-    ]
+        cmd.append("--dangerously-bypass-approvals-and-sandbox")
+    else:
+        cmd += ["--sandbox", "read-only"]
+    cmd += ["-C", str(cwd)]
+    for key, value in (config or {}).items():
+        cmd += ["-c", f"{key}={toml_value(value)}"]
     if model:
         cmd += ["-m", model]
     if thread_id:
@@ -189,40 +207,97 @@ def list_models() -> list[dict[str, str]]:
     ]
 
 
-def save_github(token: str | None, login: str | None) -> bool:
-    """Keep (or forget) the owner's GitHub token for Codex's runs; only this file has it."""
-    if not token:
-        GITHUB_FILE.unlink(missing_ok=True)
-        return False
-    GITHUB_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = GITHUB_FILE.with_suffix(".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as fh:
-        json.dump({"token": token, "login": login or ""}, fh)
-    tmp.replace(GITHUB_FILE)
-    return True
+def parse_mcp(raw: Any) -> dict[str, str] | None:
+    """The request's MCP server, checked: an http(s) URL and a plain key. ValueError otherwise."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("mcp must be an object")
+    url, key = raw.get("url"), raw.get("key")
+    if not isinstance(url, str) or not re.fullmatch(r"https?://[A-Za-z0-9._:/-]{1,300}", url):
+        raise ValueError("mcp.url must be an http(s) URL")
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{16,300}", key):
+        raise ValueError("mcp.key is not a key")
+    return {"url": url, "key": key}
 
 
-def run_env() -> dict[str, str]:
-    """Codex's environment: with the owner's GitHub token, git (over HTTPS) and gh act as the
-    owner, and commits carry the owner's GitHub name."""
-    env = dict(os.environ)
-    env.pop("CODEX_SERVICE_TOKEN", None)  # Codex's commands never see the service's token
-    try:
-        saved = json.loads(GITHUB_FILE.read_text())
-    except (OSError, ValueError):
-        return env
-    token, login = str(saved.get("token") or ""), str(saved.get("login") or "")
-    if not token:
-        return env
-    helper = '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
-    config = [("credential.https://github.com.helper", helper)]
-    if login:
-        config += [("user.name", login), ("user.email", f"{login}@users.noreply.github.com")]
-    env.update({"GH_TOKEN": token, "GITHUB_TOKEN": token, "GIT_CONFIG_COUNT": str(len(config))})
+def parse_git(raw: Any) -> dict[str, str] | None:
+    """The request's git proxy, checked: an http(s) URL, a plain key, a GitHub login or none.
+    ValueError otherwise."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("git must be an object")
+    url, key, name = raw.get("url"), raw.get("key"), raw.get("name")
+    if not isinstance(url, str) or not re.fullmatch(r"https?://[A-Za-z0-9._:/-]{1,300}", url):
+        raise ValueError("git.url must be an http(s) URL")
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{16,300}", key):
+        raise ValueError("git.key is not a key")
+    if name is not None and (
+        not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", name)
+    ):
+        raise ValueError("git.name is not a GitHub login")
+    return {"url": url.rstrip("/"), "key": key, "name": name or ""}
+
+
+def git_env(git: dict[str, str]) -> dict[str, str]:
+    """git's settings for one run, as environment variables: GitHub through moloko's proxy."""
+    base = git["url"]
+    config = [
+        (f"url.{base}/github.com/.insteadOf", "https://github.com/"),
+        (f"url.{base}/github.com/.insteadOf", "git@github.com:"),
+        (f"url.{base}/github.com/.insteadOf", "ssh://git@github.com/"),
+        (f"http.{base}/.extraHeader", f"Authorization: Bearer {git['key']}"),
+    ]
+    if git["name"]:
+        config += [
+            ("user.name", git["name"]),
+            ("user.email", f"{git['name']}@users.noreply.github.com"),
+        ]
+    env = {"GIT_CONFIG_COUNT": str(len(config)), "GIT_TERMINAL_PROMPT": "0"}
     for i, (key, value) in enumerate(config):
         env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
     return env
+
+
+def run_config(
+    git: dict[str, str] | None, mcp: dict[str, str] | None, own_tools: bool = True
+) -> dict[str, Any]:
+    """Codex's config overrides for one run (dotted keys, as ``-c`` and app-server's
+    ``config`` take them). The git settings go through ``shell_environment_policy.set``: Codex
+    builds each command's environment itself and drops variables named like *KEY*/*TOKEN*, so
+    the process environment would not reach git."""
+    config: dict[str, Any] = {}
+    if not own_tools:  # a plain reply: no shell, no web search (and a read-only sandbox)
+        config.update(
+            {"features.shell_tool": False, "features.unified_exec": False, "web_search": "disabled"}
+        )
+    if git is not None:
+        config["shell_environment_policy.set"] = git_env(git)
+    if mcp is not None:
+        config.update(
+            {
+                "mcp_servers.moloko.url": mcp["url"],
+                "mcp_servers.moloko.http_headers": {"Authorization": f"Bearer {mcp['key']}"},
+                # moloko's own gate asks the owner (approvals); Codex must not refuse them
+                "mcp_servers.moloko.default_tools_approval_mode": "approve",
+            }
+        )
+    return config
+
+
+def toml_value(value: Any) -> str:
+    """A config value as TOML for ``codex exec -c`` (strings, booleans, flat tables)."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{json.dumps(k)} = {toml_value(v)}" for k, v in value.items()) + "}"
+    return json.dumps(str(value))  # a JSON string is a TOML basic string
+
+
+def run_env() -> dict[str, str]:
+    """Codex's own environment: no service token and no GitHub token, ever."""
+    return {k: v for k, v in os.environ.items() if k not in _STRIPPED_ENV}
 
 
 # --- `codex app-server` (sprint 22) -------------------------------------------------------------
@@ -401,15 +476,20 @@ class AppServer:
         return True
 
 
-def thread_params(model: str | None, cwd: Path) -> dict[str, Any]:
-    # The container is the sandbox: Codex's own (bubblewrap) cannot nest inside it.
+def thread_params(
+    model: str | None, cwd: Path, config: dict[str, Any] | None = None, own_tools: bool = True
+) -> dict[str, Any]:
     params: dict[str, Any] = {
         "cwd": str(cwd),
         "approvalPolicy": "never",
-        "sandbox": "danger-full-access",
+        # The container is the sandbox: Codex's own (bubblewrap) cannot nest inside it.
+        # A plain reply gets none of Codex's tools, and a read-only sandbox besides.
+        "sandbox": "danger-full-access" if own_tools else "read-only",
     }
     if model:
         params["model"] = model
+    if config:
+        params["config"] = config
     return params
 
 
@@ -421,12 +501,14 @@ def run_turn(
     thread_id: str | None,
     cwd: Path,
     images: list[dict[str, str]] | None = None,
+    config: dict[str, Any] | None = None,
+    own_tools: bool = True,
 ) -> None:
     """One prompt as one turn, its notifications sent on as `codex exec --json` events."""
     server.start()
     while not server.events.empty():  # left from an earlier turn
         server.events.get_nowait()
-    params = thread_params(model, cwd)
+    params = thread_params(model, cwd, config, own_tools)
     if thread_id:
         started = server.request("thread/resume", {"threadId": thread_id, **params})
     else:
@@ -527,21 +609,6 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
-    def do_PUT(self) -> None:
-        if self.path != "/v1/github":
-            self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
-            return
-        if not self._authorized():
-            return
-        length = int(self.headers.get("Content-Length") or 0)
-        try:
-            body = json.loads(self.rfile.read(length)) if 0 < length <= 10_000 else {}
-            saved = save_github(body.get("token"), body.get("login"))
-        except (ValueError, OSError, AttributeError):
-            self._json(HTTPStatus.BAD_REQUEST, {"error": "need token (or null)"})
-            return
-        self._json(HTTPStatus.OK, {"ok": True, "github": saved})
-
     def do_POST(self) -> None:
         if self.path == "/v1/steer":
             self._steer()
@@ -564,9 +631,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             images = parse_images(body.get("images"))
+            config = run_config(
+                parse_git(body.get("git")),
+                parse_mcp(body.get("mcp")),
+                own_tools=body.get("own_tools") is not False,
+            )
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
+        own_tools = body.get("own_tools") is not False
         if cwd is None:
             self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
             return
@@ -578,10 +651,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.CONFLICT, {"error": "busy"})
             return
         try:
+            args = (prompt, body.get("model"), body.get("thread_id"), cwd, images)
             if MODE == "exec":
-                self._run(prompt, body.get("model"), body.get("thread_id"), cwd, images)
+                self._run(*args, config=config, own_tools=own_tools)
             else:
-                self._run_turn(prompt, body.get("model"), body.get("thread_id"), cwd, images)
+                self._run_turn(*args, config=config, own_tools=own_tools)
         finally:
             _one_at_a_time.release()
 
@@ -612,6 +686,9 @@ class Handler(BaseHTTPRequestHandler):
         thread_id: Any,
         cwd: Path,
         images: list[dict[str, str]] | None = None,
+        *,
+        config: dict[str, Any] | None = None,
+        own_tools: bool = True,
     ) -> None:
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/x-ndjson")
@@ -632,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
                     str(thread_id) if thread_id else None,
                     cwd,
                     images,
+                    config,
+                    own_tools,
                 )
             except AppServerError as exc:
                 code = 1
@@ -649,6 +728,9 @@ class Handler(BaseHTTPRequestHandler):
         thread_id: Any,
         cwd: Path,
         images: list[dict[str, str]] | None = None,
+        *,
+        config: dict[str, Any] | None = None,
+        own_tools: bool = True,
     ) -> None:
         folder, paths = write_images(images) if images else (None, [])
 
@@ -657,7 +739,7 @@ class Handler(BaseHTTPRequestHandler):
                 shutil.rmtree(folder, ignore_errors=True)
 
         try:
-            self._run_exec(prompt, model, thread_id, cwd, paths, remove_images)
+            self._run_exec(prompt, model, thread_id, cwd, paths, remove_images, config, own_tools)
         finally:
             remove_images()
 
@@ -669,9 +751,16 @@ class Handler(BaseHTTPRequestHandler):
         cwd: Path,
         images: list[str],
         finished: Callable[[], None],
+        config: dict[str, Any] | None = None,
+        own_tools: bool = True,
     ) -> None:
         cmd = exec_command(
-            str(model) if model else None, str(thread_id) if thread_id else None, cwd, images
+            str(model) if model else None,
+            str(thread_id) if thread_id else None,
+            cwd,
+            images,
+            config,
+            own_tools,
         )
         proc = subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
             cmd,
@@ -728,6 +817,7 @@ def _kill(proc: subprocess.Popen[str]) -> None:
 
 def main() -> None:
     # Without a token it still starts (healthy), but refuses every request but /v1/health.
+    OLD_GITHUB_FILE.unlink(missing_ok=True)  # the owner's GitHub token no longer lives here
     port = int(os.environ.get("CODEX_SERVICE_PORT", "8095"))
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104 — own network
 

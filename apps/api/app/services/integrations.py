@@ -178,9 +178,6 @@ class IntegrationService:
             details={"changed": changed},
         )
         await bus.commit(self.db)
-        from app.codex.github import sync_github  # Codex's git and gh act as the owner too
-
-        await sync_github(self.db, self.settings, user_id)
         return await self.github(user_id)
 
     async def allow_created_repo(

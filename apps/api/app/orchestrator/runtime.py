@@ -29,7 +29,7 @@ from app.models.agent import Agent, AgentRun
 from app.models.chat import Conversation, Message
 from app.models.task import Task
 from app.orchestrator.messaging import format_inputs, inbox
-from app.orchestrator.parts import create_subtasks, owner_agents, owner_models
+from app.orchestrator.parts import cli_agents, create_subtasks, owner_agents, owner_models
 from app.orchestrator.plan import Plan, PlanError, parse_plan
 from app.orchestrator.prompts import planning_system, synthesis_system
 from app.orchestrator.scheduler import WAITING_FOR_SUBTASKS
@@ -130,7 +130,12 @@ class OrchestratorRuntime(NativeRuntime):
         agent, task = setup.agent, setup.task
         async with ctx.sessionmaker() as db:
             roster = await owner_agents(db, agent.user_id)
-            models = await owner_models(db, agent.user_id, settings.orchestrator_max_models_listed)
+            models = await owner_models(
+                db,
+                agent.user_id,
+                settings.orchestrator_max_models_listed,
+                await cli_agents(db, agent.user_id, roster),
+            )
         # A new agent may only get tools the Orchestrator itself may use; every agent has
         # the read-only history tools anyway (not part of the plan).
         tools = tuple(t.name for t in setup.tools if t.name not in ALWAYS_ALLOWED)

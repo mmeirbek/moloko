@@ -58,6 +58,7 @@ from app.services.auth import (
 from app.services.system import ensure_engine_running
 from app.services.tasks import AgentBusy, TaskService, after_cancel
 from app.tasks.queue import TaskEnqueuer
+from app.tools.policy import check_cli_model
 
 logger = logging.getLogger("moloko.agents")
 
@@ -162,12 +163,15 @@ class AgentService:
         )
         return list((await self.db.execute(query)).scalars())
 
-    async def _check_model(self, user_id: uuid.UUID, model_config_id: uuid.UUID | None) -> None:
+    async def _check_model(
+        self, user_id: uuid.UUID, model_config_id: uuid.UUID | None
+    ) -> ModelConfig | None:
         if model_config_id is None:
-            return
+            return None
         config = await self.db.get(ModelConfig, model_config_id)
         if config is None or config.user_id != user_id:
             raise ModelUnavailable("The selected model does not exist.")
+        return config
 
     def _check_limits(self, limits: AgentLimits | None, memory: MemorySettings | None) -> None:
         """Per-agent limits may only be stricter than the global ones (spec 7.2, 14.2)."""
@@ -333,7 +337,7 @@ class AgentService:
         if data.agent_type == AgentType.SUBAGENT:
             raise InvalidTransition("Subagents are created by the Orchestrator, not by hand.")
         self._check_limits(data.limits, data.memory_settings)
-        await self._check_model(user_id, data.model_config_id)
+        model = await self._check_model(user_id, data.model_config_id)
         await self._check_tools(user_id, [*data.allowed_tools, *data.tool_overrides])
         await self._check_workspace(user_id, data.workspace_id)
         contacts = await self._contacts(user_id, data.contacts, None)
@@ -361,6 +365,8 @@ class AgentService:
             self.db
         ).full_access_for_all(user_id):
             agent.full_access_since = datetime.now(UTC)
+        if model is not None:
+            check_cli_model(agent, model.provider.kind)
         self.db.add(agent)
         await self.db.flush()
         await self.db.refresh(agent)
@@ -418,7 +424,9 @@ class AgentService:
             agent.specialization = data.specialization
             changed.append("specialization")
         if "model_config_id" in fields and data.model_config_id != agent.model_config_id:
-            await self._check_model(user_id, data.model_config_id)
+            model = await self._check_model(user_id, data.model_config_id)
+            if model is not None:
+                check_cli_model(agent, model.provider.kind)
             agent.model_config_id = data.model_config_id
             changed.append("model_config_id")
         if data.autonomy_level is not None and data.autonomy_level.value != agent.autonomy_level:
