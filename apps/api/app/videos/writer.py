@@ -26,6 +26,7 @@ from app.models.video import VideoProject
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
 from app.schemas.videos import Scene
+from app.services import owner_settings
 from app.services import usage as ledger
 from app.services.videos import VideoService
 from app.videos import state
@@ -111,6 +112,7 @@ async def script_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """VIDEO_SCRIPT_MODEL (one of the owner's enabled models, by name), else the default."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.video_script_model.strip()
     if name:
         config = (

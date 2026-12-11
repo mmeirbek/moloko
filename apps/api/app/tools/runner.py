@@ -38,6 +38,7 @@ from app.models.tooling import Approval, ToolCall, Workspace
 from app.providers.base import ChatMessage
 from app.providers.base import ToolCall as ModelToolCall
 from app.runtimes.base import RunContext
+from app.services import owner_settings
 from app.services.audit import AuditService
 from app.services.workspaces import workspace_for_task
 from app.tools import standing
@@ -342,6 +343,7 @@ class ToolRunner:
         info = entry.tool.describe_for(self.ctx.settings, args)
         now = datetime.now(UTC)
         async with self.ctx.sessionmaker() as db:
+            mine = await owner_settings.effective(db, self.ctx.user_id, self.ctx.settings)
             approval = Approval(
                 user_id=self.ctx.user_id,
                 agent_id=self.agent.id,
@@ -357,7 +359,7 @@ class ToolRunner:
                 consequences=info.consequences[:2000],
                 reason=decision.reason[:500],
                 status="pending",
-                expires_at=now + timedelta(minutes=self.ctx.settings.approval_ttl_minutes),
+                expires_at=now + timedelta(minutes=mine.approval_ttl_minutes),
             )
             db.add(approval)
             await db.flush()

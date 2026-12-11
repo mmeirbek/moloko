@@ -45,6 +45,7 @@ from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.planner import chat_tools as planner_tools
 from app.providers.base import ToolCall, ToolSpec
 from app.providers.gateway import ModelGateway
+from app.services import owner_settings
 from app.services.audit import AuditService
 
 logger = logging.getLogger("moloko.memory.chat_tools")
@@ -522,6 +523,7 @@ async def _search(
     since, until = _day(args.get("since")), _day(args.get("until"), end=True)
     limit = settings.chat_recall_top_k * 2
     async with sessionmaker() as db:
+        settings = await owner_settings.effective(db, mem.user_id, settings)
         facts = await find_facts(db, mem.user_id, query, include_past, since, until, limit)
     found = await _find_indexed(sessionmaker, gateway, settings, mem, query, since, until)
     numbers = {i: n for n, i in mem.facts.items()}

@@ -7664,6 +7664,39 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "MinutesChoice": {
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "server": {
+            "title": "Server",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "server",
+          "mine",
+          "min",
+          "max"
+        ],
+        "title": "MinutesChoice",
+        "type": "object"
+      },
       "MistakeGroupOut": {
         "properties": {
           "count": {
@@ -7808,6 +7841,32 @@
           "played_at"
         ],
         "title": "MistakePositionOut",
+        "type": "object"
+      },
+      "ModelChoice": {
+        "properties": {
+          "mine": {
+            "description": "True = the owner's choice, False = the server's value",
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "server": {
+            "description": "What the server's .env says",
+            "title": "Server",
+            "type": "string"
+          },
+          "value": {
+            "description": "The model used now, by name; empty = the fallback chain",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "server",
+          "mine"
+        ],
+        "title": "ModelChoice",
         "type": "object"
       },
       "ModelCost": {
@@ -8885,6 +8944,272 @@
           }
         },
         "title": "OutreachSettings",
+        "type": "object"
+      },
+      "OwnerSettingsIn": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change; null = back to the server's value.",
+        "properties": {
+          "allow_paid_api_keys": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Paid Api Keys"
+          },
+          "approval_ttl_minutes": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Ttl Minutes"
+          },
+          "chat_auto_handoff": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Auto Handoff"
+          },
+          "chat_github_tools": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Github Tools"
+          },
+          "chat_recall_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Recall Enabled"
+          },
+          "chat_summary_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Summary Model"
+          },
+          "chat_voice_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Voice Model"
+          },
+          "chess_coach_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chess Coach Enabled"
+          },
+          "chess_coach_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chess Coach Model"
+          },
+          "chess_review_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chess Review Enabled"
+          },
+          "chess_review_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chess Review Model"
+          },
+          "memory_episodes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Episodes"
+          },
+          "memory_learn_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Learn Model"
+          },
+          "memory_sleep_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Sleep Model"
+          },
+          "outreach_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outreach Model"
+          },
+          "profile_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Enabled"
+          },
+          "projects_auto_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Auto Enabled"
+          },
+          "projects_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Model"
+          },
+          "video_script_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Script Model"
+          }
+        },
+        "title": "OwnerSettingsIn",
+        "type": "object"
+      },
+      "OwnerSettingsOut": {
+        "properties": {
+          "allow_paid_api_keys": {
+            "$ref": "#/components/schemas/SwitchChoice",
+            "description": "server = .env's ceiling: when false, the owner cannot turn paid keys on"
+          },
+          "approval_ttl_minutes": {
+            "$ref": "#/components/schemas/MinutesChoice"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "description": "Background job → its model",
+            "title": "Models",
+            "type": "object"
+          },
+          "server_only": {
+            "$ref": "#/components/schemas/ServerOnly"
+          },
+          "switches": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SwitchChoice"
+            },
+            "title": "Switches",
+            "type": "object"
+          }
+        },
+        "required": [
+          "models",
+          "switches",
+          "approval_ttl_minutes",
+          "allow_paid_api_keys",
+          "server_only"
+        ],
+        "title": "OwnerSettingsOut",
         "type": "object"
       },
       "Page_AgentMessageItem_": {
@@ -11939,6 +12264,36 @@
         "title": "SearchStatus",
         "type": "object"
       },
+      "ServerOnly": {
+        "description": "Values only the server's .env changes, shown so the owner knows them.",
+        "properties": {
+          "backup_hour_utc": {
+            "title": "Backup Hour Utc",
+            "type": "integer"
+          },
+          "memory_learn_enabled": {
+            "title": "Memory Learn Enabled",
+            "type": "boolean"
+          },
+          "outreach_enabled": {
+            "title": "Outreach Enabled",
+            "type": "boolean"
+          },
+          "workspace_task_ttl_days": {
+            "description": "0 = task folders are kept",
+            "title": "Workspace Task Ttl Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "backup_hour_utc",
+          "workspace_task_ttl_days",
+          "outreach_enabled",
+          "memory_learn_enabled"
+        ],
+        "title": "ServerOnly",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "created_at": {
@@ -12906,6 +13261,29 @@
           "last_sent_at"
         ],
         "title": "SubscriptionOut",
+        "type": "object"
+      },
+      "SwitchChoice": {
+        "properties": {
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "server": {
+            "title": "Server",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "server",
+          "mine"
+        ],
+        "title": "SwitchChoice",
         "type": "object"
       },
       "SyncModelsResult": {
@@ -21437,6 +21815,66 @@
         "summary": "Connect your Telegram bot",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/owner-settings": {
+      "get": {
+        "operationId": "get_owner_settings_api_v1_owner_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Background models and switches: the value in use, the server's and whose it is",
+        "tags": [
+          "system"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_owner_settings_api_v1_owner_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change some (null = the server's)",
+        "tags": [
+          "system"
         ]
       }
     },

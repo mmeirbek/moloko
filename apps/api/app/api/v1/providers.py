@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
+from app.api.deps import CurrentAuth, DbSession, GatewayDep, OwnerSettingsDep
 from app.providers.free_catalog import FREE_PROVIDERS
 from app.providers.registry import available_kinds
 from app.schemas.providers import (
@@ -26,12 +26,12 @@ router = APIRouter(tags=["models"])
 @router.get(
     "/providers/kinds", response_model=list[str], summary="Provider types this server supports"
 )
-async def provider_kinds(settings: SettingsDep) -> list[str]:
+async def provider_kinds(settings: OwnerSettingsDep) -> list[str]:
     return list(available_kinds(settings))
 
 
 @router.get("/providers/policy", summary="Whether paid API keys may be used on this server")
-async def provider_policy(settings: SettingsDep) -> dict[str, bool]:
+async def provider_policy(settings: OwnerSettingsDep) -> dict[str, bool]:
     return {"paid_api_keys": settings.allow_paid_api_keys}
 
 
@@ -55,7 +55,7 @@ async def free_catalog() -> list[FreeProviderOut]:
 
 @router.get("/providers", response_model=list[ProviderOut])
 async def list_providers(
-    ctx: CurrentAuth, db: DbSession, settings: SettingsDep, gateway: GatewayDep
+    ctx: CurrentAuth, db: DbSession, settings: OwnerSettingsDep, gateway: GatewayDep
 ) -> list[ProviderOut]:
     rows = await ProviderService(db, settings, gateway).list_providers(ctx.user.id)
     return [provider_out(p, settings) for p in rows]
@@ -66,7 +66,7 @@ async def create_provider(
     body: ProviderCreate,
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
 ) -> ProviderOut:
     provider = await ProviderService(db, settings, gateway).create(ctx.user.id, body)
@@ -79,7 +79,7 @@ async def update_provider(
     body: ProviderUpdate,
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
 ) -> ProviderOut:
     provider = await ProviderService(db, settings, gateway).update(ctx.user.id, provider_id, body)
@@ -93,7 +93,7 @@ async def test_provider(
     provider_id: uuid.UUID,
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
 ) -> ProviderTestResult:
     return await ProviderService(db, settings, gateway).test(ctx.user.id, provider_id)
@@ -108,7 +108,7 @@ async def sync_models(
     provider_id: uuid.UUID,
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
 ) -> SyncModelsResult:
     return await ProviderService(db, settings, gateway).sync_models(ctx.user.id, provider_id)
@@ -118,7 +118,7 @@ async def sync_models(
 async def list_models(
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
     include_disabled: bool = Query(False),
 ) -> list[ModelOut]:
@@ -130,7 +130,11 @@ async def list_models(
 
 @router.post("/models", response_model=ModelOut, status_code=status.HTTP_201_CREATED)
 async def create_model(
-    body: ModelCreate, ctx: CurrentAuth, db: DbSession, settings: SettingsDep, gateway: GatewayDep
+    body: ModelCreate,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: OwnerSettingsDep,
+    gateway: GatewayDep,
 ) -> ModelOut:
     return model_out(await ProviderService(db, settings, gateway).create_model(ctx.user.id, body))
 
@@ -141,7 +145,7 @@ async def update_model(
     body: ModelUpdate,
     ctx: CurrentAuth,
     db: DbSession,
-    settings: SettingsDep,
+    settings: OwnerSettingsDep,
     gateway: GatewayDep,
 ) -> ModelOut:
     return model_out(

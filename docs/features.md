@@ -609,6 +609,21 @@ work. Until you set your own **monthly limit**, moloko stops paid calls at $10 a
 budgets. With the limit on, a model with no known price is
 refused, so nothing can slip past it.
 
+## ⚙️ Background work
+
+**Where:** Settings → *ИИ-модели* → *Фоновая работа*.
+
+The things the server's `.env` sets, changed from your phone: which of your models does each
+background job (chat summaries, learning facts, the nightly tidy-up, sorting chats into projects,
+writing first, chess, video scripts, voice mode), the switches (the chat handing work to agents,
+sorting into projects, recall, GitHub in chat, episodes, the profile, the chess teacher and
+reviews), how long an approval waits (5 minutes to 7 days) and **«Разрешить платные ключи»**.
+Each value says whether it is the server's or your choice; «Как на сервере» goes back to `.env`.
+Paid keys can only be switched off here: when `.env` forbids them, the switch stays off.
+
+Settings → *Система и данные* also lists what only `.env` changes: the backup hour (UTC), how long
+folders of finished tasks are kept, and whether writing first and learning are allowed on the server.
+
 ## 🔒 Safety and approvals
 
 - Agents use tools only through permission checks; sensitive actions wait for your **approval**

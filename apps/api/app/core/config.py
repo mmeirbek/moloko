@@ -379,6 +379,8 @@ class Settings(BaseSettings):
     # Where the backup service writes (mounted read-only into the backend for its status).
     backup_dir: str = "/backups"
     backup_max_age_hours: int = Field(36, ge=1)
+    # The hour (UTC) the backup service makes the daily copy; the backend only shows it.
+    backup_hour: int = Field(3, ge=0, le=23)
     # Warn when the last good off-site copy (offsite-last.json in backup_dir) is older.
     offsite_max_age_hours: int = Field(48, ge=1)
     disk_warn_free_percent: float = Field(10.0, ge=0, le=90)

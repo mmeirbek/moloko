@@ -22,6 +22,7 @@ from app.events import bus
 from app.models.agent import Agent
 from app.models.task import Task
 from app.models.tooling import Approval
+from app.services import owner_settings
 from app.services.audit import AuditService
 from app.tasks.queue import TaskEnqueuer
 from app.tools.runner import approval_payload
@@ -147,7 +148,8 @@ class ApprovalService:
             raise ApprovalNotPending()
         if approve:
             # A fresh window to execute exactly this operation.
-            approval.expires_at = now + timedelta(minutes=self.settings.approval_ttl_minutes)
+            mine = await owner_settings.effective(self.db, user_id, self.settings)
+            approval.expires_at = now + timedelta(minutes=mine.approval_ttl_minutes)
         if approve and always:
             await self._remember(user_id, approval)
         task = await _resolve(

@@ -26,6 +26,7 @@ from app.models.chess import ChessGame, ChessMistake
 from app.models.provider import ModelConfig, Provider
 from app.providers.base import ChatMessage, ChatRequest, ProviderError
 from app.providers.gateway import ModelGateway, ModelTarget
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.chess")
 
@@ -235,6 +236,7 @@ async def review_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """CHESS_REVIEW_MODEL → CHAT_SUMMARY_MODEL → the owner's default model (by name)."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = (settings.chess_review_model or settings.chat_summary_model).strip()
     return await model_by_name(db, gateway, user_id, name)
 
@@ -294,10 +296,12 @@ async def write_review(
         ]
     )
     template = review.template_review(result.accuracy, result.counts, moments)
-    if not settings.chess_review_enabled or not moments:
+    if not moments:
         return template, "template", None
     try:
         async with sessionmaker() as db:
+            if not (await owner_settings.effective(db, user_id, settings)).chess_review_enabled:
+                return template, "template", None
             target = await review_target(db, gateway, settings, user_id)
             await ensure_within_budget(db, user_id, target)
         answer = await gateway.complete(

@@ -78,6 +78,7 @@ x-backend-env: &backend-env
   SANDBOX_PACKAGE_HOSTS: ${SANDBOX_PACKAGE_HOSTS:-registry.npmjs.org,pypi.org,files.pythonhosted.org,cdn.playwright.dev,playwright.download.prss.microsoft.com}
   SEARXNG_URL: ${SEARXNG_URL:-}
   WORKSPACE_TASK_TTL_DAYS: ${WORKSPACE_TASK_TTL_DAYS:-0}
+  BACKUP_HOUR: ${BACKUP_HOUR:-3}  # shown in Settings → System; the backup service runs at it
   MEMORY_CONTEXT_MAX_CHARS: ${MEMORY_CONTEXT_MAX_CHARS:-8000}
   MEMORY_ENTRY_MAX_CHARS: ${MEMORY_ENTRY_MAX_CHARS:-4000}
   # Chat files: any type/size/number (0 = no limit); stored in the `files` volume.

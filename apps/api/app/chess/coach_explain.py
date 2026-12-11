@@ -24,6 +24,7 @@ from app.memory.context import project_memory_context
 from app.models.chess_coach import ChessCoachSession
 from app.providers.base import ChatMessage, ChatRequest, ChatResult, ProviderError
 from app.providers.gateway import ModelGateway, ModelTarget
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.chess")
 
@@ -51,6 +52,7 @@ async def coach_target(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> ModelTarget:
     """CHESS_COACH_MODEL → CHESS_REVIEW_MODEL → CHAT_SUMMARY_MODEL → the default model."""
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.chess_coach_model.strip()
     if name:
         return await model_by_name(db, gateway, user_id, name)
@@ -60,7 +62,7 @@ async def coach_target(
 async def model_name(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> str | None:
-    if not settings.chess_coach_enabled:
+    if not (await owner_settings.effective(db, user_id, settings)).chess_coach_enabled:
         return None
     try:
         return (await coach_target(db, gateway, settings, user_id)).model
@@ -233,15 +235,15 @@ async def stream(
         return
     target: ModelTarget | None = None
     memory = ""
-    if settings.chess_coach_enabled:
-        try:
-            async with sessionmaker() as db:
+    try:
+        async with sessionmaker() as db:
+            if (await owner_settings.effective(db, user_id, settings)).chess_coach_enabled:
                 target = await coach_target(db, gateway, settings, user_id)
                 await ensure_within_budget(db, user_id, target)
                 memory = await project_memory_context(db, user_id, PROJECT, MEMORY_CHARS)
-        except AppError as exc:
-            logger.info("chess_coach_template", extra={"reason": type(exc).__name__})
-            target = None
+    except AppError as exc:
+        logger.info("chess_coach_template", extra={"reason": type(exc).__name__})
+        target = None
     if target is None:
         async for event in _template(prepared):
             yield event

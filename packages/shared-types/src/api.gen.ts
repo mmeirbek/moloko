@@ -2185,6 +2185,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/owner-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Background models and switches: the value in use, the server's and whose it is */
+        get: operations["get_owner_settings_api_v1_owner_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change some (null = the server's) */
+        patch: operations["patch_owner_settings_api_v1_owner_settings_patch"];
+        trace?: never;
+    };
     "/api/v1/personas": {
         parameters: {
             query?: never;
@@ -6468,6 +6486,19 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MinutesChoice */
+        MinutesChoice: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /** Mine */
+            mine: boolean;
+            /** Server */
+            server: number;
+            /** Value */
+            value: number;
+        };
         /** MistakeGroupOut */
         MistakeGroupOut: {
             /** Count */
@@ -6525,6 +6556,24 @@ export interface components {
             win_after: number;
             /** Win Before */
             win_before: number;
+        };
+        /** ModelChoice */
+        ModelChoice: {
+            /**
+             * Mine
+             * @description True = the owner's choice, False = the server's value
+             */
+            mine: boolean;
+            /**
+             * Server
+             * @description What the server's .env says
+             */
+            server: string;
+            /**
+             * Value
+             * @description The model used now, by name; empty = the fallback chain
+             */
+            value: string;
         };
         /** ModelCost */
         ModelCost: {
@@ -6877,6 +6926,68 @@ export interface components {
              * @default false
              */
             timezone_chosen?: boolean;
+        };
+        /**
+         * OwnerSettingsIn
+         * @description Only the fields sent change; null = back to the server's value.
+         */
+        OwnerSettingsIn: {
+            /** Allow Paid Api Keys */
+            allow_paid_api_keys?: boolean | null;
+            /** Approval Ttl Minutes */
+            approval_ttl_minutes?: number | null;
+            /** Chat Auto Handoff */
+            chat_auto_handoff?: boolean | null;
+            /** Chat Github Tools */
+            chat_github_tools?: boolean | null;
+            /** Chat Recall Enabled */
+            chat_recall_enabled?: boolean | null;
+            /** Chat Summary Model */
+            chat_summary_model?: string | null;
+            /** Chat Voice Model */
+            chat_voice_model?: string | null;
+            /** Chess Coach Enabled */
+            chess_coach_enabled?: boolean | null;
+            /** Chess Coach Model */
+            chess_coach_model?: string | null;
+            /** Chess Review Enabled */
+            chess_review_enabled?: boolean | null;
+            /** Chess Review Model */
+            chess_review_model?: string | null;
+            /** Memory Episodes */
+            memory_episodes?: boolean | null;
+            /** Memory Learn Model */
+            memory_learn_model?: string | null;
+            /** Memory Sleep Model */
+            memory_sleep_model?: string | null;
+            /** Outreach Model */
+            outreach_model?: string | null;
+            /** Profile Enabled */
+            profile_enabled?: boolean | null;
+            /** Projects Auto Enabled */
+            projects_auto_enabled?: boolean | null;
+            /** Projects Model */
+            projects_model?: string | null;
+            /** Video Script Model */
+            video_script_model?: string | null;
+        };
+        /** OwnerSettingsOut */
+        OwnerSettingsOut: {
+            /** @description server = .env's ceiling: when false, the owner cannot turn paid keys on */
+            allow_paid_api_keys: components["schemas"]["SwitchChoice"];
+            approval_ttl_minutes: components["schemas"]["MinutesChoice"];
+            /**
+             * Models
+             * @description Background job → its model
+             */
+            models: {
+                [key: string]: components["schemas"]["ModelChoice"];
+            };
+            server_only: components["schemas"]["ServerOnly"];
+            /** Switches */
+            switches: {
+                [key: string]: components["schemas"]["SwitchChoice"];
+            };
         };
         /** Page[AgentMessageItem] */
         Page_AgentMessageItem_: {
@@ -7936,6 +8047,23 @@ export interface components {
             /** With Vectors */
             with_vectors: number;
         };
+        /**
+         * ServerOnly
+         * @description Values only the server's .env changes, shown so the owner knows them.
+         */
+        ServerOnly: {
+            /** Backup Hour Utc */
+            backup_hour_utc: number;
+            /** Memory Learn Enabled */
+            memory_learn_enabled: boolean;
+            /** Outreach Enabled */
+            outreach_enabled: boolean;
+            /**
+             * Workspace Task Ttl Days
+             * @description 0 = task folders are kept
+             */
+            workspace_task_ttl_days: number;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -8338,6 +8466,15 @@ export interface components {
             last_sent_at: string | null;
             /** Locale */
             locale: string;
+        };
+        /** SwitchChoice */
+        SwitchChoice: {
+            /** Mine */
+            mine: boolean;
+            /** Server */
+            server: boolean;
+            /** Value */
+            value: boolean;
         };
         /** SyncModelsResult */
         SyncModelsResult: {
@@ -13606,6 +13743,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_owner_settings_api_v1_owner_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSettingsOut"];
+                };
+            };
+        };
+    };
+    patch_owner_settings_api_v1_owner_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
