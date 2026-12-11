@@ -20,7 +20,7 @@ from app.memory import chat_tools
 from app.models import User
 from app.models.chat import Message
 from app.models.memory import MemoryOp
-from app.outreach import engine
+from app.outreach import telegram_chat
 from app.planner import chat_tools as planner_tools
 from app.services import chat_github
 from tests.conftest import (
@@ -247,13 +247,13 @@ async def test_telegram_answers_by_claude_code_get_the_same_tools(
         await chat_with_claude_code(client)  # Claude Code is the only model
     async with app.state.db.sessionmaker() as db:
         owner = (await db.execute(select(User.id))).scalar_one()
-    reply = await engine.answer_from_telegram(
+    reply = await telegram_chat.answer_from_telegram(
         app.state.db.sessionmaker,
         app.state.gateway,
         app.state.settings,
+        app.state.chat_streams,
         owner,
         "Теперь я бегаю каждое утро",
-        app.state.redis,
     )
     assert reply == "Готово."
     assert saved and not saved[0]["result"]["isError"], saved
