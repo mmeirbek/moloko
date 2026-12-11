@@ -852,10 +852,11 @@ class AgentService:
             raise InvalidTransition("Only a working agent can be paused.")
         await set_agent_status(self.db, agent, AgentStatus.PAUSED, reason="paused_by_user")
         task = await self._current_task(agent)
+        # A task waiting for an approval keeps waiting for it; once answered, the worker parks
+        # it as paused too (executor._claim) until resume.
         if task is not None and TaskStatus(task.status) in (TaskStatus.RUNNING, TaskStatus.QUEUED):
             run = await self.db.get(AgentRun, task.run_id) if task.run_id else None
-            if TaskStatus(task.status) == TaskStatus.RUNNING:
-                await set_task_status(self.db, task, TaskStatus.WAITING, reason="paused", run=run)
+            await set_task_status(self.db, task, TaskStatus.WAITING, reason="paused", run=run)
         await self.audit.record(
             "agent.paused",
             "success",

@@ -57,7 +57,9 @@ def max_plans() -> int:
 WAITING_FOR_AGENT = "waiting_for_agent"
 # A plan whose parts are all done, waiting for its Orchestrator to merge them.
 PARTS_DONE = "parts_done"
-# Sprint 18: the owner approved or rejected a coding plan; it waits for its Orchestrator.
+# Sprint 18: a coding plan waits for the owner's yes (orchestrator/plan_approval.py) …
+PLAN_APPROVAL = "plan_approval"
+# … the owner approved or rejected it; it waits for its Orchestrator.
 PLAN_DECIDED = "plan_decided"
 # The Orchestrator's plans that count toward ORCHESTRATOR_MAX_TASKS_AT_ONCE.
 IN_FLIGHT = (
@@ -68,26 +70,34 @@ IN_FLIGHT = (
 )
 
 
-async def plans_in_flight(db: AsyncSession, orchestrator: Agent, *, besides: uuid.UUID) -> int:
-    rows = await db.execute(
+async def plans_in_flight(
+    db: AsyncSession, orchestrator: Agent, *, besides: uuid.UUID | None = None
+) -> int:
+    query = (
         select(func.count())
         .select_from(Task)
         .where(
             Task.agent_id == orchestrator.id,
             Task.parent_task_id.is_(None),
             Task.status.in_(IN_FLIGHT),
-            Task.id != besides,
+            # A plan waiting for the owner's yes does not hold a slot: a few unanswered plans
+            # must not block every new task (it expires after PLAN_APPROVAL_TTL_HOURS).
+            ~((Task.status == TaskStatus.WAITING.value) & (Task.status_reason == PLAN_APPROVAL)),
         )
     )
-    return int(rows.scalar_one())
+    if besides is not None:
+        query = query.where(Task.id != besides)
+    return int((await db.execute(query)).scalar_one())
 
 
-async def has_room(db: AsyncSession, agent: Agent, task: Task) -> bool:
-    """The agent can take ``task`` now: not busy, and an Orchestrator below its plan limit."""
+async def has_room(db: AsyncSession, agent: Agent, task: Task | None = None) -> bool:
+    """The agent can take ``task`` (or a new task) now: not busy, and an Orchestrator below
+    its plan limit."""
     if agent_is_busy(agent):
         return False
     if agent.agent_type == AgentType.ORCHESTRATOR.value:
-        return await plans_in_flight(db, agent, besides=task.id) < _max_plans
+        besides = task.id if task is not None else None
+        return await plans_in_flight(db, agent, besides=besides) < _max_plans
     return True
 
 
