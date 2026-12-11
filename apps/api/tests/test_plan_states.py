@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from sqlalchemy import select, update
 
 from app.models import AgentEvent, AgentMessage, AgentRun, ModelConfig, Task, User
+from app.models.provider import Provider
 from app.models.usage import UsageRecord
 from app.services.usage import Budget, set_budget
 from tests.conftest import (
@@ -253,6 +254,9 @@ async def test_an_unpriced_orchestrator_model_is_refused_under_a_hard_limit(
         await db.commit()
     async with logged_in_client(app) as client:
         await add_mock_model(client)
+        async with app.state.db.sessionmaker() as db:  # the mock is free: stand in a paid one
+            await db.execute(update(Provider).values(kind="openai", base_url=None))
+            await db.commit()
         started = await start_run(client, "Quick question")
         await executor_for(app).execute(queue.enqueued.pop(0))
         task = (await client.get(f"/api/v1/tasks/{started['task']['id']}")).json()["task"]
@@ -275,6 +279,12 @@ async def test_falling_back_to_the_agents_own_model_passes_the_money_gate(
                 update(ModelConfig)
                 .where(ModelConfig.id == uuid.UUID(picked["id"]))
                 .values(input_price_per_mtok=0, output_price_per_mtok=0)
+            )
+            # the mock is free: the agent's own model stands in for a paid one with no price
+            await db.execute(
+                update(Provider)
+                .where(Provider.id == uuid.UUID(own["provider_id"]))
+                .values(kind="openai", base_url=None)
             )
             await db.commit()
         writer = await create_agent(client, name="Writer", model_config_id=own["id"])
