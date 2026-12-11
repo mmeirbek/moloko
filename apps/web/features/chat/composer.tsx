@@ -4,7 +4,7 @@ import { ComposerPrimitive, ThreadPrimitive, useAui, useAuiState } from "@assist
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore, type ClipboardEvent, type ReactNode } from "react";
 
-import { ArrowUp, AudioLines, Network, Paperclip, Plus, Square } from "@/components/icons";
+import { ArrowUp, AudioLines, Paperclip, Plus, Square } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { AgentAvatar, AvatarArt } from "@/features/agents/agent-avatar";
@@ -91,45 +91,6 @@ function AgentMentions() {
   );
 }
 
-/** "Hand to agents": the message goes to the Orchestrator instead of one model. */
-function AgentsSwitch({
-  on,
-  onChange,
-  disabled,
-  labelled,
-  className,
-}: {
-  on: boolean;
-  onChange: (on: boolean) => void;
-  disabled?: boolean;
-  /** Show the words on every screen (the phone's «+» menu). */
-  labelled?: boolean;
-  className?: string;
-}) {
-  const t = useTranslations("chat");
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={t("agentsMode")}
-      title={t("agentsModeHint")}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={cn(
-        "relative hit-area inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-        on
-          ? "border-sky/60 bg-sky/15 text-sky"
-          : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-        className,
-      )}
-    >
-      <Network className="size-4" aria-hidden />
-      <span className={cn("hidden sm:inline", labelled && "inline")}>{t("agentsMode")}</span>
-    </button>
-  );
-}
-
 const PHONE = "(max-width: 639.98px)";
 const onPhoneChange = (cb: () => void) => {
   const query = window.matchMedia?.(PHONE);
@@ -165,17 +126,13 @@ function VoiceModeButton({ onClick, disabled }: { onClick: () => void; disabled?
 
 /**
  * Phones: «+» on the left of the one-line composer opens a small sheet with what no longer fits
- * in the line — files, «hand to agents», the model (and in an open chat its role and memory).
+ * in the line — files, the model (and in an open chat its role and memory).
  */
 function PlusMenu({
-  agents,
-  onAgentsChange,
   onAttach,
   model,
   disabled,
 }: {
-  agents: boolean;
-  onAgentsChange?: (on: boolean) => void;
   onAttach?: () => void;
   /** The sheet's own rows (labelled role, model, memory), or the toolbar's pickers as they are. */
   model?: ReactNode;
@@ -184,7 +141,7 @@ function PlusMenu({
   const t = useTranslations("chat");
   const [open, setOpen] = useState(false);
   // Nothing to put in the menu (a task's box without files): no «+».
-  if (!onAttach && !onAgentsChange && !model) return null;
+  if (!onAttach && !model) return null;
   return (
     <>
       <Button
@@ -197,7 +154,7 @@ function PlusMenu({
         aria-expanded={open}
         title={t("more")}
         onClick={() => setOpen(true)}
-        className={cn("shrink-0 rounded-full text-muted-foreground sm:hidden [&_svg]:size-5", agents && "text-sky")}
+        className="shrink-0 rounded-full text-muted-foreground sm:hidden [&_svg]:size-5"
         data-testid="composer-plus"
       >
         <Plus />
@@ -221,10 +178,6 @@ function PlusMenu({
               {t("attachShort")}
             </button>
           )}
-          {onAgentsChange && (
-            <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} labelled className={cn("h-12 justify-start gap-3 rounded-lg px-3 text-sm [&_svg]:size-5", !agents && "text-foreground")} />
-          )}
-          {agents && <p className="px-3 pb-1 text-xs text-muted-foreground">{t("agentsModeHint")}</p>}
           {model && <div className="flex flex-col gap-2 border-t px-3 pt-3">{model}</div>}
         </div>
       </Dialog>
@@ -233,17 +186,15 @@ function PlusMenu({
 }
 
 /**
- * The message box, the same in a new and an open chat and in a task (there without the agents
- * switch and the model: its text goes to the agent, its «stop» cancels the task).
- * Desktop: text on top, then one toolbar — files and the agents switch on the left; model, voice
- * and send on the right. Phones (owner's reference: ChatGPT on iPhone): one line at the bottom —
- * «+» (files, agents, model), the text, dictation and the round voice-mode button, which turns
+ * The message box, the same in a new and an open chat and in a task (there without the model:
+ * its text goes to the agent, its «stop» cancels the task).
+ * Desktop: text on top, then one toolbar — files on the left; model, voice and send on the
+ * right. Phones (owner's reference: ChatGPT on iPhone): one line at the bottom —
+ * «+» (files, model), the text, dictation and the round voice-mode button, which turns
  * into «send» once something is typed.
  */
 export function Composer({
   disabled,
-  agents,
-  onAgentsChange,
   attach,
   onAttach,
   chips,
@@ -260,10 +211,7 @@ export function Composer({
   className,
 }: {
   disabled?: boolean;
-  agents: boolean;
-  /** The «hand to agents» switch; none = no switch (a task's box). */
-  onAgentsChange?: (on: boolean) => void;
-  /** The attach button (none in agents mode). */
+  /** The attach button. */
   attach?: ReactNode;
   /** Opens the file chooser (the phone's «+» menu). */
   onAttach?: () => void;
@@ -296,30 +244,26 @@ export function Composer({
     <div className={cn("flex flex-col gap-1.5", className)} data-composer>
       <ComposerPrimitive.Root
         onPaste={onPaste}
-        className={cn(
-          "group/composer flex flex-col bg-card transition-colors focus-within:ring-2 focus-within:ring-ring/40 pixel-frame max-sm:rounded-[1.625rem]",
-          agents && "border-sky/60 max-sm:[--frame-color:var(--color-sky)]",
-        )}
+        className="group/composer flex flex-col bg-card transition-colors focus-within:ring-2 focus-within:ring-ring/40 pixel-frame max-sm:rounded-[1.625rem]"
       >
         {chips}
         {mentions && <AgentMentions />}
         <div className="flex flex-col max-sm:flex-row max-sm:items-end max-sm:gap-0.5 max-sm:p-1.5">
           <span className="contents group-has-data-[testid=mic-recording]/composer:hidden">
-            <PlusMenu agents={agents} onAgentsChange={onAgentsChange} onAttach={onAttach} model={menu ?? model} disabled={disabled} />
+            <PlusMenu onAttach={onAttach} model={menu ?? model} disabled={disabled} />
           </span>
           <ComposerPrimitive.Input
             rows={1}
             autoFocus
             disabled={disabled}
-            placeholder={(narrow ? placeholderShort : placeholder) ?? (agents ? t("placeholderAgents") : t("placeholder"))}
+            placeholder={(narrow ? placeholderShort : placeholder) ?? t("placeholder")}
             // The «@agent» tip lives here and under the box, not in a placeholder too long for a phone.
-            title={mentions && !agents && !placeholder ? t("mentionTip") : undefined}
+            title={mentions && !placeholder ? t("mentionTip") : undefined}
             className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6 group-has-data-[testid=mic-recording]/composer:max-sm:hidden"
           />
           <div className="flex flex-wrap items-center gap-1 px-2 pb-2 max-sm:shrink-0 max-sm:flex-nowrap max-sm:p-0">
             {/* Phones: these live in the «+» menu (the file input stays here, mounted). */}
             {attach && <span className="contents max-sm:[&>button]:hidden">{attach}</span>}
-            {onAgentsChange && <AgentsSwitch on={agents} onChange={onAgentsChange} disabled={disabled} className="max-sm:hidden" />}
             <div className="min-w-0 flex-1 max-sm:hidden" />
             {model && <div className="flex min-w-0 items-center gap-1 max-sm:hidden">{model}</div>}
             {onVoiceMode && (
@@ -351,7 +295,6 @@ export function Composer({
           </div>
         </div>
       </ComposerPrimitive.Root>
-      {agents && <p className="px-4 text-xs text-muted-foreground max-sm:hidden">{t("agentsModeHint")}</p>}
     </div>
   );
 }

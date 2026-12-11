@@ -14,7 +14,6 @@ import {
 import type { AttachmentOut, MessageOut } from "@moloko/shared-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
@@ -54,6 +53,7 @@ import { TurnOnProvider } from "./provider-off";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
 import { ChatWelcome } from "./welcome";
+import { HandoffLine } from "./handoff-line";
 
 /** Our own message records, so message components can show server-side details. */
 const MessagesById = createContext<Map<string, MessageOut>>(new Map());
@@ -84,12 +84,9 @@ function useCurrentMessage(): MessageOut | undefined {
   return useContext(MessagesById).get(id);
 }
 
-const AnsweredRuns = createContext<Set<string>>(new Set());
-
 function UserMessage() {
   const t = useTranslations("chat");
   const message = useCurrentMessage();
-  const answered = useContext(AnsweredRuns);
   const runId = message?.agent_run_id;
   return (
     <MessagePrimitive.Root className="flex flex-col items-end gap-1.5">
@@ -108,15 +105,7 @@ function UserMessage() {
           <Clock className="size-3.5" aria-hidden /> {t("queued")}
         </span>
       )}
-      {runId && (
-        <Link
-          href={`/runs/${runId}`}
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"
-        >
-          <Network className="size-3.5" />
-          {answered.has(runId) ? t("handedOff") : <Thinking label={t("agentsWorking")} since={message?.created_at} className="text-xs" testId="agents-working" />}
-        </Link>
-      )}
+      {runId && <HandoffLine runId={runId} since={message?.created_at} />}
       {/* The agents' work, on the same timeline as in a task (folded into «N шагов» once done). */}
       {runId && <RunProcess runId={runId} />}
     </MessagePrimitive.Root>
@@ -250,7 +239,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
   useDocumentTitle(chat.data ? chatTitle(chat.data.title) : null);
   const { models, noModels } = usePickerModels();
   const [modelOverride, setModelOverride] = useState<string | null | undefined>(undefined);
-  const [agentsMode, setAgentsMode] = useState(false);
   const agentTask = useAgentTask();
   const [handoffError, setHandoffError] = useState<unknown>(null);
   const [handingOff, setHandingOff] = useState(false);
@@ -269,10 +257,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const voice = useVoiceMode({ chatId, thread, model: selectedModel, title: voiceTitle });
 
   const byId = useMemo(() => new Map(thread.messages.map((m) => [m.id, m])), [thread.messages]);
-  const answeredRuns = useMemo(
-    () => new Set(thread.messages.filter((m) => m.role === "assistant" && m.agent_run_id).map((m) => m.agent_run_id!)),
-    [thread.messages],
-  );
   const lastUser = [...thread.messages].reverse().find((m) => m.role === "user");
   // Spec 14.3: propose handing complex multi-step requests to the agents.
   const looksComplex =
@@ -364,14 +348,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
         });
         return;
       }
-      if (agentsMode) {
-        // the photos go along: into the task's folder and to the agents' models
-        if (!(await sendToAgents(text, ids))) {
-          setDraft(text);
-          files.restore(kept);
-        }
-        return;
-      }
       const accepted = await thread.send(
         text,
         selectedModel,
@@ -446,7 +422,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
 
   return (
     <MessagesById.Provider value={byId}>
-      <AnsweredRuns.Provider value={answeredRuns}>
         <RetryContext.Provider value={retry}>
           <AssistantRuntimeProvider runtime={runtime}>
             {/* Files dropped anywhere on the chat are attached. */}
@@ -549,7 +524,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                     </button>
                   </div>
                 )}
-                {looksComplex && !agentsMode && lastUser && (
+                {looksComplex && lastUser && (
                   <div className="flex flex-wrap items-center justify-between gap-2 border bg-accent/50 px-3 py-2 text-sm">
                     <span>{t("suggestAgents")}</span>
                     <Button
@@ -565,16 +540,14 @@ export function ChatThread({ chatId }: { chatId: string }) {
                 {files.notice}
                 <Composer
                   disabled={disabled}
-                  agents={agentsMode}
-                  onAgentsChange={setAgentsMode}
                   attach={files.button({ disabled })}
                   onAttach={files.pick}
                   chips={files.chips}
                   onPaste={files.onPaste}
-                  onVoice={agentsMode ? undefined : sendVoice}
-                  onVoiceMode={agentsMode || !voice.available ? undefined : voice.open}
+                  onVoice={sendVoice}
+                  onVoiceMode={voice.available ? voice.open : undefined}
                   menu={
-                    models.data && models.data.length > 0 && !agentsMode ? (
+                    models.data && models.data.length > 0 ? (
                       // Phones: the same three, each with its name, in the «+» sheet.
                       <>
                         {personas.data && personas.data.length > 0 && chat.data && (
@@ -604,7 +577,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
                     ) : undefined
                   }
                   model={
-                    models.data && models.data.length > 0 && !agentsMode ? (
+                    models.data && models.data.length > 0 ? (
                       // Role, model and memory on a wide screen.
                       <>
                         {personas.data && personas.data.length > 0 && chat.data && (
@@ -641,7 +614,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
             </ChatFrame>
           </AssistantRuntimeProvider>
         </RetryContext.Provider>
-      </AnsweredRuns.Provider>
     </MessagesById.Provider>
   );
 }

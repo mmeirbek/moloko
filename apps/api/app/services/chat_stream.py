@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from redis.asyncio import Redis
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -28,7 +29,7 @@ from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.providers.gateway import ModelGateway, ModelTarget, estimate_cost
 from app.schemas.chat import MessageOut
 from app.services import chat_memory
-from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents
+from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents, without_marker
 from app.services.chat_tools_loop import Hooks, add_usage
 from app.services.chat_tools_loop import answer as answer_with_tools
 from app.services.voice_emotions import EmotionFilter
@@ -111,9 +112,12 @@ class ChatStreamManager:
         *,
         hook: EventHook | None = None,
         task_queue: Callable[[], TaskEnqueuer | None] | None = None,
+        redis: Redis | None = None,
     ) -> None:
         self.sessionmaker = sessionmaker
         self.gateway = gateway
+        # Where a Claude Code answer's memory tools are bound to its key (chat_mcp_memory).
+        self.redis = redis
         self.hook = hook
         # The job queue for hand-offs of messages answered from the line (read when needed:
         # tests swap it after startup).
@@ -548,6 +552,7 @@ class ChatStreamManager:
                 new_error_id(),
             )
             status, text = "failed", ""
+        text = without_marker(text)
         values: dict[str, Any] = {"status": status, "content": text, "completed_at": now}
         if result is not None:
             total = add_usage(state.earlier, result.usage)  # every step of the answer

@@ -30,14 +30,28 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   await input.fill("Почини форму входа [[mock:work]]");
   await input.press("Enter");
   await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("agents-working").or(page.getByText("Сделано агентами — открыть запуск"))).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("handoff-line")).toContainText("Передаю агентам: Почини форму входа", { timeout: 30_000 });
   await expect(page.getByText("[[agents]]")).toHaveCount(0); // the chat's marker answer is never shown
   await expect(page.getByText(/Direct answer|Final answer/).first()).toBeVisible({ timeout: 90_000 });
   // The chat stands for that work under «Сегодня» (no second entry for its task).
   await expect(page.getByTestId("work-today").getByTestId("work-chat").filter({ hasText: "Почини форму входа" })).toBeVisible();
   await expect(page.getByTestId("work-list").getByTestId("work-task").filter({ hasText: "Почини форму входа" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("work the chat handed to the agents can be cancelled right under the message", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/chat/new");
+  const input = page.getByPlaceholder("Спросить moloko");
+  await input.fill("Собери отчёт [[mock:work]] [[mock:plan:2]] [[mock:slowparts]]");
+  await input.press("Enter");
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+  const line = page.getByTestId("handoff-line");
+  await expect(line).toContainText("Передаю агентам: Собери отчёт", { timeout: 30_000 });
+  await line.getByTestId("handoff-cancel").click();
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Отменить" }).click();
+  await expect(line.getByTestId("handoff-status")).toHaveText("Отменена", { timeout: 30_000 });
+  await expect(line.getByTestId("handoff-cancel")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.db.sessionmaker,
             app.state.gateway,
             task_queue=lambda: getattr(app.state, "queue", None),
+            redis=app.state.redis,
         )
         await _recover(app)
         logger.info("startup", extra={"environment": settings.environment})

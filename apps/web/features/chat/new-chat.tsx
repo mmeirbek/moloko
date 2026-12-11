@@ -17,7 +17,6 @@ import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-mes
 import { GettingStarted } from "@/features/onboarding/getting-started";
 import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
 import { chatKeys, createChat, deleteChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
-import { handOff } from "@/lib/api/runs";
 
 import { useComposerAttachments } from "./attachments";
 import { Composer, MenuRow } from "./composer";
@@ -67,7 +66,6 @@ export function NewChat() {
   const queryClient = useQueryClient();
   const { models, noModels } = usePickerModels();
   const [model, setModel] = useState<string | null>(null);
-  const [agentsMode, setAgentsMode] = useState(false);
   const agentTask = useAgentTask();
   const creating = useRef<Promise<string> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -146,32 +144,24 @@ export function NewChat() {
     }
     try {
       const id = await ensureChat();
-      if (agentsMode) {
-        await handOff(
-          id,
-          text,
-          kept.map((a) => a.id),
-        );
-      } else {
-        // Wait only until the server has saved the message, then hand over to the open chat
-        // (the answer keeps being written on the server and the chat attaches to it).
-        const stream = new AbortController();
-        let accepted = false;
-        await sendMessage(
-          id,
-          { content: text, model_config_id: model, attachment_ids: kept.map((a) => a.id) },
-          {
-            onCreated: () => {
-              accepted = true;
-              stream.abort();
-            },
+      // Wait only until the server has saved the message, then hand over to the open chat
+      // (the answer keeps being written on the server and the chat attaches to it).
+      const stream = new AbortController();
+      let accepted = false;
+      await sendMessage(
+        id,
+        { content: text, model_config_id: model, attachment_ids: kept.map((a) => a.id) },
+        {
+          onCreated: () => {
+            accepted = true;
+            stream.abort();
           },
-          stream.signal,
-        ).catch((e: unknown) => {
-          if (!accepted) throw e;
-        });
-        if (!accepted) throw new Error(t("notSent"));
-      }
+        },
+        stream.signal,
+      ).catch((e: unknown) => {
+        if (!accepted) throw e;
+      });
+      if (!accepted) throw new Error(t("notSent"));
       void queryClient.invalidateQueries({ queryKey: chatKeys.list });
       router.push(`/chat/${id}`);
     } catch (e) {
@@ -221,20 +211,18 @@ export function NewChat() {
           <Composer
             className="max-sm:order-2"
             disabled={noModels || busy}
-            agents={agentsMode}
-            onAgentsChange={setAgentsMode}
             attach={files.button({ disabled: noModels || busy })}
             onAttach={files.pick}
             chips={files.chips}
             onPaste={files.onPaste}
-            onVoiceMode={agentsMode || !voice.available ? undefined : startVoice}
+            onVoiceMode={voice.available ? startVoice : undefined}
             model={
-              models.data && models.data.length > 0 && !agentsMode ? (
+              models.data && models.data.length > 0 ? (
                 <ModelPicker models={models.data} value={model} onChange={setModel} />
               ) : undefined
             }
             menu={
-              models.data && models.data.length > 0 && !agentsMode ? (
+              models.data && models.data.length > 0 ? (
                 <MenuRow label={t("model")}>
                   <ModelPicker wide models={models.data} value={model} onChange={setModel} />
                 </MenuRow>

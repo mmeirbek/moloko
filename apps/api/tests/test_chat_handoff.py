@@ -99,3 +99,20 @@ async def test_switched_off_the_chat_never_hands_off(
         events = await send(client, chat["id"], "Почини форму [[mock:work]]")
     assert events[-1][0] == "message.completed"
     assert events[-1][1]["message"]["content"].startswith("Echo:")
+
+
+def test_the_marker_counts_after_a_preamble_and_is_never_shown() -> None:
+    """Claude Code tends to say a sentence before the marker; the hand-off must still happen,
+    and an answer that is not handed off never shows the marker."""
+    from app.services.chat_handoff import wants_agents, without_marker
+
+    for text in (
+        HANDOFF_MARKER,
+        f"  {HANDOFF_MARKER}\n",
+        f"Это работа для агентов, передаю.\n\n{HANDOFF_MARKER}",
+        f"Передаю агентам. {HANDOFF_MARKER}",
+    ):
+        assert wants_agents(text), text
+    assert not wants_agents(f"Маркер {HANDOFF_MARKER} передаёт работу агентам, если нужно.")
+    assert without_marker(f"Передаю агентам.\n\n{HANDOFF_MARKER}") == "Передаю агентам."
+    assert without_marker("Просто ответ.") == "Просто ответ."

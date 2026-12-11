@@ -196,7 +196,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
           </div>
         )}
         <Composer
-          agents={false}
           mentions={false}
           disabled={busy}
           placeholder={t(`placeholder.${mode}`)}

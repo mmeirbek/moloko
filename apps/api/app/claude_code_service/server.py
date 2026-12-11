@@ -52,8 +52,13 @@ answer without tools or session, low effort, from a process started ahead of tim
 takes about a second to start, which a spoken answer cannot wait. Its prompt is always one
 stream-json user message, so pictures work there too. Fast runs have their own one-at-a-time
 line: without tools they touch nothing an agent's task uses, and a spoken answer must not wait
-behind a task that runs for an hour. ``own_tools: false``: a plain model reply (an
-Orchestrator's plan, a summary) — the CLI gets no tools of its own (``--tools ""``).
+behind a task that runs for an hour. Other ``partial`` runs (provider calls: chat answers,
+plans, summaries) have a line of their own too, for the same reason: a chat answer must not
+wait behind an agent's task. They keep no session on disk (``--no-session-persistence``): a
+transcript of every chat answer in the CLI's home would be a second copy of the owner's
+chats and memory that forgetting and deleting a chat never reach. ``own_tools: false``: a
+plain model reply (an Orchestrator's plan, a summary) — the CLI gets no tools of its own
+(``--tools ""``).
 """
 
 from __future__ import annotations
@@ -107,8 +112,9 @@ _STRIPPED_ENV = (
     "GITHUB_TOKEN",
 )
 
-_one_at_a_time = threading.Lock()
-_one_fast_at_a_time = threading.Lock()
+_one_at_a_time = threading.Lock()  # agents' tasks
+_one_reply_at_a_time = threading.Lock()  # provider calls: chat answers, plans, summaries
+_one_fast_at_a_time = threading.Lock()  # spoken answers
 _state_lock = threading.Lock()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
@@ -234,6 +240,8 @@ def run_command(
         # The chat's shell has no GitHub sign-in on purpose; probing it made the model tell
         # the owner «нет доступа» while GitHub was connected. moloko's tools are the way.
         cmd += ["--disallowedTools", *CHAT_DENIED, "--include-partial-messages"]
+        if not session_id:
+            cmd += ["--no-session-persistence"]
     if messages:  # the prompt with pictures: one user message as JSON (user_message)
         cmd += ["--input-format", "stream-json"]
     if session_id:
@@ -560,7 +568,8 @@ class Handler(BaseHTTPRequestHandler):
             wait = min(int(body.get("wait_seconds") or QUEUE_WAIT), QUEUE_WAIT)
         except (TypeError, ValueError):
             wait = QUEUE_WAIT
-        line = _one_fast_at_a_time if fast else _one_at_a_time
+        partial = body.get("partial") is True
+        line = _one_fast_at_a_time if fast else _one_reply_at_a_time if partial else _one_at_a_time
         if not line.acquire(timeout=wait):
             self._json(HTTPStatus.CONFLICT, {"error": "busy"})
             return
@@ -569,7 +578,6 @@ class Handler(BaseHTTPRequestHandler):
                 self._run(SPARES.take(cwd, model), user_message(prompt, images))
             else:
                 session = str(body["session_id"]) if body.get("session_id") else None
-                partial = body.get("partial") is True
                 own_tools = body.get("own_tools") is not False
                 cmd = run_command(
                     model,
