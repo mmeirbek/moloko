@@ -26,16 +26,22 @@ export function AiServicesSection() {
 
 type AiServices = NonNullable<Awaited<ReturnType<typeof getAiServices>>>;
 
-/** Who turns speech into text: the local Whisper model on the server, the provider, or nobody. */
+/** Who turns speech into text: the local models on the server (GigaAM for Russian and English when
+ *  the service routes them there, Whisper for the rest), the provider, or nobody. */
 function VoiceStatus({ data }: { data: AiServices }) {
   const t = useTranslations("aiServices");
   const local = data.local_stt_status;
   const model = data.local_stt_model ?? "";
+  const ruEn = data.local_stt_ru_en_model ?? null;
+  // The model the service loads first: GigaAM when it handles Russian and English.
+  const primary = ruEn ?? model;
   return (
     <div className="flex flex-col gap-1 text-sm" data-testid="voice-engine">
       <p>
         {data.voice_engine === "local"
-          ? t("voiceLocal", { model: data.voice_model ?? model })
+          ? ruEn
+            ? t("voiceLocalSplit", { ruEn, model })
+            : t("voiceLocal", { model: data.voice_model ?? model })
           : data.voice_engine === "provider"
             ? t("voiceProvider", { name: data.active_provider_name ?? "", model: data.voice_model ?? "" })
             : t("voiceNone")}
@@ -43,10 +49,10 @@ function VoiceStatus({ data }: { data: AiServices }) {
       {local !== "off" && local !== "ready" && (
         <p className="text-xs text-muted-foreground">
           {local === "missing"
-            ? t("localMissing", { model })
+            ? t("localMissing", { model: primary })
             : local === "loading"
-              ? t("localLoading", { model })
-              : t("localDown", { model })}
+              ? t("localLoading", { model: primary })
+              : t("localDown", { model: primary })}
         </p>
       )}
     </div>
@@ -114,14 +120,14 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
         >
           <VoiceStatus data={data} />
           <SearchStatus data={data} />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3 [&>*]:min-w-0">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-provider">{t("provider")}</Label>
               <select
                 id="ai-provider"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
-                className="h-10 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
+                className="h-10 w-full min-w-0 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
               >
                 <option value="">{t("auto")}</option>
                 {capable.map((p) => (

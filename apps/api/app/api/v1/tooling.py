@@ -104,13 +104,6 @@ async def _one(db: DbSession, approval: object) -> ApprovalOut:
     return ApprovalOut.model_validate((await payloads(db, [approval]))[0])  # type: ignore[list-item]
 
 
-@approvals_router.get("/{approval_id}", response_model=ApprovalOut)
-async def get_approval(
-    approval_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep, queue: QueueDep
-) -> ApprovalOut:
-    return await _one(db, await ApprovalService(db, settings, queue).get(ctx.user.id, approval_id))
-
-
 @approvals_router.post(
     "/approve-all", response_model=ApproveAllOut, summary="Approve the listed pending requests"
 )

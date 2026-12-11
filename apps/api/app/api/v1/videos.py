@@ -189,13 +189,6 @@ async def start_render(
     return render_out(render)
 
 
-@router.get("/renders/{render_id}", response_model=RenderOut)
-async def get_render(
-    render_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
-) -> RenderOut:
-    return render_out(await VideoService(db, settings).get_render(ctx.user.id, render_id))
-
-
 @router.post("/renders/{render_id}/cancel", response_model=RenderOut)
 async def cancel_render(
     render_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep

@@ -49,6 +49,7 @@ async def _out(
         voice_model=voice.model,
         local_stt_status=voice.local_status,
         local_stt_model=stt.model if stt.configured else None,
+        local_stt_ru_en_model=stt.ru_en_model if stt.configured else None,
         search_engine=search_engine,
         search_model=search_model,
         local_embed_status=embed_status,

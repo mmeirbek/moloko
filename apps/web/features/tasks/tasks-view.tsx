@@ -1,7 +1,7 @@
 "use client";
 
 import type { TaskOut } from "@moloko/shared-types";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -133,11 +133,14 @@ export function TasksView() {
   const query = useDebounced(q.trim());
   const [creating, setCreating] = useState(false);
   const now = useNow({ updateInterval: 60_000 }); // "5 minutes ago" stays true
-  const tasks = useQuery({
+  const tasks = useInfiniteQuery({
     queryKey: taskKeys.list(filter, query),
-    queryFn: ({ signal }) => listTasks(filter, query, signal),
+    queryFn: ({ pageParam, signal }) => listTasks(filter, query, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
     placeholderData: keepPreviousData, // no blank list while the next filter or search loads
   });
+  const items = tasks.data?.pages.flatMap((p) => p.items);
 
   return (
     <div className="flex flex-col gap-4">
@@ -199,8 +202,8 @@ export function TasksView() {
               <SkeletonRows rows={6} avatar={false} />
             </li>
           )}
-          {tasks.data?.items.map((task) => <TaskRow key={task.id} task={task} now={now} />)}
-          {tasks.data?.items.length === 0 && (
+          {items?.map((task) => <TaskRow key={task.id} task={task} now={now} />)}
+          {items?.length === 0 && (
             <li>
               <EmptyState
                 title={query || filter !== "all" ? t("emptyFiltered") : t("empty")}
@@ -210,6 +213,11 @@ export function TasksView() {
             </li>
           )}
         </ul>
+      )}
+      {tasks.hasNextPage && (
+        <Button variant="outline" className="self-start" disabled={tasks.isFetchingNextPage} onClick={() => tasks.fetchNextPage()}>
+          {t("more")}
+        </Button>
       )}
     </div>
   );

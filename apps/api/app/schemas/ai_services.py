@@ -19,6 +19,8 @@ class AiServicesOut(BaseModel):
     # downloaded yet) | error | unreachable — and its model.
     local_stt_status: Literal["off", "ready", "loading", "missing", "error", "unreachable"]
     local_stt_model: str | None
+    # The local model Russian and English speech goes to when it is not Whisper (GigaAM).
+    local_stt_ru_en_model: str | None = None
     # Search by meaning: the local embedding model (EMBED_URL) first, else the provider.
     # search_engine None = nothing can embed right now (search by words only).
     search_engine: Literal["local", "provider"] | None

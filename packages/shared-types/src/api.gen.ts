@@ -387,23 +387,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/approvals/{approval_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Approval */
-        get: operations["get_approval_api_v1_approvals__approval_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/approvals/{approval_id}/approve": {
         parameters: {
             query?: never;
@@ -1406,23 +1389,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/events/{event_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Event */
-        get: operations["get_event_api_v1_events__event_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/git/github.com/{owner}/{name}/git-receive-pack": {
         parameters: {
             query?: never;
@@ -2099,23 +2065,6 @@ export interface paths {
         patch: operations["update_model_api_v1_models__model_id__patch"];
         trace?: never;
     };
-    "/api/v1/observations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Observations */
-        get: operations["list_observations_api_v1_observations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/observations/{observation_id}/accept": {
         parameters: {
             query?: never;
@@ -2456,8 +2405,7 @@ export interface paths {
         /** List Routines */
         get: operations["list_routines_api_v1_planner_routines_get"];
         put?: never;
-        /** Create Routine */
-        post: operations["create_routine_api_v1_planner_routines_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3641,23 +3589,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/videos/renders/{render_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Render */
-        get: operations["get_render_api_v1_videos_renders__render_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/videos/renders/{render_id}/cancel": {
         parameters: {
             query?: never;
@@ -4309,6 +4240,8 @@ export interface components {
             local_embed_status: "off" | "ready" | "loading" | "unreachable";
             /** Local Stt Model */
             local_stt_model: string | null;
+            /** Local Stt Ru En Model */
+            local_stt_ru_en_model?: string | null;
             /**
              * Local Stt Status
              * @enum {string}
@@ -7646,26 +7579,6 @@ export interface components {
             blocked: ("server_off" | "outreach_off" | "paused") | null;
             rituals: components["schemas"]["Rituals"];
         };
-        /** RoutineCreate */
-        RoutineCreate: {
-            /**
-             * Category
-             * @default other
-             * @enum {string}
-             */
-            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
-            /**
-             * Duration Min
-             * @default 60
-             */
-            duration_min?: number;
-            /** Start Min */
-            start_min: number;
-            /** Title */
-            title: string;
-            /** Weekdays */
-            weekdays: number[];
-        };
         /** RoutineOut */
         RoutineOut: {
             /** Active */
@@ -9967,37 +9880,6 @@ export interface operations {
             };
         };
     };
-    get_approval_api_v1_approvals__approval_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     approve_api_v1_approvals__approval_id__approve_post: {
         parameters: {
             query?: never;
@@ -11932,37 +11814,6 @@ export interface operations {
             };
         };
     };
-    get_event_api_v1_events__event_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     receive_pack_api_v1_git_github_com__owner___name__git_receive_pack_post: {
         parameters: {
             query?: never;
@@ -13552,37 +13403,6 @@ export interface operations {
             };
         };
     };
-    list_observations_api_v1_observations_get: {
-        parameters: {
-            query?: {
-                status?: ("proposed" | "accepted" | "rejected") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ObservationOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     accept_observation_api_v1_observations__observation_id__accept_post: {
         parameters: {
             query?: never;
@@ -14354,39 +14174,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoutineOut"][];
-                };
-            };
-        };
-    };
-    create_routine_api_v1_planner_routines_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoutineCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoutineOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -16959,37 +16746,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    get_render_api_v1_videos_renders__render_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                render_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RenderOut"];
                 };
             };
             /** @description Validation Error */

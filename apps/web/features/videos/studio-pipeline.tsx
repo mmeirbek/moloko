@@ -124,14 +124,14 @@ export function StudioStages({
             : t("now.idle");
   return (
     <section className="flex flex-col gap-3 bg-card p-3 pixel-frame" aria-label={t("title")} data-testid="studio-stages">
-      <ol className="grid grid-cols-6">
+      <ol className="grid grid-cols-3 gap-y-3 sm:grid-cols-6">
         {STAGES.map((stage, i) => {
           const state = states[stage];
           const next = STAGES[i + 1];
           return (
             <li key={stage} className="relative" data-stage={stage} data-state={state}>
               {next && (
-                <span className="absolute top-4 left-1/2 h-0.5 w-full -translate-y-1/2 overflow-hidden bg-muted" aria-hidden>
+                <span className="absolute top-4 left-1/2 hidden h-0.5 w-full -translate-y-1/2 overflow-hidden bg-muted sm:block" aria-hidden>
                   <span
                     className={cn(
                       "studio-bar block h-full origin-left bg-grass",

@@ -185,7 +185,57 @@
     "video_too_many_scenes": "Too many scenes.",
     "video_scene_too_long": "A scene's text is too long.",
     "skill_builtin": "A built-in skill can't be deleted: switch it off instead.",
-    "provider_disabled": "The {name} provider is switched off. Turn it on in Settings → AI."
+    "provider_disabled": "The {name} provider is switched off. Turn it on in Settings → AI.",
+    "audio_unreadable": "The recording could not be read. Try recording again.",
+    "block_past_midnight": "A block must end by midnight; split it into two days.",
+    "chess_analysis_running": "This game is being analysed right now. Wait a moment.",
+    "chess_coach_game_closed": "This game is over. Start a new one.",
+    "chess_coach_nothing_to_take_back": "There is no move of yours to take back.",
+    "chess_coach_not_your_turn": "That move was already played (or it is not your turn). The board was refreshed.",
+    "chess_invalid": "That is not a legal chess position or game.",
+    "chess_unavailable": "The chess service is not running (COMPOSE_PROFILES=chess and CHESS_URL in .env).",
+    "chess_username_invalid": "A username is 2 to 30 letters, digits, '_' or '-'.",
+    "decryption_failed": "A stored secret could not be decrypted (was APP_ENCRYPTION_KEY changed?). Enter the key again.",
+    "delivery_refused": "Agents can only message agents of the same run.",
+    "github_login_failed": "Signing in with GitHub failed. Try again.",
+    "github_oauth_not_configured": "Paste the Client ID of your GitHub OAuth App first.",
+    "github_token_rejected": "GitHub did not accept this token. Check it and its permissions.",
+    "habit_future_day": "Habits are checked for today or earlier.",
+    "insufficient_storage": "The server's disk is almost full: the file was not saved.",
+    "invalid_cursor": "The list is out of date. Reload the page.",
+    "invalid_episode": "This episode is not valid.",
+    "memory_already_replaced": "This fact was already replaced; edit the new one in Settings → Memory.",
+    "model_unpriced": "This model has no known price, so the monthly limit cannot protect you. Enter its prices in Settings → AI models → Models, or turn off \"Stop new model requests\" in Costs.",
+    "not_a_picture": "Only pictures in the task's inbox/ can go to the agent as images.",
+    "outreach_off": "moloko writing first is switched off on this server (OUTREACH_ENABLED).",
+    "paid_keys_disabled": "Paid API keys are switched off on this server (ALLOW_PAID_API_KEYS): use Codex with your ChatGPT sign-in, a free platform or a local model.",
+    "persona_builtin": "moloko's own roles cannot be deleted; reset or edit them instead.",
+    "persona_invalid": "This role is not valid.",
+    "planner_limit": "Too many items in the planner. Delete some first.",
+    "plan_not_waiting": "This task's plan is not waiting for your approval.",
+    "profile_block_not_found": "There is no such part of the profile.",
+    "profile_locked": "This part of the profile is locked by you.",
+    "profile_too_long": "This part of the profile is too long.",
+    "request_in_progress": "The same request is still being processed. Wait a moment.",
+    "revert_failed": "Could not go back to this point.",
+    "ritual_blocked": "moloko writing first is off or paused, so it cannot write now.",
+    "skill_invalid": "This skill is not valid.",
+    "sleep_item_changed": "This changed after the tidy-up, so it cannot be undone here. Edit it in Memory.",
+    "speak_needs_input": "Say which message or text to read aloud.",
+    "standing_not_offered": "This action can only be approved once (you asked to approve every use).",
+    "task_not_finished": "Only a finished task can become a skill.",
+    "telegram_token_invalid": "Telegram did not accept this bot token. Copy it again from @BotFather.",
+    "tts_empty": "There is nothing to read aloud.",
+    "tts_unavailable": "No speech service is set up; the device's own voice reads it.",
+    "voice_unavailable": "Speech recognition is not available right now. Try again in a minute.",
+    "workspace_busy": "An agent is working in this folder. Stop or wait for it, then go back.",
+    "provider_auth_failed": "The provider rejected the API key. Check it in settings.",
+    "provider_rate_limited": "The provider is rate limiting requests. Try again a bit later.",
+    "provider_timeout": "The provider did not respond in time.",
+    "provider_unavailable": "The provider is unavailable right now. Try again later.",
+    "provider_bad_request": "The provider rejected the request.",
+    "provider_model_not_found": "The provider does not know this model.",
+    "provider_unknown": "The request to the provider failed."
   },
   "preferences": {
     "theme": "Theme",
@@ -347,7 +397,11 @@
       "internal_error": "Something went wrong while generating the answer.",
       "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again.",
       "memory_tool_steps": "The model searched memory but never answered. Ask again.",
-      "empty_answer": "The model sent an empty answer. Ask again."
+      "empty_answer": "The model sent an empty answer. Ask again.",
+      "paid_keys_disabled": "Paid API keys are switched off on this server. Pick Codex with your ChatGPT sign-in, a free platform or a local model.",
+      "budget_exceeded": "The monthly spending limit is reached. Raise it in Settings → Costs.",
+      "provider_disabled": "This model's provider is switched off. Turn it on in Settings → AI or pick another model.",
+      "no_model_configured": "No AI model is set up. Add a provider in settings."
     },
     "handOff": "Hand off to agents",
     "suggestAgents": "This looks like a multi-step task. Let the Orchestrator split it between agents?",
@@ -1070,6 +1124,12 @@
       "seconds": "{count} s",
       "errors": "{count, plural, one {# error} other {# errors}}",
       "openBox": "Show in full"
+    },
+    "more": "Show more",
+    "edit": {
+      "open": "Edit",
+      "save": "Save",
+      "agentLocked": "The agent can only be changed before the task starts."
     }
   },
   "agents": {
@@ -1205,7 +1265,8 @@
       "subagentNoMemory": "Subagents have no memory of their own: the Orchestrator passes them their context.",
       "archived": "This agent was deleted. Its task history is kept.",
       "dangerTitle": "Delete this agent",
-      "dangerHint": "The agent leaves the office. Its task history and memory are kept."
+      "dangerHint": "The agent leaves the office. Its task history and memory are kept.",
+      "moreTasks": "Show more tasks"
     },
     "templates": {
       "title": "Add to the office",
@@ -1821,7 +1882,15 @@
           "code_security": "Code security",
           "notifications": "Notifications"
         }
-      }
+      },
+      "tokenSaved": "Token saved",
+      "noToken": "No token",
+      "newToken": "New token",
+      "replaceToken": "Replace",
+      "addToken": "Add token",
+      "saveToken": "Save token",
+      "clearToken": "Remove token",
+      "clearTokenConfirm": "Remove the token of “{name}”? Without it the server may stop answering."
     }
   },
   "workspaces": {
@@ -2239,13 +2308,13 @@
   },
   "aiServices": {
     "title": "Voice & search",
-    "description": "Speech is recognised by the Whisper model on your server, or by your OpenAI provider when there is none. Search by meaning works the same way: the local model on the server, else the provider.",
+    "description": "Speech is recognised by a local model on your server (GigaAM for Russian and English, Whisper for other languages), or by your OpenAI provider when there is none. Search by meaning works the same way: the local model on the server, else the provider.",
     "voiceLocal": "Voice: the local Whisper model {model} on your server — free, the recording stays there.",
     "voiceProvider": "Voice: {name} ({model}) — the recording is sent to the provider.",
     "voiceNone": "Voice is unavailable: no local model and no suitable provider.",
-    "localMissing": "The Whisper model {model} is still downloading to the server — until then voice goes through the provider.",
-    "localLoading": "The Whisper model {model} is loading — in a minute speech will be recognised on the server.",
-    "localDown": "The local Whisper model {model} is not answering (see the stt service log).",
+    "localMissing": "The speech model {model} is still downloading to the server — until then voice goes through the provider.",
+    "localLoading": "The speech model {model} is loading — in a minute speech will be recognised on the server.",
+    "localDown": "The local speech model {model} is not answering (see the stt service log).",
     "active": "Search by meaning: {name}.",
     "searchLocal": "Search by meaning. Local model ({model}) — free, on the server.",
     "embedLoading": "The local search model {model} is still downloading or loading — until then search by meaning uses the provider or words only.",
@@ -2259,7 +2328,8 @@
     "semantic": "Search by meaning (texts are sent to the provider for embeddings)",
     "index": "In the index: {sources} sources, {chunks} chunks, {vectors} by meaning.",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "voiceLocalSplit": "Voice: on your server — {ruEn} for Russian and English, Whisper {model} for other languages. Free, the recording stays there."
   },
   "export": {
     "link": "Link",
@@ -2989,13 +3059,13 @@
     }
   },
   "sleep": {
-    "sectionTitle": "Nightly memory tidy-up",
+    "sectionTitle": "Memory tidy-up",
     "sectionDescription": "Once a day, when you have been quiet for a couple of hours, moloko tidies up: merges repeats, closes what is out of date, shortens the profile and proposes patterns it noticed. Nothing is deleted — every change can be undone. Pinned and locked things are never touched.",
-    "empty": "No tidy-up yet. It runs at night, once you have been quiet for a couple of hours.",
+    "empty": "No tidy-up yet. It runs once you have been quiet for a couple of hours.",
     "off": "Off right now: moloko does not learn about you from chats (or the tidy-up is off on the server, MEMORY_SLEEP_ENABLED).",
-    "running": "Tonight I am tidying up right now…",
-    "summary": "Tonight I {parts}",
-    "nothing": "Tonight I changed nothing",
+    "running": "While you are quiet I am tidying up my memory…",
+    "summary": "While you were quiet I {parts}",
+    "nothing": "While you were quiet I changed nothing",
     "parts": {
       "merged": "merged {n, plural, one {# fact} other {# facts}}",
       "closed": "closed {n}",
@@ -3003,7 +3073,7 @@
     },
     "stopped": {
       "max_calls": "stopped at the call limit (MEMORY_SLEEP_MAX_CALLS)",
-      "max_usd": "stopped at the nightly money limit (MEMORY_SLEEP_MAX_USD)",
+      "max_usd": "stopped at the money limit for one tidy-up (MEMORY_SLEEP_MAX_USD)",
       "budget": "stopped: the monthly budget is used up",
       "model_unpriced": "did not run: the model has no price — set one in the model's settings"
     },

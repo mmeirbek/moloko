@@ -320,6 +320,10 @@
   html {
     color-scheme: light;
   }
+  /* A fieldset is min-content wide by default: a long <select> inside pushed pages past 390px. */
+  fieldset {
+    min-inline-size: 0;
+  }
   html.dark {
     color-scheme: dark;
   }

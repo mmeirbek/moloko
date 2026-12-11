@@ -42,6 +42,9 @@ class LocalStt:
         self._settings = settings
         self._transport = transport
         self._cached: tuple[float, LocalStatus] | None = None
+        # The model the service says Russian and English go to, when it is not Whisper
+        # (STT_RU_ENGINE=gigaam, the default): learnt from /health.
+        self.ru_en_model: str | None = None
 
     @property
     def configured(self) -> bool:
@@ -70,9 +73,12 @@ class LocalStt:
         try:
             async with self._client(self._settings.stt_connect_timeout_seconds) as client:
                 resp = await client.get("/health")
-            reported = resp.json().get("status") if resp.status_code == 200 else None
-            if reported in _KNOWN:
-                status = reported
+            body = resp.json() if resp.status_code == 200 else {}
+            if body.get("status") in _KNOWN:
+                status = body["status"]
+            primary = body.get("model")
+            other = isinstance(primary, str) and primary != self.model
+            self.ru_en_model = primary if other else None
         except (httpx2.HTTPError, ValueError):
             status = "unreachable"
         self._cached = (now + self._settings.stt_health_cache_seconds, status)
