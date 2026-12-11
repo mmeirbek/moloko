@@ -23,6 +23,7 @@ from app.runtimes.native import NativeRuntime
 from app.sandbox.base import Sandbox
 from app.sandbox.client import RunnerSandbox
 from app.services.approvals import expire_due
+from app.services.chat_stream import ChatStreamManager
 from app.services.schedules import run_due as run_due_schedules
 from app.services.workspaces import clean_task_workspaces
 from app.tasks.queue import TaskEnqueuer, TaskQueue
@@ -85,6 +86,8 @@ async def startup(ctx: dict[str, Any]) -> None:
         queue=queue,
         gateway=gateway,
         executor=build_executor(db, gateway, settings, queue),
+        # Telegram answers are chat answers written here (outreach/telegram_chat.py).
+        chat_streams=ChatStreamManager(db.sessionmaker, gateway),
     )
     await recover(db.sessionmaker, queue)
     from app.videos.pipeline import recover_renders
@@ -94,6 +97,7 @@ async def startup(ctx: dict[str, Any]) -> None:
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
+    await ctx["chat_streams"].shutdown()
     await ctx["queue"].close()
     await ctx["redis"].aclose()
     await ctx["db"].dispose()
@@ -201,10 +205,12 @@ async def outreach(ctx: dict[str, Any]) -> None:
 
 async def telegram_poll(ctx: dict[str, Any]) -> None:
     """Every 10 seconds: messages the owner wrote to their moloko bot in Telegram."""
-    from app.outreach.engine import poll_telegram
+    from app.outreach.telegram_chat import poll_telegram
 
     if ctx["settings"].outreach_enabled:
-        await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+        await poll_telegram(
+            ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"], ctx["chat_streams"]
+        )
 
 
 async def github_login(ctx: dict[str, Any]) -> None:

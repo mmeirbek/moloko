@@ -22,7 +22,7 @@ from app.models.audit_log import AuditLog
 from app.models.chat import Conversation, Message
 from app.models.memory import MemoryOp
 from app.models.usage import UsageRecord
-from app.outreach import engine
+from app.outreach import telegram_chat
 from app.planner import chat_tools as planner_tools
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ToolCall, Usage
@@ -444,9 +444,10 @@ async def test_telegram_answers_get_the_same_tools(app_factory: AppFactory, mode
         app.state.gateway,
         app.state.db.sessionmaker,
     )
-    reply = await engine.answer_from_telegram(
-        sessionmaker, gateway, settings, owner.id, "I run every morning now"
+    reply = await telegram_chat.answer_from_telegram(
+        sessionmaker, gateway, settings, app.state.chat_streams, owner.id, "I run every morning now"
     )
+    assert reply is not None
     assert reply.startswith("Echo:")
     async with sessionmaker() as db:
         row = (await db.execute(select(MemoryOp))).scalar_one()

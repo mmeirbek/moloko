@@ -15,7 +15,7 @@ from sqlalchemy import select
 from app.core.errors import AppError
 from app.models import User
 from app.models.usage import UsageRecord
-from app.outreach.engine import telegram_error_text
+from app.outreach.telegram_chat import telegram_error_text
 from app.providers.gateway import ModelTarget
 from app.providers.openai_provider import _usage_fields
 from app.services.chat_stream import estimate_usage

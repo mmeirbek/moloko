@@ -18,6 +18,7 @@ import { MilkGlass } from "@/features/mascot/milk-glass";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
 import { ThemeToggle } from "@/features/preferences/theme-toggle";
 import { ProjectsDialog } from "@/features/projects/projects-dialog";
+import { TimeZoneSync } from "@/features/settings/time-zone-sync";
 import { useWaitingCount, WorkList } from "@/features/work/work-list";
 import { authKeys, getMe, logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
@@ -290,6 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ProjectsDialog open={projects} onClose={() => setProjects(false)} />
     <Notifier />
     <RegisterServiceWorker />
+    <TimeZoneSync />
     </ConfirmProvider>
     </RealtimeProvider>
   );

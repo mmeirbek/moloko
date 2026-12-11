@@ -22,11 +22,13 @@ import {
   saveOutreach,
 } from "@/lib/api/outreach";
 
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+import { browserZone, zoneToAdopt } from "./time-zone";
+
 /** The server's defaults (app/outreach/settings.py), for fields the API leaves out. */
 const DEFAULTS: Required<OutreachSettings> = {
   enabled: true,
   timezone: "UTC",
+  timezone_chosen: false,
   interval_minutes: 60,
   quiet_start: "22:00",
   quiet_end: "08:00",
@@ -59,9 +61,14 @@ function Telegram({ data }: { data: OutreachOut }) {
   return (
     <div className="flex flex-col gap-2 border border-dashed p-3 text-sm" data-testid="outreach-telegram">
       <p className="font-medium">{t("title")}</p>
-      {!tg.connected && (
+      {tg.connected && tg.conflict && (
+        <p role="alert" className="text-xs text-destructive" data-testid="outreach-telegram-conflict">
+          {t("conflict")}
+        </p>
+      )}
+      {(!tg.connected || tg.conflict) && (
         <>
-          <p className="text-xs text-muted-foreground">{t("how")}</p>
+          {!tg.connected && <p className="text-xs text-muted-foreground">{t("how")}</p>}
           <Label htmlFor={`${uid}-token`}>{t("token")}</Label>
           <div className="flex gap-2">
             <Input
@@ -114,14 +121,13 @@ function Form({ data }: { data: OutreachOut }) {
     ...DEFAULTS,
     ...data.settings,
     pause_until: data.settings.pause_until ?? null,
-    // A new owner: start from this device's time zone.
-    timezone:
-      (data.settings.timezone ?? "UTC") === "UTC" && !data.settings.enabled
-        ? browserZone()
-        : (data.settings.timezone ?? "UTC"),
+    // Still the default UTC: show this device's zone (the app saves it on opening too).
+    timezone: zoneToAdopt(data.settings, browserZone()) ?? data.settings.timezone ?? "UTC",
   }));
   const save = useMutation({
-    mutationFn: (next: OutreachSettings) => saveOutreach(next),
+    // A zone typed here is the owner's choice: the app never replaces it with the device's.
+    mutationFn: (next: Required<OutreachSettings>) =>
+      saveOutreach({ ...next, timezone_chosen: next.timezone_chosen || next.timezone !== data.settings.timezone }),
     onSuccess: (out) => queryClient.setQueryData(outreachKeys.all, out),
   });
   const [ran, setRan] = useState<string | null>(null);
@@ -186,6 +192,7 @@ function Form({ data }: { data: OutreachOut }) {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-tz`}>{t("timezone")}</Label>
           <Input id={`${uid}-tz`} value={s.timezone} onChange={(e) => set("timezone", e.target.value.trim())} />
+          <p className="text-xs text-muted-foreground">{t("timezoneHint")}</p>
         </div>
       </div>
       <label className="flex items-center gap-2">

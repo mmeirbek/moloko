@@ -14,6 +14,10 @@ class TelegramStatus(BaseModel):
     linked: bool = Field(description="The owner's chat is linked (sent /start <code>)")
     link_code: str | None = Field(description="Send '/start <code>' to the bot to link the chat")
     token_hint: str | None = None
+    conflict: bool = Field(
+        False,
+        description="Another program reads this bot's messages (Telegram answers 409 to moloko)",
+    )
 
 
 class OutreachOut(BaseModel):

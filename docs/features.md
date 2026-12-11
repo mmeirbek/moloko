@@ -239,9 +239,12 @@ Every so often moloko looks at your profile, dated plans, finished work and what
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
 go?", "The report you asked for is ready".
 
-- **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone**.
-- **Morning digest** at a time you choose: what finished, what waits for you, today's plans.
-- Messages arrive in the **moloko** chat, as a notification, and in Telegram if connected.
+- **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone** (taken
+  from your device until you set one).
+- **Morning digest** at a time you choose: what finished, what waits for you, today's plans. It
+  keeps quiet hours and "don't write today" too.
+- Messages arrive in the **moloko** chat, as a notification, and in Telegram once you link it
+  (switch that off with *Also send to Telegram*).
 
 ## ✈️ Telegram
 
@@ -252,6 +255,13 @@ go?", "The report you asked for is ready".
 3. Send the bot the `/start <code>` moloko shows you. Only that chat is served.
 
 Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
+Voice messages are understood; photos are not yet (send those in the web chat). If an answer
+fails, the bot says so and your message stays in the chat. While moloko is answering in the web
+chat, a Telegram message waits a few seconds for its turn.
+
+If Settings says **another program is reading this bot**, something else (an old script, another
+server) uses the same token and some of your messages go there. Stop it, or press */revoke* in
+@BotFather for a new token and paste it in Settings — the chat stays linked.
 
 ## 🖥️ Desktop window
 

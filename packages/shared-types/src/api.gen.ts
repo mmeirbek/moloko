@@ -6917,7 +6917,7 @@ export interface components {
             quiet_start?: string;
             /**
              * Telegram
-             * @description Also send to Telegram (when connected)
+             * @description Also send to Telegram (switched on when the chat is linked)
              * @default false
              */
             telegram?: boolean;
@@ -6926,6 +6926,12 @@ export interface components {
              * @default UTC
              */
             timezone?: string;
+            /**
+             * Timezone Chosen
+             * @description The owner set the time zone; the app never replaces it with the device's
+             * @default false
+             */
+            timezone_chosen?: boolean;
         };
         /** Page[AgentMessageItem] */
         Page_AgentMessageItem_: {
@@ -8604,6 +8610,12 @@ export interface components {
              * @description The bot's @username
              */
             bot: string | null;
+            /**
+             * Conflict
+             * @description Another program reads this bot's messages (Telegram answers 409 to moloko)
+             * @default false
+             */
+            conflict?: boolean;
             /**
              * Connected
              * @description A bot token is saved

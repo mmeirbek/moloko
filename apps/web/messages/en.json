@@ -344,7 +344,8 @@
       "interrupted": "The answer was interrupted because the server restarted.",
       "internal_error": "Something went wrong while generating the answer.",
       "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again.",
-      "memory_tool_steps": "The model searched memory but never answered. Ask again."
+      "memory_tool_steps": "The model searched memory but never answered. Ask again.",
+      "empty_answer": "The model sent an empty answer. Ask again."
     },
     "agentsMode": "Hand to agents",
     "handOff": "Hand off to agents",
@@ -2601,6 +2602,7 @@
     "quietFrom": "Quiet from",
     "quietTo": "Quiet until",
     "timezone": "Time zone",
+    "timezoneHint": "Quiet hours and the digest time follow this zone. Until you choose one, moloko takes this device's zone.",
     "digest": "Morning digest at",
     "digestTime": "Digest time",
     "toTelegram": "Also send to Telegram",
@@ -2619,7 +2621,8 @@
       "token": "Bot token",
       "connect": "Connect",
       "link": "Now send this to @{bot} in Telegram:",
-      "linked": "Linked: @{bot}. Write to it — moloko answers in Telegram and in the moloko chat.",
+      "linked": "Connected: @{bot}. Write to it — moloko answers in Telegram and in the “moloko” chat. Messages moloko writes first come here too (turn that off with “Also send to Telegram”).",
+      "conflict": "Another program is reading this bot too — messages may get lost. Stop it, or issue a new token in @BotFather and paste it here.",
       "disconnect": "Disconnect Telegram"
     }
   },

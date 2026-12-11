@@ -664,13 +664,17 @@ class ChatService:
         queue: TaskEnqueuer | None = None,
         emotion_tags: bool = False,
         voice: bool = False,
+        wait_in_line: bool = True,
+        cite: bool = True,
     ) -> tuple[Message, Message | None, StreamState | None]:
         """Send a message. While an answer is being written the message waits in line
         (owner: several messages in a row — status ``queued``) and is answered by itself
         right after it (``answer_next``); then the assistant message and stream are None.
-        ``emotion_tags``: voice mode wants the feeling of the answer (issue #104); a message
-        that waits in line is answered without them. ``voice``: a spoken answer
-        (services/voice_chat.py), likewise only when answered at once."""
+        ``wait_in_line=False`` (Telegram, which must get its own answer back): refused with
+        ``GenerationInProgress`` instead. ``emotion_tags``: voice mode wants the feeling of
+        the answer (issue #104); a message that waits in line is answered without them.
+        ``voice``: a spoken answer (services/voice_chat.py), likewise only when answered at
+        once. ``cite``: [n] source marks (the web renders them; Telegram would not)."""
         started = time.monotonic()
         # Row lock: two concurrent sends to one conversation are serialised here.
         conv = await self._lock_conversation(user_id, conversation_id)
@@ -681,6 +685,8 @@ class ChatService:
         )
         now = datetime.now(UTC)
         if await self._busy(conversation_id):
+            if not wait_in_line:
+                raise GenerationInProgress()
             waiting = Message(
                 conversation_id=conversation_id,
                 user_id=user_id,
@@ -738,6 +744,7 @@ class ChatService:
             queue,
             emotion_tags,
             voice,
+            cite,
         )
         if voice:
             ms = round((time.monotonic() - started) * 1000)
@@ -841,6 +848,7 @@ class ChatService:
         queue: TaskEnqueuer | None,
         emotion_tags: bool = False,
         voice: bool = False,
+        cite: bool = True,
     ) -> tuple[Message, StreamState]:
         """Answer one owner message (new, or the next in line): history, recall and memory,
         then the stream. Commits."""
@@ -899,7 +907,7 @@ class ChatService:
             now=now,
             memory_tools=tools,
             message=content,
-            cite=True,
+            cite=cite,
             github=github.instruction,
         )
         assistant_msg = Message(
