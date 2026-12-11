@@ -907,7 +907,7 @@ async def after_task(
 async def after_change(db: AsyncSession, queue: TaskEnqueuer | None, user_id: uuid.UUID) -> None:
     """API hook after a cancel / stop / delete (already committed): answers and next
     questions go out now instead of at the next sweep. Uses fresh sessions."""
-    sessionmaker = async_sessionmaker(db.bind, expire_on_commit=False)
+    sessionmaker = async_sessionmaker(db.bind, expire_on_commit=False, info=db.info)
     try:
         await sweep(sessionmaker, queue, user_id)
     except Exception:  # noqa: BLE001 — the worker's sweeper retries within seconds

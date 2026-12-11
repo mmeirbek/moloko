@@ -461,9 +461,12 @@ tokens (~65k per call), none of them using the prompt cache.
 
 - **Built-in price list** `apps/api/app/providers/prices.json` (Anthropic first-party list
   prices, checked 2026-11-30); `PRICE_CATALOG_PATH` replaces it. Order: owner price → list →
-  free (Codex sign-in, local STT, the free platforms of `free_catalog`) → unknown. Only
-  Anthropic is listed: those prices come from Anthropic's own pricing table; other paid
-  providers keep owner-entered prices until a checked source is added.
+  free (Codex sign-in, local STT, the offline mock, the free platforms of `free_catalog`) →
+  unknown. Chat models: only Anthropic is listed (Anthropic's own pricing table); other paid
+  providers keep owner-entered prices until a checked source is added. OpenAI embedding and
+  speech models are listed too (2026-12): they have no model row to enter a price on, and
+  the search index embeds every 30 s, so unpriced they slipped past the limit. They pass
+  the same budget check as chat; speech output is priced per character (no tokens reported).
 - **Prompt caching** for Anthropic: top-level `cache_control: {type: "ephemeral"}` on every
   Messages request (`ANTHROPIC_PROMPT_CACHE`, default on). Agent loops re-send the same tools +
   system + earlier steps; cached reads cost 0.05–0.1× input.
@@ -472,6 +475,9 @@ tokens (~65k per call), none of them using the prompt cache.
   0.1×).
 - **Unpriced guard**: with "stop at the limit" on, a model with no known price is refused
   before the call (`model_unpriced`), because its calls would never count against the limit.
+- **Safe default (2026-12)**: until the owner saves a budget, the limit is
+  `DEFAULT_MONTHLY_LIMIT_USD` ($10) with "stop at the limit" on; Settings → Costs says so when a
+  paid key is on. A saved budget is never changed by it.
 - **`python -m app.cli reprice-usage [--dry-run]`** fills in `cost_usd` for old rows from the
   list. ⚠ Owner: run it once on the server after deploying, then set a monthly limit with
   "stop at the limit" in Settings → Costs.

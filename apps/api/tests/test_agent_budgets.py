@@ -36,6 +36,13 @@ async def priced_model(client: httpx.AsyncClient) -> dict[str, Any]:
         headers=await csrf_headers(client),
     )
     assert resp.status_code == 200, resp.text
+    # These calls cost dollars: the owner chose no global limit, so only the agents' own stop.
+    resp = await client.put(
+        "/api/v1/costs/budget",
+        json={"monthly_limit_usd": None, "hard_stop": False},
+        headers=await csrf_headers(client),
+    )
+    assert resp.status_code == 200, resp.text
     return model
 
 

@@ -2549,6 +2549,12 @@
       },
       "BudgetOut": {
         "properties": {
+          "chosen": {
+            "default": true,
+            "description": "False: never saved; the install's default limit (stop) applies.",
+            "title": "Chosen",
+            "type": "boolean"
+          },
           "hard_stop": {
             "title": "Hard Stop",
             "type": "boolean"
@@ -4551,6 +4557,12 @@
           "output_tokens": {
             "title": "Output Tokens",
             "type": "integer"
+          },
+          "paid_provider": {
+            "default": false,
+            "description": "A provider billed per call (paid API key) is enabled.",
+            "title": "Paid Provider",
+            "type": "boolean"
           },
           "resets_at": {
             "anyOf": [

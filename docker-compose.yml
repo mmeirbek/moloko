@@ -167,6 +167,7 @@ x-backend-env: &backend-env
   OUTREACH_MODEL: ${OUTREACH_MODEL-}
   CODING_SPEC_GATE: ${CODING_SPEC_GATE:-true}
   ALLOW_PAID_API_KEYS: ${ALLOW_PAID_API_KEYS:-true}
+  DEFAULT_MONTHLY_LIMIT_USD: ${DEFAULT_MONTHLY_LIMIT_USD-10}
   # Codex signed in with the owner's ChatGPT account (service `codex`); empty in .env = off
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}

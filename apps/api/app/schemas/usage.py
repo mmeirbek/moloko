@@ -14,6 +14,9 @@ class BudgetOut(BaseModel):
     hard_stop: bool
     percent: float | None
     timezone: str = Field("UTC", description="The month starts at midnight on the 1st here.")
+    chosen: bool = Field(
+        True, description="False: never saved; the install's default limit (stop) applies."
+    )
 
 
 class BudgetIn(BaseModel):
@@ -81,6 +84,9 @@ class CostSummary(BaseModel):
     calls: int
     unpriced_calls: int
     budget: BudgetOut
+    paid_provider: bool = Field(
+        False, description="A provider billed per call (paid API key) is enabled."
+    )
     agent_warn_percent: int = Field(description="Warning threshold of per-agent budgets.")
     by_agent: list[AgentCost]
     by_model: list[ModelCost]
