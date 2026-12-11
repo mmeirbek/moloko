@@ -201,23 +201,6 @@ def _chunks[T](items: Sequence[T], size: int = 5000) -> list[Sequence[T]]:
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
-def _viewable(a: Attachment) -> bool:
-    """A picture the model can be shown: an old row with its bytes, or a prepared file."""
-    return a.kind == att.IMAGE and (a.model_path is not None if a.storage_path else True)
-
-
-def _read_or_none(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except OSError:
-        return None
-
-
-def _remove_with_copies(path: Path) -> None:
-    for item in path.parent.glob(f"{path.name}*"):
-        item.unlink(missing_ok=True)
-
-
 class ChatService:
     def __init__(self, db: AsyncSession, settings: Settings, gateway: ModelGateway) -> None:
         self.db = db
@@ -447,7 +430,7 @@ class ChatService:
             await self.db.commit()
         except BaseException:
             await asyncio.to_thread(received.path.unlink, missing_ok=True)
-            await asyncio.to_thread(_remove_with_copies, final)
+            await asyncio.to_thread(att.remove_with_copies, final)
             raise
         return attachment
 
@@ -575,7 +558,7 @@ class ChatService:
         for a in images:
             if not (a.storage_path and a.model_path):
                 continue
-            data = await asyncio.to_thread(_read_or_none, self.store.resolve(a.model_path))
+            data = await asyncio.to_thread(att.read_or_none, self.store.resolve(a.model_path))
             if data:
                 sniffed = att.sniff(data[:16])
                 media = sniffed[1] if sniffed else a.content_type
@@ -604,9 +587,9 @@ class ChatService:
         )
         texts = await self._texts(allocation)
 
-        current = [a for a in files if _viewable(a)][: settings.chat_images_per_request]
+        current = [a for a in files if att.viewable(a)][: settings.chat_images_per_request]
         room = min(settings.chat_context_images, settings.chat_images_per_request) - len(current)
-        past = [a for m in history for a in history_files.get(m.id, []) if _viewable(a)]
+        past = [a for m in history for a in history_files.get(m.id, []) if att.viewable(a)]
         parts = await self._image_parts([*current, *(past[-room:] if room > 0 else [])])
 
         shown: dict[uuid.UUID, Shown] = {}
@@ -614,9 +597,9 @@ class ChatService:
             for a in group:
                 if a.kind == att.IMAGE:
                     # A past picture that is no longer re-sent keeps its tag as it was sent.
-                    sent_before = group is not files and _viewable(a)
+                    sent_before = group is not files and att.viewable(a)
                     state = "shown" if a.id in parts or sent_before else None
-                    if state is None and _viewable(a):
+                    if state is None and att.viewable(a):
                         state = "omitted"
                     shown[a.id] = Shown(image=state)
                 else:
