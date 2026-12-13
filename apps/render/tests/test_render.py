@@ -107,9 +107,12 @@ def test_ffmpeg_command_resolves_media_and_adds_silence_without_a_voice(tmp_path
         parsed, lambda p: tmp_path / p, tmp_path / "c.ass", Path("/f"), tmp_path / "o.mp4", 2
     )
     assert str(tmp_path / "p/a.png") in argv
-    assert "anullsrc=r=48000:cl=stereo" in argv
     graph = argv[argv.index("-filter_complex") + 1]
-    assert "concat=n=2" in graph and "zoompan" in graph and "gradients=" not in graph
+    assert "anullsrc=r=48000:cl=stereo" in graph
+    assert "concat=n=2" in graph and "zoompan" in graph and "gradients=" in graph
+    # Generated pictures and silence are filters, not inputs: every lavfi input started its own
+    # filter graph with a thread pool as big as the host's CPU count.
+    assert "lavfi" not in argv
     assert argv[-1] == str(tmp_path / "o.mp4") and "+faststart" in argv
     voiced = Edl.model_validate(edl(voice={"path": "p/v.m4a"}))
     argv = ffmpeg.render_argv(
@@ -195,6 +198,26 @@ def test_paths_outside_the_media_volume_are_refused(tmp_path: Path) -> None:
         "/v1/render", json={"edl": {"scenes": []}, "out": "p/o.mp4", "poster": "p/o.jpg"}
     )
     assert bad.status_code == 422 and "Bad edit list" in bad.json()["error"]["message"]
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")
+def test_a_real_render_of_a_dozen_gradient_scenes_without_a_voice(tmp_path: Path) -> None:
+    n, length = 12, 0.2
+    scenes = [
+        {
+            "start": round(i * length, 3),
+            "end": round((i + 1) * length, 3),
+            "visual": {"kind": "color", "colors": ["#1f2a44", "#3b5b92"]},
+            "overlay": f"{i}",
+        }
+        for i in range(n)
+    ]
+    body = edl(scenes=scenes, duration=round(n * length, 3), captions=[])
+    client = TestClient(create_app(config(tmp_path)))
+    resp = client.post("/v1/render", json={"edl": body, "out": "p/o.mp4", "poster": "p/o.jpg"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["duration_s"] == pytest.approx(n * length, abs=0.1)
+    assert resp.json()["has_audio"]
 
 
 @pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")
