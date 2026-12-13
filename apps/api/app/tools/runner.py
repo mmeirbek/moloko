@@ -20,6 +20,7 @@ For every call, in order:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -78,8 +79,12 @@ class AwaitingApproval(Exception):
         super().__init__(str(approval_id))
 
 
+_CUT = re.compile(r"… \(\d+ characters\)\Z")
+
+
 def preview_args(args: dict[str, Any]) -> dict[str, Any]:
-    """What an approval card shows: long strings shortened (the hash covers the full args)."""
+    """What an approval card shows: long strings shortened (the hash covers the full args;
+    the owner reads them whole through ``GET /approvals/{id}/args``)."""
     out: dict[str, Any] = {}
     for key, value in args.items():
         if isinstance(value, str) and len(value) > PREVIEW_CHARS:
@@ -87,6 +92,15 @@ def preview_args(args: dict[str, Any]) -> dict[str, Any]:
         else:
             out[key] = value
     return out
+
+
+def args_shortened(preview: dict[str, Any]) -> bool:
+    """Whether ``preview_args`` cut something. A model may write the marker itself; that only
+    makes the card offer the full arguments, never hides a cut."""
+    return any(
+        isinstance(v, str) and len(v) > PREVIEW_CHARS and _CUT.search(v) is not None
+        for v in preview.values()
+    )
 
 
 def fence(tool: str, text: str, limit: int) -> str:
@@ -112,6 +126,7 @@ def approval_payload(a: Approval, agent_name: str | None = None) -> dict[str, An
         "resources": a.resources,
         "consequences": a.consequences,
         "reason": a.reason,
+        "args_shortened": args_shortened(a.args),
         # what «Одобрить и больше не спрашивать» would cover ("" = the whole tool); None
         # when it cannot be offered (the owner asked to approve every use of this tool)
         "always": None if OVERRIDE_REASON in a.reason else standing.scopes(a.tool_name, a.args),
@@ -266,6 +281,15 @@ class ToolRunner:
             return await self._finish(row, "denied", f"Denied: {decision.reason}", True)
         if decision.verdict == Verdict.REQUIRE_APPROVAL:
             assert entry is not None
+            size, limit = len(json.dumps(args)), self.ctx.settings.approval_max_args_chars
+            if size > limit:
+                return await self._finish(
+                    row,
+                    "denied",
+                    f"Denied: this call is too large for the owner to review ({size} characters "
+                    f"of arguments; the limit is {limit}). Split it into smaller calls.",
+                    True,
+                )
             await self._request_approval(row, entry, args, decision)
         assert entry is not None
         return await self._execute(row, entry, args, tctx, decision.category)

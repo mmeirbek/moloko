@@ -154,6 +154,7 @@ export type SystemLimits = Schemas["SystemLimits"];
 // Sprint 7 — tools, approvals, integrations, workspaces, audit
 export type ToolOut = Schemas["ToolOut"];
 export type ToolUpdate = Schemas["ToolUpdate"];
+export type ApprovalArgsOut = Schemas["ApprovalArgsOut"];
 export type ApprovalOut = Schemas["ApprovalOut"];
 export type ApproveAllOut = Schemas["ApproveAllOut"];
 export type ToolCallOut = Schemas["ToolCallOut"];

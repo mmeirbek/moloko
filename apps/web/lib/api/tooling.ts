@@ -1,4 +1,5 @@
 import type {
+  ApprovalArgsOut,
   ApprovalOut,
   ApproveAllOut,
   AuditPage,
@@ -42,6 +43,9 @@ export const listApprovals = (status: string, signal?: AbortSignal) =>
   api.request<ApprovalOut[]>(`/approvals?${new URLSearchParams(status ? { status } : {})}`, { signal });
 export const resolveApproval = (id: string, action: "approve" | "reject" | "cancel-task") =>
   api.request<ApprovalOut>(`/approvals/${id}/${action}`, { method: "POST" });
+/** The whole arguments of a request whose card shows them shortened. */
+export const getApprovalArgs = (id: string, signal?: AbortSignal) =>
+  api.request<ApprovalArgsOut>(`/approvals/${id}/args`, { signal });
 /** Approve and don't ask again: the agent may do this kind of action from now on. */
 export const approveAlways = (id: string) =>
   api.request<ApprovalOut>(`/approvals/${id}/approve`, { method: "POST", body: { always: true } });
