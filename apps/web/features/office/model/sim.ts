@@ -168,6 +168,13 @@ export class OfficeSim {
     while (this.effects.length && this.effects[0]!.t > 1.6) this.effects.shift();
   }
 
+  /** Something moves smoothly (a walk, a hop, confetti), so the canvas needs every frame. */
+  moving(): boolean {
+    if (this.effects.length > 0) return true;
+    for (const c of this.chars.values()) if (c.path.length > 0 || c.hop > 0) return true;
+    return false;
+  }
+
   /** The desk index of an agent (its computer), if it has one. */
   deskOf(id: string): number | undefined {
     const i = this.desks.get(id);

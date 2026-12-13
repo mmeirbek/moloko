@@ -27,6 +27,12 @@ export interface OfficeAgentView {
 const MIN_FILL = 0.8;
 const MAX_CSS_ZOOM = 4;
 const TAG_H = 18;
+/** Frame interval while nobody walks (the slowest sprite animations change every 250 ms). */
+const CALM_MS = 125;
+/** How often the world is stepped while the canvas is scrolled out of view. */
+const OFF_SCREEN_MS = 250;
+
+type OfficeProbe = HTMLCanvasElement & { officeState?: () => unknown };
 
 /** Device pixels per art pixel for a box of this size (CSS px). */
 export function zoomFor(width: number, height: number | null, worldW: number, worldH: number, dpr: number): number {
@@ -162,16 +168,20 @@ export function OfficeCanvas({
   const worldW = (layout?.cols ?? 0) * TILE;
   const worldH = (layout?.rows ?? 0) * TILE;
 
-  // Store → characters.
+  // Store → characters; `wake` redraws at once when something starts to move.
+  const wake = useRef(() => {});
   const latest = useRef({ agents, selected, theme, css, ownerLabel });
   useEffect(() => {
     latest.current = { agents, selected, theme, css, ownerLabel };
   });
   useEffect(() => {
     sim?.sync(agents.map((a) => ({ id: a.id, state: a.state, behaviour: a.behaviour })));
+    wake.current();
   }, [sim, agents]);
 
-  // The frame loop: step, draw, move the DOM layer.
+  // The frame loop: step, draw, move the DOM layer. Every frame only while something moves; a few
+  // frames a second while everyone sits or stands (typing, screens); off screen it only steps the
+  // world, so agents are where they should be when the office scrolls back into view.
   useEffect(() => {
     const cv = canvas.current;
     if (!cv || !sim || !art || !layout) return;
@@ -181,33 +191,59 @@ export function OfficeCanvas({
     ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let visible = true;
     let last = performance.now();
     const start = last;
-    let lastHook = 0;
-    const frame = (now: number) => {
-      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+    const tick = (now: number) => {
+      raf = 0;
+      timer = undefined;
+      const dt = Math.max(0, Math.min(visible ? 0.1 : 1, (now - last) / 1000));
       last = now;
       const { selected, theme, css, agents, ownerLabel } = latest.current;
       sim.step(reduced ? dt * 2 : dt);
-      drawScene({ ctx, art, tiles: themed(art, theme), theme, sim, t: reduced ? 0 : Math.max(0, now - start) / 1000, selected });
-      placeDom(sim, agents, selected, css, worldW * css, nodes.current, ownerTag.current, ownerLabel);
-      if (now - lastHook > 250) {
-        lastHook = now;
-        cv.dataset.agents = JSON.stringify(
-          [...sim.chars.values()].map((c) => ({
-            id: c.id,
-            status: agents.find((a) => a.id === c.id)?.status ?? "",
-            state: c.state,
-            pose: c.pose,
-            x: Math.round(c.x * css),
-            y: Math.round((c.y - 12) * css),
-          })),
-        );
+      if (visible) {
+        drawScene({ ctx, art, tiles: themed(art, theme), theme, sim, t: reduced ? 0 : Math.max(0, now - start) / 1000, selected });
       }
-      raf = requestAnimationFrame(frame);
+      placeDom(sim, agents, selected, css, worldW * css, nodes.current, ownerTag.current, ownerLabel);
+      schedule();
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const schedule = () => {
+      if (!visible) timer = setTimeout(() => tick(performance.now()), OFF_SCREEN_MS);
+      else if (sim.moving()) raf = requestAnimationFrame(tick);
+      else timer = setTimeout(() => (raf = requestAnimationFrame(tick)), CALM_MS);
+    };
+    const now = () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      raf = requestAnimationFrame(tick);
+    };
+    wake.current = () => visible && now();
+    const io = new IntersectionObserver(([e]) => {
+      visible = e?.isIntersecting ?? true;
+      now();
+    });
+    io.observe(cv);
+    // what the E2E tests read (e2e/tests/helpers.ts officeState); computed only when asked
+    (cv as OfficeProbe).officeState = () => {
+      const { agents, css } = latest.current;
+      return [...sim.chars.values()].map((c) => ({
+        id: c.id,
+        status: agents.find((a) => a.id === c.id)?.status ?? "",
+        state: c.state,
+        pose: c.pose,
+        x: Math.round(c.x * css),
+        y: Math.round((c.y - 12) * css),
+      }));
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      wake.current = () => {};
+      delete (cv as OfficeProbe).officeState;
+    };
   }, [sim, art, layout, zoom, worldW, worldH]);
 
   const ref = (id: string, part: "hit" | "tag") => (el: HTMLButtonElement | HTMLSpanElement | null) => {
@@ -244,6 +280,7 @@ export function OfficeCanvas({
               data-agent={a.id}
               onClick={() => {
                 sim?.hop(a.id);
+                wake.current();
                 onSelect(a.id);
               }}
               className="absolute top-0 left-0 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"

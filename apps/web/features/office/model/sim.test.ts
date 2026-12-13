@@ -34,6 +34,21 @@ describe("the office simulation", () => {
     expect(sim.deskOf("c")).toBeUndefined();
   });
 
+  it("asks for every frame only while something moves", () => {
+    const sim = new OfficeSim(LAYOUTS.wide);
+    sim.sync([agent("a", "done")]);
+    expect(sim.moving()).toBe(false); // seated on a sofa: the slow frame rate is enough
+    sim.sync([agent("a", "working")]);
+    expect(sim.moving()).toBe(true); // walks to a desk
+    run(sim, 30);
+    expect(sim.chars.get("a")!.pose).toBe("type");
+    expect(sim.moving()).toBe(false);
+    sim.hop("a");
+    expect(sim.moving()).toBe(true);
+    run(sim, 0.5);
+    expect(sim.moving()).toBe(false);
+  });
+
   it("picks a random free desk, not always the first one", () => {
     const desks = new Set<number | undefined>();
     for (let i = 0; i < 12; i++) {
