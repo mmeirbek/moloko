@@ -2189,7 +2189,8 @@
       "saved": "Saved.",
       "agentHint": "A single agent's limit is set in its settings (\"Monthly budget, $\"): you are warned at {warn}%, at 100% the agent stops.",
       "timezone": "Time zone",
-      "timezoneHint": "The month (and the limit) starts at midnight on the 1st in this zone, e.g. Asia/Almaty."
+      "timezoneHint": "The month (and the limit) starts at midnight on the 1st in this zone, e.g. Asia/Almaty.",
+      "useDeviceZone": "Use this device's zone ({zone})"
     },
     "prices": {
       "title": "Model prices",
