@@ -243,6 +243,19 @@ def agent_is_busy(agent: Agent) -> bool:
     }
 
 
+async def requeue_interrupted(db: AsyncSession, task: Task, run: AgentRun, reason: str) -> bool:
+    """A run cut off by a worker restart or shutdown (task and run locked): back to ``queued``
+    to resume from its checkpoint — unless an operation with side effects was in flight, which
+    is never repeated by itself (``hold_unknown_outcome``). An agent CLI's turn with a session
+    to go on in counts as resumable. Returns True when the task is held for the owner."""
+    in_flight = (run.state or {}).get("in_flight")
+    if in_flight and in_flight.get("side_effects") and not in_flight.get("resumable"):
+        await hold_unknown_outcome(db, task, run, in_flight)
+        return True
+    await set_task_status(db, task, TaskStatus.QUEUED, reason=reason, run=run)
+    return False
+
+
 async def hold_unknown_outcome(
     db: AsyncSession, task: Task, run: AgentRun, operation: dict[str, Any]
 ) -> None:
