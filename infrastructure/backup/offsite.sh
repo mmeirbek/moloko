@@ -183,9 +183,11 @@ cmd_backup() {
   fi
   # One snapshot = one local backup set, at the same paths as in BACKUP_DIR.
   set -- "$status" "$ROOT/daily/$db" "$ROOT/daily/$db.sha256"
-  if [ -n "$files" ] && [ -f "$ROOT/daily/$files" ]; then
-    set -- "$@" "$ROOT/daily/$files" "$ROOT/daily/$files.sha256"
-  fi
+  for extra in "$files" "$(field "$status" media)"; do
+    if [ -n "$extra" ] && [ -f "$ROOT/daily/$extra" ]; then
+      set -- "$@" "$ROOT/daily/$extra" "$ROOT/daily/$extra.sha256"
+    fi
+  done
   limit=""
   if [ "$LIMIT" -gt 0 ]; then limit="--limit-upload $LIMIT"; fi
   echo "off-site: sending $db to $WHERE"
@@ -269,6 +271,11 @@ cmd_drill() {
   if [ -n "$files" ]; then
     (cd "$dir$ROOT/daily" && sha256sum -c "$files.sha256" > /dev/null && gzip -t "$files") \
       || { drill_fail corrupt "the workspace archive in the copy is damaged" "$snapshot"; return 1; }
+  fi
+  media="$(field "$dir$ROOT/status.json" media)"
+  if [ -n "$media" ]; then
+    (cd "$dir$ROOT/daily" && sha256sum -c "$media.sha256" > /dev/null && tar -tf "$media" > /dev/null) \
+      || { drill_fail corrupt "the media archive in the copy is damaged" "$snapshot"; return 1; }
   fi
   same=null  # the dump is byte-identical to the local one (when that one still exists)
   if [ -f "$ROOT/daily/$db.sha256" ]; then

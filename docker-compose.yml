@@ -841,7 +841,7 @@ services:
     restart: "no"
     network_mode: none
 
-  # Daily PostgreSQL dump + workspace archive, verified and rotated; weekly restore drill.
+  # Daily PostgreSQL dump + workspace and media archives, verified and rotated; weekly restore drill.
   # BACKUP_DIR must be on ANOTHER disk (infrastructure/backup/README.md). With OFFSITE_* set
   # it also sends every backup, encrypted by restic, off the laptop — cloud storage
   # (Backblaze B2, Cloudflare R2, any S3), an SFTP host or an external disk — and checks and
@@ -872,6 +872,7 @@ services:
       BACKUP_HOUR: ${BACKUP_HOUR:-3}
       BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
       BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_PREDEPLOY: ${BACKUP_KEEP_PREDEPLOY:-5}
       # Off-site copies (empty repository and disk = off). Secrets stay in .env only.
       OFFSITE_REPOSITORY: ${OFFSITE_REPOSITORY:-}
       OFFSITE_DISK: ${OFFSITE_DISK:-}
@@ -894,6 +895,7 @@ services:
       - ${OFFSITE_DISK:-offsite-disk-unused}:/offsite  # the external disk, if OFFSITE_DISK is set
       - ${OFFSITE_SSH_DIR:-offsite-ssh-unused}:/root/.ssh:ro  # SFTP key + known_hosts, if set
       - files:/data/files:ro
+      - media:/data/media:ro  # video studio: recordings, voice-overs, finished videos
     # "internal" for PostgreSQL; "offsite" (its own network) to reach the cloud / SFTP host.
     networks: [internal, offsite]
     healthcheck:
@@ -973,7 +975,7 @@ volumes:
   files:
     name: ${FILES_VOLUME:-moloko_files}  # fixed name: restore.sh mounts it
   media:
-    name: ${MEDIA_VOLUME:-moloko_media}  # video studio (#68); not in the backup yet (owner decides)
+    name: ${MEDIA_VOLUME:-moloko_media}  # video studio (#68); backed up without stock clips
   stt-models:  # re-downloadable, not backed up
   embed-models:  # re-downloadable, not backed up
   codex-home:  # Codex's sign-in and sessions; not backed up (sign in again after a restore)

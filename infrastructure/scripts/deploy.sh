@@ -60,7 +60,7 @@ fi
 # --- 3. backup before an update -------------------------------------------------------------
 if [[ "$first_install" == "0" && "${NO_BACKUP:-0}" != "1" ]] && docker compose ps --status running -q backup 2>/dev/null | grep -q .; then
   say "Резервная копия перед обновлением"
-  infrastructure/scripts/backup-now.sh || fail "Копия не удалась — обновление остановлено (данные не тронуты)."
+  infrastructure/scripts/backup-now.sh --predeploy || fail "Копия не удалась — обновление остановлено (данные не тронуты)."
 fi
 
 # --- 4. build -----------------------------------------------------------------------------------

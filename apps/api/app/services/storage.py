@@ -55,12 +55,12 @@ def _age_hours(iso: str | None) -> float | None:
 
 def _files(root: Path) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for kind in ("daily", "weekly"):
+    for kind in ("daily", "weekly", "predeploy"):
         folder = root / kind
         if not folder.is_dir():
             continue
         for item in sorted(folder.iterdir(), reverse=True):
-            if item.suffix in (".dump", ".gz") and item.is_file():
+            if item.suffix in (".dump", ".gz", ".tar") and item.is_file():
                 st = item.stat()
                 out.append(
                     {

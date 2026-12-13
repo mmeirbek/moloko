@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Restore a backup. REPLACES the current data. Usage:
-#   restore.sh backups/daily/moloko-YYYYmmdd-HHMMSS.dump [backups/daily/workspaces-….tar.gz]
+#   restore.sh backups/daily/moloko-YYYYmmdd-HHMMSS.dump [backups/daily/workspaces-….tar.gz [backups/daily/media-….tar]]
+# A copy made before an update is in backups/predeploy/ (database and workspaces, no media).
 # (For a copy from the off-site repository: offsite-restore.sh <ID> --replace.)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -18,14 +19,20 @@ WORKSPACES_VOLUME="${WORKSPACES_VOLUME:-moloko_workspaces}"
 # Chat attachments (FILES_VOLUME, likewise).
 FILES_VOLUME="$(grep -E '^FILES_VOLUME=' "${MOLOKO_ENV_FILE:-.env}" 2> /dev/null | tail -1 | cut -d= -f2- || true)"
 FILES_VOLUME="${FILES_VOLUME:-moloko_files}"
+# Video studio media (MEDIA_VOLUME, likewise).
+MEDIA_VOLUME="$(grep -E '^MEDIA_VOLUME=' "${MOLOKO_ENV_FILE:-.env}" 2> /dev/null | tail -1 | cut -d= -f2- || true)"
+MEDIA_VOLUME="${MEDIA_VOLUME:-moloko_media}"
 
 DUMP="${1:?give the .dump file}"
 FILES="${2:-}"
+MEDIA="${3:-}"
 [[ -f "$DUMP" ]] || { echo "No such file: $DUMP" >&2; exit 1; }
 [[ -z "$FILES" || -f "$FILES" ]] || { echo "No such file: $FILES" >&2; exit 1; }
+[[ -z "$MEDIA" || -f "$MEDIA" ]] || { echo "No such file: $MEDIA" >&2; exit 1; }
 DUMP="$(realpath "$DUMP")"
 [[ -z "$FILES" ]] || FILES="$(realpath "$FILES")"
-for file in "$DUMP" ${FILES:+"$FILES"}; do
+[[ -z "$MEDIA" ]] || MEDIA="$(realpath "$MEDIA")"
+for file in "$DUMP" ${FILES:+"$FILES"} ${MEDIA:+"$MEDIA"}; do
   if [[ -f "$file.sha256" ]]; then
     as_root -v "$(dirname "$file"):/r:ro" -w /r "$HELPER" sha256sum -c "$(basename "$file").sha256"
   fi
@@ -69,6 +76,11 @@ if [[ -n "$FILES" ]]; then
   docker run --rm --network none -v "$WORKSPACES_VOLUME:/data/workspaces" -v "$FILES_VOLUME:/data/files" \
     -v "$FILES:/restore.tar.gz:ro" "$HELPER" \
     sh -c 'rm -rf /data/workspaces/* && if tar -tzf /restore.tar.gz files >/dev/null 2>&1; then rm -rf /data/files/*; fi && tar -xzf /restore.tar.gz -C /data'
+fi
+if [[ -n "$MEDIA" ]]; then
+  # Unpacked over what is there: stock clips (not in the backup) stay; nothing is deleted.
+  docker run --rm --network none -v "$MEDIA_VOLUME:/data/media" -v "$MEDIA:/restore.tar:ro" "$HELPER" \
+    tar -xf /restore.tar -C /data
 fi
 compose up -d
 echo "Restored. Check the app, then the audit log."

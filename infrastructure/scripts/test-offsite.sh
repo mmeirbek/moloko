@@ -19,7 +19,7 @@ PG_IMAGE="pgvector/pgvector:0.8.1-pg17-trixie"  # PostgreSQL 17 + pgvector, as i
 PG="$ID-pg"
 # Inside the project: Docker on a Mac may share only the home folder with containers.
 WORK="$(mktemp -d "$ROOT/.offsite-test.XXXXXX")"
-mkdir -p "$WORK/backups" "$WORK/disk" "$WORK/restore"
+mkdir -p "$WORK/disk" "$WORK/restore"
 PASSWORD="$(openssl rand -hex 24)"
 
 cleanup() {
@@ -27,7 +27,7 @@ cleanup() {
   # The containers write as root: remove their files from a container.
   docker run --rm --entrypoint sh -v "$WORK:/w" "$IMAGE" -c 'rm -rf /w/backups /w/disk /w/restore /w/loop' > /dev/null 2>&1 || true
   rm -rf "$WORK"
-  docker volume rm -f "$ID-ws" "$ID-cache" > /dev/null 2>&1 || true
+  docker volume rm -f "$ID-ws" "$ID-media" "$ID-cache" > /dev/null 2>&1 || true
   docker network rm "$ID" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -49,13 +49,15 @@ bk() {
     --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges:true \
     -e PGHOST="$PG" -e PGUSER=moloko -e PGPASSWORD=pg-test-secret -e PGDATABASE=moloko \
     -v "$ROOT/infrastructure/backup:/scripts:ro" -v "${BK_BACKUPS:-$WORK/backups}:/backups" \
-    -v "$ID-ws:/data/workspaces:ro" -v "$ID-cache:/cache" \
+    -v "$ID-ws:/data/workspaces:ro" -v "$ID-media:/data/media:ro" -v "$ID-cache:/cache" \
     ${opts[@]+"${opts[@]}"} --entrypoint sh "$IMAGE" "$@"
 }
 DISK=(-e OFFSITE_DISK=/srv/usb-disk -e "OFFSITE_PASSWORD=$PASSWORD" -v "$WORK/disk:/offsite")
 
 step "Build the backup image and start a throwaway PostgreSQL"
 docker build -q -t "$IMAGE" infrastructure/backup > /dev/null
+# Owned by root, as Docker creates BACKUP_DIR: backup.sh may chmod it (no CAP_FOWNER).
+docker run --rm --entrypoint mkdir -v "$WORK:/w" "$IMAGE" /w/backups /w/loop
 docker network create "$ID" > /dev/null
 docker run -d --name "$PG" --network "$ID" -e POSTGRES_USER=moloko -e POSTGRES_PASSWORD=pg-test-secret \
   -e POSTGRES_DB=moloko "$PG_IMAGE" > /dev/null
@@ -80,7 +82,10 @@ INSERT INTO alembic_version VALUES ('0013');
 SQL
 docker volume create "$ID-ws" > /dev/null
 docker volume create "$ID-cache" > /dev/null
+docker volume create "$ID-media" > /dev/null
 docker run --rm --entrypoint sh -v "$ID-ws:/w" "$IMAGE" -c 'mkdir -p /w/task-1 && echo "agent notes" > /w/task-1/notes.txt'
+docker run --rm --entrypoint sh -v "$ID-media:/m" "$IMAGE" -c \
+  'mkdir -p /m/projects/p1/renders /m/projects/p1/stock && echo video > /m/projects/p1/renders/r1.mp4 && echo stock > /m/projects/p1/stock/s1.mp4'
 ok "ready"
 
 step "Off by default: nothing configured, nothing breaks"
@@ -98,6 +103,32 @@ bk -- -c 'sh /scripts/backup.sh && sh /scripts/restore-check.sh' > /dev/null
 [[ "$(json status.json 'd["ok"]')" == "True" ]] || fail "local backup failed"
 [[ "$(json last-drill.json 'd["ok"]')" == "True" ]] || fail "local drill failed: $(cat "$WORK/backups/last-drill.json")"
 ok "local backup + drill ok"
+
+step "Media archive without stock clips; an unchanged library is a hard link, not a new copy"
+media="$(json status.json 'd["media"]')"
+[[ "$media" == media-*.tar ]] || fail "no media archive: $(cat "$WORK/backups/status.json")"
+bk -- -c "cd /backups/daily && sha256sum -c $media.sha256 > /dev/null && tar -tf $media" > "$WORK/media.txt" \
+  || fail "the media archive does not verify"
+grep -q "media/projects/p1/renders/r1.mp4" "$WORK/media.txt" || fail "the render is missing: $(cat "$WORK/media.txt")"
+! grep -q stock/s1.mp4 "$WORK/media.txt" || fail "stock clips must stay out of the backup"
+sleep 1
+bk -- -c 'sh /scripts/backup.sh' > /dev/null
+media2="$(json status.json 'd["media"]')"
+[[ "$media2" != "$media" ]] || fail "expected a new media archive name"
+bk -- -c "[ \$(stat -c %i /backups/daily/$media) = \$(stat -c %i /backups/daily/$media2) ] && cd /backups/daily && sha256sum -c $media2.sha256 > /dev/null" \
+  || fail "an unchanged media library should be a verified hard link"
+ok "media: $media2 (a link to $media)"
+
+step "Pre-deploy copies go to predeploy/ with their own rotation; the dailies and status stay"
+daily_before="$(ls "$WORK/backups/daily" | sort)"
+status_before="$(cat "$WORK/backups/status.json")"
+for _ in 1 2 3; do sleep 1; bk -e BACKUP_KEEP_PREDEPLOY=2 -- -c 'sh /scripts/backup.sh predeploy' > /dev/null; done
+[[ "$(ls "$WORK/backups/daily" | sort)" == "$daily_before" ]] || fail "a pre-deploy copy changed daily/"
+[[ "$(cat "$WORK/backups/status.json")" == "$status_before" ]] || fail "a pre-deploy copy changed status.json"
+kept=("$WORK"/backups/predeploy/moloko-*.dump)
+[[ "${#kept[@]}" == 2 ]] || fail "predeploy rotation: $(ls "$WORK/backups/predeploy")"
+! compgen -G "$WORK/backups/predeploy/media-*" > /dev/null || fail "pre-deploy copies need no media"
+ok "predeploy: ${#kept[@]} kept, daily/ untouched"
 
 step "Before init: a clear error, not a crash"
 bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh backup' 2> /dev/null && fail "backup without a repository must fail"
@@ -162,8 +193,10 @@ bk "${DISK[@]}" -v "$WORK/restore:/restore" --cap-add CHOWN -e "RESTORE_OWNER=$(
   -- -c 'sh /scripts/offsite.sh snapshots > /dev/null && sh /scripts/offsite.sh restore latest /restore > /dev/null'
 db="$(json status.json 'd["database"]')"
 files="$(json status.json 'd["files"]')"
-cmp -s "$WORK/restore/backups/daily/$db" "$WORK/backups/daily/$db" || fail "the restored dump differs"
-cmp -s "$WORK/restore/backups/daily/$files" "$WORK/backups/daily/$files" || fail "the restored workspace archive differs"
+media="$(json status.json 'd["media"]')"
+for f in "$db" "$files" "$media"; do  # the local copies are root's, owner-only: compare in a container
+  bk -v "$WORK/restore:/restore:ro" -- -c "cmp -s /restore/backups/daily/$f /backups/daily/$f" || fail "the restored $f differs"
+done
 tar -tzf "$WORK/restore/backups/daily/$files" | grep -q "workspaces/task-1/notes.txt" || fail "workspace file missing"
 ok "restored files are byte-identical to the local backup"
 
@@ -181,7 +214,6 @@ step "loop.sh: one round on a fresh server = local backup, off-site copy, check,
 # A stand-in `sleep` first on PATH: skips the start delay, ends the loop at its hourly sleep.
 # (In /cache: the /tmp tmpfs is noexec. `; true` keeps loop.sh a child: PID 1 ignores kills.)
 LOOP='mkdir -p /cache/bin && printf "#!/bin/sh\n[ \"\$1\" = 60 ] && exit 0\nkill -9 \$PPID\n" > /cache/bin/sleep && chmod +x /cache/bin/sleep && PATH=/cache/bin:$PATH sh /scripts/loop.sh; rm -rf /cache/bin; true'
-mkdir -p "$WORK/loop"
 loop_round() { # one round of loop.sh; fails the test if it does not end within 5 minutes
   BK_BACKUPS="$WORK/loop" bk -d --name "$ID-loop" "${DISK[@]}" "$@" -- -c "$LOOP" > /dev/null
   for _ in $(seq 1 300); do
