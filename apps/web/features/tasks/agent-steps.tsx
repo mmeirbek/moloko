@@ -3,13 +3,14 @@
 import type { EventOut, ToolCallOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 
 import { ChevronDown, ChevronRight } from "@/components/icons";
 import { Thinking } from "@/components/ui/thinking";
 import { MarkdownBody } from "@/features/chat/markdown";
 import { taskEvents, taskKeys, taskTurns } from "@/lib/api/agents";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
+import { useNow } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 import { boxOutput, buildItems, CHECKS, FAILED, firstLine, outputPreview, RUNNING, segmentItems, stepLabel, toolName, turnSeconds, type StepItem, type StepSegment } from "./step-items";
@@ -23,16 +24,6 @@ export { groupReads, outputPreview, stepLabel } from "./step-items";
  * per step, «**Терминал** Тесты» on one line, the IN/OUT box under it, model turns and «working»
  * as grey status lines. Finished work folds into «N шагов»; running work stays open and live.
  */
-
-function useNow(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [active]);
-  return now;
-}
 
 /** Steps whose output is the file or the page rather than what the agent did: their box waits
  *  behind a tap on the line. The rest show their box at once. */
@@ -296,7 +287,7 @@ export function StepTimeline({
   unfolded?: boolean;
 }) {
   const t = useTranslations("tasks.agentSteps");
-  const now = useNow(running);
+  const now = useNow(1000, running);
   const line = useLine(now);
   const segments = segmentItems(items);
   const busyTool = items.some((i) => i.kind === "tool" && RUNNING.has(i.call.status));

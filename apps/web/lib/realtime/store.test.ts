@@ -52,6 +52,16 @@ describe("realtime store", () => {
     expect(useRealtimeStore.getState().tasks.t1).toMatchObject({ description: "Long request", progress: 40 });
   });
 
+  it("a streamed chat token does not wake the store's subscribers", () => {
+    const s = useRealtimeStore.getState();
+    s.applySnapshot({ type: "snapshot", seq: 3, agents: [], tasks: [], runs: [], approvals: [] } as SnapshotFrame);
+    let calls = 0;
+    const stop = useRealtimeStore.subscribe(() => calls++);
+    s.applyEvent(event(null, "chat.message_delta", { text: "x" }));
+    stop();
+    expect(calls).toBe(0);
+  });
+
   it("keeps the latest agent message per run", () => {
     const s = useRealtimeStore.getState();
     s.applyEvent(event(1, "agent.message", { step: 1, text: "first" }));
