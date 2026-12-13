@@ -5,7 +5,8 @@
 #   NO_BUILD=1 …                             use already built images
 #   E2E_STT=1 STT_MODELS_FROM=<docker volume> …  real speech recognition: the local STT service
 #                                            with a model copied from that volume (no download)
-# Needs Docker and Node. Uses the offline mock provider (no API key, no cost).
+# Needs Docker and Node. Uses the offline mock provider (no API key, no cost). The video render
+# service is on (profile `video`), with its own media volume.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -38,6 +39,9 @@ PACKAGES_NETWORK=moloko_e2e_packages
 STT_URL=$([[ "${E2E_STT:-0}" == "1" ]] && echo "http://stt:8000")
 STT_MODEL=${STT_MODEL:-large-v3-turbo}
 BACKUP_DIR=$WORK/backups
+COMPOSE_PROFILES=video
+RENDER_URL=http://render:8100
+MEDIA_VOLUME=moloko_e2e_media
 ENV
 mkdir -p "$WORK/backups"
 
@@ -45,7 +49,7 @@ compose() { docker compose -p "$PROJECT" --env-file "$ENV_FILE" "$@"; }
 cleanup() {
   if [[ "${KEEP:-0}" != "1" ]]; then
     compose down -v --remove-orphans >/dev/null 2>&1 || true
-    docker volume rm moloko_e2e_workspaces moloko_e2e_files >/dev/null 2>&1 || true
+    docker volume rm moloko_e2e_workspaces moloko_e2e_files moloko_e2e_media >/dev/null 2>&1 || true
     rm -rf "$WORK"
   else
     echo "Stack kept: http://127.0.0.1:$PORT (env: $ENV_FILE)"
