@@ -121,9 +121,13 @@ cache_gb="${BUILD_CACHE_GB:-$(env_value BUILD_CACHE_GB)}"
 case "$cache_gb" in "" | *[!0-9]*) cache_gb=10 ;; esac
 say "Уборка Docker: старые образы и кэш сборки сверх ${cache_gb} ГБ"
 docker image prune -f >/dev/null || warn "Не удалось удалить старые образы (docker image prune)."
+# First everything not used for a week (-a: also the cache shared between builds and the
+# frontend images, which the size cap alone never reached — 31 GB were found), then the cap.
 # --max-used-space: current Docker (buildx); --keep-storage: older Docker.
-docker builder prune -f --max-used-space "${cache_gb}GB" >/dev/null 2>&1 \
-  || docker builder prune -f --keep-storage "${cache_gb}GB" >/dev/null \
+docker builder prune -af --filter until=168h >/dev/null \
+  || warn "Не удалось удалить старый кэш сборки (docker builder prune)."
+docker builder prune -af --max-used-space "${cache_gb}GB" >/dev/null 2>&1 \
+  || docker builder prune -af --keep-storage "${cache_gb}GB" >/dev/null \
   || warn "Не удалось почистить кэш сборки (docker builder prune)."
 volumes="$(docker volume ls -q -f dangling=true 2>/dev/null | wc -l || true)"
 if (( volumes > 0 )); then
