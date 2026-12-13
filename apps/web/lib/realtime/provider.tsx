@@ -11,7 +11,7 @@ import { memoryKeys } from "@/lib/api/memories";
 import { scheduleKeys } from "@/lib/api/schedules";
 import { videoKeys } from "@/lib/api/videos";
 
-import { RealtimeClient } from "./socket";
+import { RealtimeClient, type SnapshotSignal } from "./socket";
 import { useRealtimeStore } from "./store";
 
 const ClientContext = createContext<RealtimeClient | null>(null);
@@ -49,10 +49,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }, 250);
     };
 
-    const off = client.subscribe((event: EventEnvelope | { type: "snapshot" }) => {
+    const off = client.subscribe((event: EventEnvelope | SnapshotSignal) => {
       if (event.type === "snapshot") {
-        // Caught up after a gap: refresh everything that may be stale.
-        void queryClient.invalidateQueries();
+        // Caught up after a gap too long to replay: refresh everything that may be stale. The
+        // first snapshot replaces nothing (the pages just loaded their data).
+        if ((event as SnapshotSignal).resync) void queryClient.invalidateQueries();
         return;
       }
       const e = event as EventEnvelope;
