@@ -30,7 +30,7 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   await expect(page).toHaveURL(/\/schedules$/);
   // «Новое» and «Поиск» are icons in the sheet's header; what moved says where.
   await page.getByTestId("work-tab").click();
-  await expect(sheet.getByRole("link", { name: "Новый чат" })).toBeVisible();
+  await expect(sheet.getByTestId("work-sheet-new")).toBeVisible();
   await sheet.getByTestId("work-sections").getByRole("link", { name: "Настройки" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("link", { name: /Интеграции/ }).click();

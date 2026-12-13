@@ -25,7 +25,7 @@ test("PWA and security headers", async ({ page, request }) => {
 
   // Settings: a short list; each section opens on its own page (old #links still lead there).
   await page.goto("/settings");
-  await expect(page.getByTestId("settings-row")).toHaveCount(7);
+  await expect(page.getByTestId("settings-row")).toHaveCount(9);
   await page.getByRole("link", { name: /Уведомления/ }).click();
   await expect(page).toHaveURL(/\/settings\/notifications$/);
   await expect(page.getByTestId("push-settings")).toBeVisible(); // Web Push option for this device
