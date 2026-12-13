@@ -242,6 +242,7 @@ x-backend-env: &backend-env
 x-hardening: &hardening
   security_opt:
     - no-new-privileges:true
+  pids_limit: 512  # a fork or thread runaway stops at its own container (busiest today: stt, ~80)
 
 services:
   postgres:
@@ -252,6 +253,7 @@ services:
     image: moloko-postgres:local
     restart: unless-stopped
     mem_limit: ${POSTGRES_MEMORY:-1536m}  # one service never takes the whole machine (#61)
+    oom_score_adj: -500  # if the host runs out of memory, the kernel kills others first
     <<: *hardening
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-moloko}
@@ -291,6 +293,7 @@ services:
     image: moloko-backend:local
     restart: unless-stopped
     mem_limit: ${BACKEND_MEMORY:-2g}  # one service never takes the whole machine (#61)
+    pids_limit: 1024
     <<: *hardening
     read_only: true
     tmpfs:
@@ -329,6 +332,7 @@ services:
     command: ["arq", "app.workers.main.WorkerSettings"]
     restart: unless-stopped
     mem_limit: ${WORKER_MEMORY:-2g}  # one service never takes the whole machine (#61)
+    pids_limit: 1024  # up to WORKER_MAX_JOBS runs, each with git and thread pools
     <<: *hardening
     read_only: true
     tmpfs:
