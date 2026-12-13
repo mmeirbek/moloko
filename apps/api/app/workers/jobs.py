@@ -245,6 +245,16 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
         logger.info("video_stock_cleaned", extra={"count": media})
 
 
+async def system_alerts(ctx: dict[str, Any]) -> None:
+    """Hourly: tell the owner (chat, push, Telegram) about a failed or old backup or a full
+    disk, at most once a day each."""
+    from app.outreach.alerts import check_storage
+
+    told = await check_storage(ctx["db"].sessionmaker, ctx["settings"])
+    if told:
+        logger.info("system_alerts_sent", extra={"warnings": told})
+
+
 CHESS_LOCK = "moloko:chess:analysis"
 CHESS_TICK_SECONDS = 50  # analyse games for at most this long per minute
 

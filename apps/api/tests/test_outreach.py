@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from sqlalchemy import select
 from app.events import outbox
 from app.models import AgentEvent, User
 from app.models.chat import Message
+from app.models.event import OutboxItem
 from app.models.usage import UsageRecord
 from app.outreach import engine, telegram, telegram_chat
 from app.outreach.engine import DIGEST_INSTRUCTIONS, HEARTBEAT_INSTRUCTIONS, parse_decision
@@ -27,7 +29,7 @@ from app.outreach.settings import (
 )
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, Usage
-from tests.conftest import add_mock_model, csrf_headers, logged_in_client
+from tests.conftest import add_mock_model, csrf_headers, logged_in_client, make_settings
 from tests.test_memory import remember
 
 NOON = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -261,3 +263,40 @@ async def test_telegram_link_and_reply(
             (await db.execute(select(Message.content).order_by(Message.created_at))).scalars().all()
         )
         assert "what's up" in texts and "intruder" not in texts
+
+
+async def test_backup_and_disk_alerts_reach_the_owner_once_a_day(
+    app: FastAPI, owner: User, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    from app.outreach.alerts import check_storage
+
+    full = os.statvfs_result((4096, 4096, 1000, 50, 50, 0, 0, 0, 0, 255))  # 5 % free
+    monkeypatch.setattr(os, "statvfs", lambda _path: full)
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    (backups / "status.json").write_text('{"ok": false, "at": "2026-12-01T03:00:00Z"}')
+    settings = make_settings(backup_dir=str(backups), workspace_root=str(tmp_path))
+    sm = app.state.db.sessionmaker
+    told = await check_storage(sm, settings)
+    assert set(told) == {"last_backup_failed", "backup_too_old", "low_disk"}
+    assert await check_storage(sm, settings) == []  # not again the same day
+
+    async with sm() as db:
+        events = (
+            (await db.execute(select(AgentEvent).where(AgentEvent.type == "moloko.reached_out")))
+            .scalars()
+            .all()
+        )
+        assert sorted(e.payload["kind"] for e in events) == [
+            "alert_backup_too_old",
+            "alert_last_backup_failed",
+            "alert_low_disk",
+        ]
+        pushes = (await db.execute(select(OutboxItem.channel))).scalars().all()
+        assert pushes.count("push") == 3  # each one also goes out as a notification
+
+    (backups / "status.json").write_text(f'{{"ok": true, "at": "{datetime.now(UTC).isoformat()}"}}')
+    monkeypatch.undo()
+    assert await check_storage(sm, settings) == []  # all fine now: nothing to say

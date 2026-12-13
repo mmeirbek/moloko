@@ -7,6 +7,9 @@
 # for ever. Each run:
 #   - a service unhealthy on two runs in a row (≈4 minutes) → docker compose restart <service>;
 #   - the site not answering on three runs in a row → docker compose up -d (no build, no pull).
+# With HEALTHCHECK_PING_URL in .env (healthchecks.io or a compatible service) every run pings
+# it: the URL itself when all is well, URL/fail when a service is unhealthy or the site does not
+# answer. No ping at all (laptop off, Docker down, watchdog paused) and the service tells you.
 # It never builds, pulls, stops or deletes anything. It stays out of the way while a deploy runs
 # (the auto-deploy lock) and while the pause file exists (maintenance):
 #   touch ~/.local/state/moloko-watchdog/pause   …   rm ~/.local/state/moloko-watchdog/pause
@@ -62,16 +65,28 @@ printf '%s\n' $unhealthy >"$seen"
 # --- the site as a whole ---------------------------------------------------------------------
 port="$(grep -E '^HTTP_PORT=' .env 2>/dev/null | cut -d= -f2-)"; port="${port:-8080}"
 fails_file="$STATE/site-fails"
+problem="${unhealthy:+unhealthy: $(tr '\n' ' ' <<<"$unhealthy")}"
 if curl -fsS -o /dev/null --max-time 15 "http://127.0.0.1:$port/api/v1/health"; then
   if [[ -s "$fails_file" ]]; then log "site answers again"; fi
   : >"$fails_file"
 else
+  problem="site not answering${problem:+; $problem}"
   fails=$(( $(cat "$fails_file" 2>/dev/null || echo 0) + 1 ))
   echo "$fails" >"$fails_file"
   if (( fails >= 3 )); then
     log "site not answering for $fails checks — docker compose up -d"
     docker compose up -d >/dev/null 2>&1 || log "docker compose up -d failed"
     : >"$fails_file"
+  fi
+fi
+
+# --- dead-man ping ------------------------------------------------------------------------------
+ping_url="$(grep -E '^HEALTHCHECK_PING_URL=' .env 2>/dev/null | tail -1 | cut -d= -f2-)"
+if [[ -n "$ping_url" ]]; then
+  if [[ -n "$problem" ]]; then
+    curl -fsS -o /dev/null --max-time 10 --retry 2 --data-raw "$problem" "${ping_url%/}/fail" || log "ping failed"
+  else
+    curl -fsS -o /dev/null --max-time 10 --retry 2 "$ping_url" || log "ping failed"
   fi
 fi
 

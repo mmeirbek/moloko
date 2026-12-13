@@ -351,6 +351,7 @@ services:
     volumes:
       - workspaces:/data/workspaces  # file tools work here
       - media:/data/media  # video renders: voice, stock clips, finished videos (#68)
+      - ${BACKUP_DIR:-./backups}:/backups:ro  # backup status: alerts when backups fail (outreach/alerts.py)
     # Needs PostgreSQL/Redis (internal) and AI providers (edge). No published ports.
     networks: [internal, edge, codex-rpc, claude-code-rpc]
     healthcheck:
