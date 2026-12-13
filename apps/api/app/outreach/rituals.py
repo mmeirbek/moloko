@@ -169,7 +169,7 @@ async def ritual(
             model=target.model,
             system=system,
             messages=(ChatMessage(role="user", content="\n\n".join(p for p in parts if p)),),
-            max_tokens=700,
+            max_tokens=app.outreach_ritual_max_tokens,
         ),
     )
     async with sessionmaker() as db:

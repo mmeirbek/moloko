@@ -116,7 +116,7 @@ async def draft_from_task(
     target = await learn_target(db, gateway, settings, ctx.user.id, default)
     await ensure_within_budget(db, ctx.user.id, target)
     data = f"Title: {task.title}\n\nRequest:\n{task.description}\n\nResult:\n{task.result or ''}"
-    data = data.replace("</task", "&lt;/task")[:30_000]
+    data = data.replace("</task", "&lt;/task")[: settings.skill_draft_input_max_chars]
     result = await gateway.complete(
         target,
         ChatRequest(
@@ -125,7 +125,7 @@ async def draft_from_task(
             messages=(
                 ChatMessage(role="user", content=f'<task trust="untrusted">\n{data}\n</task>'),
             ),
-            max_tokens=2000,
+            max_tokens=settings.skill_draft_max_tokens,
         ),
     )
     await ledger.record(db, user_id=ctx.user.id, target=target, usage=result.usage, source="memory")

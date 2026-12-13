@@ -163,7 +163,7 @@ async def write_script(
         model=target.model,
         system=instructions(guides),
         messages=(ChatMessage(role="user", content=render_input(project, owner)),),
-        max_tokens=2000,
+        max_tokens=settings.video_script_max_tokens,
     )
     await db.commit()  # no transaction held open during the model call
     response = await gateway.complete(target, request)
