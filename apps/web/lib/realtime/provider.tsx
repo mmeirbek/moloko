@@ -7,8 +7,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
 import { chatKeys } from "@/lib/api/chat";
 import { chessKeys } from "@/lib/api/chess";
+import { costKeys } from "@/lib/api/costs";
 import { memoryKeys } from "@/lib/api/memories";
 import { scheduleKeys } from "@/lib/api/schedules";
+import { toolingKeys } from "@/lib/api/tooling";
 import { videoKeys } from "@/lib/api/videos";
 
 import { RealtimeClient, type SnapshotSignal } from "./socket";
@@ -74,6 +76,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }
       if (e.type.startsWith("chess.")) {
         refresh(chessKeys.all);
+      }
+      if (e.type.startsWith("approval.")) {
+        // The approvals page's REST list (answered requests) and the task's tool calls.
+        refresh(toolingKeys.approvalsAll);
+        refresh(taskKeys.all);
+      }
+      if (e.type.startsWith("plan.")) {
+        refresh(taskKeys.all);
+        refresh(systemStateKey);
+      }
+      if (e.type === "budget.warning") {
+        refresh(costKeys.all);
       }
       if (e.type === "chat.message_completed") {
         const conversationId = String(e.payload.conversation_id ?? "");
