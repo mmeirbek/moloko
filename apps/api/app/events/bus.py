@@ -106,8 +106,12 @@ def _after_commit(session: SyncSession) -> None:
         session.info.setdefault(_COMMITTED, []).extend(pending)
 
 
-@sa_event.listens_for(SyncSession, "after_rollback")
-def _after_rollback(session: SyncSession) -> None:
+@sa_event.listens_for(SyncSession, "after_soft_rollback")
+def _after_rollback(session: SyncSession, previous: Any) -> None:
+    # "soft": also a rollback of a transaction that never reached the database (events
+    # are only in the session until commit).
+    if previous.parent is not None:
+        return
     session.info.pop(_PENDING, None)
     session.info.pop(outbox.PENDING, None)
 
