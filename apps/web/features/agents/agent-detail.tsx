@@ -32,6 +32,7 @@ import { AgentTaskControl } from "@/features/tasks/task-control";
 import { StandingApprovals } from "./standing-approvals";
 import { asTab, TABS, type Tab } from "./agent-tabs";
 import { SaveTemplateButton } from "./save-template";
+import { TemplateUpdateNotice } from "./template-update";
 import { StatusBadge } from "./status-badge";
 
 function AgentTasks({ agentId }: { agentId: string }) {
@@ -92,6 +93,8 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>(asTab(initialTab));
   const [taskTitle, setTaskTitle] = useState("");
+  // A new form after the template's tools and instructions were taken (it keeps its own copy).
+  const [formKey, setFormKey] = useState(0);
   const agent = useQuery({ queryKey: agentKeys.detail(agentId), queryFn: ({ signal }) => getAgent(agentId, signal) });
   const liveAgent = useRealtimeStore((s) => s.agents[agentId]);
   const live = liveAgent ? { ...agent.data, ...liveAgent } : agent.data;
@@ -209,6 +212,9 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
         {!isSub && <AgentTaskControl agentId={agentId} currentTaskId={live.current_task_id ?? null} />}
         <AgentBudget agentId={agentId} busy={busy} />
         <StandingApprovals agentId={agentId} permissions={live.permissions} />
+        {live.agent_type === "autonomous" && agent.data.template_key && (
+          <TemplateUpdateNotice agentId={agentId} onApplied={() => setFormKey((k) => k + 1)} />
+        )}
         {live.agent_type === "autonomous" && <SaveTemplateButton agent={{ id: agentId, name: live.name ?? "" }} />}
       </div>
 
@@ -238,7 +244,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
           (isSub ? (
             <p className="text-sm text-muted-foreground">{td("subagentReadOnly")}</p>
           ) : (
-            <AgentForm agent={agent.data} onSaved={() => undefined} />
+            <AgentForm key={formKey} agent={agent.data} onSaved={() => undefined} />
           ))}
         {tab === "memory" &&
           (isSub ? (

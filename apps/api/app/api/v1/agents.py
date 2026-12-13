@@ -17,6 +17,8 @@ from app.schemas.agents import (
     AgentRestore,
     AgentRunRequest,
     AgentTemplateOut,
+    AgentTemplateUpdateApply,
+    AgentTemplateUpdateOut,
     AgentUpdate,
     FullAccessForAllOut,
     SaveAsTemplate,
@@ -205,6 +207,57 @@ async def save_as_template(
         ctx.user.id, agent_id, body.name if body is not None else None
     )
     return own_out(row)
+
+
+@router.get(
+    "/{agent_id}/template-update",
+    response_model=AgentTemplateUpdateOut,
+    summary="Whether the agent's built-in template changed since, and what taking it changes",
+)
+async def get_template_update(
+    agent_id: uuid.UUID,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+    locale: str = Query("ru", max_length=8),
+) -> AgentTemplateUpdateOut:
+    return await AgentTemplateService(db, settings).template_update(ctx.user.id, agent_id, locale)
+
+
+@router.post(
+    "/{agent_id}/template-update",
+    response_model=AgentOut,
+    summary="Take the template's tools and instructions; name, model, limits and the rest stay",
+)
+async def apply_template_update(
+    agent_id: uuid.UUID,
+    body: AgentTemplateUpdateApply,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> AgentOut:
+    agent = await AgentTemplateService(db, settings).apply_template_update(
+        ctx.user.id, agent_id, body.version
+    )
+    return AgentOut.model_validate(agent)
+
+
+@router.post(
+    "/{agent_id}/template-update/decline",
+    response_model=AgentOut,
+    summary="Keep the agent as it is; the template is offered again after its next change",
+)
+async def decline_template_update(
+    agent_id: uuid.UUID,
+    body: AgentTemplateUpdateApply,
+    ctx: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+) -> AgentOut:
+    agent = await AgentTemplateService(db, settings).decline_template_update(
+        ctx.user.id, agent_id, body.version
+    )
+    return AgentOut.model_validate(agent)
 
 
 @router.get(

@@ -62,6 +62,10 @@ class Agent(UUIDPrimaryKey, Timestamps, Base):
     # Its face and office character: one of app/agents/looks.py ANIMALS (owner's choice or
     # random); NULL for the Orchestrator (the moloko cow).
     animal: Mapped[str | None] = mapped_column(String(40))
+    # The built-in template (app/agents/templates.py key) this agent was made from, and the
+    # template's fingerprint it last took or declined; a newer one is offered to the owner.
+    template_key: Mapped[str | None] = mapped_column(String(64))
+    template_version: Mapped[str | None] = mapped_column(String(16))
 
     @property
     def full_access(self) -> bool:

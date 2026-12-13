@@ -6,6 +6,7 @@ import type {
   AgentOut,
   AgentRestore,
   AgentTemplateOut,
+  AgentTemplateUpdateOut,
   AgentRunRequest,
   AgentUpdate,
   EventOut,
@@ -39,6 +40,7 @@ export const agentKeys = {
   archived: ["agents", "archived"] as const,
   fullAccessForAll: ["agents", "full-access"] as const,
   budget: (id: string) => ["agents", id, "budget"] as const,
+  templateUpdate: (id: string, locale: string) => ["agents", id, "template-update", locale] as const,
   // Under "tasks" so agent.message / task events refresh it (lib/realtime/provider.tsx).
   messages: (id: string, direction: MessageDirection) => ["tasks", "agent-messages", id, direction] as const,
 };
@@ -99,6 +101,15 @@ export const createAgentFromTemplate = (body: AgentFromTemplate) =>
 /** Save the agent's configuration as an own template (no memory, no history). */
 export const saveAgentAsTemplate = (id: string, body: SaveAsTemplate = {}) =>
   api.request<AgentTemplateOut>(`/agents/${id}/save-template`, { method: "POST", body });
+/** Whether the agent's built-in template changed since it took or declined it, and what taking it changes. */
+export const getAgentTemplateUpdate = (id: string, locale: string, signal?: AbortSignal) =>
+  api.request<AgentTemplateUpdateOut>(`/agents/${id}/template-update?locale=${encodeURIComponent(locale)}`, { signal });
+/** Take the template's tools and instructions (`version`: the one the owner looked at). */
+export const applyAgentTemplateUpdate = (id: string, version: string) =>
+  api.request<AgentOut>(`/agents/${id}/template-update`, { method: "POST", body: { version } });
+/** Keep the agent as it is until the template changes again. */
+export const declineAgentTemplateUpdate = (id: string, version: string) =>
+  api.request<AgentOut>(`/agents/${id}/template-update/decline`, { method: "POST", body: { version } });
 export const deleteAgentTemplate = (id: string) => api.request<void>(`/agents/templates/${id}`, { method: "DELETE" });
 /** This month's spending against the budget that applies to the agent (a subagent: the one above it). */
 export const getAgentBudget = (id: string, signal?: AbortSignal) =>

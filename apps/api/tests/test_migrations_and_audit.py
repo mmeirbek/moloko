@@ -182,3 +182,49 @@ async def test_migration_builds_turns_from_the_stored_history(scratch_database_u
         (2, "model", "completed", 2, "done", 0, 0, {}),
         (1, "cli", "completed", 3, "fixed", 0, 2, {}),
     ]
+
+
+async def test_migration_remembers_the_template_of_older_agents(scratch_database_url: str) -> None:
+    # 0051: an agent made from a built-in template learns its key from its agent.created
+    # audit row; an agent made by hand or from an own template stays without one.
+    await run_alembic(scratch_database_url, command.upgrade, "0050_render_progress")
+    engine = create_async_engine(scratch_database_url)
+    try:
+        async with engine.begin() as conn:
+            user_id = (
+                await conn.execute(
+                    text(
+                        "INSERT INTO users (id, username, password_hash, display_name) "
+                        "VALUES (gen_random_uuid(), 'o', 'x', 'O') RETURNING id"
+                    )
+                )
+            ).scalar_one()
+            origins = {
+                "builtin": '{"template": "researcher", "template_source": "builtin"}',
+                "own": '{"template": "11111111-1111-1111-1111-111111111111", '
+                '"template_source": "own"}',
+                "hand": "{}",
+            }
+            for name, details in origins.items():
+                await conn.execute(
+                    text(
+                        "WITH a AS (INSERT INTO agents (id, user_id, name, agent_type) "
+                        "VALUES (gen_random_uuid(), :u, :n, 'autonomous') RETURNING id) "
+                        "INSERT INTO audit_logs (id, actor_type, user_id, action, outcome, "
+                        "resource_type, resource_id, details) SELECT gen_random_uuid(), 'user', "
+                        ":u, 'agent.created', 'success', 'agent', a.id::text, "
+                        "CAST(:d AS jsonb) FROM a"
+                    ).bindparams(u=user_id, n=name, d=details)
+                )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            found = (
+                await conn.execute(text("SELECT name, template_key, template_version FROM agents"))
+            ).all()
+    finally:
+        await engine.dispose()
+    assert sorted(found) == [
+        ("builtin", "researcher", None),
+        ("hand", None, None),
+        ("own", None, None),
+    ]

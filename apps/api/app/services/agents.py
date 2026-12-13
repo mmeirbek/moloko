@@ -255,7 +255,7 @@ class AgentService:
     async def create_from_template(self, user_id: uuid.UUID, data: AgentFromTemplate) -> Agent:
         """One click in the office: a persistent agent from a ready-made template or from
         one of the owner's own templates. It stays idle until it is given a task."""
-        from app.agents.templates import BY_KEY, localized
+        from app.agents.templates import BY_KEY, fingerprint, localized
 
         template = BY_KEY.get(data.template)
         if template is None:
@@ -275,6 +275,8 @@ class AgentService:
                 allowed_tools=list(template.allowed_tools),
             ),
             origin={"template": template.key, "template_source": "builtin"},
+            template_key=template.key,
+            template_version=fingerprint(template),
         )
 
     async def _create_from_own_template(self, user_id: uuid.UUID, data: AgentFromTemplate) -> Agent:
@@ -332,7 +334,13 @@ class AgentService:
         )
 
     async def create(
-        self, user_id: uuid.UUID, data: AgentCreate, *, origin: dict[str, str] | None = None
+        self,
+        user_id: uuid.UUID,
+        data: AgentCreate,
+        *,
+        origin: dict[str, str] | None = None,
+        template_key: str | None = None,
+        template_version: str | None = None,
     ) -> Agent:
         if data.agent_type == AgentType.SUBAGENT:
             raise InvalidTransition("Subagents are created by the Orchestrator, not by hand.")
@@ -358,6 +366,8 @@ class AgentService:
             memory_settings=data.memory_settings.model_dump(exclude_defaults=True),
             monthly_budget_usd=data.monthly_budget_usd,
             contacts=contacts,
+            template_key=template_key,
+            template_version=template_version,
         )
         if agent.agent_type != AgentType.ORCHESTRATOR.value:  # the cow is the Orchestrator's
             agent.animal = data.animal or await pick_animal(self.db, user_id)

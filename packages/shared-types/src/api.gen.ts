@@ -314,6 +314,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/{agent_id}/template-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the agent's built-in template changed since, and what taking it changes */
+        get: operations["get_template_update_api_v1_agents__agent_id__template_update_get"];
+        put?: never;
+        /** Take the template's tools and instructions; name, model, limits and the rest stay */
+        post: operations["apply_template_update_api_v1_agents__agent_id__template_update_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent_id}/template-update/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the agent as it is; the template is offered again after its next change */
+        post: operations["decline_template_update_api_v1_agents__agent_id__template_update_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/settings": {
         parameters: {
             query?: never;
@@ -4103,6 +4138,11 @@ export interface components {
             /** System Prompt */
             system_prompt: string;
             /**
+             * Template Key
+             * @description The built-in template it was made from (GET /agents/{id}/template-update tells whether that template has changed since).
+             */
+            template_key: string | null;
+            /**
              * Updated At
              * Format: date-time
              */
@@ -4183,6 +4223,50 @@ export interface components {
             source: "builtin" | "own";
             /** Specialization */
             specialization: string;
+        };
+        /** AgentTemplateUpdateApply */
+        AgentTemplateUpdateApply: {
+            /**
+             * Version
+             * @description The version the owner saw; a different one means the template changed again and the request is refused.
+             */
+            version: string;
+        };
+        /**
+         * AgentTemplateUpdateOut
+         * @description What taking the agent's built-in template as it is today would change. Only the
+         *     tool list and the instructions are replaced; name, description, model, autonomy,
+         *     per-tool rules, limits, memory settings, budget and contacts stay as they are.
+         */
+        AgentTemplateUpdateOut: {
+            /**
+             * Available
+             * @description The template changed since the agent took or declined it, and taking it would change something.
+             */
+            available: boolean;
+            /** Prompt Changed */
+            prompt_changed: boolean;
+            /**
+             * System Prompt
+             * @description The template's instructions today.
+             */
+            system_prompt: string | null;
+            /**
+             * Template
+             * @description The template's key; null = not from a template.
+             */
+            template: string | null;
+            /** Template Name */
+            template_name: string | null;
+            /** Tools Added */
+            tools_added: string[];
+            /** Tools Removed */
+            tools_removed: string[];
+            /**
+             * Version
+             * @description The template's current version: what POST .../template-update takes.
+             */
+            version: string | null;
         };
         /**
          * AgentType
@@ -9846,6 +9930,109 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_template_update_api_v1_agents__agent_id__template_update_get: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTemplateUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_template_update_api_v1_agents__agent_id__template_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTemplateUpdateApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_template_update_api_v1_agents__agent_id__template_update_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTemplateUpdateApply"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
