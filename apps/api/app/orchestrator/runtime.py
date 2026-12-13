@@ -124,7 +124,7 @@ class OrchestratorRuntime(NativeRuntime):
             max_tokens=ctx.settings.agent_max_output_tokens,
         )
         await self._open_turn(ctx, setup.target, transcript)
-        result: ChatResult = await ctx.control.guard(ctx.gateway.complete(setup.target, request))
+        result: ChatResult = await self._model_call(ctx, setup.target, request)
         setup.steps += 1
         transcript.append(ChatMessage(role="assistant", content=result.text))
         await self._checkpoint(

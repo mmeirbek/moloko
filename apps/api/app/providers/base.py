@@ -106,6 +106,21 @@ class ChatResult:
     model: str | None = None
 
 
+CHARS_PER_TOKEN = 4  # a conservative average for estimates (most models: 3.5 to 4.5)
+
+
+def worst_case_usage(req: ChatRequest) -> Usage:
+    """The most a request is billed when its answer never arrives (stopped, timed out): its
+    text at about 4 characters a token (pictures not counted) and a whole ``max_tokens``
+    answer."""
+    chars = len(req.system or "") + sum(
+        len(m.content) + sum(len(json.dumps(c.arguments)) for c in m.tool_calls)
+        for m in req.messages
+    )
+    chars += sum(len(t.description) + len(json.dumps(t.input_schema)) for t in req.tools)
+    return Usage(input_tokens=-(-chars // CHARS_PER_TOKEN), output_tokens=req.max_tokens or 0)
+
+
 @dataclass(frozen=True)
 class ChatChunk:
     """A streaming event: text deltas and finished tool calls, then exactly one final chunk

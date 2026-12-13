@@ -90,7 +90,7 @@ REQ = ChatRequest(model="m", messages=(ChatMessage("user", "hi"),))
 
 
 async def test_retries_retryable_errors_with_backoff() -> None:
-    provider = FlakyProvider([ProviderError("rate_limited"), ProviderError("timeout")])
+    provider = FlakyProvider([ProviderError("rate_limited"), ProviderError("unavailable")])
     gw, sleeps = gateway_with(provider, provider_max_retries=2)
     result = await gw.complete(target(), REQ)
     assert result.text == "ok"
@@ -107,7 +107,9 @@ async def test_gives_up_after_max_retries() -> None:
     assert provider.calls == 2
 
 
-@pytest.mark.parametrize("kind", ["auth_failed", "bad_request", "model_not_found"])
+# timeout: a whole answer that timed out may still be generated and billed; asking again
+# would pay for it twice.
+@pytest.mark.parametrize("kind", ["auth_failed", "bad_request", "model_not_found", "timeout"])
 async def test_non_retryable_errors_fail_fast(kind: str) -> None:
     provider = FlakyProvider([ProviderError(kind)])  # type: ignore[arg-type]
     gw, sleeps = gateway_with(provider, provider_max_retries=3)

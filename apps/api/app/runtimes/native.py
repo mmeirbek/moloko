@@ -48,6 +48,7 @@ from app.providers.base import (
     ProviderError,
     ToolCall,
     ToolSpec,
+    worst_case_usage,
 )
 from app.providers.gateway import ModelTarget, estimate_cost
 from app.runtimes import turns
@@ -530,7 +531,7 @@ class NativeRuntime:
             )
             await self._open_turn(ctx, target, transcript)
             try:
-                result: ChatResult = await ctx.control.guard(ctx.gateway.complete(target, request))
+                result: ChatResult = await self._model_call(ctx, target, request)
             except ProviderError as exc:
                 # The model the Orchestrator picked does not answer as a chat model (e.g. a
                 # Responses-only or search model): the part goes on with its agent's own model.
@@ -540,7 +541,7 @@ class NativeRuntime:
                 target = fallback
                 await self._budget_gate(ctx, target)  # the agent's own model may cost money
                 request = replace(request, model=target.model)
-                result = await ctx.control.guard(ctx.gateway.complete(target, request))
+                result = await self._model_call(ctx, target, request)
             steps += 1
             if result.stop_reason in CUT_OFF_REASONS:
                 # Cut off by the output limit: the last tool call may be half-written, so none
@@ -703,6 +704,51 @@ class NativeRuntime:
                 await ensure_within_agent_budget(db, ctx.agent_id, target)
             except (BudgetExceeded, AgentBudgetExceeded, ModelUnpriced) as exc:
                 raise LimitExceeded(exc.code, exc.message) from None
+
+    async def _model_call(
+        self, ctx: RunContext, target: ModelTarget, request: ChatRequest
+    ) -> ChatResult:
+        """One model call, abandoned when the run is stopped, paused or out of time. A call
+        left without an answer (that, or the provider's timeout) is billed all the same but
+        reports no usage: it goes to the ledger as an estimate of its worst case."""
+        try:
+            return await ctx.control.guard(ctx.gateway.complete(target, request))
+        except ProviderError as exc:
+            if exc.kind == "timeout":
+                await self._record_estimate(ctx, target, request)
+            raise
+        except (Interrupted, asyncio.CancelledError):
+            await asyncio.shield(self._record_estimate(ctx, target, request))
+            raise
+
+    async def _record_estimate(
+        self, ctx: RunContext, target: ModelTarget, request: ChatRequest
+    ) -> None:
+        from app.services import usage as ledger
+
+        try:
+            async with ctx.sessionmaker() as db:
+                who = (
+                    await db.execute(
+                        select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
+                    )
+                ).one_or_none()
+                await ledger.record(
+                    db,
+                    user_id=ctx.user_id,
+                    target=target,
+                    usage=worst_case_usage(request),
+                    source="orchestrator" if who and who[1] == "orchestrator" else "agent",
+                    agent_id=ctx.agent_id,
+                    agent_name=who[0] if who else None,
+                    task_id=ctx.task_id,
+                    run_id=ctx.run_id,
+                    agent_warn_percent=ctx.settings.agent_budget_warn_percent,
+                    basis="estimate",
+                )
+                await bus.commit(db)
+        except Exception:  # the run's own outcome (stop, requeue, failure) must still happen
+            logger.exception("estimate_not_recorded", extra={"run_id": str(ctx.run_id)})
 
     async def _checkpoint(
         self,
