@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 
@@ -20,14 +20,19 @@ MAX_TEXT = 4000  # Telegram's limit is 4096
 
 
 class TelegramError(Exception):
-    pass
+    def __init__(self, message: str, code: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code  # Telegram's error_code (409: another program reads this bot)
 
 
 @dataclass(frozen=True)
 class Update:
     update_id: int
     chat_id: int
-    text: str
+    text: str  # the text, or a photo's caption
+    kind: Literal["text", "photo", "voice", "other"] = "text"
+    file_id: str | None = None  # the voice message
+    file_size: int | None = None
 
 
 async def _call(token: str, method: str, payload: dict[str, Any], seconds: float) -> Any:
@@ -39,7 +44,11 @@ async def _call(token: str, method: str, payload: dict[str, Any], seconds: float
         raise TelegramError(type(exc).__name__) from None
     if not isinstance(data, dict) or not data.get("ok"):
         description = data.get("description") if isinstance(data, dict) else None
-        raise TelegramError(str(description or f"HTTP {resp.status_code}")[:200])
+        code = data.get("error_code") if isinstance(data, dict) else None
+        raise TelegramError(
+            str(description or f"HTTP {resp.status_code}")[:200],
+            code if isinstance(code, int) else resp.status_code,
+        )
     return data.get("result")
 
 
@@ -64,7 +73,51 @@ async def get_updates(token: str, offset: int) -> list[Update]:
     for item in result or []:
         message = item.get("message") or {}
         chat = message.get("chat") or {}
+        if not isinstance(item.get("update_id"), int) or not isinstance(chat.get("id"), int):
+            continue
         text = message.get("text")
-        if isinstance(item.get("update_id"), int) and isinstance(chat.get("id"), int):
-            out.append(Update(item["update_id"], chat["id"], text if isinstance(text, str) else ""))
+        caption = message.get("caption")
+        voice = message.get("voice") or message.get("audio") or {}
+        if isinstance(text, str):
+            out.append(Update(item["update_id"], chat["id"], text))
+        elif message.get("photo"):
+            out.append(
+                Update(
+                    item["update_id"],
+                    chat["id"],
+                    caption if isinstance(caption, str) else "",
+                    "photo",
+                )
+            )
+        elif isinstance(voice.get("file_id"), str):
+            size = voice.get("file_size")
+            out.append(
+                Update(
+                    item["update_id"],
+                    chat["id"],
+                    "",
+                    "voice",
+                    voice["file_id"],
+                    size if isinstance(size, int) else None,
+                )
+            )
+        else:
+            out.append(Update(item["update_id"], chat["id"], "", "other"))
     return out
+
+
+async def download(token: str, file_id: str, max_bytes: int) -> bytes:
+    """A file the owner sent (a voice message). Bot API serves files up to 20 MB."""
+    result = await _call(token, "getFile", {"file_id": file_id}, 20)
+    path = (result or {}).get("file_path")
+    size = (result or {}).get("file_size")
+    if not isinstance(path, str) or (isinstance(size, int) and size > max_bytes):
+        raise TelegramError("file unavailable or too large")
+    try:
+        async with httpx2.AsyncClient(timeout=60) as client:
+            resp = await client.get(f"{API}/file/bot{token}/{path}")
+    except httpx2.HTTPError as exc:
+        raise TelegramError(type(exc).__name__) from None
+    if resp.status_code != 200 or len(resp.content) > max_bytes:
+        raise TelegramError(f"HTTP {resp.status_code}")
+    return resp.content

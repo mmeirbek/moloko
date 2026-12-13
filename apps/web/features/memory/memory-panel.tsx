@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
-import { Eye, EyeOff, History, Pencil, Pin, PinOff, Plus, RotateCcw, Sparkles, Trash2 } from "@/components/icons";
+import { Eye, EyeOff, History, Pencil, Pin, PinOff, Plus, RotateCcw, Sparkles, Terminal, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -193,8 +193,10 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
   const past = memory.valid_to != null;
   // Learned in the background, merged at night, or saved by the chat mid-answer: all undoable.
   const learned = ["learned", "chat", "sleep"].includes(memory.created_by);
+  // Saved by the coding agent over the IDE bridge: shown as such, undoable like the above.
+  const fromIde = memory.created_by === "ide";
   // Undo: a current learned fact (and what it replaced comes back), or a fact moloko closed.
-  const canUndo = (learned && !past) || (past && !memory.superseded_by);
+  const canUndo = ((learned || fromIde) && !past) || (past && !memory.superseded_by);
 
   if (editing) return <MemoryEditor scope={scope} memory={memory} onDone={() => setEditing(false)} />;
   return (
@@ -214,7 +216,7 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
             {memory.project ? ` · ${memory.project}` : ""} · {t("version", { n: memory.revision })} ·{" "}
             {format.dateTime(new Date(memory.updated_at), { dateStyle: "short", timeStyle: "short" })}
           </p>
-          {(learned || past || !memory.mention) && (
+          {(learned || fromIde || past || !memory.mention) && (
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               {!memory.mention && (
                 <span className="inline-flex items-center gap-1" data-testid="memory-muted">
@@ -224,6 +226,11 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
               {learned && (
                 <span className="inline-flex items-center gap-1" data-testid="memory-learned">
                   <Sparkles className="size-3.5" aria-hidden /> {t("learned")}
+                </span>
+              )}
+              {fromIde && (
+                <span className="inline-flex items-center gap-1" data-testid="memory-from-ide">
+                  <Terminal className="size-3.5" aria-hidden /> {t("fromIde")}
                 </span>
               )}
               {past && (
@@ -239,8 +246,8 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
             <Button
               size="icon"
               variant="ghost"
-              aria-label={past ? t("undoClose") : t("undoLearned")}
-              title={past ? t("undoClose") : t("undoLearned")}
+              aria-label={past ? t("undoClose") : fromIde ? t("undoIde") : t("undoLearned")}
+              title={past ? t("undoClose") : fromIde ? t("undoIde") : t("undoLearned")}
               disabled={undo.isPending}
               onClick={() => undo.mutate()}
             >

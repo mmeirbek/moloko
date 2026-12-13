@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { Check, Copy, Paperclip } from "@/components/icons";
+import { Check, Copy, Paperclip, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { ChatActions } from "@/features/chat/chat-actions";
@@ -24,6 +24,7 @@ import { AgentSteps } from "./agent-steps";
 import { ExportMenu } from "./export-menu";
 import { ACTIVE_TASK } from "./task-control";
 import { TaskComposer } from "./task-composer";
+import { EDITABLE_TASK, TaskEditForm } from "./task-edit";
 import { useTaskError } from "./task-error";
 import { TaskOutcome } from "./task-outcome";
 import { TaskProcess } from "./task-process";
@@ -230,6 +231,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
   const subtasks = detail.data?.subtasks ?? [];
   const waiting = usePendingApprovals([taskId, ...subtasks.map((s) => s.id)]);
   const scroller = useStickToBottom<HTMLDivElement>(Boolean(task));
+  const [editing, setEditing] = useState(false);
 
   if (!task) return detail.isError ? <ErrorState error={detail.error} onRetry={() => detail.refetch()} /> : <LoadingState />;
   const run = detail.data?.run;
@@ -255,13 +257,22 @@ export function TaskChat({ taskId }: { taskId: string }) {
             <Link href={taskHref(continuedFrom)} className="self-center text-xs underline underline-offset-2">
               {t("control.continuedFrom")}
             </Link>
+          ) : editing && !reply ? (
+            <TaskEditForm task={task} onDone={() => setEditing(false)} />
           ) : (
-            <OwnerBubble
-              text={reply ?? (task.description?.trim() || task.title)}
-              files={reply ? undefined : taskFiles(task)}
-              at={format.dateTime(new Date(task.created_at), { dateStyle: "short", timeStyle: "short" })}
-              testId="task-request"
-            />
+            <div className="flex flex-col items-end gap-1">
+              <OwnerBubble
+                text={reply ?? (task.description?.trim() || task.title)}
+                files={reply ? undefined : taskFiles(task)}
+                at={format.dateTime(new Date(task.created_at), { dateStyle: "short", timeStyle: "short" })}
+                testId="task-request"
+              />
+              {!reply && EDITABLE_TASK.has(task.status) && (
+                <Button variant="ghost" size="sm" onClick={() => setEditing(true)} data-testid="task-edit-open">
+                  <Pencil /> {t("edit.open")}
+                </Button>
+              )}
+            </div>
           )}
 
           <AgentAnswer task={task} label={mainIsOrchestrator ? tChat("orchestratorLabel") : undefined} testId="task-main-turn">

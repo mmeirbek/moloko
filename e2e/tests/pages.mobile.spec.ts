@@ -88,12 +88,11 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   // Phones: one line at the bottom; with text the round voice button becomes «send».
   await page.getByPlaceholder("Спросить moloko").fill("Набрано");
   await expectTappable(page.getByRole("button", { name: "Отправить" }).first());
-  // Files, agents and the model live in the «+» menu.
+  // Files and the model live in the «+» menu.
   await expectTappable(page.getByTestId("composer-plus"));
   await page.getByTestId("composer-plus").click();
   const menu = page.getByTestId("composer-menu");
   await expectTappable(menu.getByRole("combobox", { name: "Модель" }));
-  await expectTappable(menu.getByRole("switch", { name: "Отдать агентам" }));
   await page.keyboard.press("Escape");
   await expect(menu).not.toBeVisible();
   const nav = page.getByRole("navigation", { name: "Основная навигация" }).last();

@@ -1,16 +1,19 @@
-"""GitHub for an agent's task that Claude Code runs: plain ``git`` on the owner's repositories
-(private ones too) and pull requests, while the GitHub token stays on this server.
+"""GitHub for an agent's task that an agent CLI (Claude Code, Codex) runs: plain ``git`` on the
+owner's repositories (private ones too) and pull requests, while the GitHub token stays on this
+server.
 
-Claude Code works in its own container with its own tools (``runtimes/claude_code_run.py``),
-so it cannot take moloko's GitHub tools the way an API model does, and giving its shell the
-token (``GH_TOKEN``, a credential helper) would let the model read it. Instead each CLI turn of
-the task gets a **task key** (``mgt_…``: owner, task, run, expiry, HMAC with ``SECRET_KEY``):
+The CLI works in its own container with its own tools (``runtimes/claude_code_run.py``,
+``runtimes/codex_run.py``), so it cannot take moloko's GitHub tools the way an API model does,
+and giving its shell the token (``GH_TOKEN``, a credential helper) would let the model read
+it. Instead each CLI turn of the task gets a **task key** (``mgt_…``: owner, task, run,
+expiry, HMAC with ``SECRET_KEY``):
 
 * ``git`` in the CLI's shell is pointed at moloko's git proxy (``api/v1/agent_git.py``): the
-  claude-code service rewrites ``https://github.com/`` to ``AGENT_GIT_URL`` and sends the key as a
-  header (``GIT_CONFIG_*`` in the CLI's environment). The proxy adds the token and talks to
-  github.com; clone and fetch pass for the repositories the owner allowed, a push goes through
-  ``gate`` (the agent's permissions, approvals, «Одобрить и больше не спрашивать» per repository);
+  CLI's service rewrites ``https://github.com/`` to ``AGENT_GIT_URL`` and sends the key as a
+  header (``GIT_CONFIG_*`` in the environment of the CLI's commands). The proxy adds the
+  token and talks to github.com; clone and fetch pass for the repositories the owner allowed,
+  a push goes through ``gate`` (the agent's permissions, approvals, «Одобрить и больше не
+  спрашивать» per repository);
 * the same key opens a task MCP (``api/v1/chat_mcp.py``): the GitHub read tools,
   ``github_create_pull_request`` and ``github_create_repository``, the last two through
   ``gate`` too.
@@ -42,7 +45,7 @@ from app.models.agent import Agent, AgentRun
 from app.models.task import Task
 from app.models.tooling import Approval, ToolCall, Workspace
 from app.providers.base import ToolSpec
-from app.services import chat_github
+from app.services import chat_github, owner_settings
 from app.services.audit import AuditService
 from app.tools.base import (
     BaseTool,
@@ -156,7 +159,7 @@ async def grant_for(db: AsyncSession, settings: Settings, key: TaskKey) -> Grant
 
 
 class GitPush(GitHubTool):
-    """``git push`` of a Claude Code task, through the git proxy. Not a tool any model is
+    """``git push`` of an agent CLI's task, through the git proxy. Not a tool any model is
     offered (it is not in the registry): it gives a push a name, a schema, a scope check and
     an approval card. Whether the agent may publish at all is the permission of
     ``github_commit_files`` (the same thing done another way); a standing approval is per
@@ -164,7 +167,7 @@ class GitPush(GitHubTool):
 
     name = "github_push"
     title = "Push to GitHub"
-    description = "git push of branches to a GitHub repository (Claude Code tasks)."
+    description = "git push of branches to a GitHub repository (Claude Code and Codex tasks)."
     category = ToolCategory.SENSITIVE
     input_schema = object_schema(
         {
@@ -410,6 +413,7 @@ async def _open_approval(
         return existing
     row = await _new_call(db, grant, tool, args, digest, decision, "awaiting_approval")
     info = tool.describe_for(settings, args)
+    mine = await owner_settings.effective(db, grant.key.user_id, settings)
     approval = Approval(
         user_id=grant.key.user_id,
         agent_id=grant.agent.id,
@@ -425,7 +429,7 @@ async def _open_approval(
         consequences=info.consequences[:2000],
         reason=decision.reason[:500],
         status="pending",
-        expires_at=now + timedelta(minutes=settings.approval_ttl_minutes),
+        expires_at=now + timedelta(minutes=mine.approval_ttl_minutes),
     )
     db.add(approval)
     await db.flush()
@@ -517,7 +521,7 @@ async def finish(
                 "tool_call_id": str(row.id),
                 "args_hash": row.args_hash,
                 "task_id": str(grant.key.task_id),
-                "runtime": "claude_code",
+                "runtime": "cli",
                 **full_access_mark(grant.agent),
             },
         )
@@ -529,7 +533,7 @@ async def finish(
 
 @dataclass(frozen=True)
 class TaskGitHub:
-    """GitHub for a task Claude Code runs: the instruction, and whether git goes through
+    """GitHub for a task an agent CLI runs: the instruction, and whether git goes through
     moloko (then each CLI turn gets a key: ``turn_key``)."""
 
     instruction: str

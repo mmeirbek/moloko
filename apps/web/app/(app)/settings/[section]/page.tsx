@@ -10,6 +10,7 @@ import { FullAccessForAllCard } from "@/features/agents/agent-full-access";
 import { AiServicesSection } from "@/features/settings/ai-services-section";
 import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
+import { BackgroundWorkCard, ServerOnlyCard } from "@/features/settings/background-work-card";
 import { CardBoundary } from "@/features/settings/card-boundary";
 import { MascotSection } from "@/features/settings/mascot-section";
 import { HelpSection } from "@/features/settings/help-section";
@@ -50,6 +51,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
     <>
       <CardBoundary><ProvidersSection /></CardBoundary>
       <CardBoundary><AiServicesSection /></CardBoundary>
+      <CardBoundary><BackgroundWorkCard /></CardBoundary>
     </>
   ),
   notifications: () => (
@@ -101,6 +103,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <CardBoundary><SessionLifetimeCard /></CardBoundary>
       <CardBoundary><PasskeysCard /></CardBoundary>
       <CardBoundary><BackupsSection /></CardBoundary>
+      <CardBoundary><ServerOnlyCard /></CardBoundary>
     </>
   ),
 };

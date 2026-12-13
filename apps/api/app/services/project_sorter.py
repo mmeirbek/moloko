@@ -38,6 +38,7 @@ from app.models.task import Task
 from app.models.user import User
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
+from app.services import owner_settings
 from app.services.projects import ProjectService, same_name
 
 logger = logging.getLogger("moloko.projects")
@@ -138,10 +139,12 @@ async def sort_due(
     sessionmaker: async_sessionmaker[AsyncSession], gateway: ModelGateway, settings: Settings
 ) -> int:
     """The worker's tick: every owner's due chats and tasks. Returns how many were sorted."""
-    if not settings.projects_auto_enabled:
-        return 0
     async with sessionmaker() as db:
-        users = list((await db.execute(select(User.id))).scalars())
+        users = [
+            u
+            for u in (await db.execute(select(User.id))).scalars()
+            if (await owner_settings.effective(db, u, settings)).projects_auto_enabled
+        ]
     done = 0
     for user_id in users:
         try:
@@ -161,6 +164,7 @@ async def _target(
 ) -> ModelTarget:
     from app.memory.learn import learn_target, model_by_name
 
+    settings = await owner_settings.effective(db, user_id, settings)
     name = settings.projects_model.strip()
     if name:
         found = await model_by_name(db, gateway, user_id, name)

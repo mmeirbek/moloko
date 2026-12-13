@@ -1,5 +1,5 @@
 """The owner sends photos into the chats with agents: they land in the task's inbox/ and reach
-the agent's model as images — from the chat (a task, «Агентам», [[agents]]), with a note to a
+the agent's model as images — from the chat (a task, [[agents]], a hand-off), with a note to a
 working task and with a reply — for moloko's own loop, the Orchestrator and its parts, Claude
 Code and Codex. Only paths are stored; the bytes are read for the request."""
 

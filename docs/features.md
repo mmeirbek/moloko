@@ -50,8 +50,12 @@ The language is chosen in Settings → Appearance.
   *Не упоминать* (moloko still knows it but does not bring it up by itself; turn it back on in
   Settings → Память и профиль), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
-- When a request is real work, moloko hands it to its agents; their work shows right under your
-  message on the same timeline as in a task, and their answer comes into the chat.
+- When a request is real work, moloko hands it to its agents by itself (`CHAT_AUTO_HANDOFF`) and
+  says so under your message: «Передаю агентам: <task>» — tap it to open the task, or *Отменить*
+  to stop it right there (agents' work costs money). Their work shows under the line on the same
+  timeline as in a task, and their answer comes into the chat. To give work to one particular
+  agent, start the message with «@Кодер …». A long, multi-step message that the chat answered
+  itself gets a *Передать агентам* button.
 - **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
   of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
@@ -78,7 +82,7 @@ The language is chosen in Settings → Appearance.
   the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
-  ChatGPT — **+** (attach files, *Отдать агентам*, then labelled rows: *Роль* and *Модель* with
+  ChatGPT — **+** (attach files, then labelled rows: *Роль* and *Модель* with
   the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text, the microphone for dictation and a round sound-wave button that opens voice
   mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
   first chat or task (or until you close it on that device).
@@ -125,7 +129,8 @@ better-fitting role in one short line.
   сразу, если фраза звучит законченной», «Модель для голоса» («Самая быстрая» = Claude Code
   sonnet when you have it; your chat keeps its own model), «Говорить «Сейчас…», если ответ
   задерживается» (off), which voice, and the delay readout (end of phrase · speech · model ·
-  phrase · voice). With the screen locked it does not listen (needs the mobile app, sprint 26).
+  phrase · voice). With the screen locked it does not listen, in the browser or in the mobile
+  app (the app holds the microphone only while it is on screen).
 - **moloko speaks first:** when voice mode opens moloko greets you with a short line — the time of
   day, what is next in today's plan or what is waiting for you («moloko начинает разговор», on).
   When moloko has finished speaking and you stay silent, it gently goes on once after 8 s — a
@@ -166,7 +171,8 @@ flowchart LR
     learn -- "nothing lasting" --> skip["— nothing"]
 ```
 
-- ✨ marks what moloko learned; *Undo* brings back what it replaced.
+- ✨ marks what moloko learned; *Undo* brings back what it replaced. «Из IDE» marks what your
+  coding agent saved ([Your IDE](#-your-ide)); *Undo* removes it.
 - 👁 *Не упоминать* keeps a fact known (moloko finds it when it searches its memory) but out of
   what it brings up by itself; the crossed eye marks such facts, and the same button turns it
   back on.
@@ -186,15 +192,15 @@ flowchart LR
   answer says what it did («Запомнил: … · Отменить»); *Undo* there reverts it. It only ever
   saves your own words from that chat, and only while learning is on (`CHAT_MEMORY_TOOLS`).
 
-### 🌙 Nightly tidy-up
+### 🌙 Memory tidy-up
 
-**Where:** Settings → Память и профиль → *Nightly memory tidy-up*.
+**Where:** Settings → Память и профиль → *Уборка памяти*.
 
 Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
 cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
 turns them into an event, so it can ask how it went), keeps the profile short, and looks for
 patterns in your recent events ("плохо спит перед дедлайнами"). The journal says what it did —
-«Ночью я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
+«Пока вы молчали, я: объединил 3 факта, закрыл 2, предлагаю 1 вывод» — and every item has *Undo*.
 
 - Patterns are only **proposed**: moloko's guesses never become facts, and none reaches a chat
   until you accept it. Mood and health guesses too.
@@ -202,7 +208,7 @@ patterns in your recent events ("плохо спит перед дедлайна
   suggested. Nothing is deleted.
 - It also suggests help rules: from 👎 reasons that repeat, and from its own first messages you
   left without an answer three times ("write first less often").
-- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a night,
+- Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a run,
   within your monthly limit; a model with no known price is not used (give it a price, or set a
   priced one as `MEMORY_SLEEP_MODEL`). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
   turns it off for the server.
@@ -239,9 +245,12 @@ Every so often moloko looks at your profile, dated plans, finished work and what
 and decides whether a message is worth it — silence is the default. Examples: "How did the interview
 go?", "The report you asked for is ready".
 
-- **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone**.
-- **Morning digest** at a time you choose: what finished, what waits for you, today's plans.
-- Messages arrive in the **moloko** chat, as a notification, and in Telegram if connected.
+- **Quiet hours**, **at most N messages a day**, **don't write today**, your **time zone** (taken
+  from your device until you set one).
+- **Morning digest** at a time you choose: what finished, what waits for you, today's plans. It
+  keeps quiet hours and "don't write today" too.
+- Messages arrive in the **moloko** chat, as a notification, and in Telegram once you link it
+  (switch that off with *Also send to Telegram*).
 
 ## ✈️ Telegram
 
@@ -252,6 +261,13 @@ go?", "The report you asked for is ready".
 3. Send the bot the `/start <code>` moloko shows you. Only that chat is served.
 
 Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
+Voice messages are understood; photos are not yet (send those in the web chat). If an answer
+fails, the bot says so and your message stays in the chat. While moloko is answering in the web
+chat, a Telegram message waits a few seconds for its turn.
+
+If Settings says **another program is reading this bot**, something else (an old script, another
+server) uses the same token and some of your messages go there. Stop it, or press */revoke* in
+@BotFather for a new token and paste it in Settings — the chat stays linked.
 
 ## 🖥️ Desktop window
 
@@ -280,7 +296,8 @@ product, **[moloko learn](https://github.com/mmeirbek/moloko-learn)**, on 2026-1
 moloko reviews the games you play on **lichess** and **chess.com**:
 
 - Enter your usernames on the Chess page (*Accounts*). No passwords or tokens: only your public
-  games are read. New games arrive on their own every 15 minutes; *Import now* asks at once.
+  games are read. New games arrive on their own every 15 minutes; *Import now* starts an import
+  within a minute.
 - Every game is analysed by **Stockfish** on your server: accuracy, blunders, mistakes and
   inaccuracies, the Lichess way. New games are analysed within minutes; the up to 200 older games
   of the first import only at night (01–07 your time), so the laptop stays quiet in the day.
@@ -338,7 +355,7 @@ first ([deployment.md](deployment.md), section 8f). Without it you can still pla
 moloko helps make short vertical videos in your style — from an idea to a 1080×1920 MP4 you
 post yourself:
 
-- **Idea → script.** Write the idea, tap *Write the script* (or ask the «Видеопродюсер» agent):
+- **Idea → script.** Write the idea, tap *Write with moloko* (or ask the «Видеопродюсер» agent):
   one model call writes a hook and 3–12 short scenes in Russian, using what moloko knows about
   you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
   text and a b-roll search query.
@@ -380,10 +397,12 @@ Coming next: view stats and a learning loop, automatic posting, music.
   into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
   the chat's own: write to the agent while it works, stop it, continue or reply after; export the
   answer as Markdown or PDF.
+- **Change a task** before the agent starts or while it waits: *Изменить* under your request edits
+  the title and the description, and — before it starts — the agent.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the
   clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» in the office
-  and on the agent's page, and the chat with *Отдать агентам* or «@Кодер …» (the chat's files go
-  with the task). The files land in the task's folder (`inbox/`), your message names them, and the
+  and on the agent's page, and the chat when it hands work to the agents or with «@Кодер …» (the
+  chat's files go with the task). The files land in the task's folder (`inbox/`), your message names them, and the
   photos go to the agent's model itself — whatever model it has (Claude, OpenAI-type, Codex, Claude
   Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
   part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
@@ -399,7 +418,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
   *прерван* and the task goes on from its last saved step.
 - **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
   model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Files you send to the task
+  folder, with full access there: commands, file edits, web search. Because the agent's tool
+  settings cannot limit the CLI, only an agent with «Полный доступ» can have such a model (the
+  agent form says so next to the model). If the server restarts or you pause it mid-task, it
+  goes on in the same session from where it stopped instead of starting the task over. Files you send to the task
   land in its `inbox/` where the agent opens them (an iPhone photo also gets a JPEG copy there,
   which the message names, since the CLIs view JPEG, not HEIC), and the photos go to the model
   itself with your message. Each step shows in the task's
@@ -411,16 +433,17 @@ Coming next: view stats and a learning loop, automatic posting, music.
   the server is connected by itself — its models simply appear, no «Connect» needed (a provider
   or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
   truly no model: no subscription sign-in, no free model, no API key.
-- **Private repositories in Claude Code tasks.** With GitHub connected, a Claude Code agent
+- **Private repositories in Claude Code and Codex tasks.** With GitHub connected, such an agent
   clones your repositories (private ones too) with plain `git clone https://github.com/…`, works
   on them with git as usual and pushes a branch; moloko's server adds the credentials, so the
-  token never reaches the agent. Clone and fetch work for the repositories you allowed; a push
-  waits for your approval (or «Одобрить и больше не спрашивать» for that repository) — git tells
-  the agent to push again later, and the task keeps going meanwhile. Pull requests open with your
-  approval too, and so do new repositories («Создать репозиторий»: private unless you ask for a
-  public one; added to your allowed repositories if you keep a list). The agent needs «Коммит
-  нескольких файлов» (`github_commit_files`) among its tools (or full access) to push,
-  «Открыть pull request» to open one and «Создать репозиторий» to create one.
+  token never reaches the agent. Clone and fetch work for the repositories you allowed. These
+  agents have full access, so a push, a pull request («Открыть pull request») and a new
+  repository («Создать репозиторий»: private unless you ask for a public one; added to your
+  allowed repositories if you keep a list) go through without asking — unless you set
+  «спрашивать» for «Коммит нескольких файлов» (`github_commit_files`, which covers a push) or
+  for those tools in the agent's settings. Then a push waits for your approval (or «Одобрить и
+  больше не спрашивать» for that repository): git tells the agent to push again later, and the
+  task keeps going meanwhile.
 
 ## 📐 Coding tasks: spec first
 
@@ -533,7 +556,7 @@ under the work room so characters stay big.
   PWA on Android has the same share target.
 - Microphone for voice mode; the status bar follows moloko's light or dark theme; Android's back
   button goes back through pages.
-- **Settings → Theme and language → Server address in the app** (shown only in the app) changes
+- **Settings → Appearance → Server address in the app** (shown only in the app) changes
   the address.
 - **iPhone without a paid Apple account:** installed with SideStore and the owner's Apple ID,
   refreshed every 7 days; **no notifications in the app** — keep the PWA for them. Passkeys don't
@@ -552,12 +575,18 @@ under the work room so characters stay big.
 Your coding agent gets six tools: who you are, search your memory and work, remember, ask moloko,
 hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md](../apps/mcp/README.md).
 
+The coding agent saves to memory only when you ask it to, and only while learning is on: with
+learning off, «remember» and the session note are refused. What it saved shows in Settings →
+Память и профиль → *Memory* marked «Из IDE»; *Undo* or delete it there.
+
 ## 🔌 Tools and integrations
 
 **Where:** Settings → *Integrations* (`/settings/integrations`; the old `/integrations` still opens it).
 
 GitHub (read, pull requests with their CI checks, branch, commit, open pull requests, create repositories), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
+An MCP server's card says «Токен сохранён» (never the token itself), with *Заменить* and *Удалить
+токен*; a server without one offers *Добавить токен*.
 
 **GitHub sign-in.** Press «Войти через GitHub», copy the code, open github.com/login/device (on
 an iPhone the link opens Safari), paste the code and approve. The card then shows «Подключено как
@@ -573,10 +602,27 @@ first time, register your own OAuth App on GitHub and paste its Client ID
 
 **Where:** Settings → *Costs*.
 
-Every model call is in the ledger, with its cost — built-in Claude prices (others: enter the price
-on the model). Prompt caching cuts the cost of long agent work. Set a **monthly limit** with "stop
-at the limit"; agents can have their own budgets. With the limit on, a model with no known price is
+Every model call is in the ledger, with its cost — built-in Claude prices and OpenAI embedding and
+speech prices (others: enter the price on the model). Prompt caching cuts the cost of long agent
+work. Until you set your own **monthly limit**, moloko stops paid calls at $10 a month
+(`DEFAULT_MONTHLY_LIMIT_USD`); set your limit with "stop at the limit"; agents can have their own
+budgets. With the limit on, a model with no known price is
 refused, so nothing can slip past it.
+
+## ⚙️ Background work
+
+**Where:** Settings → *ИИ-модели* → *Фоновая работа*.
+
+The things the server's `.env` sets, changed from your phone: which of your models does each
+background job (chat summaries, learning facts, the nightly tidy-up, sorting chats into projects,
+writing first, chess, video scripts, voice mode), the switches (the chat handing work to agents,
+sorting into projects, recall, GitHub in chat, episodes, the profile, the chess teacher and
+reviews), how long an approval waits (5 minutes to 7 days) and **«Разрешить платные ключи»**.
+Each value says whether it is the server's or your choice; «Как на сервере» goes back to `.env`.
+Paid keys can only be switched off here: when `.env` forbids them, the switch stays off.
+
+Settings → *Система и данные* also lists what only `.env` changes: the backup hour (UTC), how long
+folders of finished tasks are kept, and whether writing first and learning are allowed on the server.
 
 ## 🔒 Safety and approvals
 

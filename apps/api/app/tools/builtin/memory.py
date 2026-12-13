@@ -7,6 +7,7 @@ from typing import Any
 
 from app.agents.state import AgentType, MemoryType
 from app.models.memory import Memory, MemoryRevision
+from app.services import owner_settings
 from app.services.audit import AuditService
 from app.tools.base import (
     BaseTool,
@@ -119,8 +120,10 @@ class ProfileUpdate(BaseTool):
     async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
         if ctx.agent.agent_type == AgentType.SUBAGENT.value:
             raise ScopeError("subagents cannot change the owner's profile")
-        if not ctx.settings.profile_enabled:
-            raise ScopeError("the profile is switched off on this server")
+        async with ctx.sessionmaker() as db:
+            on = (await owner_settings.effective(db, ctx.user_id, ctx.settings)).profile_enabled
+        if not on:
+            raise ScopeError("the owner's profile is switched off")
         if len(args["text"]) > ctx.settings.profile_block_max_chars:
             raise ScopeError(f"at most {ctx.settings.profile_block_max_chars} characters")
 

@@ -61,14 +61,14 @@ export function AgentContactsField({
           <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{t("pick")}</legend>
             {colleagues.map((a) => (
-              <label key={a.id} className="flex min-h-11 items-center gap-2 text-sm">
+              <label key={a.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={values.contactIds.includes(a.id)}
                   onChange={(e) => onChange(toggleContact(values, a.id, e.target.checked))}
                 />
-                <span className="truncate">{a.name}</span>
-                {a.specialization && <span className="truncate text-xs text-muted-foreground">· {a.specialization}</span>}
+                <span className="min-w-0 truncate">{a.name}</span>
+                {a.specialization && <span className="min-w-0 truncate text-xs text-muted-foreground">· {a.specialization}</span>}
               </label>
             ))}
           </fieldset>

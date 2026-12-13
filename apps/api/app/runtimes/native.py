@@ -56,6 +56,7 @@ from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
 from app.services.task_pictures import refs, with_pictures
 from app.tools.base import AwaitingAgent
+from app.tools.policy import check_cli_model
 from app.tools.registry import specs_for
 from app.tools.runner import AwaitingApproval, ToolRunner
 
@@ -348,13 +349,16 @@ class NativeRuntime:
         self, ctx: RunContext, db: AsyncSession, agent: Agent, task: Task
     ) -> ModelTarget:
         """The agent's model — or the one the Orchestrator picked for this part
-        (``extra.model_config_id``), while that model is still there and enabled."""
+        (``extra.model_config_id``), while that model is still there and enabled, and the agent
+        may work with it (an agent CLI needs full access: check_cli_model)."""
         picked = (task.extra or {}).get("model_config_id")
         if picked:
             try:
-                return await ctx.gateway.resolve(db, ctx.user_id, uuid.UUID(str(picked)))
+                target = await ctx.gateway.resolve(db, ctx.user_id, uuid.UUID(str(picked)))
+                check_cli_model(agent, target.provider_kind)
+                return target
             except (ValueError, AppError):
-                pass  # removed or switched off since the plan: the agent's own model
+                pass  # removed or switched off since the plan, or not for this agent: its own
         return await ctx.gateway.resolve(db, ctx.user_id, agent.model_config_id)
 
     async def _drop_picked_model(
@@ -430,12 +434,14 @@ class NativeRuntime:
 
     async def run(self, ctx: RunContext, segment_started: float) -> None:
         setup = await self.setup(ctx)
+        driver = driver_for(setup.target)
+        if driver is not None:  # the CLI's own tools: only for an agent with full access
+            check_cli_model(setup.agent, setup.target.provider_kind)
         system = system_prompt(setup.agent, setup.extra_system, setup.memory, setup.address)
         transcript = load_messages(setup.run.state.get("messages")) or [
             await self._first_prompt(ctx, setup)
         ]
         await self._snapshot(ctx, "start")  # the files as they were before this run's turns
-        driver = driver_for(setup.target)
         if driver is not None:  # an agent CLI does the task (runtimes/drivers.py)
             first = transcript[0]
             pictures = [i.ref for i in first.images if i.ref]
@@ -532,6 +538,7 @@ class NativeRuntime:
                 if fallback is None:
                     raise
                 target = fallback
+                await self._budget_gate(ctx, target)  # the agent's own model may cost money
                 request = replace(request, model=target.model)
                 result = await ctx.control.guard(ctx.gateway.complete(target, request))
             steps += 1
@@ -820,7 +827,13 @@ class NativeRuntime:
             await bus.commit(db)
 
     async def _fail(
-        self, ctx: RunContext, code: str, message: str, *, error_id: str | None = None
+        self,
+        ctx: RunContext,
+        code: str,
+        message: str,
+        *,
+        error_id: str | None = None,
+        result: str | None = None,
     ) -> None:
         error = (code, message, error_id or new_error_id())
         logger.warning(
@@ -833,7 +846,9 @@ class NativeRuntime:
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
             try:
-                await set_task_status(db, task, TaskStatus.FAILED, error=error, run=run)
+                await set_task_status(
+                    db, task, TaskStatus.FAILED, error=error, run=run, result=result
+                )
             except InvalidTransition:
                 return
             await turns.close_open(db, run.id, "failed", agent_id=agent.id, error_code=code)

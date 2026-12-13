@@ -42,11 +42,11 @@ from app.models import (
     MemorySleepRun,
     Message,
     ModelConfig,
-    Observation,
     SearchChunk,
     UsageRecord,
     User,
 )
+from app.models.provider import Provider
 from app.models.search import vector_literal
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
@@ -112,7 +112,7 @@ async def setup(app_factory: AppFactory, **overrides: Any) -> tuple[FastAPI, Use
     owner = await make_owner(app)
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-    await price(app, Decimal(0))  # the mock has no catalogue price; a free model
+    await price(app, Decimal(0))  # a free model
     return app, owner
 
 
@@ -461,6 +461,8 @@ async def test_an_unpriced_model_is_not_used(app_factory: AppFactory, sleeper: S
         await db.execute(
             update(ModelConfig).values(input_price_per_mtok=None, output_price_per_mtok=None)
         )
+        # The mock itself is free: stand it in for a paid provider without a listed price.
+        await db.execute(update(Provider).values(kind="openai", base_url=None))
         await db.commit()
     await fact(app, owner, "Кофе", "Не пьёт кофе")
     await fact(app, owner, "кофе", "Бросил кофе")
@@ -630,15 +632,9 @@ async def test_a_chat_answer_marks_the_facts_it_was_shown_as_used(app_factory: A
     assert m.last_used_at is not None and m.updated_at == before
 
 
-async def test_observations_api_lists_and_checks_the_owner(app_factory: AppFactory) -> None:
-    app, owner = await setup(app_factory)
-    async with app.state.db.sessionmaker() as db:
-        o = Observation(user_id=owner.id, text="Ролики про шахматы набирают больше", kind="pattern")
-        db.add(o)
-        await db.commit()
+async def test_observations_api_checks_the_owner(app_factory: AppFactory) -> None:
+    app, _ = await setup(app_factory)
     async with logged_in_client(app) as client:
-        listed = (await client.get("/api/v1/observations?status=proposed")).json()
-        assert [x["id"] for x in listed] == [str(o.id)]
         assert (await act(client, f"/observations/{uuid.uuid4()}/accept")).status_code == 404
         missing = await act(client, f"/memory-sleep/runs/{uuid.uuid4()}/items/x/undo")
         assert missing.status_code == 404

@@ -4,7 +4,8 @@ question gets a quick answer from the model, work becomes a task by itself).
 The chat model is told what the office's agents can do; when the owner's message asks for
 such work, it answers only with ``HANDOFF_MARKER``. That answer is never shown: the message
 goes to the Orchestrator as a task linked to the chat (its final answer is posted back into
-the chat, as with the «Агентам» switch), and the owner's message links to the agents' work.
+the chat), and the owner's message links to the agents' work: the web shows «Передаю
+агентам: <title>» there, with the task's cancel.
 """
 
 from __future__ import annotations
@@ -48,8 +49,15 @@ class Handoff:
 
 
 def wants_agents(text: str) -> bool:
-    """The model's answer asks to hand the message to the agents."""
-    return text.strip().startswith(HANDOFF_MARKER)
+    """The model's answer asks to hand the message to the agents: it starts or ends with the
+    marker (Claude Code often writes a sentence before it)."""
+    text = text.strip()
+    return text.startswith(HANDOFF_MARKER) or text.endswith(HANDOFF_MARKER)
+
+
+def without_marker(text: str) -> str:
+    """An answer as the owner may see it: never with the marker."""
+    return text.replace(HANDOFF_MARKER, "").strip() if HANDOFF_MARKER in text else text
 
 
 async def hand_to_agents(

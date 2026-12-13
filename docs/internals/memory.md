@@ -97,8 +97,9 @@ stored text only mirrors them (`sync_help_style`).
 ## Memory tools in the chat
 
 The chat searches memory and, while learning is on, remembers, corrects and forgets facts in
-the answer itself (`memory/chat_tools.py`, the loop in `services/chat_tools_loop.py`). Every
-chat memory op goes through that dispatcher; never write memory from the chat another way.
+the answer itself (`memory/chat_tools.py`, the loop in `services/chat_tools_loop.py`; Claude
+Code calls them over MCP, `services/chat_mcp_memory.py`). Every chat memory op goes through
+that dispatcher; never write memory from the chat another way.
 
 - Consent is the server's, not the model's: `quote` must be the owner's words in this chat
   since the learning cursor, writing needs learning on at the moment of the call, and only
@@ -109,6 +110,11 @@ chat memory op goes through that dispatcher; never write memory from the chat an
   instruction is our text in the instruction part, results never are.
 - Reflection stays the safety net: what the chat saved is a current fact, so the next
   reflection sees it among the known facts and does not add it again.
+
+IDE writes (`moloko_remember`, the session-log hook) go through
+`MemoryService.save_from_ide`: learning must be on, it writes the audit row and
+`created_by="ide"`, and the owner sees and undoes it in Settings. The IDE model reads
+untrusted repositories; never add an IDE write path that skips it.
 
 ## The nightly tidy-up
 

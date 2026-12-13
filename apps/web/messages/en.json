@@ -132,6 +132,7 @@
     "memory_too_long": "This memory entry is too long.",
     "limit_too_high": "An agent's limit can only be stricter than the global limit.",
     "approval_not_pending": "This request was already answered or has expired.",
+    "unknown_model": "None of your enabled models has this name (Settings → AI models).",
     "unknown_tool": "There is no such tool.",
     "invalid_path": "This path is not allowed.",
     "category_fixed": "Built-in tools have a fixed category.",
@@ -170,6 +171,7 @@
     "passkey_limit_reached": "Too many passkeys. Delete one you no longer use first.",
     "passkey_already_registered": "This passkey is already added.",
     "full_access_not_allowed": "Only your own persistent agents can get full access — not the Orchestrator.",
+    "cli_model_needs_full_access": "Claude Code and Codex models work with full access — turn it on for this agent or choose another model.",
     "password_required": "Enter your moloko password to confirm.",
     "sign_in_on_server": "Claude Code takes no key: sign in on the server (docker compose exec claude-code claude auth login). moloko never stores a Claude sign-in.",
     "help_rule_rejected": "I can't take that rule: a rule changes how I answer (length, format, tone, language, how pushy), but it can't make me agree or stay quiet about a mistake or a risk.",
@@ -184,7 +186,58 @@
     "video_too_many_scenes": "Too many scenes.",
     "video_scene_too_long": "A scene's text is too long.",
     "skill_builtin": "A built-in skill can't be deleted: switch it off instead.",
-    "provider_disabled": "The {name} provider is switched off. Turn it on in Settings → AI."
+    "provider_disabled": "The {name} provider is switched off. Turn it on in Settings → AI.",
+    "audio_unreadable": "The recording could not be read. Try recording again.",
+    "block_past_midnight": "A block must end by midnight; split it into two days.",
+    "chess_analysis_running": "This game is being analysed right now. Wait a moment.",
+    "chess_coach_game_closed": "This game is over. Start a new one.",
+    "chess_coach_nothing_to_take_back": "There is no move of yours to take back.",
+    "chess_coach_not_your_turn": "That move was already played (or it is not your turn). The board was refreshed.",
+    "chess_invalid": "That is not a legal chess position or game.",
+    "chess_unavailable": "The chess service is not running (COMPOSE_PROFILES=chess and CHESS_URL in .env).",
+    "chess_username_invalid": "A username is 2 to 30 letters, digits, '_' or '-'.",
+    "decryption_failed": "A stored secret could not be decrypted (was APP_ENCRYPTION_KEY changed?). Enter the key again.",
+    "delivery_refused": "Agents can only message agents of the same run.",
+    "github_login_failed": "Signing in with GitHub failed. Try again.",
+    "github_oauth_not_configured": "Paste the Client ID of your GitHub OAuth App first.",
+    "github_token_rejected": "GitHub did not accept this token. Check it and its permissions.",
+    "habit_future_day": "Habits are checked for today or earlier.",
+    "insufficient_storage": "The server's disk is almost full: the file was not saved.",
+    "invalid_cursor": "The list is out of date. Reload the page.",
+    "invalid_episode": "This episode is not valid.",
+    "learning_off": "Learning is off in Settings → Memory: moloko saves nothing new.",
+    "memory_already_replaced": "This fact was already replaced; edit the new one in Settings → Memory.",
+    "model_unpriced": "This model has no known price, so the monthly limit cannot protect you. Enter its prices in Settings → AI models → Models, or turn off \"Stop new model requests\" in Costs.",
+    "not_a_picture": "Only pictures in the task's inbox/ can go to the agent as images.",
+    "outreach_off": "moloko writing first is switched off on this server (OUTREACH_ENABLED).",
+    "paid_keys_disabled": "Paid API keys are switched off on this server (ALLOW_PAID_API_KEYS): use Codex with your ChatGPT sign-in, a free platform or a local model.",
+    "persona_builtin": "moloko's own roles cannot be deleted; reset or edit them instead.",
+    "persona_invalid": "This role is not valid.",
+    "planner_limit": "Too many items in the planner. Delete some first.",
+    "plan_not_waiting": "This task's plan is not waiting for your approval.",
+    "profile_block_not_found": "There is no such part of the profile.",
+    "profile_locked": "This part of the profile is locked by you.",
+    "profile_too_long": "This part of the profile is too long.",
+    "request_in_progress": "The same request is still being processed. Wait a moment.",
+    "revert_failed": "Could not go back to this point.",
+    "ritual_blocked": "moloko writing first is off or paused, so it cannot write now.",
+    "skill_invalid": "This skill is not valid.",
+    "sleep_item_changed": "This changed after the tidy-up, so it cannot be undone here. Edit it in Memory.",
+    "speak_needs_input": "Say which message or text to read aloud.",
+    "standing_not_offered": "This action can only be approved once (you asked to approve every use).",
+    "task_not_finished": "Only a finished task can become a skill.",
+    "telegram_token_invalid": "Telegram did not accept this bot token. Copy it again from @BotFather.",
+    "tts_empty": "There is nothing to read aloud.",
+    "tts_unavailable": "No speech service is set up; the device's own voice reads it.",
+    "voice_unavailable": "Speech recognition is not available right now. Try again in a minute.",
+    "workspace_busy": "An agent is working in this folder. Stop or wait for it, then go back.",
+    "provider_auth_failed": "The provider rejected the API key. Check it in settings.",
+    "provider_rate_limited": "The provider is rate limiting requests. Try again a bit later.",
+    "provider_timeout": "The provider did not respond in time.",
+    "provider_unavailable": "The provider is unavailable right now. Try again later.",
+    "provider_bad_request": "The provider rejected the request.",
+    "provider_model_not_found": "The provider does not know this model.",
+    "provider_unknown": "The request to the provider failed."
   },
   "preferences": {
     "theme": "Theme",
@@ -338,27 +391,32 @@
       "provider_rate_limited": "The provider is rate-limiting requests. Try again in a moment.",
       "provider_timeout": "The provider did not answer in time.",
       "provider_unavailable": "The provider is unavailable right now. Try again later.",
+      "provider_busy": "The model is busy with another run. Send the message again when it has finished.",
       "provider_bad_request": "The provider rejected the request.",
       "provider_model_not_found": "The provider does not know this model.",
       "provider_unknown": "The provider request failed.",
       "interrupted": "The answer was interrupted because the server restarted.",
       "internal_error": "Something went wrong while generating the answer.",
       "handoff_failed": "The agents can't take this work now: work is stopped with «Stop everything». Turn it back on in Settings → Agents and send it again.",
-      "memory_tool_steps": "The model searched memory but never answered. Ask again."
+      "memory_tool_steps": "The model searched memory but never answered. Ask again.",
+      "empty_answer": "The model sent an empty answer. Ask again.",
+      "paid_keys_disabled": "Paid API keys are switched off on this server. Pick Codex with your ChatGPT sign-in, a free platform or a local model.",
+      "budget_exceeded": "The monthly spending limit is reached. Raise it in Settings → Costs.",
+      "provider_disabled": "This model's provider is switched off. Turn it on in Settings → AI or pick another model.",
+      "no_model_configured": "No AI model is set up. Add a provider in settings."
     },
-    "agentsMode": "Hand to agents",
     "handOff": "Hand off to agents",
     "suggestAgents": "This looks like a multi-step task. Let the Orchestrator split it between agents?",
     "agentsWorking": "The agents are on it",
-    "handedOff": "Done by agents — open the run",
+    "handingOff": "Handing to the agents: {title}",
+    "cancelHandoff": "Cancel",
+    "cancelHandoffConfirm": "Cancel the agents' task “{title}”?",
     "attach": "Attach files — any kind, as many as you like",
     "attachments": "Attached files",
     "removeAttachment": "Remove \"{name}\"",
     "pages": "{count, plural, one {# page} other {# pages}}",
     "emptyHint": "The answer is written as you watch and saved on the server — you can close the tab.",
     "noModelsHint": "Sign in with your Claude or ChatGPT subscription, add a free model or your own API key — all in Settings → AI.",
-    "placeholderAgents": "Describe the job for the agents…",
-    "agentsModeHint": "The Orchestrator splits the job into steps for agents. For bigger work.",
     "messages": "Messages",
     "recent": "Recent chats",
     "greeting": "How can I help, {name}?",
@@ -735,7 +793,7 @@
       "output_truncated": "The model's replies kept getting cut off by the length limit — the task was stopped. Split it into smaller parts.",
       "max_steps_exceeded": "The agent used all its steps without finishing. Raise the step limit or split the task.",
       "run_timeout": "The task ran past its time limit.",
-      "subtasks_failed": "None of the parts of the task finished.",
+      "subtasks_failed": "Not every part of the task finished, so nothing was merged. “Continue” runs only the unfinished parts again and keeps the finished ones.",
       "internal_error": "The agent hit an internal error — it was logged.",
       "invalid_plan": "The Orchestrator made an invalid plan.",
       "budget_exceeded": "The monthly spending limit was reached.",
@@ -1068,6 +1126,12 @@
       "seconds": "{count} s",
       "errors": "{count, plural, one {# error} other {# errors}}",
       "openBox": "Show in full"
+    },
+    "more": "Show more",
+    "edit": {
+      "open": "Edit",
+      "save": "Save",
+      "agentLocked": "The agent can only be changed before the task starts."
     }
   },
   "agents": {
@@ -1103,6 +1167,8 @@
       "specializationHint": "For example: development, research, finance.",
       "modelHint": "If empty, the agent uses the default model from Settings.",
       "modelUnavailable": "Model unavailable (disabled)",
+      "cliNeedsFullAccess": "Claude Code and Codex models work with full access — turn it on for this agent (below, under autonomy), or its tasks won't start.",
+      "cliNeedsFullAccessNew": "Claude Code and Codex models work with full access — turn it on for this agent. Create the agent with another model, turn on full access, then choose this one.",
       "systemPromptHint": "Added to the agent's system prompt in every task.",
       "autonomy": "Autonomy",
       "autonomyLevels": {
@@ -1201,7 +1267,8 @@
       "subagentNoMemory": "Subagents have no memory of their own: the Orchestrator passes them their context.",
       "archived": "This agent was deleted. Its task history is kept.",
       "dangerTitle": "Delete this agent",
-      "dangerHint": "The agent leaves the office. Its task history and memory are kept."
+      "dangerHint": "The agent leaves the office. Its task history and memory are kept.",
+      "moreTasks": "Show more tasks"
     },
     "templates": {
       "title": "Add to the office",
@@ -1425,8 +1492,10 @@
     "pastSince": "No longer true since {date}",
     "undoLearned": "Undo: forget what moloko learned",
     "undoClose": "Undo: this is still true",
+    "fromIde": "From your IDE",
+    "undoIde": "Undo: delete what the IDE agent saved",
     "learning": "Learn about me from chats",
-    "learningHint": "After answering, moloko reads only your own messages and adds, updates or closes facts about you. Facts from web pages, files or agents are never used. You can undo any change.",
+    "learningHint": "After answering, moloko reads only your own messages and adds, updates or closes facts about you. Facts from web pages, files or agents are never used. You can undo any change. While it is off, your IDE agent saves nothing either.",
     "learningOff": "Switched off on this server (MEMORY_LEARN_ENABLED).",
     "showPast": "Show facts that are no longer true",
     "chatLearn": "Learn about me in this chat",
@@ -1723,7 +1792,7 @@
   },
   "integrations": {
     "github": {
-      "description": "Agents work on GitHub on your behalf: they read repositories, issues and history, download code, create branches, commits, issues and pull requests. Agents on a Codex model get the same access for git and gh (the official GitHub CLI) — commits carry your GitHub name.",
+      "description": "Agents work on GitHub on your behalf: they read repositories, issues and history, download code, create branches, commits, issues and pull requests. Agents on Codex and Claude Code models use plain git through moloko — the token never reaches them, and commits carry your GitHub name.",
       "error": "Connection error: {error}",
       "connected": "Connected as {login} (token {hint}).",
       "notConnected": "Not connected.",
@@ -1815,7 +1884,15 @@
           "code_security": "Code security",
           "notifications": "Notifications"
         }
-      }
+      },
+      "tokenSaved": "Token saved",
+      "noToken": "No token",
+      "newToken": "New token",
+      "replaceToken": "Replace",
+      "addToken": "Add token",
+      "saveToken": "Save token",
+      "clearToken": "Remove token",
+      "clearTokenConfirm": "Remove the token of “{name}”? Without it the server may stop answering."
     }
   },
   "workspaces": {
@@ -2070,6 +2147,8 @@
     "near": "Close to the limit.",
     "over": "Over the limit.",
     "noLimit": "No limit set — set one below.",
+    "defaultLimitNotice": "A paid API key is on and you have not chosen a monthly limit yet, so moloko stops paid calls at {limit} this month. Set your own limit below.",
+    "noLimitNotice": "A paid API key is on and there is no monthly limit: nothing stops the spending. Set a limit below.",
     "pastMonth": "A past month",
     "perDay": "Per day",
     "perDayMax": "Most expensive day: {max}",
@@ -2231,13 +2310,13 @@
   },
   "aiServices": {
     "title": "Voice & search",
-    "description": "Speech is recognised by the Whisper model on your server, or by your OpenAI provider when there is none. Search by meaning works the same way: the local model on the server, else the provider.",
+    "description": "Speech is recognised by a local model on your server (GigaAM for Russian and English, Whisper for other languages), or by your OpenAI provider when there is none. Search by meaning works the same way: the local model on the server, else the provider.",
     "voiceLocal": "Voice: the local Whisper model {model} on your server — free, the recording stays there.",
     "voiceProvider": "Voice: {name} ({model}) — the recording is sent to the provider.",
     "voiceNone": "Voice is unavailable: no local model and no suitable provider.",
-    "localMissing": "The Whisper model {model} is still downloading to the server — until then voice goes through the provider.",
-    "localLoading": "The Whisper model {model} is loading — in a minute speech will be recognised on the server.",
-    "localDown": "The local Whisper model {model} is not answering (see the stt service log).",
+    "localMissing": "The speech model {model} is still downloading to the server — until then voice goes through the provider.",
+    "localLoading": "The speech model {model} is loading — in a minute speech will be recognised on the server.",
+    "localDown": "The local speech model {model} is not answering (see the stt service log).",
     "active": "Search by meaning: {name}.",
     "searchLocal": "Search by meaning. Local model ({model}) — free, on the server.",
     "embedLoading": "The local search model {model} is still downloading or loading — until then search by meaning uses the provider or words only.",
@@ -2251,7 +2330,8 @@
     "semantic": "Search by meaning (texts are sent to the provider for embeddings)",
     "index": "In the index: {sources} sources, {chunks} chunks, {vectors} by meaning.",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "voiceLocalSplit": "Voice: on your server — {ruEn} for Russian and English, Whisper {model} for other languages. Free, the recording stays there."
   },
   "export": {
     "link": "Link",
@@ -2601,6 +2681,7 @@
     "quietFrom": "Quiet from",
     "quietTo": "Quiet until",
     "timezone": "Time zone",
+    "timezoneHint": "Quiet hours and the digest time follow this zone. Until you choose one, moloko takes this device's zone.",
     "digest": "Morning digest at",
     "digestTime": "Digest time",
     "toTelegram": "Also send to Telegram",
@@ -2619,7 +2700,8 @@
       "token": "Bot token",
       "connect": "Connect",
       "link": "Now send this to @{bot} in Telegram:",
-      "linked": "Linked: @{bot}. Write to it — moloko answers in Telegram and in the moloko chat.",
+      "linked": "Connected: @{bot}. Write to it — moloko answers in Telegram and in the “moloko” chat. Messages moloko writes first come here too (turn that off with “Also send to Telegram”).",
+      "conflict": "Another program is reading this bot too — messages may get lost. Stop it, or issue a new token in @BotFather and paste it here.",
       "disconnect": "Disconnect Telegram"
     }
   },
@@ -2979,13 +3061,13 @@
     }
   },
   "sleep": {
-    "sectionTitle": "Nightly memory tidy-up",
+    "sectionTitle": "Memory tidy-up",
     "sectionDescription": "Once a day, when you have been quiet for a couple of hours, moloko tidies up: merges repeats, closes what is out of date, shortens the profile and proposes patterns it noticed. Nothing is deleted — every change can be undone. Pinned and locked things are never touched.",
-    "empty": "No tidy-up yet. It runs at night, once you have been quiet for a couple of hours.",
+    "empty": "No tidy-up yet. It runs once you have been quiet for a couple of hours.",
     "off": "Off right now: moloko does not learn about you from chats (or the tidy-up is off on the server, MEMORY_SLEEP_ENABLED).",
-    "running": "Tonight I am tidying up right now…",
-    "summary": "Tonight I {parts}",
-    "nothing": "Tonight I changed nothing",
+    "running": "While you are quiet I am tidying up my memory…",
+    "summary": "While you were quiet I {parts}",
+    "nothing": "While you were quiet I changed nothing",
     "parts": {
       "merged": "merged {n, plural, one {# fact} other {# facts}}",
       "closed": "closed {n}",
@@ -2993,7 +3075,7 @@
     },
     "stopped": {
       "max_calls": "stopped at the call limit (MEMORY_SLEEP_MAX_CALLS)",
-      "max_usd": "stopped at the nightly money limit (MEMORY_SLEEP_MAX_USD)",
+      "max_usd": "stopped at the money limit for one tidy-up (MEMORY_SLEEP_MAX_USD)",
       "budget": "stopped: the monthly budget is used up",
       "model_unpriced": "did not run: the model has no price — set one in the model's settings"
     },
@@ -3417,5 +3499,112 @@
     },
     "retry": "Try again",
     "toChat": "Open the chat"
+  },
+  "ownerSettings": {
+    "title": "Background work",
+    "description": "Which models work in the background and what is on. “As on the server” is the value from the server's .env.",
+    "models": "Background models",
+    "switches": "Switched on",
+    "fromServer": "from the server",
+    "mine": "your choice",
+    "asServer": "As on the server ({value})",
+    "chain": "fallback",
+    "on": "on",
+    "off": "off",
+    "reset": "As on the server",
+    "now": "Now: {value}",
+    "job": {
+      "chat_summary_model": {
+        "label": "Long chat summary",
+        "hint": "Folds older messages; fallback: the chat's own model."
+      },
+      "memory_learn_model": {
+        "label": "Learning facts",
+        "hint": "Reads your messages and updates facts; fallback: the summary model, then the chat's."
+      },
+      "memory_sleep_model": {
+        "label": "Nightly memory tidy-up",
+        "hint": "Merges duplicates and keeps the profile short; fallback: the learning model."
+      },
+      "projects_model": {
+        "label": "Sorting chats into projects",
+        "hint": "Fallback: the learning model, then your default."
+      },
+      "outreach_model": {
+        "label": "Writing first",
+        "hint": "Morning digest and reminders; fallback: the summary model, then your default."
+      },
+      "chess_coach_model": {
+        "label": "Chess teacher",
+        "hint": "Fallback: the game review model."
+      },
+      "chess_review_model": {
+        "label": "Game reviews",
+        "hint": "Fallback: the summary model, then your default."
+      },
+      "video_script_model": {
+        "label": "Video scripts",
+        "hint": "Fallback: your default model."
+      },
+      "chat_voice_model": {
+        "label": "Voice mode",
+        "hint": "A fast model for spoken answers; without it, the chat's model."
+      }
+    },
+    "switch": {
+      "chat_auto_handoff": {
+        "label": "Chat hands work to the agents",
+        "hint": "Code, repositories and multi-step jobs go to the agents without a separate command."
+      },
+      "projects_auto_enabled": {
+        "label": "Sort chats into projects",
+        "hint": "A chat that went quiet moves into a fitting project by itself."
+      },
+      "chat_recall_enabled": {
+        "label": "Recall in chat",
+        "hint": "Before answering, moloko looks for related things in other chats, tasks and memory."
+      },
+      "chat_github_tools": {
+        "label": "GitHub in chat",
+        "hint": "The chat reads your repositories, issues and PRs; changes are made by the agents."
+      },
+      "memory_episodes": {
+        "label": "Episodes in memory",
+        "hint": "What happened in your life and how it ended — the chat sees recent ones."
+      },
+      "profile_enabled": {
+        "label": "Profile",
+        "hint": "Five short notes about you that every chat and agent sees."
+      },
+      "chess_coach_enabled": {
+        "label": "Chess teacher explains with a model",
+        "hint": "Off: template explanations, no model call."
+      },
+      "chess_review_enabled": {
+        "label": "Game reviews by a model",
+        "hint": "Off: a short template review, no model call."
+      }
+    },
+    "approvalTtl": "How long an approval waits",
+    "approvalTtlHint": "An agent's request waits this long for your yes, then expires.",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "paidKeys": "Allow paid keys",
+    "paidKeysHint": "Off: Anthropic and the paid OpenAI API are never called; Codex, Claude Code, free and local models keep working.",
+    "paidKeysForbidden": "Forbidden on the server (ALLOW_PAID_API_KEYS=false) — it cannot be turned on here.",
+    "server": {
+      "title": "Set only on the server",
+      "description": "These change in the server's .env; shown here so you know them.",
+      "backupHour": "Daily backup",
+      "backupHourValue": "at {hour}:00 UTC",
+      "workspaceTtl": "Folders of finished tasks",
+      "workspaceKept": "kept forever",
+      "workspaceDays": "deleted after {count, plural, one {# day} other {# days}}",
+      "outreach": "Writing first (server)",
+      "memoryLearn": "Learning facts (server)",
+      "allowed": "allowed",
+      "forbidden": "off"
+    }
   }
 }

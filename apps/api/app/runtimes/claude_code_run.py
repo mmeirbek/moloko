@@ -21,9 +21,12 @@ from app.providers.base import ProviderError, RemoteTools, Usage
 from app.runtimes.cli_run import (
     EXCERPT,
     emit_step,
+    first_prompt,
+    guarded,
     open_cli_turn,
     record_usage,
     save_state,
+    session_started,
     skills_section,
     take_notes,
     turn_pictures,
@@ -178,75 +181,87 @@ async def run_with_claude_code(
     steps = setup.steps
     final = ""
     skills = await skills_section(ctx, setup, workspace.id)
-    text = task_prompt(f"{system}{skills}\n\n{github.instruction}", prompt)
+    task = task_prompt(f"{system}{skills}\n\n{github.instruction}", prompt)
+    text = await first_prompt(ctx, setup, session_id, task)
+    if text != task:
+        pictures = ()  # going on after a cut-off turn: the session has them already
     started = time.monotonic()
-    while True:
-        await runtime._ensure_working(ctx)
-        images = await turn_pictures(ctx, workspace.id, pictures)
-        await open_cli_turn(ctx, setup, text, images)
-        reader = StreamReader()
-        git = mcp = None
-        if github.on:  # a fresh task key for each CLI turn: GitHub through moloko
-            key = agent_github.mint_key(
-                ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id)
+
+    def elapsed() -> float:
+        return setup.elapsed + time.monotonic() - started
+
+    try:
+        while True:
+            await runtime._ensure_working(ctx)
+            images = await turn_pictures(ctx, workspace.id, pictures)
+            await open_cli_turn(ctx, setup, text, images, cli=PROVIDER, session=session_id)
+            reader = StreamReader()
+            git = mcp = None
+            if github.on:  # a fresh task key for each CLI turn: GitHub through moloko
+                key = agent_github.mint_key(
+                    ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id)
+                )
+                git = RemoteTools(ctx.settings.agent_git_url.strip(), key)
+                if ctx.settings.chat_mcp_url.strip():
+                    mcp = RemoteTools(ctx.settings.chat_mcp_url.strip(), key)
+            exit_code: int | None = None
+            stderr = ""
+            events = client.run(
+                cwd=str(workspace.id),
+                prompt=text,
+                model=setup.target.model,
+                session_id=session_id,
+                images=images,
+                mcp=mcp,
+                git=git,
+                git_user=github.login,
             )
-            git = RemoteTools(ctx.settings.agent_git_url.strip(), key)
-            if ctx.settings.chat_mcp_url.strip():
-                mcp = RemoteTools(ctx.settings.chat_mcp_url.strip(), key)
-        exit_code: int | None = None
-        stderr = ""
-        events = client.run(
-            cwd=str(workspace.id),
-            prompt=text,
-            model=setup.target.model,
-            session_id=session_id,
-            images=images,
-            mcp=mcp,
-            git=git,
-            git_user=github.login,
-        )
-        # Closed at once when we leave (a stop, a pause, the time limit): the service ends
-        # Claude Code as soon as the connection closes.
-        async with aclosing(events):
-            async for event in events:
-                await ctx.control.check()  # pause / stop: leaving the stream ends Claude Code
-                kind = event.get("type")
-                if kind == "moloko.refused":
-                    raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)
-                if kind == "moloko.exit":
-                    exit_code = int(event.get("code") or 0)
-                    stderr = str(event.get("stderr") or "")
-                    continue
-                for what, payload in reader.feed(event):
-                    steps += 1
-                    if what == "message":
-                        message = {"step": steps, "text": payload["text"][:EXCERPT]}
-                        await emit_step(ctx, steps, "agent.message", message)
-                    else:
-                        await emit_step(ctx, steps, "agent.codex_step", {"step": steps, **payload})
-                if kind == "system" and reader.session_id and reader.session_id != session_id:
-                    session_id = reader.session_id
-                    await save_state(ctx, {"claude_session_id": session_id})
-        result = reader.result
-        if result is None:
-            raise failure(
-                stderr.strip().splitlines()[-1]
-                if stderr.strip()
-                else f"Claude Code exited ({exit_code})"
+            # Closed at once when we leave (a stop, a pause, the time limit): the service ends
+            # Claude Code as soon as the connection closes.
+            async with aclosing(events):
+                async for event in guarded(ctx, events):
+                    kind = event.get("type")
+                    if kind == "moloko.refused":
+                        raise ProviderError(
+                            "auth_failed", str(event.get("message")), provider=PROVIDER
+                        )
+                    if kind == "moloko.exit":
+                        exit_code = int(event.get("code") or 0)
+                        stderr = str(event.get("stderr") or "")
+                        continue
+                    for what, payload in reader.feed(event):
+                        steps += 1
+                        if what == "message":
+                            message = {"step": steps, "text": payload["text"][:EXCERPT]}
+                            await emit_step(ctx, steps, "agent.message", message, elapsed=elapsed())
+                        else:
+                            step = {"step": steps, **payload}
+                            await emit_step(ctx, steps, "agent.codex_step", step, elapsed=elapsed())
+                    if kind == "system" and reader.session_id and reader.session_id != session_id:
+                        session_id = reader.session_id
+                        await session_started(ctx, "claude_session_id", session_id)
+            result = reader.result
+            if result is None:
+                raise failure(
+                    stderr.strip().splitlines()[-1]
+                    if stderr.strip()
+                    else f"Claude Code exited ({exit_code})"
+                )
+            await record_usage(
+                ctx, setup, usage_of(result.get("usage") or {}), finish=not result.get("is_error")
             )
-        await record_usage(
-            ctx, setup, usage_of(result.get("usage") or {}), finish=not result.get("is_error")
-        )
-        await runtime._snapshot(ctx, "turn")
-        if result.get("is_error"):
-            raise failure(
-                str(result.get("result") or "Claude Code failed"), result.get("api_error_status")
-            )
-        final = str(result.get("result") or reader.last_text)
-        # The owner wrote while Claude Code worked: it goes on in the same session with the notes.
-        notes, pictures = await take_notes(ctx)
-        if not notes:
-            break
-        text = notes
-    await save_state(ctx, {"elapsed_seconds": setup.elapsed + time.monotonic() - started})
+            await runtime._snapshot(ctx, "turn")
+            if result.get("is_error"):
+                raise failure(
+                    str(result.get("result") or "Claude Code failed"),
+                    result.get("api_error_status"),
+                )
+            final = str(result.get("result") or reader.last_text)
+            # The owner wrote while Claude Code worked: it goes on in the same session with them.
+            notes, pictures = await take_notes(ctx)
+            if not notes:
+                break
+            text = notes
+    finally:  # also when stopped, paused or failed: the time it ran counts
+        await save_state(ctx, {"elapsed_seconds": elapsed()})
     return final

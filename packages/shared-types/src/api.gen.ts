@@ -387,23 +387,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/approvals/{approval_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Approval */
-        get: operations["get_approval_api_v1_approvals__approval_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/approvals/{approval_id}/approve": {
         parameters: {
             query?: never;
@@ -1406,23 +1389,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/events/{event_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Event */
-        get: operations["get_event_api_v1_events__event_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/git/github.com/{owner}/{name}/git-receive-pack": {
         parameters: {
             query?: never;
@@ -2099,23 +2065,6 @@ export interface paths {
         patch: operations["update_model_api_v1_models__model_id__patch"];
         trace?: never;
     };
-    "/api/v1/observations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Observations */
-        get: operations["list_observations_api_v1_observations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/observations/{observation_id}/accept": {
         parameters: {
             query?: never;
@@ -2234,6 +2183,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Background models and switches: the value in use, the server's and whose it is */
+        get: operations["get_owner_settings_api_v1_owner_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change some (null = the server's) */
+        patch: operations["patch_owner_settings_api_v1_owner_settings_patch"];
         trace?: never;
     };
     "/api/v1/personas": {
@@ -2456,8 +2423,7 @@ export interface paths {
         /** List Routines */
         get: operations["list_routines_api_v1_planner_routines_get"];
         put?: never;
-        /** Create Routine */
-        post: operations["create_routine_api_v1_planner_routines_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3641,23 +3607,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/videos/renders/{render_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Render */
-        get: operations["get_render_api_v1_videos_renders__render_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/videos/renders/{render_id}/cancel": {
         parameters: {
             query?: never;
@@ -4309,6 +4258,8 @@ export interface components {
             local_embed_status: "off" | "ready" | "loading" | "unreachable";
             /** Local Stt Model */
             local_stt_model: string | null;
+            /** Local Stt Ru En Model */
+            local_stt_ru_en_model?: string | null;
             /**
              * Local Stt Status
              * @enum {string}
@@ -4678,6 +4629,12 @@ export interface components {
         };
         /** BudgetOut */
         BudgetOut: {
+            /**
+             * Chosen
+             * @description False: never saved; the install's default limit (stop) applies.
+             * @default true
+             */
+            chosen?: boolean;
             /** Hard Stop */
             hard_stop: boolean;
             /** Monthly Limit Usd */
@@ -5403,6 +5360,12 @@ export interface components {
             month: string;
             /** Output Tokens */
             output_tokens: number;
+            /**
+             * Paid Provider
+             * @description A provider billed per call (paid API key) is enabled.
+             * @default false
+             */
+            paid_provider?: boolean;
             /**
              * Resets At
              * @description When the month (and the limit) renews
@@ -6523,6 +6486,19 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MinutesChoice */
+        MinutesChoice: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /** Mine */
+            mine: boolean;
+            /** Server */
+            server: number;
+            /** Value */
+            value: number;
+        };
         /** MistakeGroupOut */
         MistakeGroupOut: {
             /** Count */
@@ -6580,6 +6556,24 @@ export interface components {
             win_after: number;
             /** Win Before */
             win_before: number;
+        };
+        /** ModelChoice */
+        ModelChoice: {
+            /**
+             * Mine
+             * @description True = the owner's choice, False = the server's value
+             */
+            mine: boolean;
+            /**
+             * Server
+             * @description What the server's .env says
+             */
+            server: string;
+            /**
+             * Value
+             * @description The model used now, by name; empty = the fallback chain
+             */
+            value: string;
         };
         /** ModelCost */
         ModelCost: {
@@ -6917,7 +6911,7 @@ export interface components {
             quiet_start?: string;
             /**
              * Telegram
-             * @description Also send to Telegram (when connected)
+             * @description Also send to Telegram (switched on when the chat is linked)
              * @default false
              */
             telegram?: boolean;
@@ -6926,6 +6920,74 @@ export interface components {
              * @default UTC
              */
             timezone?: string;
+            /**
+             * Timezone Chosen
+             * @description The owner set the time zone; the app never replaces it with the device's
+             * @default false
+             */
+            timezone_chosen?: boolean;
+        };
+        /**
+         * OwnerSettingsIn
+         * @description Only the fields sent change; null = back to the server's value.
+         */
+        OwnerSettingsIn: {
+            /** Allow Paid Api Keys */
+            allow_paid_api_keys?: boolean | null;
+            /** Approval Ttl Minutes */
+            approval_ttl_minutes?: number | null;
+            /** Chat Auto Handoff */
+            chat_auto_handoff?: boolean | null;
+            /** Chat Github Tools */
+            chat_github_tools?: boolean | null;
+            /** Chat Recall Enabled */
+            chat_recall_enabled?: boolean | null;
+            /** Chat Summary Model */
+            chat_summary_model?: string | null;
+            /** Chat Voice Model */
+            chat_voice_model?: string | null;
+            /** Chess Coach Enabled */
+            chess_coach_enabled?: boolean | null;
+            /** Chess Coach Model */
+            chess_coach_model?: string | null;
+            /** Chess Review Enabled */
+            chess_review_enabled?: boolean | null;
+            /** Chess Review Model */
+            chess_review_model?: string | null;
+            /** Memory Episodes */
+            memory_episodes?: boolean | null;
+            /** Memory Learn Model */
+            memory_learn_model?: string | null;
+            /** Memory Sleep Model */
+            memory_sleep_model?: string | null;
+            /** Outreach Model */
+            outreach_model?: string | null;
+            /** Profile Enabled */
+            profile_enabled?: boolean | null;
+            /** Projects Auto Enabled */
+            projects_auto_enabled?: boolean | null;
+            /** Projects Model */
+            projects_model?: string | null;
+            /** Video Script Model */
+            video_script_model?: string | null;
+        };
+        /** OwnerSettingsOut */
+        OwnerSettingsOut: {
+            /** @description server = .env's ceiling: when false, the owner cannot turn paid keys on */
+            allow_paid_api_keys: components["schemas"]["SwitchChoice"];
+            approval_ttl_minutes: components["schemas"]["MinutesChoice"];
+            /**
+             * Models
+             * @description Background job → its model
+             */
+            models: {
+                [key: string]: components["schemas"]["ModelChoice"];
+            };
+            server_only: components["schemas"]["ServerOnly"];
+            /** Switches */
+            switches: {
+                [key: string]: components["schemas"]["SwitchChoice"];
+            };
         };
         /** Page[AgentMessageItem] */
         Page_AgentMessageItem_: {
@@ -7628,26 +7690,6 @@ export interface components {
             blocked: ("server_off" | "outreach_off" | "paused") | null;
             rituals: components["schemas"]["Rituals"];
         };
-        /** RoutineCreate */
-        RoutineCreate: {
-            /**
-             * Category
-             * @default other
-             * @enum {string}
-             */
-            category?: "sleep" | "morning" | "focus" | "coding" | "chess" | "tiktok" | "sport" | "meal" | "rest" | "social" | "errand" | "other";
-            /**
-             * Duration Min
-             * @default 60
-             */
-            duration_min?: number;
-            /** Start Min */
-            start_min: number;
-            /** Title */
-            title: string;
-            /** Weekdays */
-            weekdays: number[];
-        };
         /** RoutineOut */
         RoutineOut: {
             /** Active */
@@ -8004,6 +8046,23 @@ export interface components {
             sources: number;
             /** With Vectors */
             with_vectors: number;
+        };
+        /**
+         * ServerOnly
+         * @description Values only the server's .env changes, shown so the owner knows them.
+         */
+        ServerOnly: {
+            /** Backup Hour Utc */
+            backup_hour_utc: number;
+            /** Memory Learn Enabled */
+            memory_learn_enabled: boolean;
+            /** Outreach Enabled */
+            outreach_enabled: boolean;
+            /**
+             * Workspace Task Ttl Days
+             * @description 0 = task folders are kept
+             */
+            workspace_task_ttl_days: number;
         };
         /** SessionOut */
         SessionOut: {
@@ -8408,6 +8467,15 @@ export interface components {
             /** Locale */
             locale: string;
         };
+        /** SwitchChoice */
+        SwitchChoice: {
+            /** Mine */
+            mine: boolean;
+            /** Server */
+            server: boolean;
+            /** Value */
+            value: boolean;
+        };
         /** SyncModelsResult */
         SyncModelsResult: {
             /** Added */
@@ -8604,6 +8672,12 @@ export interface components {
              * @description The bot's @username
              */
             bot: string | null;
+            /**
+             * Conflict
+             * @description Another program reads this bot's messages (Telegram answers 409 to moloko)
+             * @default false
+             */
+            conflict?: boolean;
             /**
              * Connected
              * @description A bot token is saved
@@ -9930,37 +10004,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApproveAllOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    get_approval_api_v1_approvals__approval_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalOut"];
                 };
             };
             /** @description Validation Error */
@@ -11908,37 +11951,6 @@ export interface operations {
             };
         };
     };
-    get_event_api_v1_events__event_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     receive_pack_api_v1_git_github_com__owner___name__git_receive_pack_post: {
         parameters: {
             query?: never;
@@ -13528,37 +13540,6 @@ export interface operations {
             };
         };
     };
-    list_observations_api_v1_observations_get: {
-        parameters: {
-            query?: {
-                status?: ("proposed" | "accepted" | "rejected") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ObservationOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     accept_observation_api_v1_observations__observation_id__accept_post: {
         parameters: {
             query?: never;
@@ -13762,6 +13743,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_owner_settings_api_v1_owner_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSettingsOut"];
+                };
+            };
+        };
+    };
+    patch_owner_settings_api_v1_owner_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -14330,39 +14364,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoutineOut"][];
-                };
-            };
-        };
-    };
-    create_routine_api_v1_planner_routines_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoutineCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoutineOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -16935,37 +16936,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    get_render_api_v1_videos_renders__render_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                render_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RenderOut"];
                 };
             };
             /** @description Validation Error */

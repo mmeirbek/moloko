@@ -24,9 +24,12 @@ from app.core.errors import AppError
 from app.models.provider import Provider
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
+from app.providers.base import Usage
 from app.providers.gateway import ModelGateway
+from app.providers.pricing import Price, load_catalog, price_for
 from app.providers.registry import env_api_key, paid_blocked
 from app.services import embed as local_embed
+from app.services import owner_settings, usage
 from app.services.stt import AudioTooLarge, LocalStt, LocalSttFailed
 
 logger = logging.getLogger("moloko.voice")
@@ -50,7 +53,7 @@ class VoiceUnavailable(AppError):
 class AuxProvider(Protocol):
     async def transcribe(
         self, audio: bytes, filename: str, model: str, language: str | None = None
-    ) -> str: ...
+    ) -> tuple[str, Usage | None]: ...
 
     async def embed(
         self, texts: list[str], model: str, dimensions: int | None = None
@@ -104,6 +107,7 @@ async def save_settings(db: AsyncSession, user_id: uuid.UUID, value: dict[str, A
 async def resolve(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> AuxTarget:
+    settings = await owner_settings.effective(db, user_id, settings)  # paid keys may be off
     chosen = await load_settings(db, user_id)
     query = select(Provider).where(
         Provider.user_id == user_id,
@@ -150,18 +154,46 @@ def adapter(gateway: ModelGateway, target: AuxTarget) -> AuxProvider:
     return gateway.adapter(target.kind, target.api_key, target.base_url)  # type: ignore[return-value]
 
 
-def ledger_row(
-    user_id: uuid.UUID, target: AuxTarget, source: str, model: str, tokens: int | None
-) -> UsageRecord:
-    """Voice and embedding calls are listed in Costs (no token prices: cost unknown)."""
-    return UsageRecord(
-        user_id=user_id,
-        source=source,
+def service_price(settings: Settings, target: AuxTarget, model: str) -> Price | None:
+    """The list price of an embedding or speech model on this provider (None = unknown)."""
+    return price_for(
         provider_kind=target.kind,
         model=model,
-        input_tokens=tokens or 0,
-        output_tokens=0,
-        cost_usd=None,
+        base_url=target.base_url,
+        input_price_per_mtok=None,
+        output_price_per_mtok=None,
+        catalog=load_catalog(settings.price_catalog_path),
+    )
+
+
+async def ensure_within_budget(
+    db: AsyncSession, settings: Settings, user_id: uuid.UUID, target: AuxTarget, model: str
+) -> None:
+    """Before a call to the provider: the monthly limit stops it like a chat answer (and,
+    with "stop at the limit" on, an unpriced model is refused)."""
+    await usage.ensure_price_within_budget(db, user_id, service_price(settings, target, model))
+
+
+async def record_call(
+    db: AsyncSession,
+    settings: Settings,
+    user_id: uuid.UUID,
+    target: AuxTarget,
+    source: str,
+    model: str,
+    input_units: int | None,
+    output_units: int | None = 0,
+) -> None:
+    """The call goes to Costs, priced, and counts against the monthly limit."""
+    await usage.record_service_call(
+        db,
+        user_id=user_id,
+        provider_kind=target.kind,
+        model=model,
+        price=service_price(settings, target, model),
+        source=source,
+        input_units=input_units,
+        output_units=output_units,
     )
 
 
@@ -241,6 +273,7 @@ async def embed_texts(
         return vectors
     target = engine.target
     assert target is not None
+    await ensure_within_budget(db, settings, user_id, target, target.embedding_model)
     client = adapter(gateway, target)
     try:
         vectors, used = await client.embed(
@@ -248,7 +281,7 @@ async def embed_texts(
         )
     finally:
         await client.aclose()
-    db.add(ledger_row(user_id, target, "search", target.embedding_model, used))
+    await record_call(db, settings, user_id, target, "search", target.embedding_model, used)
     return vectors
 
 
@@ -316,8 +349,6 @@ async def transcribe(
         local_failed = True
     else:
         local_failed = False
-    from app.services.usage import ensure_within_budget
-
     try:
         target = await resolve(db, gateway, settings, user_id)
     except AiServiceUnavailable:
@@ -329,12 +360,15 @@ async def transcribe(
             "The recording is too long for the provider's speech API.",
             details={"max_bytes": settings.transcription_provider_max_bytes},
         )
-    await ensure_within_budget(db, user_id)
+    model = target.transcription_model
+    await ensure_within_budget(db, settings, user_id, target, model)
     client = adapter(gateway, target)
     try:
-        text = await client.transcribe(audio, filename, target.transcription_model, language)
+        text, used = await client.transcribe(audio, filename, model, language)
     finally:
         await client.aclose()
-    db.add(ledger_row(user_id, target, "voice", target.transcription_model, None))
+    # Tokens as the provider reports them; a model billed by the minute reports none.
+    input_units, output_units = (used.input_tokens, used.output_tokens) if used else (None, None)
+    await record_call(db, settings, user_id, target, "voice", model, input_units, output_units)
     await db.commit()
     return text.strip()

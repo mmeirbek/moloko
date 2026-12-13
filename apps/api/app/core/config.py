@@ -7,6 +7,7 @@ Everything configurable lives here and is read from environment variables
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
@@ -102,6 +103,9 @@ class Settings(BaseSettings):
     # enabled or called, and OPENAI_API_KEY / ANTHROPIC_API_KEY are ignored. Codex with the
     # ChatGPT sign-in, local models and the free platforms keep working (owner, 2026-12-01).
     allow_paid_api_keys: bool = True
+    # The monthly cost limit (USD, stop at the limit) until the owner saves one in Settings →
+    # Costs. Empty = no limit on a fresh install. A budget the owner saved is never changed.
+    default_monthly_limit_usd: Decimal | None = Field(Decimal(10), ge=0)
 
     # --- Chat -----------------------------------------------------------------
     chat_context_max_messages: int = Field(40, ge=1, le=500)
@@ -210,6 +214,8 @@ class Settings(BaseSettings):
     max_retries_per_step: int = Field(2, ge=0, le=10)
     max_parallel_tool_calls: int = Field(3, ge=1, le=20)
     approval_ttl_minutes: int = Field(60, ge=1)
+    # A coding plan unanswered this long is cancelled (it can be continued or started over).
+    plan_approval_ttl_hours: int = Field(24, ge=1)
     max_subtasks_per_plan: int = Field(8, ge=1, le=50)
     # Longest reply an agent's model may write in one step (a model's own `max_tokens` param
     # wins). Code and documents need room: 4096 cut files off mid-way. A reply that still
@@ -373,6 +379,8 @@ class Settings(BaseSettings):
     # Where the backup service writes (mounted read-only into the backend for its status).
     backup_dir: str = "/backups"
     backup_max_age_hours: int = Field(36, ge=1)
+    # The hour (UTC) the backup service makes the daily copy; the backend only shows it.
+    backup_hour: int = Field(3, ge=0, le=23)
     # Warn when the last good off-site copy (offsite-last.json in backup_dir) is older.
     offsite_max_age_hours: int = Field(48, ge=1)
     disk_warn_free_percent: float = Field(10.0, ge=0, le=90)
@@ -637,6 +645,7 @@ class Settings(BaseSettings):
         "chess_url",
         "chess_service_token",
         "tts_local_role_voice",
+        "default_monthly_limit_usd",
         mode="before",
     )
     @classmethod

@@ -57,17 +57,17 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await page.goto("/office/agents");
   await page.getByTestId("new-chat-sidebar").click();
   await page.waitForURL(/\/chat\/new$/);
-  const agentsSwitch = page.getByRole("switch", { name: "Отдать агентам" });
-  await agentsSwitch.click();
-  await expect(agentsSwitch).toHaveAttribute("aria-checked", "true");
-  const input = page.getByPlaceholder("Опишите задачу для агентов…"); // the composer shows the mode
-  await input.fill("Plan a trip [[mock:plan:2]]");
+  // The chat hands work to the agents by itself, and says so under the message.
+  const input = page.getByPlaceholder("Спросить moloko");
+  await input.fill("Plan a trip [[mock:work]] [[mock:plan:2]]");
   await input.press("Enter");
   await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("agents-working")).toBeVisible();
+  const line = page.getByTestId("handoff-line");
+  await expect(line).toContainText("Передаю агентам: Plan a trip");
   // In the chat (the «готово» notification says it too).
   await expect(page.getByRole("log", { name: "Сообщения" }).getByText(/Final answer combining/)).toBeVisible({ timeout: 90_000 });
-  await page.getByText("Сделано агентами — открыть запуск").click();
+  await expect(line.getByTestId("handoff-status")).toHaveText("Готово");
+  await line.getByRole("link").click();
   await page.waitForURL(/\/tasks\/[0-9a-f-]{36}$/); // the run's task page
   expect(errors).toEqual([]);
 });

@@ -5,11 +5,14 @@
 #   */2 * * * * /home/moloko/moloko/infrastructure/scripts/autodeploy.sh >> $HOME/autodeploy.log 2>&1
 # Install / remove that line: infrastructure/scripts/autodeploy.sh --install | --uninstall
 #
-# Each run: fetch origin/main; nothing new → exit quietly. A new commit waits until all its
-# GitHub checks are done; any failed check → it is skipped for good (logged). All green →
+# Each run: no network (github.com or the Docker registry do not resolve) → exit, logged once
+# per outage. Fetch origin/main; already deployed → exit quietly. A new commit waits until all
+# its GitHub checks are done; any failed check → it is skipped for good (logged). All green →
 # fast-forward to exactly that commit and run deploy.sh (backup, build, health checks) with
-# NO_PULL=1, so a commit pushed meanwhile is never deployed unchecked. A commit whose deploy
-# failed is not retried (push a fix, or run deploy.sh by hand).
+# NO_PULL=1, so a commit pushed meanwhile is never deployed unchecked. A failed deploy is
+# retried at least RETRY_GAP apart, MAX_FAILURES times; a failure caused by the network (DNS,
+# registry, GitHub unreachable) does not count, up to MAX_TRIES runs in all. Then the commit
+# is skipped (push a fix, or run deploy.sh by hand).
 # Options (environment): AUTODEPLOY_REPO=owner/name (default: from the origin URL).
 set -euo pipefail
 
@@ -17,6 +20,10 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/moloko-autodeploy"
 TOKEN_FILE="${AUTODEPLOY_TOKEN_FILE:-$HOME/.config/moloko-autodeploy/github-token}"
+MAX_FAILURES=3
+MAX_TRIES=10
+RETRY_GAP=600  # seconds
+NETWORK_ERRORS='Temporary failure in name resolution|Could not resolve host|no such host|i/o timeout|TLS handshake timeout|connection reset by peer|network is unreachable'
 CRON_LINE="*/2 * * * * $ROOT/infrastructure/scripts/autodeploy.sh >> \$HOME/autodeploy.log 2>&1"
 mkdir -p "$STATE"
 
@@ -40,13 +47,35 @@ esac
 exec 9>"$STATE/lock"
 flock -n 9 || exit 0
 
+online() { timeout 15 getent hosts github.com >/dev/null && timeout 15 getent hosts registry-1.docker.io >/dev/null; }
+# Wi-Fi switches and outages: say it once when the network goes away and once when it is back.
+offline() {
+  [[ -e "$STATE/offline" ]] || log "нет сети ($1) — жду, пока вернётся"
+  touch "$STATE/offline"
+  exit 0
+}
+online || offline "не находится github.com или registry-1.docker.io"
+
 cd "$ROOT"
-git fetch --quiet origin main
+fetch_error="$(git fetch --quiet origin main 2>&1)" || offline "git fetch: $(head -n 1 <<<"$fetch_error")"
+if [[ -e "$STATE/offline" ]]; then
+  log "сеть вернулась"
+  rm -f "$STATE/offline"
+fi
 target="$(git rev-parse origin/main)"
-current="$(git rev-parse HEAD)"
-[[ "$target" == "$current" ]] && exit 0
+# The last commit deployed successfully. HEAD is not that: it moves before the deploy runs.
+# First run of this version: what is checked out was deployed.
+[[ -s "$STATE/deployed" ]] || git rev-parse HEAD >"$STATE/deployed"
+[[ "$target" == "$(cat "$STATE/deployed")" ]] && exit 0
 short="${target:0:7}"
 grep -qx "$target" "$STATE/skipped" 2>/dev/null && exit 0
+
+# Failed deploys of this commit so far: "<commit> <failures> <tries> <time of the last try>".
+read -r tried_commit failures tries last_try 2>/dev/null <"$STATE/attempts" || true
+if [[ "${tried_commit:-}" != "$target" ]]; then
+  failures=0 tries=0 last_try=0
+fi
+(( $(date +%s) - last_try < RETRY_GAP )) && exit 0
 
 repo="${AUTODEPLOY_REPO:-$(git remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')}"
 # Without a token GitHub allows 60 questions an hour per IP (shared with other devices at home);
@@ -88,18 +117,35 @@ case "$verdict" in
     ;;
 esac
 
-log "$short: CI зелёный — выкатываю $(git log -1 --format='%s' "$target" | cut -c1-80)"
+retry=""
+(( tries > 0 )) && retry=" (попытка $((tries + 1)))"
+log "$short: CI зелёный — выкатываю$retry $(git log -1 --format='%s' "$target" | cut -c1-80)"
 if ! git merge --quiet --ff-only "$target"; then
   log "$short: не получилось перейти на коммит (изменения на сервере?) — не выкатываю"
   echo "$target" >>"$STATE/skipped"
   exit 0
 fi
-deploy_log="$HOME/deploy-auto-$short.log"
+tries=$((tries + 1))
+deploy_log="$HOME/deploy-auto-$short-$tries.log"
 if NO_PULL=1 "$ROOT/infrastructure/scripts/deploy.sh" >"$deploy_log" 2>&1 </dev/null; then
   log "$short: выкачено ✓ (журнал: $deploy_log)"
+  echo "$target" >"$STATE/deployed"
+  rm -f "$STATE/attempts"
 else
-  log "$short: деплой упал ✗ — смотрите $deploy_log; этот коммит больше не повторяю"
-  echo "$target" >>"$STATE/skipped"
+  if online && ! grep -qiE "$NETWORK_ERRORS" "$deploy_log"; then
+    failures=$((failures + 1))
+    reason="деплой упал ✗ ($failures из $MAX_FAILURES)"
+  else
+    reason="деплой упал ✗ из-за сети (не считается)"
+  fi
+  echo "$target $failures $tries $(date +%s)" >"$STATE/attempts"
+  if (( failures >= MAX_FAILURES || tries >= MAX_TRIES )); then
+    log "$short: $reason — смотрите $deploy_log. Больше не пробую этот коммит: код на сервере новый, а контейнеры старые. Исправьте и запушьте, или выкатите вручную: NO_PULL=1 infrastructure/scripts/deploy.sh"
+    echo "$target" >>"$STATE/skipped"
+    rm -f "$STATE/attempts"
+  else
+    log "$short: $reason — смотрите $deploy_log; попробую снова через $((RETRY_GAP / 60)) минут"
+  fi
 fi
 # keep the logs small
 { ls -1t "$HOME"/deploy-auto-*.log 2>/dev/null || true; } | tail -n +11 | xargs -r rm -f

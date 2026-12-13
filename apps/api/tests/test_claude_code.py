@@ -391,6 +391,10 @@ async def _app(
 
 
 async def _agent(client: httpx.AsyncClient) -> dict[str, Any]:
+    """An agent working with a Claude Code model: it needs full access (check_cli_model)."""
+    from tests.test_full_access import full_access_for_all
+
+    assert (await full_access_for_all(client)).status_code == 200
     headers = await csrf_headers(client)
     provider = await client.post(
         "/api/v1/providers", json={"kind": "claude_code", "name": "Claude Code"}, headers=headers
@@ -784,3 +788,46 @@ def test_a_run_without_own_tools_gets_none(service: str, tmp_path: Path) -> None
     assert args[args.index("--tools") + 1] == ""
     _run(service, prompt="Hello", partial=True)
     assert "--tools" not in (tmp_path / "args").read_text().split("\n")
+
+
+def test_a_chat_answer_does_not_wait_behind_an_agents_task_and_keeps_no_transcript(
+    service: str, tmp_path: Path
+) -> None:
+    """An agent's task holds the service for an hour: a chat answer (a provider call) has a
+    line of its own, and a run that keeps no session leaves no transcript of the owner's
+    chat in the CLI's home."""
+    with server._one_at_a_time:  # an agent's task is running
+        _run(service, prompt="Привет", partial=True, wait_seconds=1)
+        args = (tmp_path / "args").read_text().split("\n")
+        assert "--no-session-persistence" in args
+        busy = httpx.post(
+            f"{service}/v1/run",
+            headers=AUTH,
+            json={"cwd": "task1", "prompt": "Fix it", "wait_seconds": 1},
+            timeout=30,
+        )
+        assert busy.status_code == 409
+    _run(service, prompt="Fix it", session_id="ses-0")  # a task resumes its session
+    args = (tmp_path / "args").read_text().split("\n")
+    assert "--no-session-persistence" not in args and "--resume" in args
+
+
+async def test_busy_is_said_as_busy_and_never_retried() -> None:
+    from app.providers.base import ProviderError
+    from tests.conftest import make_settings
+
+    calls: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(request.url.path)
+        return httpx2.Response(409, json={"error": "busy"})
+
+    settings = make_settings(
+        claude_code_url="http://claude-code.test", claude_code_service_token="t"
+    )
+    client = cc_client.ClaudeCodeClient(settings, httpx2.MockTransport(handler))
+    with pytest.raises(ProviderError) as caught:
+        async for _ in client.run(cwd="chat", prompt="Привет", model=None, session_id=None):
+            pass
+    assert caught.value.kind == "busy" and not caught.value.retryable
+    assert "busy" in caught.value.message

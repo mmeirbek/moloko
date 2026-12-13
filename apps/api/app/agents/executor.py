@@ -69,6 +69,11 @@ class Executor:
                 return None
             agent = await lock_agent(db, task.agent_id)
             run = await lock_run(db, task.run_id)
+            if AgentStatus(agent.status) == AgentStatus.PAUSED:
+                # e.g. approved while paused: the task waits for resume (which queues it again)
+                await set_task_status(db, task, TaskStatus.WAITING, reason="paused", run=run)
+                await bus.commit(db)
+                return None
             fresh = (
                 (not run.state.get("messages") or run.state.get("continued_from_run") is not None)
                 and run.steps == 0

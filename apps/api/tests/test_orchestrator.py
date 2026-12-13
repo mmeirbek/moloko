@@ -227,19 +227,6 @@ async def test_failed_dependency_cancels_dependants_and_run_fails_honestly(
     assert (t["task"]["status"], t["task"]["error_code"]) == ("failed", "subtasks_failed")
 
 
-async def test_partial_failure_still_merges_what_succeeded(
-    app: FastAPI, owner: User, queue: RecordingQueue
-) -> None:
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        started = await start_run(client, "Mostly fine", "[[mock:plan:3]] [[mock:failpart:2]]")
-        await drain(app, queue)
-        t = await tree(client, started["run"]["id"])
-    assert t["task"]["status"] == "completed"
-    assert t["task"]["result"].count("(task_result)") == 2
-    assert t["task"]["result"].count("(error)") == 1  # the gap is reported, not hidden
-
-
 async def test_review_is_done_by_the_orchestrator_itself(
     app: FastAPI, owner: User, queue: RecordingQueue
 ) -> None:

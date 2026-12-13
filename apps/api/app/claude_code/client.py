@@ -170,7 +170,8 @@ class ClaudeCodeClient:
             ):
                 if resp.status_code != 200:
                     detail = (await resp.aread()).decode(errors="replace")[:200]
-                    kind: ErrorKind = "auth_failed" if resp.status_code == 401 else "unavailable"
+                    kinds: dict[int, ErrorKind] = {401: "auth_failed", 409: "busy"}
+                    kind = kinds.get(resp.status_code, "unavailable")
                     raise ProviderError(kind, detail, provider=PROVIDER)
                 async for line in resp.aiter_lines():
                     if not line.strip():

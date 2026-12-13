@@ -20,6 +20,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.providers.base import ProviderError
 from app.providers.gateway import ModelGateway
+from app.services.usage import BudgetExceeded, ModelUnpriced
 
 
 class TtsUnavailable(AppError):
@@ -141,11 +142,18 @@ async def speak(
         target = await ai_services.resolve(db, gateway, settings, user_id)
     except ai_services.AiServiceUnavailable:
         raise TtsUnavailable() from None
+    model = settings.tts_provider_model
+    try:
+        await ai_services.ensure_within_budget(db, settings, user_id, target, model)
+    except (BudgetExceeded, ModelUnpriced) as exc:
+        raise TtsUnavailable(
+            f"{exc.message} The app reads it with the device's own voice."
+        ) from None
     client = ai_services.adapter(gateway, target)
     try:
         audio = await client.speak(
             clean,
-            settings.tts_provider_model,
+            model,
             voice or settings.tts_provider_voice,
             manner,
         )
@@ -155,8 +163,7 @@ async def speak(
         ) from None
     finally:
         await client.aclose()
-    db.add(
-        ai_services.ledger_row(user_id, target, "voice", settings.tts_provider_model, len(clean))
-    )
+    # Speech is priced per character of text: the provider reports no tokens for it.
+    await ai_services.record_call(db, settings, user_id, target, "voice", model, len(clean))
     await db.commit()
     return Speech(audio, "audio/mpeg", "provider")

@@ -190,7 +190,7 @@ export function AgentTaskControl({ agentId, currentTaskId }: { agentId: string; 
   const current = useRealtimeStore((s) => (currentTaskId ? s.tasks[currentTaskId] : undefined));
   const tasks = useQuery({
     queryKey: agentKeys.tasks(agentId),
-    queryFn: ({ signal }) => listAgentTasks(agentId, signal),
+    queryFn: ({ signal }) => listAgentTasks(agentId, null, signal),
     enabled: !currentTaskId,
   });
   const latest = tasks.data?.items[0];

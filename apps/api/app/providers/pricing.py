@@ -7,10 +7,10 @@ Where a price comes from, first match wins:
 2. the built-in list (``prices.json``, or the file in ``PRICE_CATALOG_PATH``) by provider
    kind and model id — a dated id (``claude-haiku-4-5-20251001``) matches its undated key;
 3. free: Codex with the ChatGPT sign-in and the local speech model (the plan's own limits),
-   and the free platforms of ``free_catalog`` (only their free models are imported);
+   the offline mock, and the free platforms of ``free_catalog`` (only their free models);
 4. otherwise unknown (``None``): the call is counted as unpriced, and with "stop at the
    limit" on, a paid provider's unpriced model is refused before the call
-   (``services.usage.ensure_model_priced``).
+   (``services.usage.ensure_within_budget``).
 
 Prompt-cache tokens are priced separately: Anthropic reports them apart from
 ``input_tokens`` (cache writes cost more than plain input, cache reads far less).

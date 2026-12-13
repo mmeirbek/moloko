@@ -6,7 +6,8 @@ token**: moloko → Integrations → IDE → "New token" (shown once).
 ## MCP server (`moloko_mcp.py`)
 
 Tools for the coding agent: `moloko_context` (who you are), `moloko_search` (your memory, chats,
-tasks), `moloko_remember`, `moloko_ask`, `moloko_handoff` (start a background task for moloko's
+tasks), `moloko_remember` (only when you ask it to; refused while learning is off in moloko),
+`moloko_ask`, `moloko_handoff` (start a background task for moloko's
 agents), `moloko_tasks`.
 
 ```bash
@@ -26,6 +27,8 @@ Other clients (opencode, Cline, Kilo Code, Cursor): add a stdio MCP server with 
 
 At the end of every Claude Code session, moloko writes a short note — what was done, decisions,
 what is left — into the project's memory, so the next session (and moloko's chat) remembers it.
+Nothing is written (and no model is called) while learning is off in moloko. The notes show in
+Settings → Memory marked «Из IDE», where you can undo or delete them.
 
 ```json
 {"hooks": {"SessionEnd": [{"hooks": [{"type": "command",

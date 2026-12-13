@@ -5,6 +5,7 @@ created first — a regular agent of the office that stays after the task."""
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -20,8 +21,10 @@ from app.models.task import Task
 from app.orchestrator.plan import NewAgentSpec, Plan
 from app.orchestrator.prompts import new_agent_system
 from app.providers.model_profiles import chat_capable, describe, profile_for
+from app.providers.registry import runs_app_tools
 from app.repositories.users import UserRepository
 from app.services.audit import AuditService
+from app.tools.policy import CliModelNeedsFullAccess, check_cli_model
 
 MAX_ROSTER = 20
 
@@ -86,6 +89,10 @@ async def create_agent(
     )
     if await UserRepository(db).full_access_for_all(agent.user_id):
         agent.full_access_since = datetime.now(UTC)
+    if agent.model_config_id is not None and not await allowed_pick(
+        db, agent, str(agent.model_config_id)
+    ):
+        agent.model_config_id = None  # a CLI model needs full access: the owner's default
     db.add(agent)
     await db.flush()
     await db.refresh(agent)
@@ -119,11 +126,13 @@ async def create_agent(
 
 
 async def owner_models(
-    db: AsyncSession, user_id: uuid.UUID, limit: int
+    db: AsyncSession, user_id: uuid.UUID, limit: int, cli_agents: Sequence[str] = ()
 ) -> dict[str, tuple[str, str]]:
     """The owner's enabled models for the Orchestrator to choose from: name → (its line in the
     plan prompt with what it is best at, its model config id). At most ``limit``
-    (ORCHESTRATOR_MAX_MODELS_LISTED), the strongest first, so the prompt stays short."""
+    (ORCHESTRATOR_MAX_MODELS_LISTED), the strongest first, so the prompt stays short.
+    Claude Code and Codex models work only for agents with full access (check_cli_model):
+    listed for those (``cli_agents``, their names; "*" = every agent), left out without any."""
     rows = (
         await db.execute(
             select(ModelConfig, Provider.name, Provider.kind, Provider.base_url)
@@ -136,20 +145,48 @@ async def owner_models(
         )
     ).all()
     usable = [
-        (config, provider_name)
+        (config, provider_name, kind)
         for config, provider_name, kind, base_url in rows
         # not a chat model, or it already refused a part (runtimes/native.py)
         if chat_capable(config.model, openai_direct=kind == "openai" and not base_url)
         and not (config.params or {}).get("not_for_plans")
+        and (runs_app_tools(kind) or cli_agents)
     ]
+    cli_note = (
+        ""
+        if "*" in cli_agents
+        else " — runs only for agents with full access: " + ", ".join(cli_agents)
+    )
     ranked = sorted(
         usable, key=lambda r: (profile_for(r[0].model).tier, profile_for(r[0].model).speed)
     )
     out: dict[str, tuple[str, str]] = {}
-    for config, provider_name in ranked[:limit]:
+    for config, provider_name, kind in ranked[:limit]:
         name = f"{config.model} @ {provider_name}"
-        out[name] = (describe(name, config.model), str(config.id))
+        line = describe(name, config.model) + ("" if runs_app_tools(kind) else cli_note)
+        out[name] = (line, str(config.id))
     return out
+
+
+async def cli_agents(db: AsyncSession, user_id: uuid.UUID, roster: Sequence[Agent]) -> list[str]:
+    """Who may work with a Claude Code / Codex model: the agents with full access by name, or
+    "*" when the owner gave it to every agent (new ones included)."""
+    if await UserRepository(db).full_access_for_all(user_id):
+        return ["*"]
+    return [a.name for a in roster if a.full_access]
+
+
+async def allowed_pick(db: AsyncSession, agent: Agent, model_id: str) -> str:
+    """The model the plan picked for ``agent``, or "" (the agent's own) when the agent may
+    not work with it: an agent CLI needs full access."""
+    config = await db.get(ModelConfig, uuid.UUID(model_id)) if model_id else None
+    if config is None:
+        return model_id
+    try:
+        check_cli_model(agent, config.provider.kind)
+    except CliModelNeedsFullAccess:
+        return ""
+    return model_id
 
 
 def with_spec(instructions: str, plan: Plan) -> str:
@@ -166,23 +203,64 @@ async def create_subtasks(
     db: AsyncSession, *, orchestrator: Agent, parent_task: Task, plan: Plan
 ) -> list[Task]:
     """One task per part, each for a persistent agent; new agents are created first."""
-    root = root_run_id(parent_task)
     by_name = {a.name: a for a in await owner_agents(db, orchestrator.user_id)}
     for new in plan.new_agents:
         by_name[new.name] = await create_agent(
             db, orchestrator=orchestrator, spec=new, task=parent_task
         )
+    workers: dict[str, Agent | None] = {spec.key: by_name[spec.agent] for spec in plan.subtasks}
+    return await _add_parts(db, parent_task=parent_task, plan=plan, workers=workers, done={})
+
+
+async def redo_subtasks(
+    db: AsyncSession,
+    *,
+    orchestrator: Agent,
+    parent_task: Task,
+    plan: Plan,
+    done: dict[str, str],
+    earlier: dict[str, uuid.UUID | None],
+) -> list[Task]:
+    """A continued plan: a part for every key not in ``done`` (key → the earlier attempt's
+    finished task), for the agent that had it before (``earlier``: key → agent). A part that
+    depends on a finished one depends on that earlier task, so it gets its result as input.
+    No new agents: the plan made them the first time."""
+    by_name = {a.name: a for a in await owner_agents(db, orchestrator.user_id)}
+    workers: dict[str, Agent | None] = {}
+    for spec in plan.subtasks:
+        if spec.key in done:
+            continue
+        agent_id = earlier.get(spec.key)
+        # an agent removed since gets no part: the scheduler cancels it (agent_unavailable)
+        workers[spec.key] = (
+            await db.get(Agent, agent_id) if agent_id is not None else by_name.get(spec.agent)
+        )
+    return await _add_parts(db, parent_task=parent_task, plan=plan, workers=workers, done=done)
+
+
+async def _add_parts(
+    db: AsyncSession,
+    *,
+    parent_task: Task,
+    plan: Plan,
+    workers: dict[str, Agent | None],
+    done: dict[str, str],
+) -> list[Task]:
+    root = root_run_id(parent_task)
     tasks_by_key: dict[str, Task] = {}
     for spec in plan.subtasks:
-        worker = by_name[spec.agent]
+        if spec.key not in workers:
+            continue
+        worker = workers[spec.key]
+        model = await allowed_pick(db, worker, spec.model) if worker is not None else spec.model
         task = Task(
-            user_id=orchestrator.user_id,
+            user_id=parent_task.user_id,
             title=spec.title,
             description=with_spec(spec.instructions, plan),
             task_type=TaskType.SUBTASK.value,
             status=TaskStatus.CREATED.value,
             priority=parent_task.priority,
-            agent_id=worker.id,
+            agent_id=worker.id if worker is not None else None,
             parent_task_id=parent_task.id,
             created_by="agent",
             depends_on=[],
@@ -190,9 +268,9 @@ async def create_subtasks(
                 "key": spec.key,
                 "assigned": True,
                 "root_run": str(root),
-                "specialization": worker.specialization,
+                "specialization": worker.specialization if worker is not None else None,
                 # the model the Orchestrator picked for this part (runtimes/native.py)
-                **({"model_config_id": spec.model} if spec.model else {}),
+                **({"model_config_id": model} if model else {}),
                 **({"pictures": spec.pictures} if spec.pictures else {}),
             },
         )
@@ -200,7 +278,12 @@ async def create_subtasks(
         tasks_by_key[spec.key] = task
     await db.flush()
     for spec in plan.subtasks:
-        tasks_by_key[spec.key].depends_on = [str(tasks_by_key[k].id) for k in spec.depends_on]
+        if spec.key in tasks_by_key:
+            tasks_by_key[spec.key].depends_on = [
+                str(tasks_by_key[k].id) if k in tasks_by_key else done[k]
+                for k in spec.depends_on
+                if k in tasks_by_key or k in done
+            ]
     for task in tasks_by_key.values():
         await bus.emit(
             db,

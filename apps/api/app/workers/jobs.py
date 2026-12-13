@@ -15,14 +15,17 @@ from app.core.redis import create_redis
 from app.events import outbox
 from app.events.bus import EventPublisher, set_publisher
 from app.orchestrator import mock_script  # noqa: F401 — registers offline mock replies
+from app.orchestrator.plan_approval import expire_plan_approvals
 from app.orchestrator.runtime import OrchestratorRuntime
 from app.orchestrator.scheduler import after_task as scheduler_after_task
+from app.orchestrator.scheduler import sweep_plans
 from app.providers.gateway import ModelGateway
 from app.push.dispatcher import push_sender
 from app.runtimes.native import NativeRuntime
 from app.sandbox.base import Sandbox
 from app.sandbox.client import RunnerSandbox
 from app.services.approvals import expire_due
+from app.services.chat_stream import ChatStreamManager
 from app.services.schedules import run_due as run_due_schedules
 from app.services.workspaces import clean_task_workspaces
 from app.tasks.queue import TaskEnqueuer, TaskQueue
@@ -85,6 +88,8 @@ async def startup(ctx: dict[str, Any]) -> None:
         queue=queue,
         gateway=gateway,
         executor=build_executor(db, gateway, settings, queue),
+        # Telegram answers are chat answers written here (outreach/telegram_chat.py).
+        chat_streams=ChatStreamManager(db.sessionmaker, gateway),
     )
     await recover(db.sessionmaker, queue)
     from app.videos.pipeline import recover_renders
@@ -94,6 +99,7 @@ async def startup(ctx: dict[str, Any]) -> None:
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
+    await ctx["chat_streams"].shutdown()
     await ctx["queue"].close()
     await ctx["redis"].aclose()
     await ctx["db"].dispose()
@@ -126,10 +132,15 @@ async def sweep(ctx: dict[str, Any]) -> None:
     expired = await expire_due(ctx["db"].sessionmaker, ctx["queue"])
     if expired:
         logger.info("approvals_expired", extra={"count": expired})
+    plans = await expire_plan_approvals(ctx["db"].sessionmaker, settings)
+    if plans:
+        logger.info("plan_approvals_expired", extra={"count": plans})
     # Agents asking agents: late questions withdrawn, answers delivered, waiting ones started.
     moved = await team.sweep(ctx["db"].sessionmaker, ctx["queue"])
     if moved:
         logger.info("agent_questions_moved", extra={"count": moved})
+    # Plans waiting for parts that ended without a run, or for agents freed elsewhere.
+    await sweep_plans(ctx["db"].sessionmaker, ctx["queue"])
     # Tasks waiting in line for their agent (a missed hook, a restart): started when free.
     await waiting.advance(ctx["db"].sessionmaker, ctx["queue"])
 
@@ -201,10 +212,12 @@ async def outreach(ctx: dict[str, Any]) -> None:
 
 async def telegram_poll(ctx: dict[str, Any]) -> None:
     """Every 10 seconds: messages the owner wrote to their moloko bot in Telegram."""
-    from app.outreach.engine import poll_telegram
+    from app.outreach.telegram_chat import poll_telegram
 
     if ctx["settings"].outreach_enabled:
-        await poll_telegram(ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"])
+        await poll_telegram(
+            ctx["db"].sessionmaker, ctx["gateway"], ctx["settings"], ctx["chat_streams"]
+        )
 
 
 async def github_login(ctx: dict[str, Any]) -> None:

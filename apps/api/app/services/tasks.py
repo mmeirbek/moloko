@@ -371,6 +371,7 @@ class TaskService:
                     "continued_from",
                     "workspace_task_id",
                     "continuation",
+                    "continue_plan",
                     "in_line_since",
                     "chat_message_id",
                 )
@@ -408,7 +409,8 @@ class TaskService:
         cancelled: steps already done are not repeated and the agent is told why it stopped.
         Completed: the owner replied to the result in the task's chat (``instruction`` is
         required) and the agent goes on from its answer. An agent without a saved
-        conversation (the Orchestrator) gets the chat so far in its task text instead."""
+        conversation (the Orchestrator) gets the chat so far in its task text instead; a failed or
+        cancelled plan keeps its saved plan and finished parts (``continue_plan``)."""
         old = await self.get(user_id, task_id)
         status = TaskStatus(old.status)
         if status not in (TaskStatus.FAILED, TaskStatus.CANCELLED, TaskStatus.COMPLETED):
@@ -439,7 +441,14 @@ class TaskService:
         if pictures:  # a fresh run sees every picture of the task's chat in its first turn
             extra["pictures"] = [*extra.get("pictures", []), *pictures]
             extra["files"] = list(dict.fromkeys([*extra.get("files", []), *pictures]))
-        if old_run is not None and saved and old.agent_id is not None:
+        if (
+            old_run is not None
+            and status != TaskStatus.COMPLETED
+            and await _has_parts(self.db, old)
+        ):
+            # a plan: the same plan goes on, only the parts that did not finish run again
+            extra["continue_plan"] = str(old_run.id)
+        elif old_run is not None and saved and old.agent_id is not None:
             # it goes on from the old run's conversation (set when the run is created, also
             # after waiting in line for its agent); otherwise a fresh run that knows the chat
             extra["continuation"] = {
@@ -448,7 +457,7 @@ class TaskService:
                 "pictures": pictures,
             }
         task.extra = extra
-        if "continuation" not in extra:
+        if "continuation" not in extra and "continue_plan" not in extra:
             if task.agent_id is not None:
                 task, _ = await self.start(user_id, task.id)
             else:
@@ -545,12 +554,15 @@ async def deliver_note(db: AsyncSession, task: Task, note: dict[str, Any]) -> No
 
 async def after_cancel(db: AsyncSession, queue: TaskEnqueuer | None, user_id: uuid.UUID) -> None:
     """Questions between agents (agent_ask): a cancelled question answers its asker with an
-    error, a cancelled asker frees the agents it asked; the freed agent takes the next task
-    waiting in line for it — now, not at the next sweep."""
+    error, a cancelled asker frees the agents it asked; plans whose parts ended or whose agents
+    are free move on; the freed agent takes the next task waiting in line for it — now, not
+    at the next sweep."""
     from app.agents import waiting
     from app.agents.team import after_change  # team → tasks at import time
+    from app.orchestrator import scheduler  # scheduler → tasks at import time
 
     await after_change(db, queue, user_id)
+    await scheduler.after_change(db, queue, user_id)
     await waiting.after_change(db, queue, user_id)
 
 
@@ -610,6 +622,16 @@ async def prepare_start(
     return run
 
 
+async def _has_parts(db: AsyncSession, task: Task) -> bool:
+    """The task is a plan that gave out parts (an Orchestrator's delegated plan)."""
+    row = await db.execute(
+        select(Task.id)
+        .where(Task.parent_task_id == task.id, Task.task_type == TaskType.SUBTASK.value)
+        .limit(1)
+    )
+    return row.first() is not None
+
+
 def _take_pending_notes(task: Task, run: AgentRun) -> None:
     """Notes the owner wrote while the task waited go to the run's inbox: the agent reads
     them before its first step."""
@@ -631,6 +653,10 @@ async def _continue_from(db: AsyncSession, task: Task, run: AgentRun) -> None:
         note_pictures,
     )
 
+    if (task.extra or {}).get("continue_plan"):  # a plan goes on (orchestrator/runtime.py)
+        run.phase = "continue_plan"
+        run.state = {**(run.state or {}), "continue_plan": task.extra["continue_plan"]}
+        return
     plan = (task.extra or {}).get("continuation")
     if not isinstance(plan, dict) or not plan.get("run"):
         return

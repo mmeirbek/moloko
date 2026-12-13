@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -30,13 +30,19 @@ class OutreachSettings(BaseModel):
 
     enabled: bool = True
     timezone: str = "UTC"
+    timezone_chosen: bool = Field(
+        False,
+        description="The owner set the time zone; the app never replaces it with the device's",
+    )
     interval_minutes: int = Field(60, ge=15, le=24 * 60)
     quiet_start: str = "22:00"
     quiet_end: str = "08:00"
     daily_cap: int = Field(3, ge=0, le=20)
     digest_enabled: bool = True
     digest_time: str = "08:30"
-    telegram: bool = Field(False, description="Also send to Telegram (when connected)")
+    telegram: bool = Field(
+        False, description="Also send to Telegram (switched on when the chat is linked)"
+    )
     pause_until: date | None = Field(None, description="'Don't write today': silent until then")
 
     @field_validator("timezone")
@@ -66,6 +72,9 @@ class OutreachState(BaseModel):
     telegram_link_code: str | None = None
     # When the digest last listed the help rules learned that week.
     help_week_at: datetime | None = None
+    # Telegram answered getUpdates with 409: another program polls the same bot token.
+    telegram_conflicts: int = 0
+    telegram_conflict_at: datetime | None = None
 
 
 async def _row(db: AsyncSession, user_id: uuid.UUID, key: str, lock: bool) -> SystemSetting | None:
@@ -129,11 +138,18 @@ def sent_today(s: OutreachSettings, state: OutreachState, now: datetime) -> int:
     return state.sent_count if state.sent_date == local_now(s, now).date() else 0
 
 
+def paused(s: OutreachSettings, now: datetime) -> bool:
+    """The owner's "don't write today": silent until the end of ``pause_until`` (local)."""
+    return s.pause_until is not None and local_now(s, now).date() <= s.pause_until
+
+
 def digest_due(s: OutreachSettings, state: OutreachState, now: datetime) -> bool:
     local = local_now(s, now)
     return (
         s.enabled
         and s.digest_enabled
+        and not in_quiet_hours(s, now)
+        and not paused(s, now)
         and state.digest_date != local.date()
         and local.time() >= _hm(s.digest_time)
         # a digest more than 3 hours late (the server was off) is skipped for the day
@@ -144,13 +160,33 @@ def digest_due(s: OutreachSettings, state: OutreachState, now: datetime) -> bool
 
 
 def check_due(s: OutreachSettings, state: OutreachState, now: datetime) -> bool:
-    local_day = local_now(s, now).date()
-    if not s.enabled or s.daily_cap == 0 or in_quiet_hours(s, now):
-        return False
-    if s.pause_until is not None and local_day <= s.pause_until:
+    if not s.enabled or s.daily_cap == 0 or in_quiet_hours(s, now) or paused(s, now):
         return False
     if sent_today(s, state, now) >= s.daily_cap:
         return False
     if state.last_check_at is None:
         return True
     return (now - state.last_check_at).total_seconds() >= s.interval_minutes * 60
+
+
+# Telegram keeps one getUpdates reader per bot: a second one gets 409 "Conflict: terminated by
+# other getUpdates request", and each update goes to whichever reader asked first.
+CONFLICT_REPEATS = 3
+CONFLICT_WINDOW = timedelta(minutes=15)
+
+
+def note_telegram_conflict(state: OutreachState, now: datetime) -> bool:
+    """Count one 409. True exactly when the conflicts just became "repeated" (log it once)."""
+    at = state.telegram_conflict_at
+    if at is None or now - at > CONFLICT_WINDOW:
+        state.telegram_conflicts = 0
+    state.telegram_conflicts += 1
+    state.telegram_conflict_at = now
+    return state.telegram_conflicts == CONFLICT_REPEATS
+
+
+def telegram_conflict(state: OutreachState, now: datetime) -> bool:
+    """Another program reads this bot (409 again and again within the last 15 minutes)."""
+    at = state.telegram_conflict_at
+    recent = at is not None and now - at <= CONFLICT_WINDOW
+    return recent and state.telegram_conflicts >= CONFLICT_REPEATS

@@ -3,8 +3,9 @@
 Additions where the spec is silent (see docs/decisions.md):
 * agent ``<active> → idle`` = "stop" (task cancelled or engine stopped);
 * agent ``failed → idle`` for persistent agents (the next run starts from idle);
-* task ``running → queued`` (restart recovery: safe to resume) and
-  ``waiting → queued`` (user resumed a paused / waiting task).
+* task ``running → queued`` (restart recovery: safe to resume),
+  ``waiting → queued`` (user resumed a paused / waiting task) and
+  ``queued → waiting`` (its agent was paused before the task started).
 """
 
 from __future__ import annotations
@@ -88,7 +89,7 @@ _AGENT: dict[AgentStatus, frozenset[AgentStatus]] = {
 
 _TASK: dict[TaskStatus, frozenset[TaskStatus]] = {
     TaskStatus.CREATED: frozenset({TaskStatus.QUEUED, TaskStatus.CANCELLED}),
-    TaskStatus.QUEUED: frozenset({TaskStatus.RUNNING, TaskStatus.CANCELLED}),
+    TaskStatus.QUEUED: frozenset({TaskStatus.RUNNING, TaskStatus.WAITING, TaskStatus.CANCELLED}),
     TaskStatus.RUNNING: frozenset(
         {
             TaskStatus.COMPLETED,

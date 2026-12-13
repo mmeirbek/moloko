@@ -228,15 +228,22 @@ class OpenAIProvider:
 
     async def transcribe(
         self, audio: bytes, filename: str, model: str, language: str | None = None
-    ) -> str:
+    ) -> tuple[str, Usage | None]:
+        """The text, and the tokens billed (None for a model billed by the minute)."""
         try:
             kwargs: dict[str, Any] = {"model": model, "file": (filename, audio)}
             if language:
                 kwargs["language"] = language
             resp = await self._client.audio.transcriptions.create(**kwargs)
-            return str(getattr(resp, "text", "") or "")
         except openai.OpenAIError as exc:
             raise _map_error(exc) from exc
+        billed: Any = getattr(resp, "usage", None)
+        used = (
+            Usage(input_tokens=billed.input_tokens, output_tokens=billed.output_tokens)
+            if getattr(billed, "type", None) == "tokens"
+            else None
+        )
+        return str(getattr(resp, "text", "") or ""), used
 
     async def speak(
         self, text: str, model: str, voice: str, instructions: str | None = None

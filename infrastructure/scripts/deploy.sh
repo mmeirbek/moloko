@@ -7,7 +7,8 @@
 # images (including PostgreSQL+pgvector, the agents' sandbox and browser), start everything,
 # wait until every service is healthy, then say what (if anything) is left to do.
 # Options (environment): NO_PULL=1 (keep the current code), NO_BROWSER=1 (skip the
-# browser image), NO_BACKUP=1 (skip the backup before an update — not recommended).
+# browser image), NO_BACKUP=1 (skip the backup before an update — not recommended),
+# BUILD_CACHE_GB=10 (Docker build cache kept after a deploy; also read from .env).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -64,12 +65,19 @@ fi
 
 # --- 4. build -----------------------------------------------------------------------------------
 say "Сборка образов (первый раз — несколько минут)"
-docker compose build --pull
+# A Wi-Fi switch or a registry hiccup breaks a build for a few seconds: try once more.
+compose_retry() {
+  docker compose "$@" && return 0
+  warn "Сборка не удалась — пробую ещё раз через 30 секунд"
+  sleep 30
+  docker compose "$@"
+}
+compose_retry build --pull
 # The image agents' commands run in (Python + Node.js + git): without it terminal_run fails.
-docker compose --profile sandbox-image build --pull sandbox-image \
+compose_retry --profile sandbox-image build --pull sandbox-image \
   || warn "Образ песочницы не собрался: агенты не смогут выполнять команды (terminal_run). Запустите скрипт ещё раз позже."
 if [[ "${NO_BROWSER:-0}" != "1" ]]; then
-  docker compose --profile browser build --pull browser \
+  compose_retry --profile browser build --pull browser \
     || warn "Образ браузера не собрался: агенты не смогут открывать сайты, PDF — через печать браузера. Запустите скрипт ещё раз позже."
 fi
 
@@ -105,7 +113,26 @@ port="$(env_value HTTP_PORT)"; port="${port:-8080}"
 curl -fsS "http://127.0.0.1:$port/api/v1/health" >/dev/null || fail "Сайт не отвечает на 127.0.0.1:$port."
 echo "Сайт отвечает на 127.0.0.1:$port ✓"
 
-# --- 6. what is left ---------------------------------------------------------------------------
+# --- 6. clean up ----------------------------------------------------------------------------
+# Prunes are Docker-wide, so they also reach other compose projects on this host: only
+# dangling images (no tag, no container) and build cache are removed, which no project needs
+# (a build without cache just takes longer). Volumes hold data and are never removed here.
+cache_gb="${BUILD_CACHE_GB:-$(env_value BUILD_CACHE_GB)}"
+case "$cache_gb" in "" | *[!0-9]*) cache_gb=10 ;; esac
+say "Уборка Docker: старые образы и кэш сборки сверх ${cache_gb} ГБ"
+docker image prune -f >/dev/null || warn "Не удалось удалить старые образы (docker image prune)."
+# --max-used-space: current Docker (buildx); --keep-storage: older Docker.
+docker builder prune -f --max-used-space "${cache_gb}GB" >/dev/null 2>&1 \
+  || docker builder prune -f --keep-storage "${cache_gb}GB" >/dev/null \
+  || warn "Не удалось почистить кэш сборки (docker builder prune)."
+volumes="$(docker volume ls -q -f dangling=true 2>/dev/null | wc -l || true)"
+if (( volumes > 0 )); then
+  echo "Томов Docker, которые не использует ни один контейнер: $volumes. Сами они не удаляются."
+  echo "  Посмотреть: docker volume ls -f dangling=true"
+  echo "  Удалить безымянные: docker volume prune   (именованные тома с данными остаются; с -a удалит и их — осторожно)"
+fi
+
+# --- 7. what is left ---------------------------------------------------------------------------
 say "Что осталось сделать"
 todo=0
 owner="$(docker compose exec -T backend python -m app.cli has-owner 2>/dev/null || true)"

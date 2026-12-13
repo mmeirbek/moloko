@@ -68,6 +68,14 @@ export function CostsView() {
         </Button>
       </div>
 
+      {isThisMonth && data.paid_provider && !data.budget.chosen && (
+        <p role="status" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" data-testid="default-budget-notice">
+          {data.budget.monthly_limit_usd !== null
+            ? t("defaultLimitNotice", { limit: usd(data.budget.monthly_limit_usd, locale) })
+            : t("noLimitNotice")}
+        </p>
+      )}
+
       <div className="grid gap-4 md:grid-cols-3">
         <CardBoundary>
           <SpentTile data={data} locale={locale} isThisMonth={isThisMonth} />

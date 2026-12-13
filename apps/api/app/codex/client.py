@@ -5,14 +5,14 @@ them is never logged; prompts are never logged either."""
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import httpx2
 
 from app.core.config import Settings
-from app.providers.base import ErrorKind, ImagePart, ModelInfo, ProviderError
+from app.providers.base import ErrorKind, ImagePart, ModelInfo, ProviderError, RemoteTools
 
 
 @dataclass(frozen=True)
@@ -77,18 +77,6 @@ class CodexClient:
             raise ProviderError("unavailable", resp.text[:200], provider="codex")
         return [ModelInfo(id=m["id"], display_name=m.get("name")) for m in resp.json()]
 
-    async def set_github(self, token: str | None, login: str | None) -> None:
-        """Give Codex the owner's GitHub access (or take it away)."""
-        try:
-            async with self._client(20) as client:
-                resp = await client.put("/v1/github", json={"token": token, "login": login})
-        except httpx2.HTTPError as exc:
-            raise ProviderError("unavailable", str(exc)[:200], provider="codex") from None
-        if resp.status_code != 200:
-            raise ProviderError(
-                "unavailable", f"codex /v1/github: {resp.status_code}", provider="codex"
-            )
-
     async def steer(self, thread_id: str, text: str) -> bool:
         """The owner's note into Codex's turn in progress; False when there is none (or the
         service runs ``codex exec``): the note then goes as the next turn."""
@@ -113,15 +101,27 @@ class CodexClient:
         thread_id: str | None,
         wait_seconds: int | None = None,
         images: Sequence[ImagePart] = (),
-    ) -> AsyncIterator[dict[str, Any]]:
+        own_tools: bool = True,
+        mcp: RemoteTools | None = None,
+        git: RemoteTools | None = None,
+        git_user: str | None = None,
+    ) -> AsyncGenerator[dict[str, Any], None]:
         """Codex's events (``codex exec --json``), then ``{"type": "moloko.exit", ...}``.
-        Leaving the iteration early (a stop) ends the run in the service."""
+        Leaving the iteration early (a stop) ends the run in the service. ``own_tools`` false:
+        a plain model reply (no shell); ``mcp``: moloko's tools for this run; ``git``: moloko's
+        git proxy and the task's key, ``git_user`` the owner's GitHub login for commits."""
         body: dict[str, Any] = {
             "cwd": cwd,
             "prompt": prompt,
             "model": model,
             "thread_id": thread_id,
         }
+        if not own_tools:
+            body["own_tools"] = False
+        if mcp is not None:
+            body["mcp"] = {"url": mcp.url, "key": mcp.key}
+        if git is not None:
+            body["git"] = {"url": git.url, "key": git.key, "name": git_user}
         if wait_seconds is not None:
             body["wait_seconds"] = wait_seconds
         if images:  # the pictures of the prompt, after its text
@@ -133,7 +133,8 @@ class CodexClient:
             ):
                 if resp.status_code != 200:
                     detail = (await resp.aread()).decode(errors="replace")[:200]
-                    kind: ErrorKind = "auth_failed" if resp.status_code == 401 else "unavailable"
+                    kinds: dict[int, ErrorKind] = {401: "auth_failed", 409: "busy"}
+                    kind = kinds.get(resp.status_code, "unavailable")
                     raise ProviderError(kind, detail, provider="codex")
                 async for line in resp.aiter_lines():
                     if not line.strip():

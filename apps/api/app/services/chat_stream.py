@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from redis.asyncio import Redis
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -28,7 +29,7 @@ from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
 from app.providers.gateway import ModelGateway, ModelTarget, estimate_cost
 from app.schemas.chat import MessageOut
 from app.services import chat_memory
-from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents
+from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents, without_marker
 from app.services.chat_tools_loop import Hooks, add_usage
 from app.services.chat_tools_loop import answer as answer_with_tools
 from app.services.voice_emotions import EmotionFilter
@@ -111,9 +112,12 @@ class ChatStreamManager:
         *,
         hook: EventHook | None = None,
         task_queue: Callable[[], TaskEnqueuer | None] | None = None,
+        redis: Redis | None = None,
     ) -> None:
         self.sessionmaker = sessionmaker
         self.gateway = gateway
+        # Where a Claude Code answer's memory tools are bound to its key (chat_mcp_memory).
+        self.redis = redis
         self.hook = hook
         # The job queue for hand-offs of messages answered from the line (read when needed:
         # tests swap it after startup).
@@ -417,8 +421,9 @@ class ChatStreamManager:
     async def _run(self, state: StreamState, target: ModelTarget, request: ChatRequest) -> None:
         try:
             result = await self._answer(state, target, request)
-            if result is not None and result.tool_calls and not state.text.strip():
-                # The model only kept calling tools: no answer to show (never a blank success).
+            silent = result is not None and not (result.text or "").strip()
+            if result is not None and not state.text.strip() and (result.tool_calls or silent):
+                # No answer to show: never a blank success.
                 await self._finish(
                     state,
                     target,
@@ -427,6 +432,12 @@ class ChatStreamManager:
                     error=(
                         "memory_tool_steps",
                         "The model kept searching memory without answering. Ask again.",
+                        new_error_id(),
+                    )
+                    if result.tool_calls
+                    else (
+                        "empty_answer",
+                        "The model sent an empty answer. Ask again.",
                         new_error_id(),
                     ),
                 )
@@ -541,6 +552,7 @@ class ChatStreamManager:
                 new_error_id(),
             )
             status, text = "failed", ""
+        text = without_marker(text)
         values: dict[str, Any] = {"status": status, "content": text, "completed_at": now}
         if result is not None:
             total = add_usage(state.earlier, result.usage)  # every step of the answer

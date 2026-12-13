@@ -13,6 +13,7 @@ ErrorKind = Literal[
     "rate_limited",
     "timeout",
     "unavailable",
+    "busy",
     "bad_request",
     "model_not_found",
     "cancelled",
@@ -138,6 +139,8 @@ ERROR_MESSAGES: dict[str, str] = {
     "rate_limited": "The provider is rate-limiting requests. Try again in a moment.",
     "timeout": "The provider did not answer in time.",
     "unavailable": "The provider is unavailable right now. Try again later.",
+    # One run at a time (Claude Code, Codex): never retried, the run in the way may take long.
+    "busy": "The model is busy with another run. Send it again when that run has finished.",
     "bad_request": "The provider rejected the request.",
     "model_not_found": "The provider does not know this model.",
     "cancelled": "The request was cancelled.",

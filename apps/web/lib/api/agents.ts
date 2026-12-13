@@ -21,6 +21,7 @@ import type {
   TaskFileOut,
   TaskOut,
   TaskPage,
+  TaskUpdate,
   TurnOut,
   CheckpointFileOut,
   CheckpointOut,
@@ -33,6 +34,7 @@ export const agentKeys = {
   all: ["agents"] as const,
   detail: (id: string) => ["agents", id] as const,
   tasks: (id: string) => ["tasks", "agent", id] as const,
+  taskPages: (id: string) => ["tasks", "agent-pages", id] as const,
   templates: (locale: string) => ["agents", "templates", locale] as const,
   archived: ["agents", "archived"] as const,
   fullAccessForAll: ["agents", "full-access"] as const,
@@ -43,6 +45,7 @@ export const agentKeys = {
 export const taskKeys = {
   all: ["tasks"] as const,
   list: (filter: string, q: string) => ["tasks", "list", filter, q] as const,
+  first: ["tasks", "first"] as const,
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
   turns: (id: string) => ["tasks", "turns", id] as const,
@@ -123,14 +126,19 @@ export const removeStandingApproval = (agentId: string, ruleId: string) =>
 export const agentAction = (id: string, action: "pause" | "resume" | "stop") =>
   api.request<AgentOut>(`/agents/${id}/${action}`, { method: "POST" });
 
-export function listTasks(filter: string, q: string, signal?: AbortSignal) {
-  const params = new URLSearchParams({ status: filter, limit: "100" });
+export const TASK_PAGE = 50;
+
+/** One page of tasks (newest first); pass the previous page's `next_cursor` for the next one. */
+export function listTasks(filter: string, q: string, cursor: string | null, signal?: AbortSignal) {
+  const params = new URLSearchParams({ status: filter, limit: String(TASK_PAGE) });
   if (q) params.set("q", q);
+  if (cursor) params.set("cursor", cursor);
   return api.request<TaskPage>(`/tasks?${params}`, { signal });
 }
-/** Task history of one agent (newest first). */
-export function listAgentTasks(agentId: string, signal?: AbortSignal) {
-  const params = new URLSearchParams({ status: "all", agent_id: agentId, limit: "100" });
+/** Task history of one agent (newest first), page by page. */
+export function listAgentTasks(agentId: string, cursor: string | null, signal?: AbortSignal) {
+  const params = new URLSearchParams({ status: "all", agent_id: agentId, limit: String(TASK_PAGE) });
+  if (cursor) params.set("cursor", cursor);
   return api.request<TaskPage>(`/tasks?${params}`, { signal });
 }
 export const getTask = (id: string, signal?: AbortSignal) => api.request<TaskDetail>(`/tasks/${id}`, { signal });
@@ -153,6 +161,8 @@ export const checkpointPatch = (id: string, checkpointId: string, path: string, 
 export const revertCheckpoint = (id: string, checkpointId: string) =>
   api.request<CheckpointOut | null>(`/tasks/${id}/checkpoints/${checkpointId}/revert`, { method: "POST" });
 export const createTask = (body: TaskCreate) => api.request<TaskOut>("/tasks", { method: "POST", body });
+export const updateTask = (id: string, body: TaskUpdate) =>
+  api.request<TaskOut>(`/tasks/${id}`, { method: "PATCH", body });
 export const cancelTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/cancel`, { method: "POST" });
 export const retryTask = (id: string) => api.request<TaskOut>(`/tasks/${id}/retry`, { method: "POST" });
 /** A new attempt that starts from where the stopped task stopped (optional instruction from the owner). */

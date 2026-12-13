@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +31,14 @@ from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
-from app.services import chat_github, chat_memory, voice_chat, voice_emotions
+from app.services import (
+    chat_github,
+    chat_mcp_memory,
+    chat_memory,
+    owner_settings,
+    voice_chat,
+    voice_emotions,
+)
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
@@ -62,7 +69,7 @@ class InvalidAttachment(AppError):
 
 
 # Which memory tools an answer gets: none, search only, or search and writing.
-MemoryTools = Literal["search", "write"] | None
+MemoryTools = chat_tools.Offer
 
 # Our text (instructions): the numbers themselves are on the fenced data blocks.
 CITE_INSTRUCTION = (
@@ -80,11 +87,13 @@ async def chat_system_prompt(
     hand_off: bool = False,
     persona_id: uuid.UUID | None = None,
     memory_tools: MemoryTools = None,
+    no_tools_note: bool = False,
     cite: bool = False,
     github: str = "",
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
-    the agents, when to use the memory tools, what it can do on GitHub (``github``:
+    the agents, when to use the memory tools (``no_tools_note``: that this answer has none),
+    what it can do on GitHub (``github``:
     services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
     system prompt). History and attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
@@ -99,7 +108,11 @@ async def chat_system_prompt(
         role,
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
-        chat_tools.instruction(memory_tools == "write") if memory_tools else "",
+        chat_tools.instruction(memory_tools == "write")
+        if memory_tools
+        else chat_tools.INSTRUCTION_NONE
+        if no_tools_note
+        else "",
         github,
         CITE_INSTRUCTION if cite else "",
     ]
@@ -164,6 +177,8 @@ async def chat_prompt(
                 hand_off=hand_off,
                 persona_id=persona_id,
                 memory_tools=memory_tools,
+                # The tools are on, but not for this answer: it must not claim it saved.
+                no_tools_note=settings.chat_memory_tools and not memory_tools,
                 cite=cite and bool(owner.facts or sources),
                 github=github,
             ),
@@ -176,19 +191,6 @@ async def chat_prompt(
     return BuiltPrompt(system, owner, sources)
 
 
-async def memory_tools_for(
-    db: AsyncSession, settings: Settings, conv: Conversation, target: ModelTarget
-) -> MemoryTools:
-    """Which memory tools this chat's answer gets (memory/chat_tools.py): none when off or
-    when the model runs its own agent (Codex, Claude Code); writing only while learning is
-    on in the chat and in Settings."""
-    from app.providers.registry import runs_app_tools
-
-    if not settings.chat_memory_tools or not runs_app_tools(target.provider_kind):
-        return None
-    return "write" if await chat_tools.writes_allowed(db, settings, conv) else "search"
-
-
 def make_title(content: str, max_chars: int) -> str:
     line = " ".join(content.split())
     return line if len(line) <= max_chars else line[: max_chars - 1].rstrip() + "…"
@@ -197,23 +199,6 @@ def make_title(content: str, max_chars: int) -> str:
 def _chunks[T](items: Sequence[T], size: int = 5000) -> list[Sequence[T]]:
     """Long id lists are queried in parts (PostgreSQL takes at most 32767 parameters)."""
     return [items[i : i + size] for i in range(0, len(items), size)]
-
-
-def _viewable(a: Attachment) -> bool:
-    """A picture the model can be shown: an old row with its bytes, or a prepared file."""
-    return a.kind == att.IMAGE and (a.model_path is not None if a.storage_path else True)
-
-
-def _read_or_none(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except OSError:
-        return None
-
-
-def _remove_with_copies(path: Path) -> None:
-    for item in path.parent.glob(f"{path.name}*"):
-        item.unlink(missing_ok=True)
 
 
 class ChatService:
@@ -445,7 +430,7 @@ class ChatService:
             await self.db.commit()
         except BaseException:
             await asyncio.to_thread(received.path.unlink, missing_ok=True)
-            await asyncio.to_thread(_remove_with_copies, final)
+            await asyncio.to_thread(att.remove_with_copies, final)
             raise
         return attachment
 
@@ -573,7 +558,7 @@ class ChatService:
         for a in images:
             if not (a.storage_path and a.model_path):
                 continue
-            data = await asyncio.to_thread(_read_or_none, self.store.resolve(a.model_path))
+            data = await asyncio.to_thread(att.read_or_none, self.store.resolve(a.model_path))
             if data:
                 sniffed = att.sniff(data[:16])
                 media = sniffed[1] if sniffed else a.content_type
@@ -602,9 +587,9 @@ class ChatService:
         )
         texts = await self._texts(allocation)
 
-        current = [a for a in files if _viewable(a)][: settings.chat_images_per_request]
+        current = [a for a in files if att.viewable(a)][: settings.chat_images_per_request]
         room = min(settings.chat_context_images, settings.chat_images_per_request) - len(current)
-        past = [a for m in history for a in history_files.get(m.id, []) if _viewable(a)]
+        past = [a for m in history for a in history_files.get(m.id, []) if att.viewable(a)]
         parts = await self._image_parts([*current, *(past[-room:] if room > 0 else [])])
 
         shown: dict[uuid.UUID, Shown] = {}
@@ -612,9 +597,9 @@ class ChatService:
             for a in group:
                 if a.kind == att.IMAGE:
                     # A past picture that is no longer re-sent keeps its tag as it was sent.
-                    sent_before = group is not files and _viewable(a)
+                    sent_before = group is not files and att.viewable(a)
                     state = "shown" if a.id in parts or sent_before else None
-                    if state is None and _viewable(a):
+                    if state is None and att.viewable(a):
                         state = "omitted"
                     shown[a.id] = Shown(image=state)
                 else:
@@ -664,13 +649,17 @@ class ChatService:
         queue: TaskEnqueuer | None = None,
         emotion_tags: bool = False,
         voice: bool = False,
+        wait_in_line: bool = True,
+        cite: bool = True,
     ) -> tuple[Message, Message | None, StreamState | None]:
         """Send a message. While an answer is being written the message waits in line
         (owner: several messages in a row — status ``queued``) and is answered by itself
         right after it (``answer_next``); then the assistant message and stream are None.
-        ``emotion_tags``: voice mode wants the feeling of the answer (issue #104); a message
-        that waits in line is answered without them. ``voice``: a spoken answer
-        (services/voice_chat.py), likewise only when answered at once."""
+        ``wait_in_line=False`` (Telegram, which must get its own answer back): refused with
+        ``GenerationInProgress`` instead. ``emotion_tags``: voice mode wants the feeling of
+        the answer (issue #104); a message that waits in line is answered without them.
+        ``voice``: a spoken answer (services/voice_chat.py), likewise only when answered at
+        once. ``cite``: [n] source marks (the web renders them; Telegram would not)."""
         started = time.monotonic()
         # Row lock: two concurrent sends to one conversation are serialised here.
         conv = await self._lock_conversation(user_id, conversation_id)
@@ -681,6 +670,8 @@ class ChatService:
         )
         now = datetime.now(UTC)
         if await self._busy(conversation_id):
+            if not wait_in_line:
+                raise GenerationInProgress()
             waiting = Message(
                 conversation_id=conversation_id,
                 user_id=user_id,
@@ -738,6 +729,7 @@ class ChatService:
             queue,
             emotion_tags,
             voice,
+            cite,
         )
         if voice:
             ms = round((time.monotonic() - started) * 1000)
@@ -841,6 +833,7 @@ class ChatService:
         queue: TaskEnqueuer | None,
         emotion_tags: bool = False,
         voice: bool = False,
+        cite: bool = True,
     ) -> tuple[Message, StreamState]:
         """Answer one owner message (new, or the next in line): history, recall and memory,
         then the stream. Commits."""
@@ -875,8 +868,16 @@ class ChatService:
             time_box=self.settings.chat_voice_recall_timeout_seconds if voice else None,
         )
         # Work goes to the agents by itself, with the message's files (task_files.py).
-        hand_off = self.settings.chat_auto_handoff and queue is not None
-        tools = await memory_tools_for(self.db, self.settings, conv, target)
+        mine = await owner_settings.effective(self.db, user_id, self.settings)
+        hand_off = mine.chat_auto_handoff and queue is not None
+        tools = await chat_tools.offered(
+            self.db,
+            self.settings,
+            conv,
+            target.provider_kind,
+            voice=voice,
+            mcp=streams.redis is not None,
+        )
         github = await chat_github.for_answer(
             self.db,
             self.settings,
@@ -899,7 +900,7 @@ class ChatService:
             now=now,
             memory_tools=tools,
             message=content,
-            cite=True,
+            cite=cite,
             github=github.instruction,
         )
         assistant_msg = Message(
@@ -943,6 +944,12 @@ class ChatService:
             if tools
             else None
         )
+        mcp_key = github.mcp_key
+        if memory is not None and chat_tools.over_mcp(self.settings, target.provider_kind):
+            assert streams.redis is not None
+            memory.github = mcp_key is not None
+            mcp_key = await chat_mcp_memory.bind(streams.redis, self.settings, memory)
+            memory = None  # Claude Code calls them itself, over MCP
 
         request = ChatRequest(
             model=target.model,
@@ -962,8 +969,8 @@ class ChatService:
             tools=memory.tools() if memory else (),
             voice=voice,
             chat=True,
-            remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), github.mcp_key)
-            if github.mcp_key
+            remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), mcp_key)
+            if mcp_key
             else None,
         )
         state = streams.start(

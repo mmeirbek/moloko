@@ -22,6 +22,7 @@ import {
   canHaveFullAccess,
   fromAgent,
   hasFullAccess,
+  isCliModel,
   toPayload,
   validate,
   type AgentFormValues,
@@ -87,6 +88,11 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
   const [saved, setSaved] = useState(false);
   const errors: FormErrors = validate(values, limits.data);
   const isOrchestrator = agent?.agent_type === "orchestrator";
+  const pickedModel = models.data?.find((m) => m.id === values.modelId);
+  // Claude Code and Codex do a task with their own shell, files and web: only with full access
+  // (the backend refuses otherwise; the Orchestrator only plans with it, without tools).
+  const cliNeedsFullAccess =
+    !isOrchestrator && !values.fullAccess && pickedModel !== undefined && isCliModel(pickedModel.provider_kind);
 
   const save = useMutation({
     mutationFn: () => (agent ? updateAgent(agent.id, toPayload(values)) : createAgent(toPayload(values))),
@@ -158,12 +164,17 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
             onChange={(e) => set("specialization", e.target.value)}
           />
         </Field>
-        <Field id={id("model")} label={ta("model")} hint={t("modelHint")}>
+        <Field
+          id={id("model")}
+          label={ta("model")}
+          hint={t("modelHint")}
+          error={cliNeedsFullAccess ? t(agent ? "cliNeedsFullAccess" : "cliNeedsFullAccessNew") : undefined}
+        >
           <select
             id={id("model")}
             value={values.modelId}
             onChange={(e) => set("modelId", e.target.value)}
-            className="h-10 bg-background px-2 text-sm pixel-frame pixel-sunken"
+            className="h-10 w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
           >
             <option value="">{ta("defaultModel")}</option>
             {models.data?.map((m) => (

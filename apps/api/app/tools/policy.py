@@ -43,7 +43,8 @@ from typing import Any
 import jsonschema
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.state import AutonomyLevel
+from app.agents.state import AgentType, AutonomyLevel
+from app.core.errors import AppError
 from app.models.agent import Agent
 from app.services.audit import AuditService
 from app.tools import standing
@@ -212,3 +213,26 @@ async def audit_decision(
             "run_id": str(run_id),
         },
     )
+
+
+class CliModelNeedsFullAccess(AppError):
+    status_code = 409
+    code = "cli_model_needs_full_access"
+    message = (
+        "Claude Code and Codex models work with full access: their own shell, files and web "
+        "inside their container, outside moloko's per-tool checks. Turn on «Полный доступ» "
+        "for this agent first, or choose another model."
+    )
+
+
+def check_cli_model(agent: Agent, provider_kind: str) -> None:
+    """An agent CLI (Claude Code, Codex) does an agent's task with its own tools, which
+    allowed_tools and the autonomy level cannot limit — so only an agent with «Полный доступ»
+    may work with one. The Orchestrator's own calls are plain replies without tools."""
+    from app.providers.registry import runs_app_tools  # registry → providers, not at import
+
+    if runs_app_tools(provider_kind) or agent.full_access:
+        return
+    if agent.agent_type == AgentType.ORCHESTRATOR.value:
+        return
+    raise CliModelNeedsFullAccess()

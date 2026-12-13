@@ -47,6 +47,7 @@ x-backend-env: &backend-env
   MAX_RETRIES_PER_STEP: ${MAX_RETRIES_PER_STEP:-2}
   MAX_PARALLEL_TOOL_CALLS: ${MAX_PARALLEL_TOOL_CALLS:-3}
   APPROVAL_TTL_MINUTES: ${APPROVAL_TTL_MINUTES:-60}
+  PLAN_APPROVAL_TTL_HOURS: ${PLAN_APPROVAL_TTL_HOURS:-24}
   AGENT_BUDGET_WARN_PERCENT: ${AGENT_BUDGET_WARN_PERCENT:-80}
   AGENT_MAX_OUTPUT_TOKENS: ${AGENT_MAX_OUTPUT_TOKENS:-16000}
   AGENT_MAX_CUT_OFFS: ${AGENT_MAX_CUT_OFFS:-3}
@@ -77,6 +78,7 @@ x-backend-env: &backend-env
   SANDBOX_PACKAGE_HOSTS: ${SANDBOX_PACKAGE_HOSTS:-registry.npmjs.org,pypi.org,files.pythonhosted.org,cdn.playwright.dev,playwright.download.prss.microsoft.com}
   SEARXNG_URL: ${SEARXNG_URL:-}
   WORKSPACE_TASK_TTL_DAYS: ${WORKSPACE_TASK_TTL_DAYS:-0}
+  BACKUP_HOUR: ${BACKUP_HOUR:-3}  # shown in Settings → System; the backup service runs at it
   MEMORY_CONTEXT_MAX_CHARS: ${MEMORY_CONTEXT_MAX_CHARS:-8000}
   MEMORY_ENTRY_MAX_CHARS: ${MEMORY_ENTRY_MAX_CHARS:-4000}
   # Chat files: any type/size/number (0 = no limit); stored in the `files` volume.
@@ -167,6 +169,7 @@ x-backend-env: &backend-env
   OUTREACH_MODEL: ${OUTREACH_MODEL-}
   CODING_SPEC_GATE: ${CODING_SPEC_GATE:-true}
   ALLOW_PAID_API_KEYS: ${ALLOW_PAID_API_KEYS:-true}
+  DEFAULT_MONTHLY_LIMIT_USD: ${DEFAULT_MONTHLY_LIMIT_USD-10}
   # Codex signed in with the owner's ChatGPT account (service `codex`); empty in .env = off
   CODEX_URL: ${CODEX_URL-http://codex:8095}
   CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}

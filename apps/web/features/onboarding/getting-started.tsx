@@ -42,7 +42,7 @@ export function GettingStarted({ className }: { className?: string }) {
 
   const { models, noModels } = usePickerModels();
   const chats = useQuery({ queryKey: chatKeys.list, queryFn: ({ signal }) => listChats(signal) });
-  const tasks = useQuery({ queryKey: taskKeys.list("all", ""), queryFn: ({ signal }) => listTasks("all", "", signal) });
+  const tasks = useQuery({ queryKey: taskKeys.first, queryFn: ({ signal }) => listTasks("all", "", null, signal) });
   const agents = useQuery({ queryKey: agentKeys.all, queryFn: ({ signal }) => listAgents(signal) });
 
   if (storedHidden || hiddenNow) return null;

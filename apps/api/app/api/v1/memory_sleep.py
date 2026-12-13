@@ -9,7 +9,6 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentAuth, DbSession, SettingsDep
 from app.schemas.memory_sleep import (
     ObservationOut,
-    ObservationStatus,
     SleepJournalOut,
     SleepRunOut,
 )
@@ -63,16 +62,6 @@ async def reject_merge(
     run_id: uuid.UUID, item_id: str, ctx: CurrentAuth, db: DbSession, settings: SettingsDep
 ) -> SleepRunOut:
     return await SleepService(db, settings).decide_merge(ctx.user.id, run_id, item_id, False)
-
-
-@router.get("/observations", response_model=list[ObservationOut])
-async def list_observations(
-    ctx: CurrentAuth,
-    db: DbSession,
-    settings: SettingsDep,
-    status: ObservationStatus | None = None,
-) -> list[ObservationOut]:
-    return await SleepService(db, settings).observations(ctx.user.id, status)
 
 
 @router.post(

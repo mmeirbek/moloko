@@ -5,7 +5,14 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentAuth, DbSession, SettingsDep
 from app.schemas.usage import BudgetIn, BudgetOut, CostSummary
 from app.services.audit import AuditService
-from app.services.usage import Budget, check_budget, get_budget, set_budget, summary
+from app.services.usage import (
+    Budget,
+    check_budget,
+    get_budget,
+    paid_provider_enabled,
+    set_budget,
+    summary,
+)
 
 router = APIRouter(prefix="/costs", tags=["costs"])
 
@@ -19,7 +26,11 @@ async def costs(
 ) -> CostSummary:
     data = await summary(db, ctx.user.id, month)
     return CostSummary.model_validate(
-        {**data, "agent_warn_percent": settings.agent_budget_warn_percent}
+        {
+            **data,
+            "agent_warn_percent": settings.agent_budget_warn_percent,
+            "paid_provider": await paid_provider_enabled(db, ctx.user.id, settings),
+        }
     )
 
 
@@ -61,4 +72,5 @@ async def update_budget(body: BudgetIn, ctx: CurrentAuth, db: DbSession) -> Budg
         hard_stop=budget.hard_stop,
         percent=data["budget"]["percent"],
         timezone=budget.timezone,
+        chosen=budget.chosen,
     )

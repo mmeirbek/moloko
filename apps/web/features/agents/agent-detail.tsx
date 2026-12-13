@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,39 +37,49 @@ import { StatusBadge } from "./status-badge";
 function AgentTasks({ agentId }: { agentId: string }) {
   const t = useTranslations("agents.detail");
   const format = useFormatter();
-  const tasks = useQuery({
-    queryKey: agentKeys.tasks(agentId),
-    queryFn: ({ signal }) => listAgentTasks(agentId, signal),
+  const tasks = useInfiniteQuery({
+    queryKey: agentKeys.taskPages(agentId),
+    queryFn: ({ pageParam, signal }) => listAgentTasks(agentId, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
+  const items = tasks.data?.pages.flatMap((p) => p.items);
   const live = useRealtimeStore((s) => s.tasks);
   const taskError = useTaskError();
-  if (tasks.data?.items.length === 0)
+  if (items?.length === 0)
     return (
       <p className="border border-dashed p-6 text-center text-sm text-muted-foreground">{t("noTasks")}</p>
     );
   return (
-    <ul className="flex flex-col divide-y bg-card pixel-frame" aria-label={t("tasks")}>
-      {tasks.data?.items.map((task) => {
-        const current = live[task.id] ?? task;
-        return (
-          <li key={task.id}>
-            <Link
-              href={`/tasks/${task.id}`}
-              className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-accent"
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{current.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {format.dateTime(new Date(task.created_at), { dateStyle: "short", timeStyle: "short" })}
-                  {current.error_message || current.error_code ? ` · ${taskError(current)}` : ""}
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y bg-card pixel-frame" aria-label={t("tasks")}>
+        {items?.map((task) => {
+          const current = live[task.id] ?? task;
+          return (
+            <li key={task.id}>
+              <Link
+                href={`/tasks/${task.id}`}
+                className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-accent"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{current.title}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {format.dateTime(new Date(task.created_at), { dateStyle: "short", timeStyle: "short" })}
+                    {current.error_message || current.error_code ? ` · ${taskError(current)}` : ""}
+                  </span>
                 </span>
-              </span>
-              <StatusBadge status={current.status} />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                <StatusBadge status={current.status} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {tasks.hasNextPage && (
+        <Button variant="outline" className="self-start" disabled={tasks.isFetchingNextPage} onClick={() => tasks.fetchNextPage()}>
+          {t("moreTasks")}
+        </Button>
+      )}
+    </div>
   );
 }
 

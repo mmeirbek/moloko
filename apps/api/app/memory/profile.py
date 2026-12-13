@@ -39,6 +39,7 @@ from app.models.system import SystemSetting
 from app.models.user import User
 from app.providers.base import ChatMessage, ChatRequest, Usage
 from app.providers.gateway import ModelGateway, ModelTarget
+from app.services import owner_settings
 
 logger = logging.getLogger("moloko.memory.profile")
 
@@ -211,6 +212,7 @@ async def owner_profile(
 ) -> OwnerProfile:
     """The fenced profile. An unlocked ``help_style`` is rendered from the active help rules
     that fit ``scopes`` (None = all; ``memory.help.chat_scopes``)."""
+    settings = await owner_settings.effective(db, user_id, settings)
     if not settings.profile_enabled:
         return OwnerProfile()
     rows = {
@@ -236,6 +238,7 @@ async def owner_profile(
 async def sync_help_style(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> bool:
     """Mirror the active help rules (all scopes) into the stored ``help_style`` block, unless
     the owner locked it. A new revision when the text changed. Flushes."""
+    settings = await owner_settings.effective(db, user_id, settings)
     if not settings.profile_enabled:
         return False
     blocks = await ensure_blocks(db, user_id, for_update=True)
@@ -401,15 +404,15 @@ async def consolidate_due(
     sessionmaker: async_sessionmaker[AsyncSession], gateway: ModelGateway, settings: Settings
 ) -> int:
     """Hourly (worker): every owner whose facts changed since the last rewrite."""
-    if not settings.profile_enabled:
-        return 0
     now = datetime.now(UTC)
     async with sessionmaker() as db:
         users = list((await db.execute(select(User.id))).scalars())
         due = [
             u
             for u in users
-            if await learning_enabled(db, u, settings) and await is_due(db, u, settings, now)
+            if (await owner_settings.effective(db, u, settings)).profile_enabled
+            and await learning_enabled(db, u, settings)
+            and await is_due(db, u, settings, now)
         ]
     done = 0
     for user_id in due:

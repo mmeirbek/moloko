@@ -240,8 +240,12 @@ def fake_service(turn: Callable[[dict[str, Any]], Awaitable[None]]) -> Any:
 async def git_app(
     app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transport: Any
 ) -> FastAPI:
+    from app.runtimes import native
+
     app = await _app(app_factory, tmp_path, monkeypatch, transport)
     app.state.settings.agent_git_approval_wait_seconds = 0  # git is told at once to try later
+    # the run starts as if the agent still had full access (coder takes it away)
+    monkeypatch.setattr(native, "check_cli_model", lambda agent, kind: None)
     return app
 
 
@@ -255,7 +259,13 @@ async def connect(client: httpx.AsyncClient, repos: list[str]) -> None:
 
 
 async def coder(client: httpx.AsyncClient, tools: list[str]) -> dict[str, Any]:
+    """A Claude Code agent with ``tools`` and without full access: the gate as it stands for an
+    agent whose full access is taken away while its task runs (its key stays good until the
+    run ends; git_app lets the run start without full access)."""
+    from tests.test_full_access import full_access_for_all
+
     agent = await _agent(client)
+    assert (await full_access_for_all(client, enabled=False)).status_code == 200
     resp = await client.patch(
         f"/api/v1/agents/{agent['id']}",
         json={"allowed_tools": tools},
