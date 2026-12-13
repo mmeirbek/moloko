@@ -91,8 +91,12 @@ async def test_an_agent_run_locks_task_before_agent_before_run(
         agent = await create_agent(client)
         task_id = (await run_agent(client, agent["id"], "Lock order")).json()["task"]["id"]
         headers = await csrf_headers(client)
-        assert (await client.post(f"/api/v1/agents/{agent['id']}/pause", headers=headers)).is_success
-        assert (await client.post(f"/api/v1/agents/{agent['id']}/resume", headers=headers)).is_success
+        assert (
+            await client.post(f"/api/v1/agents/{agent['id']}/pause", headers=headers)
+        ).is_success
+        assert (
+            await client.post(f"/api/v1/agents/{agent['id']}/resume", headers=headers)
+        ).is_success
         await executor_for(app).execute(uuid.UUID(task_id))
         assert (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]["status"] == (
             "completed"
