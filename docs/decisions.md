@@ -848,7 +848,9 @@ us to design the UI in the current style; each point can be overturned.
 
 - **Cost basis** per ledger row (`usage_records.cost_basis`, migration 0028): `live` (priced at the
   call), `estimate` (an answer cut off before the provider reported usage: about 4 characters
-  per token, rounded up) and `backfill` (priced later by `reprice-usage`). Budgets count `live` +
+  per token, rounded up; an agent's whole-answer call that was stopped, paused, ran out of time
+  or timed out at the provider counts its worst case, the prompt plus a full `max_tokens`
+  answer, since nothing tells how much was generated) and `backfill` (priced later by `reprice-usage`). Budgets count `live` +
   `estimate` only: re-pricing old calls showed $128.61 of early-November usage against a $5
   limit and stopped every answer, although that money was spent before the limit existed.
 - **The budget month is the owner's**: `Budget.timezone` (Settings → Costs, default the device's

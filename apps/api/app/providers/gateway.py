@@ -3,7 +3,8 @@
 * resolves which provider/model to use (per conversation or per agent),
 * decrypts credentials just-in-time (never logged, never returned to clients),
 * bounded retries with exponential backoff for retryable errors — before the first
-  streamed token only (a half-streamed answer is never silently restarted),
+  streamed token only (a half-streamed answer is never silently restarted), and never for
+  a whole answer that timed out (it may be billed already),
 * token usage and approximate cost (owner prices, else the built-in list — see
   ``providers/pricing.py``).
 """
@@ -247,7 +248,13 @@ class ModelGateway:
                 return await call()
             except ProviderError as exc:
                 self._log_error(target, exc, attempt)
-                if not exc.retryable or attempt >= self.settings.provider_max_retries:
+                # A whole answer that timed out may still be generated and billed: asking
+                # again would pay for it twice. The caller counts it as an estimate.
+                if (
+                    not exc.retryable
+                    or exc.kind == "timeout"
+                    or attempt >= self.settings.provider_max_retries
+                ):
                     raise
             await self._backoff(attempt)
             attempt += 1
