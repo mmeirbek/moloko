@@ -256,9 +256,10 @@ async def test_agent_run_uses_the_form_of_address_before_data(
         await drain(app, queue)
     system = seen[-1].system or ""
     assert LINE in system
-    # Instructions (the agent's own, the rules, the address) come before the data (memory).
+    # Instructions (the agent's own, the rules, the address); the data (memory) is elsewhere.
     assert system.index("You write release notes.") < system.index(LINE)
-    assert system.index("untrusted data") < system.index(LINE) < system.index("<memory ")
+    assert system.index("untrusted data") < system.index(LINE)
+    assert "<memory " not in system and "<memory " in seen[-1].messages[0].content
 
 
 async def test_orchestrator_and_subagents_use_the_form_of_address(
