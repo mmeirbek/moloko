@@ -4,6 +4,7 @@ ended a healthy run as failed. The recorder sees every ``FOR UPDATE`` per transa
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
 from collections.abc import Iterator
@@ -83,25 +84,45 @@ def locks(app: FastAPI) -> Iterator[LockRecorder]:
         event.remove(engine, name, fn)
 
 
+class GatedGateway:
+    """Wraps the real gateway; the first complete() waits until ``release`` is set."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.called = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def resolve(self, *a: Any, **k: Any) -> Any:
+        return await self.inner.resolve(*a, **k)
+
+    async def complete(self, target: Any, req: Any) -> Any:
+        self.called.set()
+        await self.release.wait()
+        return await self.inner.complete(target, req)
+
+
 async def test_an_agent_run_locks_task_before_agent_before_run(
     app: FastAPI, owner: User, queue: RecordingQueue, locks: LockRecorder
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
         agent = await create_agent(client)
-        task_id = (await run_agent(client, agent["id"], "Lock order")).json()["task"]["id"]
-        headers = await csrf_headers(client)
-        assert (
-            await client.post(f"/api/v1/agents/{agent['id']}/pause", headers=headers)
-        ).is_success
-        assert (
-            await client.post(f"/api/v1/agents/{agent['id']}/resume", headers=headers)
-        ).is_success
-        await executor_for(app).execute(uuid.UUID(task_id))
-        assert (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]["status"] == (
-            "completed"
+        task_id = uuid.UUID(
+            (await run_agent(client, agent["id"], "Lock order")).json()["task"]["id"]
         )
-    assert locks.transactions
+        executor = executor_for(app)
+        gateway = GatedGateway(executor.gateway)
+        executor.gateway = gateway
+        running = asyncio.create_task(executor.execute(task_id))
+        await gateway.called.wait()  # the agent is at work: the owner pauses it
+        url = f"/api/v1/agents/{agent['id']}"
+        assert (await client.post(f"{url}/pause", headers=await csrf_headers(client))).is_success
+        gateway.release.set()
+        await running
+        assert (await client.post(f"{url}/resume", headers=await csrf_headers(client))).is_success
+        await executor.execute(task_id)
+        task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
+    assert task["status"] == "completed"
     assert await locks.violations(app) == []
 
 
