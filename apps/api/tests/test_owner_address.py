@@ -292,9 +292,9 @@ async def test_orchestrator_and_subagents_use_the_form_of_address(
     assert workers
     for system in (plan, synthesis, *workers):
         assert LINE in system
-    # The Orchestrator's protocol first, then the address, then memory (data) last.
-    assert plan.index(PROTOCOL_PLAN) < plan.index(LINE) < plan.index("budget is small")
-    assert synthesis.index(LINE) < synthesis.index("budget is small")
+    # The Orchestrator's protocol first, then the address; memory (data) is not in there.
+    assert plan.index(PROTOCOL_PLAN) < plan.index(LINE)
+    assert all("budget is small" not in s for s in (plan, synthesis, *workers))
 
 
 async def test_without_a_form_of_address_prompts_are_unchanged(

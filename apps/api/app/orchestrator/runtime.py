@@ -54,6 +54,7 @@ from app.runtimes.native import (
     owner_note,
     task_pictures,
     task_prompt,
+    with_context,
 )
 from app.schemas.chat import MessageOut
 from app.services.task_pictures import refs
@@ -79,9 +80,9 @@ def _plan_of(stored: dict[str, Any] | None) -> Plan:
 
 
 def with_owner_context(system: str, setup: RunSetup) -> str:
-    """The Orchestrator's protocol prompt, then the owner's form of address (an
-    instruction), then saved memory (data, always last)."""
-    return "\n\n".join(p for p in (system, setup.address, setup.memory) if p)
+    """The Orchestrator's protocol prompt, then the owner's form of address (an instruction).
+    Saved memory is data: it opens the conversation (``_call``)."""
+    return "\n\n".join(p for p in (system, setup.address) if p)
 
 
 class OrchestratorRuntime(NativeRuntime):
@@ -118,7 +119,7 @@ class OrchestratorRuntime(NativeRuntime):
         await self._ensure_working(ctx)
         request = ChatRequest(
             model=setup.target.model,
-            messages=await self._with_pictures(ctx, transcript, {}),
+            messages=await self._with_pictures(ctx, with_context(transcript, setup.memory), {}),
             system=system,
             max_tokens=ctx.settings.agent_max_output_tokens,
         )

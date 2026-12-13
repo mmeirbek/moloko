@@ -113,16 +113,16 @@ async def test_recent_work_is_in_the_next_prompt_fenced_as_data(
         agent = await create_agent(client, system_prompt="You write reports.")
         first = (await run_agent(client, agent["id"], "Milk prices")).json()["task"]["id"]
         await drain(app, queue)
-        assert len(seen) == 1 and WORK_HEADER not in (seen[0].system or "")  # nothing yet
+        assert len(seen) == 1 and WORK_HEADER not in seen[0].messages[0].content  # nothing yet
         await run_agent(client, agent["id"], "Cheese prices")
         await drain(app, queue)
-    system = seen[-1].system or ""
-    assert WORK_HEADER in system
-    assert f'<work task="{first}"' in system and 'status="completed"' in system
-    assert 'title="Milk prices"' in system and "Echo: # Task: Milk prices" in system
-    # Data after the agent's own instructions, never a user/assistant message.
-    assert system.index("You write reports.") < system.index(WORK_HEADER)
-    assert all("Milk prices" not in m.content for m in seen[-1].messages)
+    opening = seen[-1].messages[0].content
+    assert WORK_HEADER in opening
+    assert f'<work task="{first}"' in opening and 'status="completed"' in opening
+    assert 'title="Milk prices"' in opening and "Echo: # Task: Milk prices" in opening
+    # Data before the task, never in the instructions (system) part of the prompt.
+    assert opening.index(WORK_HEADER) < opening.index("# Task: Cheese prices")
+    assert "Milk prices" not in (seen[-1].system or "")
 
 
 async def test_recent_work_is_limited_neutralised_and_can_be_off(app: FastAPI, owner: User) -> None:
@@ -263,10 +263,14 @@ async def test_subagents_in_a_chain_get_the_earlier_part_in_their_prompt(
         )
         assert resp.status_code == 200, resp.text
         await drain(app, queue)
-    systems = [r.system or "" for r in seen]
-    workers = [s for s in systems if PROTOCOL_PLAN not in s and PROTOCOL_SYNTHESIS not in s]
+    workers = [
+        r.messages[0].content
+        for r in seen
+        if PROTOCOL_PLAN not in (r.system or "") and PROTOCOL_SYNTHESIS not in (r.system or "")
+    ]
     later = [s for s in workers if SIBLINGS_HEADER in s]
     assert later and 'title="Part 1"' in later[0] and 'status="completed"' in later[0]
+    assert all(SIBLINGS_HEADER not in (r.system or "") for r in seen)
 
 
 # --- the search index ------------------------------------------------------------------------
