@@ -229,13 +229,15 @@ async def github_login(ctx: dict[str, Any]) -> None:
 
 
 async def housekeeping(ctx: dict[str, Any]) -> None:
-    """Hourly: delete files of old finished task workspaces (spec 16) and stock clips of
-    long-posted videos (#68)."""
+    """Hourly: delete files of old finished task workspaces (spec 16), stock clips of
+    long-posted videos (#68) and expired sign-in sessions."""
+    from app.services.auth import AuthService
     from app.services.videos import clean_old_media
 
     async with ctx["db"].sessionmaker() as db:
         cleaned = await clean_task_workspaces(db, ctx["settings"])
         await outbox.prune(db)
+        await AuthService(db, ctx["settings"]).delete_expired_sessions()
         await db.commit()
         media = await clean_old_media(db, ctx["settings"])
         await db.commit()

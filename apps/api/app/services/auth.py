@@ -142,6 +142,11 @@ class AuthService:
         self.audit_logs = AuditLogRepository(db)
         self.audit = AuditService(db)
 
+    async def delete_expired_sessions(self) -> int:
+        """Expired sessions are useless (a token past ``expires_at`` is refused), so the
+        hourly housekeeping deletes them instead of keeping one row per sign-in forever."""
+        return await self.sessions.delete_expired(utcnow())
+
     async def login(self, username: str, password: str, client: ClientInfo) -> LoginResult:
         normalized = normalize_username(username)
         subject_key = login_subject_key(normalized)
