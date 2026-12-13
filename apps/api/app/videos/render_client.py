@@ -48,7 +48,9 @@ class RenderClient:
     def configured(self) -> bool:
         return self.url is not None
 
-    async def _post(self, path: str, body: dict[str, Any], limit: float) -> dict[str, Any]:
+    async def _post(
+        self, path: str, body: dict[str, Any] | None, limit: float, method: str = "POST"
+    ) -> dict[str, Any]:
         if self.url is None:
             raise RenderFailed("Video rendering is not switched on (RENDER_URL).")
         try:
@@ -59,7 +61,7 @@ class RenderClient:
                 ),
                 transport=self._transport,
             ) as client:
-                resp = await client.post(path, json=body)
+                resp = await client.request(method, path, json=body)
         except httpx2.HTTPError as exc:
             raise RenderFailed(
                 f"The render service did not answer ({type(exc).__name__})."
@@ -81,9 +83,29 @@ class RenderClient:
         """Leading and trailing silence cut, one AAC track: what Whisper and the render read."""
         return _probe(await self._post("/v1/voice", {"src": src, "dst": dst}, 300))
 
-    async def render(self, edl: dict[str, Any], out: str, poster: str) -> dict[str, Any]:
+    async def render(
+        self, edl: dict[str, Any], out: str, poster: str, job: str | None = None
+    ) -> dict[str, Any]:
+        """``job`` names the render for ``progress`` and ``cancel`` while it runs."""
         return await self._post(
             "/v1/render",
-            {"edl": edl, "out": out, "poster": poster},
+            {"edl": edl, "out": out, "poster": poster, "job": job},
             self._settings.render_timeout_seconds,
         )
+
+    async def progress(self, job: str) -> float:
+        """0…1 of a running render's ffmpeg step."""
+        data = await self._post(
+            f"/v1/jobs/{job}", None, self._settings.render_connect_timeout_seconds, "GET"
+        )
+        return float(data.get("progress") or 0.0)
+
+    async def cancel(self, job: str) -> None:
+        """Kills the job's ffmpeg. Best effort: an unknown job (not started yet or already
+        done) or a service that does not answer is not an error for the owner."""
+        try:
+            await self._post(
+                f"/v1/jobs/{job}/cancel", None, self._settings.render_connect_timeout_seconds
+            )
+        except RenderFailed:
+            return

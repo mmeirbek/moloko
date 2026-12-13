@@ -565,6 +565,7 @@ class Settings(BaseSettings):
     render_url: str | None = None
     render_timeout_seconds: float = Field(1200.0, gt=0, le=7200)
     render_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
+    render_progress_seconds: float = Field(2.0, gt=0, le=60)
     video_upload_max_bytes: int = Field(1_000_000_000, ge=1_000_000, le=20_000_000_000)
     video_max_scenes: int = Field(12, ge=1, le=40)
     video_scene_max_chars: int = Field(600, ge=50, le=4000)

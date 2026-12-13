@@ -78,6 +78,7 @@ class RenderOut(BaseModel):
     project_id: uuid.UUID
     status: RenderStatus
     step: str
+    progress: int | None = None
     output_asset_id: uuid.UUID | None
     poster_asset_id: uuid.UUID | None
     error: str | None

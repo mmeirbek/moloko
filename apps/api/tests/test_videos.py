@@ -3,6 +3,7 @@ recovery, word alignment, the EDL and untrusted input (model scripts, stock API 
 
 from __future__ import annotations
 
+import asyncio
 import shutil
 import tempfile
 import uuid
@@ -43,6 +44,11 @@ class FakeRender:
         self.root = root
         self.edls: list[dict[str, Any]] = []
         self.fail: str | None = None
+        self.started = asyncio.Event()
+        self.release: asyncio.Event | None = None  # set: the render waits for it
+        self.reports: list[float] = []  # what progress() answers, one per poll
+        self.cancelled: list[str] = []
+        self.honour_cancel = True
 
     async def probe(self, path: str) -> Probe:
         return Probe(3.0, 1080, 1920, True, True)
@@ -52,13 +58,31 @@ class FakeRender:
         shutil.copy(self.root / src, self.root / dst)
         return Probe(3.0, None, None, False, True)
 
-    async def render(self, edl: dict[str, Any], out: str, poster: str) -> dict[str, Any]:
+    async def render(
+        self, edl: dict[str, Any], out: str, poster: str, job: str | None = None
+    ) -> dict[str, Any]:
+        self.started.set()
+        if self.release is not None:
+            await self.release.wait()
+        if self.cancelled and self.honour_cancel:
+            raise RenderFailed("The render was cancelled.")
         if self.fail:
             raise RenderFailed(self.fail)
         self.edls.append(edl)
         (self.root / out).write_bytes(b"mp4" * 100)
         (self.root / poster).write_bytes(b"jpg")
         return {"duration_s": edl["duration"], "bytes": 300}
+
+    async def progress(self, job: str) -> float:
+        value = self.reports.pop(0) if self.reports else 0.99
+        if not self.reports and self.release is not None:
+            self.release.set()  # every report was read: the render may end
+        return value
+
+    async def cancel(self, job: str) -> None:
+        self.cancelled.append(job)
+        if self.release is not None:
+            self.release.set()
 
 
 class FakeStt:
@@ -101,7 +125,9 @@ async def video_app(
 ) -> FastAPI:
     fake = FakeRender(media_root)
     monkeypatch.setattr(video_service, "RenderClient", lambda settings: fake)
-    app = await app_factory(media_root=str(media_root), render_url="http://render:8100")
+    app = await app_factory(
+        media_root=str(media_root), render_url="http://render:8100", render_progress_seconds=0.01
+    )
     app.state.queue = Queue()
     app.state.fake_render = fake
     return app
@@ -152,6 +178,10 @@ async def upload_voice(client: Any, project_id: str) -> dict[str, Any]:
     )
     assert resp.status_code == 201, resp.text
     return dict(resp.json())
+
+
+def rendered_files(root: Path) -> list[Path]:
+    return [p for p in root.rglob("renders/*") if p.is_file()]
 
 
 async def render_row(app: FastAPI, render_id: str) -> VideoRender:
@@ -376,9 +406,7 @@ async def test_tts_unavailable_fails_the_render_with_the_reason(
     assert "synthesis is not available" in ((await render_row(video_app, render_id)).error or "")
 
 
-async def test_cancelled_while_queued_never_runs_and_running_one_drops_its_file(
-    video_app: FastAPI, owner: Any
-) -> None:
+async def test_cancelled_while_queued_never_runs(video_app: FastAPI, owner: Any) -> None:
     async with logged_in_client(video_app) as client:
         project = await scripted(client, voice_mode="none")
         headers = await csrf_headers(client)
@@ -390,6 +418,62 @@ async def test_cancelled_while_queued_never_runs_and_running_one_drops_its_file(
         assert await pipeline(video_app).run(uuid.UUID(render_id)) is None
         again = await client.post(f"/api/v1/videos/renders/{render_id}/cancel", headers=headers)
         assert again.status_code == 409
+
+
+async def test_the_render_step_shows_ffmpegs_progress_in_whole_percents(
+    video_app: FastAPI, owner: Any
+) -> None:
+    fake = video_app.state.fake_render
+    fake.release = asyncio.Event()
+    fake.reports = [0.1, 0.104, 0.5]
+    async with logged_in_client(video_app) as client:
+        project = await scripted(client, voice_mode="none")
+        resp = await client.post(
+            f"/api/v1/videos/projects/{project['id']}/render", headers=await csrf_headers(client)
+        )
+        render_id = resp.json()["id"]
+        assert resp.json()["progress"] is None
+        assert await pipeline(video_app).run(uuid.UUID(render_id)) == "completed"
+    async with video_app.state.db.sessionmaker() as db:
+        shown = list(
+            (
+                await db.execute(
+                    select(AgentEvent.payload["progress"].as_integer())
+                    .where(
+                        AgentEvent.type == "video.render_updated",
+                        AgentEvent.payload["progress"].as_integer().is_not(None),
+                    )
+                    .order_by(AgentEvent.seq)
+                )
+            ).scalars()
+        )
+    assert shown == [10, 50]  # 10.4 % is still 10: no second write
+    assert (await render_row(video_app, render_id)).progress is None  # only while it runs
+
+
+@pytest.mark.parametrize("honour", [True, False])
+async def test_cancel_stops_the_running_ffmpeg_and_the_render_ends_cancelled(
+    video_app: FastAPI, owner: Any, media_root: Path, honour: bool
+) -> None:
+    fake = video_app.state.fake_render
+    fake.release = asyncio.Event()
+    fake.reports = [0.2] * 1000  # still running when the owner cancels
+    fake.honour_cancel = honour  # False: ffmpeg had already finished; its files are dropped
+    async with logged_in_client(video_app) as client:
+        project = await scripted(client, voice_mode="none")
+        headers = await csrf_headers(client)
+        render_id = (
+            await client.post(f"/api/v1/videos/projects/{project['id']}/render", headers=headers)
+        ).json()["id"]
+        run = asyncio.create_task(pipeline(video_app).run(uuid.UUID(render_id)))
+        await fake.started.wait()
+        resp = await client.post(f"/api/v1/videos/renders/{render_id}/cancel", headers=headers)
+        assert resp.status_code == 200 and resp.json()["status"] == "cancelled"
+        assert await run == "cancelled"
+    assert fake.cancelled == [render_id]
+    row = await render_row(video_app, render_id)
+    assert row.status == "cancelled" and row.error is None and row.output_asset_id is None
+    assert not rendered_files(media_root)
 
 
 async def test_only_one_render_runs_and_the_next_starts_after_it(

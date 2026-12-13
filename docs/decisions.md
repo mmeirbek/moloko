@@ -1170,8 +1170,13 @@ choice below is the agent's and open to change.
   the system prompt. A bad answer is `502 video_script_failed` (still counted).
 - **Render runs:** one at a time across workers, claimed under a PostgreSQL advisory lock;
   `running` runs go back to `queued` at worker start and in the sweep; the next queued run starts
-  when one finishes. Steps `voice → words → stock → render` with progress events. **Cancel**
-  stops between steps; an ffmpeg run already started finishes and its file is discarded.
+  when one finishes. Steps `voice → words → stock → render` with progress events; during
+  `render` the worker polls the render service for ffmpeg's own progress (`-progress pipe:1`,
+  every `RENDER_PROGRESS_SECONDS`) and stores whole percents on the row. **Cancel** stops
+  between steps and kills a running ffmpeg (the render request names the job by the render's
+  id); the service writes `.part` files and renames the video and poster only when both are
+  made, so a cancel leaves nothing. If the kill misses (ffmpeg had just finished), the worker
+  sees the row cancelled and deletes the files.
   Render errors are short English texts shown as-is.
 - **Stock b-roll** only with the owner's keys (Pexels, Pixabay; search cached 24 h as Pixabay
   asks). Picking a clip re-runs the search on the server and takes the URL from the provider's

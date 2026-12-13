@@ -5,6 +5,7 @@ import {
   canShareFile,
   fromLocalInput,
   moveScene,
+  renderPercent,
   renderProgress,
   scenePicture,
   stageStates,
@@ -122,6 +123,15 @@ describe("studio pipeline", () => {
     expect(renderProgress({ status: "running", step: "words" }, 0, 3)).toBe(0.25);
     expect(renderProgress({ status: "running", step: "stock" }, 3, 4)).toBeCloseTo(0.6875);
     expect(renderProgress({ status: "completed" }, 0, 0)).toBe(1);
+    expect(renderProgress({ status: "running", step: "render", progress: 40 }, 0, 0)).toBe(0.85);
+  });
+
+  it("shows ffmpeg's percent only while the montage runs", () => {
+    expect(renderPercent({ status: "running", step: "render", progress: 42 })).toBe(42);
+    expect(renderPercent({ status: "running", step: "render", progress: null })).toBeNull();
+    expect(renderPercent({ status: "running", step: "stock", progress: 42 })).toBeNull();
+    expect(renderPercent({ status: "cancelled", step: "", progress: 42 })).toBeNull();
+    expect(renderPercent(null)).toBeNull();
   });
 
   it("knows which scene is waiting for its picture", () => {

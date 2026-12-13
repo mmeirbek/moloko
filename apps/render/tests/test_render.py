@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -264,3 +266,55 @@ def test_a_real_tiny_render(tmp_path: Path) -> None:
     assert audio["codec_name"] == "aac" and audio["sample_rate"] == "48000"
     assert (tmp_path / "p/o.jpg").stat().st_size > 0
     assert not list((tmp_path / "p").glob(".*part*"))
+
+
+def test_progress_lines_give_a_share_of_the_duration_that_never_claims_done() -> None:
+    assert ffmpeg.progress_of(b"out_time_us=5000000\n", 20.0) == 0.25
+    assert ffmpeg.progress_of(b"out_time_us=40000000\n", 20.0) == 0.99  # done only when it is
+    assert ffmpeg.progress_of(b"out_time_us=N/A\n", 20.0) is None
+    assert ffmpeg.progress_of(b"out_time_us=-12\n", 20.0) == 0.0
+    assert ffmpeg.progress_of(b"frame=12\n", 20.0) is None
+    parsed = Edl.model_validate(edl())
+    argv = ffmpeg.render_argv(parsed, lambda p: Path(p), Path("c.ass"), Path("/f"), Path("o"), 2)
+    assert argv[argv.index("-progress") + 1] == "pipe:1"
+
+
+def test_unknown_jobs_are_404(tmp_path: Path) -> None:
+    client = TestClient(create_app(config(tmp_path)))
+    assert client.get("/v1/jobs/nope").status_code == 404
+    assert client.post("/v1/jobs/nope/cancel").status_code == 404
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")
+def test_cancel_stops_a_running_render_and_leaves_no_files(tmp_path: Path) -> None:
+    long = edl(
+        size=[1080, 1920],
+        fps=30,
+        duration=600.0,
+        scenes=[
+            {
+                "start": 0,
+                "end": 600.0,
+                "visual": {"kind": "color", "colors": ["#000000", "#ffffff"]},
+            }
+        ],
+        captions=[],
+    )
+    with TestClient(create_app(config(tmp_path))) as client, ThreadPoolExecutor(1) as pool:
+        started = time.monotonic()
+        pending = pool.submit(
+            client.post,
+            "/v1/render",
+            json={"edl": long, "out": "p/o.mp4", "poster": "p/o.jpg", "job": "r1"},
+        )
+        progress = 0.0
+        while progress <= 0 and not pending.done():  # the job's first progress report
+            resp = client.get("/v1/jobs/r1")
+            progress = resp.json()["progress"] if resp.status_code == 200 else 0.0
+        assert 0 < progress < 0.5
+        assert client.post("/v1/jobs/r1/cancel").status_code == 200
+        resp = pending.result(timeout=30)
+        assert resp.status_code == 409, resp.text
+        assert time.monotonic() - started < 30
+        assert not list((tmp_path / "p").glob("*"))
+        assert client.get("/v1/jobs/r1").status_code == 404  # forgotten once answered

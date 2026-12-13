@@ -7635,6 +7635,8 @@ export interface components {
             output_asset_id: string | null;
             /** Poster Asset Id */
             poster_asset_id: string | null;
+            /** Progress */
+            progress?: number | null;
             /**
              * Project Id
              * Format: uuid

@@ -128,10 +128,18 @@ export function stageStates(input: PipelineInput): Record<Stage, StageState> {
   return out;
 }
 
+type RenderState = { status: string; step?: string | null; progress?: number | null };
+
+/** ffmpeg's own percent (0–100), only while the montage step runs and has reported one. */
+export function renderPercent(render: RenderState | null | undefined): number | null {
+  if (render?.status !== "running" || render.step !== "render") return null;
+  return render.progress ?? null;
+}
+
 /** 0…1 for the progress bar: finished render steps, plus the share of scenes that already
- *  have their picture while clips are being found. ffmpeg reports no progress of its own. */
+ *  have their picture while clips are being found, plus ffmpeg's percent during the montage. */
 export function renderProgress(
-  render: { status: string; step?: string | null } | null | undefined,
+  render: RenderState | null | undefined,
   scenesWithPicture: number,
   scenesWanting: number,
 ): number {
@@ -139,7 +147,10 @@ export function renderProgress(
   if (render.status === "completed") return 1;
   if (render.status !== "running") return 0;
   const index = Math.max(0, RENDER_STEPS.indexOf((render.step ?? "voice") as RenderStep));
-  const within = render.step === "stock" && scenesWanting > 0 ? Math.min(1, scenesWithPicture / scenesWanting) : 0;
+  const within =
+    render.step === "stock" && scenesWanting > 0
+      ? Math.min(1, scenesWithPicture / scenesWanting)
+      : (renderPercent(render) ?? 0) / 100;
   return (index + within) / RENDER_STEPS.length;
 }
 

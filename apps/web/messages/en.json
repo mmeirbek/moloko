@@ -3284,6 +3284,7 @@
         "words": "Listening to the recording and timing captions word by word…",
         "stock": "Finding footage: {have} of {want}",
         "render": "Editing: ffmpeg is putting together 1080×1920 with captions…",
+        "renderPercent": "Editing: {percent}% — ffmpeg is putting together 1080×1920 with captions…",
         "failed": "Stopped at the “{stage}” stage",
         "completed": "The video is ready — see below."
       }
