@@ -25,9 +25,10 @@ import re
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.engine import lock_agent, lock_run, lock_task, set_agent_status, set_task_status
 from app.agents.state import AgentStatus, TaskStatus
@@ -119,6 +120,40 @@ def approval_payload(a: Approval, agent_name: str | None = None) -> dict[str, An
         "created_at": a.created_at.isoformat() if a.created_at else None,
         "resolved_at": a.resolved_at.isoformat() if a.resolved_at else None,
     }
+
+
+async def emit_resolved(
+    db: AsyncSession,
+    approval: Approval,
+    agent_name: str | None,
+    *,
+    actor: Literal["user", "system"],
+) -> None:
+    """``approval.resolved`` and its audit row, in the caller's transaction: every client
+    drops the request from its pending list only on this event."""
+    await bus.emit(
+        db,
+        user_id=approval.user_id,
+        type="approval.resolved",
+        agent_id=approval.agent_id,
+        task_id=approval.task_id,
+        run_id=approval.run_id,
+        payload={"approval": approval_payload(approval, agent_name)},
+    )
+    await AuditService(db).record(
+        f"approval.{approval.status}",
+        "success",
+        actor_type=actor,
+        actor_id=approval.user_id if actor == "user" else None,
+        user_id=approval.user_id,
+        resource_type="approval",
+        resource_id=str(approval.id),
+        details={
+            "tool": approval.tool_name,
+            "args_hash": approval.args_hash,
+            "task_id": str(approval.task_id),
+        },
+    )
 
 
 class ToolRunner:
@@ -251,7 +286,8 @@ class ToolRunner:
                 )
             if approval.status == "pending" and approval.expires_at <= now:
                 approval.status, approval.resolved_at = "expired", now
-                await db.commit()
+                await emit_resolved(db, approval, self.agent.name, actor="system")
+                await bus.commit(db)
             if approval.status == "pending":
                 raise AwaitingApproval(approval.id)
             status, valid = (

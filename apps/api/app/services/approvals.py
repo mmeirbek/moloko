@@ -25,7 +25,7 @@ from app.models.tooling import Approval
 from app.services import owner_settings
 from app.services.audit import AuditService
 from app.tasks.queue import TaskEnqueuer
-from app.tools.runner import approval_payload
+from app.tools.runner import approval_payload, emit_resolved
 
 
 class StandingNotOffered(Conflict):
@@ -74,29 +74,7 @@ async def _resolve(
     if requeue and TaskStatus(task.status) == TaskStatus.WAITING_APPROVAL:
         await set_task_status(db, task, TaskStatus.QUEUED, reason=f"approval_{status}")
     names = await _agent_names(db, {approval.agent_id})
-    await bus.emit(
-        db,
-        user_id=approval.user_id,
-        type="approval.resolved",
-        agent_id=approval.agent_id,
-        task_id=approval.task_id,
-        run_id=approval.run_id,
-        payload={"approval": approval_payload(approval, names.get(approval.agent_id))},
-    )
-    await AuditService(db).record(
-        f"approval.{status}",
-        "success",
-        actor_type=actor,
-        actor_id=approval.user_id if actor == "user" else None,
-        user_id=approval.user_id,
-        resource_type="approval",
-        resource_id=str(approval.id),
-        details={
-            "tool": approval.tool_name,
-            "args_hash": approval.args_hash,
-            "task_id": str(approval.task_id),
-        },
-    )
+    await emit_resolved(db, approval, names.get(approval.agent_id), actor=actor)
     return task if requeue and TaskStatus(task.status) == TaskStatus.QUEUED else None
 
 
