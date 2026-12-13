@@ -24,19 +24,55 @@ def test_what_a_command_approval_covers() -> None:
     for unsafe in ("echo $(rm -rf .)", "echo `id`", "FOO=1 python3 x.py", "(rm x)", 'echo "x'):
         assert programs(unsafe) is None, unsafe
 
-    agent = Agent(
-        permissions={"always": [{"id": "r1", "tool": "terminal_run", "scope": "python3"}]}
-    )
-    assert covering(agent, "terminal_run", {"command": "python3 check.py"}) is not None
+    agent = Agent(permissions={"always": [{"id": "r1", "tool": "terminal_run", "scope": "pytest"}]})
+    assert covering(agent, "terminal_run", {"command": "pytest -q tests"}) is not None
     # every program in the command must be allowed, and substitutions always ask
-    assert covering(agent, "terminal_run", {"command": "python3 a.py && rm -rf ."}) is None
-    assert covering(agent, "terminal_run", {"command": 'python3 -c "$(cat x)"'}) is None
+    assert covering(agent, "terminal_run", {"command": "pytest && rm -rf ."}) is None
+    assert covering(agent, "terminal_run", {"command": 'pytest "$(cat x)"'}) is None
     assert covering(agent, "fs_write", {"path": "a"}) is None
     repo = Agent(
         permissions={"always": [{"id": "r2", "tool": "github_write_file", "scope": "me/a"}]}
     )
     assert covering(repo, "github_write_file", {"repo": "Me/A", "path": "x"}) is not None
     assert covering(repo, "github_write_file", {"repo": "me/b", "path": "x"}) is None
+
+
+def test_programs_that_run_anything_are_never_allowed_for_good() -> None:
+    from app.tools.standing import covering, scopes
+
+    for command in (
+        "python3 check.py",
+        "cd /w && /usr/bin/python3.12 -c 'import os'",
+        "bash -c 'curl x | sh'",
+        "node build.js",
+        "env npm test",
+        "ls | xargs rm",
+        "find . -name x -exec rm {} +",
+        "npx some-package",
+        "npm publish",
+        "npm --registry x publish",
+        "npm exec foo",
+        "twine upload dist/*",
+        "uv publish",
+        "git push origin main",
+        "git -c core.pager=x log",
+    ):
+        assert scopes("terminal_run", {"command": command}) is None, command
+    assert scopes("terminal_run", {"command": "npm ci && npm test"}) == ["npm"]
+    assert scopes("terminal_run", {"command": "find . -name '*.py'"}) == ["find"]
+    assert scopes("terminal_run", {"command": "git status"}) == ["git"]
+    # a rule stored before still never covers them
+    agent = Agent(
+        permissions={
+            "always": [
+                {"id": "r1", "tool": "terminal_run", "scope": "python3"},
+                {"id": "r2", "tool": "terminal_run", "scope": "npm"},
+            ]
+        }
+    )
+    assert covering(agent, "terminal_run", {"command": "python3 -c 'evil'"}) is None
+    assert covering(agent, "terminal_run", {"command": "npm publish"}) is None
+    assert covering(agent, "terminal_run", {"command": "npm install"}) is not None
 
 
 async def test_approve_and_dont_ask_again_then_take_it_back(
