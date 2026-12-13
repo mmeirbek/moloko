@@ -73,7 +73,8 @@ def _plan(task_text: str, already_retried: bool) -> str:
             if f"Helper {i}" in used
         ]
     else:
-        new_agents = [dict(a, instructions="", tools=[]) for a in NEW_AGENTS if a["name"] in used]
+        role = "Check every claim twice." if "[[mock:role]]" in task_text else ""
+        new_agents = [dict(a, instructions=role, tools=[]) for a in NEW_AGENTS if a["name"] in used]
     return json.dumps(
         {
             "mode": "delegate",
