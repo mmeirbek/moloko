@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, false, or_
 
 from app.agents.state import AgentType, MemoryType
+from app.core.fence import attr, neutralise
 from app.memory.context import memory_settings_of
 from app.models.search import SearchChunk
 from app.tools.base import (
@@ -96,8 +97,8 @@ class KnowledgeSearch(BaseTool):
             return ToolOutput("Nothing found.")
         parts = []
         for h in hits:
-            title = h.title.replace('"', "'")
-            body = h.snippet.replace("</result", "&lt;/result")
+            title = attr(h.title)
+            body = neutralise(h.snippet)
             parts.append(
                 f'<result type="{h.source_type}" title="{title}" score="{h.score}" '
                 f'trust="untrusted">\n{body}\n</result>'

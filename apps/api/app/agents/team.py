@@ -66,6 +66,7 @@ from app.agents.state import (
     TaskType,
 )
 from app.core.config import Settings
+from app.core.fence import neutralise
 from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.agent_message import AgentMessage
@@ -448,21 +449,13 @@ async def deliver(
     return message
 
 
-def _neutral(text: str, *tags: str) -> str:
-    for tag in tags:
-        text = re.sub(
-            rf"<(/?)({tag})", lambda m: "&lt;" + m.group(1) + m.group(2), text, flags=re.I
-        )
-    return text
-
-
 def _attr(value: str) -> str:
     return value.replace('"', "'").replace("<", "(").replace(">", ")")[:100]
 
 
 def fenced(tag: str, who: str, text: str, **attrs: str) -> str:
     extra = "".join(f' {k}="{_attr(v)}"' for k, v in attrs.items())
-    return f'<{tag} from="{_attr(who)}"{extra}>\n{_neutral(text, tag)}\n</{tag}>'
+    return f'<{tag} from="{_attr(who)}"{extra}>\n{neutralise(text)}\n</{tag}>'
 
 
 # --- agent_ask ---------------------------------------------------------------------------------

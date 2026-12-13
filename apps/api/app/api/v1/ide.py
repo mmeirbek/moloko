@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy import select
 
 from app.api.deps import DbSession, GatewayDep, QueueDep, SettingsDep
+from app.core.fence import fence
 from app.ide.skills import ensure_builtin_skills
 from app.ide.tokens import user_for_token
 from app.memory.learn import current_user_facts, learn_target
@@ -48,11 +49,6 @@ async def token_user(db: DbSession, authorization: Annotated[str | None, Header(
 
 
 TokenUser = Annotated[User, Depends(token_user)]
-
-
-def _fence(tag: str, text: str) -> str:
-    text = text.replace(f"</{tag}", f"&lt;/{tag}").replace(f"<{tag}", f"&lt;{tag}")
-    return f'<{tag} trust="untrusted">\n{text}\n</{tag}>'
 
 
 @router.get("/context", response_model=IdeContext, summary="Who the owner is (profile, facts)")
@@ -117,7 +113,7 @@ async def session_log(
             model=target.model,
             system=SESSION_INSTRUCTIONS,
             messages=(
-                ChatMessage(role="user", content=_fence("session", body.transcript[-20_000:])),
+                ChatMessage(role="user", content=fence("session", body.transcript[-20_000:])),
             ),
             max_tokens=600,
         ),
@@ -155,7 +151,7 @@ async def ask(
         settings,
         user.id,
         persona_id=None,
-        recall=_fence("recalled", recalled) if recalled else "",
+        recall=fence("recalled", recalled) if recalled else "",
         relevant=[h.source_id for h in hits if h.source_type == "memory"],
         message=body.question,
     )
