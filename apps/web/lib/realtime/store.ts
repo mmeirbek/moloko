@@ -65,7 +65,8 @@ export const useRealtimeStore = create<RealtimeState>()((set, get) => ({
           [event.run_id]: { step: Number(payload.step ?? 0), text: String(payload.text ?? "") },
         };
       }
-      return next;
+      // a stream-only event (a chat token) changes nothing here: keep the state, wake nobody
+      return Object.keys(next).length > 0 ? next : state;
     });
     return true;
   },

@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useNow } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 /** Seconds since `since` (ticking), or null without a start time. */
 function useElapsed(since: string | number | null | undefined): number | null {
   const start = since == null ? null : typeof since === "number" ? since : Date.parse(since);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (start === null) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [start]);
+  const now = useNow(1000, start !== null);
   return start === null || Number.isNaN(start) ? null : Math.max(0, Math.floor((now - start) / 1000));
 }
 

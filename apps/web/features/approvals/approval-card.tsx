@@ -4,7 +4,6 @@ import type { ApprovalOut } from "@moloko/shared-types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { Ban, Check, ShieldAlert, ShieldCheck, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { agentKeys, taskKeys } from "@/lib/api/agents";
 import { approveAlways, resolveApproval } from "@/lib/api/tooling";
+import { useNow } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +42,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const task = useRealtimeStore((s) => s.tasks[approval.task_id]);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
+  const now = useNow(30_000);
   const standingWhat = useStandingWhat();
   const act = useMutation({
     mutationFn: (action: "approve" | "always" | "reject" | "cancel-task") =>
