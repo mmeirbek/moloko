@@ -43,6 +43,13 @@ def task_payload(task: Task) -> dict[str, Any]:
     return TaskOut.model_validate(task).model_dump(mode="json")
 
 
+# A run raises its progress at almost every step, and each tick is stored for good, so it
+# leaves out the unbounded texts (up to 50k characters each). They change only with events
+# that carry the whole task; clients merge a tick into the task they already have.
+def progress_task_payload(task: Task) -> dict[str, Any]:
+    return TaskOut.model_validate(task).model_dump(mode="json", exclude={"description", "result"})
+
+
 def run_payload(run: AgentRun) -> dict[str, Any]:
     return RunOut.model_validate(run).model_dump(mode="json")
 
@@ -217,7 +224,7 @@ async def raise_task_progress(db: AsyncSession, task: Task, value: int) -> None:
         agent_id=task.agent_id,
         task_id=task.id,
         run_id=task.run_id,
-        payload={"progress": value, "task": task_payload(task)},
+        payload={"progress": value, "task": progress_task_payload(task)},
     )
 
 

@@ -53,8 +53,9 @@ export const useRealtimeStore = create<RealtimeState>()((set, get) => ({
       if (event.seq !== null) next.lastSeq = event.seq;
       const agent = payload.agent as AgentOut | undefined;
       if (agent) next.agents = { ...state.agents, [agent.id]: agent };
+      // Progress ticks carry the task without its long texts: merge, never replace.
       const task = payload.task as TaskOut | undefined;
-      if (task) next.tasks = { ...state.tasks, [task.id]: task };
+      if (task) next.tasks = { ...state.tasks, [task.id]: { ...state.tasks[task.id], ...task } };
       const approval = payload.approval as ApprovalOut | undefined;
       if (approval && (event.type === "approval.required" || event.type === "approval.resolved")) {
         next.approvals = { ...state.approvals, [approval.id]: approval };

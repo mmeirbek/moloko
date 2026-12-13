@@ -44,6 +44,14 @@ describe("realtime store", () => {
     expect(useRealtimeStore.getState().lastSeq).toBe(3);
   });
 
+  it("a progress tick keeps the task's description and result", () => {
+    const s = useRealtimeStore.getState();
+    const task = { id: "t1", title: "Plan", description: "Long request", result: null, progress: 0 };
+    s.applySnapshot({ type: "snapshot", seq: 1, agents: [], tasks: [task], runs: [], approvals: [] } as never);
+    s.applyEvent(event(2, "task.updated", { progress: 40, task: { id: "t1", title: "Plan", progress: 40 } }));
+    expect(useRealtimeStore.getState().tasks.t1).toMatchObject({ description: "Long request", progress: 40 });
+  });
+
   it("a streamed chat token does not wake the store's subscribers", () => {
     const s = useRealtimeStore.getState();
     s.applySnapshot({ type: "snapshot", seq: 3, agents: [], tasks: [], runs: [], approvals: [] } as SnapshotFrame);
