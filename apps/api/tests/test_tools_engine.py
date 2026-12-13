@@ -12,7 +12,10 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select, update
 
-from app.models import Approval, Task
+from app.agents.engine import lock_task, set_task_status
+from app.agents.state import TaskStatus
+from app.events import bus
+from app.models import AgentEvent, Approval, Task
 from app.providers import mock_provider
 from app.services.approvals import expire_due
 from app.services.users import UserService
@@ -199,6 +202,41 @@ async def test_unanswered_approval_expires(
     assert (await tool_calls(tool_app, task_id))[0].status == "expired"
     assert not ws_file(tool_app, "x")
     assert (await task_of(tool_app, task_id)).status == "completed"
+
+
+async def test_an_approval_found_expired_by_the_runner_leaves_pending_lists(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The task runs again before the sweeper saw the expiry: the runner expires the request
+    and must tell the clients (approval.resolved), or it stays "pending" on every screen."""
+    monkeypatch.setattr(
+        mock_provider, "_handlers", [scripted(("fs_write", {"path": "x", "content": "x"}), "ok")]
+    )
+    queue: RecordingQueue = tool_app.state.queue
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write")).json()["task"]["id"]
+        await drain(tool_app, queue)
+    async with tool_app.state.db.sessionmaker() as db:
+        await db.execute(
+            update(Approval).values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
+        )
+        task = await lock_task(db, uuid.UUID(task_id))
+        await set_task_status(db, task, TaskStatus.QUEUED, reason="test")
+        await bus.commit(db)
+    await queue.enqueue_task(uuid.UUID(task_id))
+    await drain(tool_app, queue)
+    approval = (await approvals(tool_app, task_id))[0]
+    assert approval.status == "expired"
+    async with tool_app.state.db.sessionmaker() as db:
+        resolved = (
+            (await db.execute(select(AgentEvent).where(AgentEvent.type == "approval.resolved")))
+            .scalars()
+            .all()
+        )
+    assert [e.payload["approval"]["status"] for e in resolved] == ["expired"]
+    assert "approval.expired" in [a.action for a in await audit_actions(tool_app, "approval.")]
+    assert not ws_file(tool_app, "x")
 
 
 async def test_cancel_task_from_the_approval(
