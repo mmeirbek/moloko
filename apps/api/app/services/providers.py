@@ -296,6 +296,12 @@ class ProviderService:
 
     async def create_model(self, user_id: uuid.UUID, data: ModelCreate) -> ModelConfig:
         provider = await self._get(user_id, data.provider_id)
+        # A paid model added by hand on a free platform (OpenRouter's non-free ones) is billed.
+        if paid_blocked(self.settings, provider.kind, provider.base_url, data.model.strip()):
+            raise PaidKeysDisabled(
+                "This model is not one of the platform's free models, and paid API keys are "
+                "switched off on this server (ALLOW_PAID_API_KEYS)."
+            )
         model = ModelConfig(
             user_id=user_id,
             provider_id=provider.id,

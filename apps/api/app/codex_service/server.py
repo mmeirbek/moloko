@@ -86,7 +86,19 @@ _SECRET = re.compile(
 )
 # Where an older version kept the owner's GitHub token: removed at start (main).
 OLD_GITHUB_FILE = Path(os.environ.get("CODEX_HOME", "/codex-home")) / "moloko-github.json"
-_STRIPPED_ENV = ("CODEX_SERVICE_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
+# An API key in the environment would bill OpenAI per token instead of the ChatGPT plan.
+_STRIPPED_ENV = (
+    "CODEX_SERVICE_TOKEN",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "OPENAI_API_KEY",
+    "CODEX_API_KEY",
+)
+API_KEY_REFUSED = (
+    "Codex is signed in with an API key, not ChatGPT: those calls are billed per token and "
+    "moloko cannot price them. Sign in with ChatGPT: docker compose exec codex codex login "
+    "--device-auth"
+)
 
 
 def redact(text: str) -> str:
@@ -175,7 +187,13 @@ def exec_command(
 def _codex(*args: str, timeout: int) -> subprocess.CompletedProcess[str]:
     """One short Codex command with fixed arguments (no input from requests)."""
     return subprocess.run(  # noqa: S603 — fixed program and arguments
-        [CODEX, *args], capture_output=True, text=True, timeout=timeout, check=False
+        [CODEX, *args],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+        env=run_env(),
     )
 
 
@@ -647,6 +665,10 @@ class Handler(BaseHTTPRequestHandler):
             wait = min(int(body.get("wait_seconds") or QUEUE_WAIT), QUEUE_WAIT)
         except (TypeError, ValueError):
             wait = QUEUE_WAIT
+        if login_status()["mode"] == "api_key":
+            # Billed per token by OpenAI, with no price moloko could count (honest money).
+            self._json(HTTPStatus.FORBIDDEN, {"error": API_KEY_REFUSED})
+            return
         if not _one_at_a_time.acquire(timeout=wait):
             self._json(HTTPStatus.CONFLICT, {"error": "busy"})
             return

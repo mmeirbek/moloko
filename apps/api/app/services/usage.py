@@ -224,7 +224,7 @@ async def ensure_within_budget(
     owner switched paid keys off."""
     if (
         target is not None
-        and is_paid(target.provider_kind, target.base_url)
+        and is_paid(target.provider_kind, target.base_url, target.model)
         and await owner_settings.paid_keys_off(db, user_id)
     ):
         raise PaidKeysDisabled(OWNER_PAID_OFF)
@@ -674,19 +674,21 @@ async def summary(db: AsyncSession, user_id: uuid.UUID, month: str | None = None
 async def paid_provider_enabled(db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> bool:
     """Whether a provider billed per call can be used right now (the costs page warns when
     one is on and the owner never chose a limit)."""
-    from app.models.provider import Provider
-    from app.providers.registry import is_paid
+    from app.models.provider import ModelConfig, Provider
 
     if not settings.allow_paid_api_keys:
         return False
     rows = (
         await db.execute(
-            select(Provider.kind, Provider.base_url).where(
-                Provider.user_id == user_id, Provider.enabled.is_(True)
+            select(Provider.kind, Provider.base_url, ModelConfig.model)
+            .outerjoin(
+                ModelConfig,
+                (ModelConfig.provider_id == Provider.id) & ModelConfig.enabled.is_(True),
             )
+            .where(Provider.user_id == user_id, Provider.enabled.is_(True))
         )
     ).all()
-    return any(is_paid(kind, base_url) for kind, base_url in rows)
+    return any(is_paid(kind, base_url, model) for kind, base_url, model in rows)
 
 
 def _agent_row(r: Any, agent: Agent | None, this_month: bool) -> dict[str, Any]:

@@ -133,7 +133,11 @@ class CodexClient:
             ):
                 if resp.status_code != 200:
                     detail = (await resp.aread()).decode(errors="replace")[:200]
-                    kinds: dict[int, ErrorKind] = {401: "auth_failed", 409: "busy"}
+                    kinds: dict[int, ErrorKind] = {
+                        401: "auth_failed",
+                        403: "auth_failed",
+                        409: "busy",
+                    }
                     kind = kinds.get(resp.status_code, "unavailable")
                     raise ProviderError(kind, detail, provider="codex")
                 async for line in resp.aiter_lines():

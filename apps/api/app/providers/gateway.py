@@ -189,7 +189,7 @@ class ModelGateway:
         provider = config.provider
         from app.providers.registry import paid_blocked
 
-        if paid_blocked(self.settings, provider.kind, provider.base_url):
+        if paid_blocked(self.settings, provider.kind, provider.base_url, config.model):
             raise PaidKeysDisabled()
         api_key = (
             self.secrets.decrypt(provider.api_key_encrypted)

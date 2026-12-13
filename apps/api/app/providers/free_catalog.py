@@ -125,6 +125,16 @@ def preset_for(base_url: str | None) -> FreeProvider | None:
     return None
 
 
+def is_free_model(base_url: str | None, model_id: str) -> bool:
+    """Whether a call to ``model_id`` at this address is on a free platform's free tier. A
+    model the owner added by hand outside the platform's free list (OpenRouter's paid
+    models) is billed like any paid API."""
+    preset = preset_for(base_url)
+    if preset is None:
+        return False
+    return preset.models is None or bool(preset.models.search(model_id.removeprefix("models/")))
+
+
 def keep_model(preset: FreeProvider, model_id: str) -> bool:
     """Whether a listed model is one of the platform's free chat models."""
     if _NOT_CHAT.search(model_id):

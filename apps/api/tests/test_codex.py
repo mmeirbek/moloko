@@ -136,6 +136,22 @@ def test_the_service_runs_codex_and_streams_its_events(codex_server: str, tmp_pa
     assert (tmp_path / "stdin").read_text() == "Fix it"
 
 
+def test_the_service_refuses_a_run_when_codex_is_signed_in_with_an_api_key(
+    codex_server: str, tmp_path: Path
+) -> None:
+    """An API key bills OpenAI per token, and Codex's models have no price to count."""
+    fake = tmp_path / "codex"
+    fake.write_text(
+        fake.read_text().replace("Logged in using ChatGPT", "Logged in using an API key")
+    )
+    auth = {"Authorization": "Bearer secret-token"}
+    resp = httpx.post(
+        f"{codex_server}/v1/run", headers=auth, json={"cwd": "task1", "prompt": "Fix it"}
+    )
+    assert resp.status_code == 403
+    assert "exec" not in (tmp_path / "args").read_text().split("\n")  # Codex never ran
+
+
 def _fake_service(runs: list[dict[str, Any]], replies: list[list[dict[str, Any]]]) -> Any:
     def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.headers["authorization"] == "Bearer t"
