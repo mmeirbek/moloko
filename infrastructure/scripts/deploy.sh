@@ -4,12 +4,17 @@
 #   infrastructure/scripts/deploy.sh
 #
 # Steps: get the latest `main`, create/complete .env, back up existing data, build the
-# images (including PostgreSQL+pgvector, the agents' sandbox and browser), start everything,
-# wait until every service is healthy, then say what (if anything) is left to do.
+# images (including PostgreSQL+pgvector, the agents' sandbox and browser), apply database
+# migrations, start everything, wait until every service is healthy, then say what (if
+# anything) is left to do. If the build, the migrations or the health checks fail, the
+# images (and code) that ran before are put back and started again.
 # Options (environment): NO_PULL=1 (keep the current code), NO_BROWSER=1 (skip the
 # browser image), NO_BACKUP=1 (skip the backup before an update — not recommended),
-# BUILD_CACHE_GB=10 (Docker build cache kept after a deploy; also read from .env).
+# BUILD_CACHE_GB=10 (Docker build cache kept after a deploy; also read from .env),
+# ROLLBACK_TO=<commit> (with NO_PULL=1: the version to go back to on failure; autodeploy.sh
+# sets it), MIGRATION_TIMEOUT=1800 (seconds the migrations may take).
 set -euo pipefail
+{  # read to the end before running: a rollback checks out another version of this file
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -25,7 +30,9 @@ docker compose version >/dev/null 2>&1 || fail "Нужен Docker Compose v2 (do
 docker info >/dev/null 2>&1 || fail "Docker не запущен или у пользователя нет доступа к нему (sudo usermod -aG docker \$USER, затем перелогиньтесь)."
 
 # --- 1. code ----------------------------------------------------------------------------
+old_sha="${ROLLBACK_TO:-}"
 if [[ "${NO_PULL:-0}" != "1" ]]; then
+  old_sha="$(git rev-parse HEAD)"
   say "Получаю свежую версию (ветка main)"
   if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     fail "В папке есть изменённые файлы. Сохраните их (git stash) или запустите с NO_PULL=1."
@@ -58,10 +65,78 @@ if [[ ( -z "$backup_dir" || "$backup_dir" == "./backups" ) && -z "$(env_value OF
 fi
 
 # --- 3. backup before an update -------------------------------------------------------------
+predeploy_backup=""
 if [[ "$first_install" == "0" && "${NO_BACKUP:-0}" != "1" ]] && docker compose ps --status running -q backup 2>/dev/null | grep -q .; then
   say "Резервная копия перед обновлением"
-  infrastructure/scripts/backup-now.sh --predeploy || fail "Копия не удалась — обновление остановлено (данные не тронуты)."
+  out="$(infrastructure/scripts/backup-now.sh --predeploy)" || fail "Копия не удалась — обновление остановлено (данные не тронуты)."
+  echo "$out"
+  file="$(sed -n 's|^backup ok: /backups/\([^ ]*\).*|\1|p' <<<"$out")"
+  [[ -z "$file" ]] || predeploy_backup="${backup_dir:-./backups}/$file"
 fi
+
+# --- rollback: what ran before this deploy -----------------------------------------------------
+# The images now tagged :local are the ones running: keep them as :prev. A failure from here on
+# puts them back (and the code, when its version is known) and starts them again.
+saved=()
+for image in $(docker compose --profile '*' config --images 2>/dev/null | grep ':local$' | sort -u); do
+  if docker image inspect "$image" >/dev/null 2>&1; then
+    docker image tag "$image" "${image%:local}:prev"
+    saved+=("$image")
+  fi
+done
+migrated=0
+start() {  # start the stack; recreate caddy if its Caddyfile changed
+  docker compose up -d --remove-orphans || return 1
+  # Caddy reads its Caddyfile (a single-file mount, pinned to the old file after `git checkout`)
+  # only at start, and compose does not recreate it for a changed file: recreate it here.
+  if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - infrastructure/caddy/Caddyfile; then
+    echo "Caddyfile изменился — перезапускаю caddy"
+    docker compose up -d --force-recreate --no-deps caddy || return 1
+  fi
+}
+wait_healthy() {  # wait_healthy SECONDS — every service healthy and the site answering
+  local deadline=$((SECONDS + $1)) states bad
+  while true; do
+    states="$(docker compose ps --format '{{.Service}} {{.Health}}' 2>/dev/null || true)"
+    bad="$(awk '$2 != "healthy" {print $1}' <<<"$states" | tr '\n' ' ')"
+    [[ -z "${bad// /}" && -n "$states" ]] && break
+    if (( SECONDS > deadline )); then
+      docker compose ps
+      for service in $bad; do
+        echo "--- $service (последние строки журнала) ---"
+        docker compose logs --tail 30 "$service" || true
+      done
+      warn "Не все сервисы поднялись: $bad"
+      return 1
+    fi
+    sleep 5
+  done
+  docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+  curl -fsS "http://127.0.0.1:$port/api/v1/health" >/dev/null || { warn "Сайт не отвечает на 127.0.0.1:$port."; return 1; }
+  echo "Сайт отвечает на 127.0.0.1:$port ✓"
+}
+port="$(env_value HTTP_PORT)"; port="${port:-8080}"
+rollback() {  # rollback REASON — put back what ran before, start it, and fail loudly
+  local backup_note="Копия базы перед обновлением: ${predeploy_backup:-нет}."
+  printf '\033[31m✗ ДЕПЛОЙ НЕ УДАЛСЯ: %s\033[0m\n' "$1" >&2
+  if (( ${#saved[@]} == 0 )); then
+    fail "$1. Возвращать нечего (первая установка). $backup_note"
+  fi
+  # Applied migrations stay applied: the old code does not know the new schema and would not
+  # start (alembic cannot find the revision). Going back then needs the backup.
+  if [[ "$migrated" == 1 && -n "$old_sha" ]] && ! git diff --quiet "$old_sha" HEAD -- apps/api/migrations/versions; then
+    fail "$1. Новые миграции базы уже применены, поэтому сам я не откатываю: старый код не знает новую схему. $backup_note
+  Исправьте и выкатите снова, или верните прежнюю версию вручную:
+    git checkout -B main ${old_sha:0:7} && infrastructure/scripts/restore.sh ${predeploy_backup:-<копия>.dump} && NO_PULL=1 infrastructure/scripts/deploy.sh"
+  fi
+  say "Откат: возвращаю прежние образы${old_sha:+ и код ${old_sha:0:7}}"
+  for image in "${saved[@]}"; do docker image tag "${image%:local}:prev" "$image"; done
+  if [[ -n "$old_sha" ]]; then git checkout --quiet -B main "$old_sha"; fi
+  if start && wait_healthy 300; then
+    fail "$1. Вернул прежнюю версию${old_sha:+ ${old_sha:0:7}}, она работает. $backup_note"
+  fi
+  fail "$1. Откат на прежнюю версию тоже не поднялся — нужна ручная помощь: docker compose ps. $backup_note"
+}
 
 # --- 4. build -----------------------------------------------------------------------------------
 say "Сборка образов (первый раз — несколько минут)"
@@ -72,7 +147,7 @@ compose_retry() {
   sleep 30
   docker compose "$@"
 }
-compose_retry build --pull
+compose_retry build --pull || rollback "образы не собрались"
 # The image agents' commands run in (Python + Node.js + git): without it terminal_run fails.
 compose_retry --profile sandbox-image build --pull sandbox-image \
   || warn "Образ песочницы не собрался: агенты не смогут выполнять команды (terminal_run). Запустите скрипт ещё раз позже."
@@ -81,39 +156,28 @@ if [[ "${NO_BROWSER:-0}" != "1" ]]; then
     || warn "Образ браузера не собрался: агенты не смогут открывать сайты, PDF — через печать браузера. Запустите скрипт ещё раз позже."
 fi
 
-# --- 5. start -------------------------------------------------------------------------------
-say "Запуск"
-docker compose up -d --remove-orphans
-# Caddy reads its Caddyfile (a single-file mount, pinned to the old file after `git checkout`)
-# only at start, and compose does not recreate it for a changed file: recreate it here.
-if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - infrastructure/caddy/Caddyfile; then
-  echo "Caddyfile изменился — перезапускаю caddy"
-  docker compose up -d --force-recreate --no-deps caddy
+# --- 5. migrations -------------------------------------------------------------------------
+# Their own step with their own time limit, before the new backend starts: inside the
+# backend's start they would count against its health check and a long one would be killed
+# by restarts. All pending migrations run in one transaction (apps/api/migrations/env.py):
+# a failed or stopped run leaves the database as it was. The backend's start runs
+# `alembic upgrade head` again, which then does nothing (fresh installs, e2e.sh).
+say "Миграции базы данных"
+docker compose stop backend worker >/dev/null 2>&1 || true  # the old code never sees the new schema
+migrate_name="moloko-migrate-$$"
+if ! timeout "${MIGRATION_TIMEOUT:-1800}" docker compose run --rm -T --name "$migrate_name" --entrypoint alembic backend upgrade head; then
+  docker rm -f "$migrate_name" >/dev/null 2>&1 || true  # a timed-out run: stop it, its transaction rolls back
+  rollback "миграции базы не применились (база не изменилась)"
 fi
+migrated=1
 
+# --- 6. start -------------------------------------------------------------------------------
+say "Запуск"
+start || rollback "docker compose up не удался"
 say "Жду, пока все сервисы станут здоровыми"
-deadline=$((SECONDS + 420))
-while true; do
-  states="$(docker compose ps --format '{{.Service}} {{.Health}}' 2>/dev/null || true)"
-  bad="$(awk '$2 != "healthy" {print $1}' <<<"$states" | tr '\n' ' ')"
-  [[ -z "${bad// /}" && -n "$states" ]] && break
-  if (( SECONDS > deadline )); then
-    docker compose ps
-    for service in $bad; do
-      echo "--- $service (последние строки журнала) ---"
-      docker compose logs --tail 30 "$service" || true
-    done
-    fail "Не все сервисы поднялись: $bad"
-  fi
-  sleep 5
-done
-docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+wait_healthy 420 || rollback "сервисы не стали здоровыми"
 
-port="$(env_value HTTP_PORT)"; port="${port:-8080}"
-curl -fsS "http://127.0.0.1:$port/api/v1/health" >/dev/null || fail "Сайт не отвечает на 127.0.0.1:$port."
-echo "Сайт отвечает на 127.0.0.1:$port ✓"
-
-# --- 6. clean up ----------------------------------------------------------------------------
+# --- 7. clean up ----------------------------------------------------------------------------
 # Prunes are Docker-wide, so they also reach other compose projects on this host: only
 # dangling images (no tag, no container) and build cache are removed, which no project needs
 # (a build without cache just takes longer). Volumes hold data and are never removed here.
@@ -136,7 +200,7 @@ if (( volumes > 0 )); then
   echo "  Удалить безымянные: docker volume prune   (именованные тома с данными остаются; с -a удалит и их — осторожно)"
 fi
 
-# --- 7. what is left ---------------------------------------------------------------------------
+# --- 8. what is left ---------------------------------------------------------------------------
 say "Что осталось сделать"
 todo=0
 owner="$(docker compose exec -T backend python -m app.cli has-owner 2>/dev/null || true)"
@@ -181,3 +245,5 @@ fi
 [[ "$todo" == "0" ]] && echo "Всё готово. Откройте moloko на любом своём устройстве в Tailscale."
 echo
 echo "Сохраните копию .env в надёжном месте (менеджер паролей): без неё не расшифровать ключи и копии вне ноутбука."
+exit 0
+}

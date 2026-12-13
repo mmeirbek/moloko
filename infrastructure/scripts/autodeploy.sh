@@ -7,12 +7,14 @@
 #
 # Each run: no network (github.com or the Docker registry do not resolve) → exit, logged once
 # per outage. Fetch origin/main; already deployed → exit quietly. A new commit waits until all
-# its GitHub checks are done; any failed check → it is skipped for good (logged). All green →
-# fast-forward to exactly that commit and run deploy.sh (backup, build, health checks) with
-# NO_PULL=1, so a commit pushed meanwhile is never deployed unchecked. A failed deploy is
-# retried at least RETRY_GAP apart, MAX_FAILURES times; a failure caused by the network (DNS,
-# registry, GitHub unreachable) does not count, up to MAX_TRIES runs in all. Then the commit
-# is skipped (push a fix, or run deploy.sh by hand).
+# its GitHub checks are done. A failed check is asked about again every RETRY_GAP for
+# CI_FAILED_WINDOW (a flaky check re-run on GitHub turns green); still red after that → the
+# commit is skipped (logged). All green → fast-forward to exactly that commit and run
+# deploy.sh (backup, build, migrations, health checks; on failure it puts the previous version
+# back) with NO_PULL=1, so a commit pushed meanwhile is never deployed unchecked. A failed
+# deploy is retried at least RETRY_GAP apart, MAX_FAILURES times; a failure caused by the
+# network (DNS, registry, GitHub unreachable) does not count, up to MAX_TRIES runs in all.
+# Then the commit is skipped (push a fix, or run deploy.sh by hand).
 # Options (environment): AUTODEPLOY_REPO=owner/name (default: from the origin URL).
 set -euo pipefail
 
@@ -23,6 +25,7 @@ TOKEN_FILE="${AUTODEPLOY_TOKEN_FILE:-$HOME/.config/moloko-autodeploy/github-toke
 MAX_FAILURES=3
 MAX_TRIES=10
 RETRY_GAP=600  # seconds
+CI_FAILED_WINDOW=86400  # seconds
 NETWORK_ERRORS='Temporary failure in name resolution|Could not resolve host|no such host|i/o timeout|TLS handshake timeout|connection reset by peer|network is unreachable'
 CRON_LINE="*/2 * * * * $ROOT/infrastructure/scripts/autodeploy.sh >> \$HOME/autodeploy.log 2>&1"
 mkdir -p "$STATE"
@@ -76,6 +79,13 @@ if [[ "${tried_commit:-}" != "$target" ]]; then
   failures=0 tries=0 last_try=0
 fi
 (( $(date +%s) - last_try < RETRY_GAP )) && exit 0
+# Red CI on this commit: "<commit> <first seen red> <last asked>".
+read -r red_commit red_since red_asked 2>/dev/null <"$STATE/ci-failed" || true
+if [[ "${red_commit:-}" == "$target" ]]; then
+  (( $(date +%s) - red_asked < RETRY_GAP )) && exit 0
+else
+  red_since="" red_asked=0
+fi
 
 repo="${AUTODEPLOY_REPO:-$(git remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')}"
 # Without a token GitHub allows 60 questions an hour per IP (shared with other devices at home);
@@ -111,11 +121,21 @@ else:
 case "$verdict" in
   pending) exit 0 ;;  # CI is still running: next time
   failed*)
-    log "$short: CI не прошёл (${verdict#failed }) — не выкатываю"
-    echo "$target" >>"$STATE/skipped"
+    now="$(date +%s)"
+    if [[ -z "$red_since" ]]; then
+      log "$short: CI не прошёл (${verdict#failed }) — не выкатываю; если проверку перезапустят и она пройдёт, выкачу"
+      red_since="$now"
+    elif (( now - red_since >= CI_FAILED_WINDOW )); then
+      log "$short: CI так и не прошёл за $((CI_FAILED_WINDOW / 3600)) ч (${verdict#failed }) — пропускаю этот коммит"
+      echo "$target" >>"$STATE/skipped"
+      rm -f "$STATE/ci-failed"
+      exit 0
+    fi
+    echo "$target $red_since $now" >"$STATE/ci-failed"
     exit 0
     ;;
 esac
+rm -f "$STATE/ci-failed"
 
 retry=""
 (( tries > 0 )) && retry=" (попытка $((tries + 1)))"
@@ -127,7 +147,7 @@ if ! git merge --quiet --ff-only "$target"; then
 fi
 tries=$((tries + 1))
 deploy_log="$HOME/deploy-auto-$short-$tries.log"
-if NO_PULL=1 "$ROOT/infrastructure/scripts/deploy.sh" >"$deploy_log" 2>&1 </dev/null; then
+if NO_PULL=1 ROLLBACK_TO="$(cat "$STATE/deployed")" "$ROOT/infrastructure/scripts/deploy.sh" >"$deploy_log" 2>&1 </dev/null; then
   log "$short: выкачено ✓ (журнал: $deploy_log)"
   echo "$target" >"$STATE/deployed"
   rm -f "$STATE/attempts"
@@ -139,8 +159,10 @@ else
     reason="деплой упал ✗ из-за сети (не считается)"
   fi
   echo "$target $failures $tries $(date +%s)" >"$STATE/attempts"
+  why="$(grep -a '✗' "$deploy_log" | tail -n 1 | sed 's/\x1b\[[0-9;]*m//g' || true)"
+  [[ -z "$why" ]] || log "$short: $why"
   if (( failures >= MAX_FAILURES || tries >= MAX_TRIES )); then
-    log "$short: $reason — смотрите $deploy_log. Больше не пробую этот коммит: код на сервере новый, а контейнеры старые. Исправьте и запушьте, или выкатите вручную: NO_PULL=1 infrastructure/scripts/deploy.sh"
+    log "$short: $reason — смотрите $deploy_log (в конце: вернулась ли прежняя версия). Больше не пробую этот коммит. Исправьте и запушьте, или выкатите вручную: NO_PULL=1 infrastructure/scripts/deploy.sh"
     echo "$target" >>"$STATE/skipped"
     rm -f "$STATE/attempts"
   else
