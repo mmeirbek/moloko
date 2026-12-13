@@ -53,9 +53,17 @@ class DeliveryFailed(Exception):
     """The channel did not take it this time (network, 5xx, rate limit): try again later."""
 
 
+# Rows wait in the session until its event is inserted, at commit (app/events/bus.py).
+PENDING = "moloko_pending_outbox"
+
+
 async def add(db: AsyncSession, event: AgentEvent, channel: str, dedupe_key: str) -> None:
     """Queue one delivery of ``event`` in the caller's transaction (a repeat is a no-op)."""
-    await db.execute(
+    _add(db, event, channel, dedupe_key)
+
+
+def _add(db: AsyncSession, event: AgentEvent, channel: str, dedupe_key: str) -> None:
+    db.info.setdefault(PENDING, []).append(
         insert(OutboxItem)
         .values(
             id=uuid.uuid4(),
@@ -68,7 +76,7 @@ async def add(db: AsyncSession, event: AgentEvent, channel: str, dedupe_key: str
     )
 
 
-async def add_for(db: AsyncSession, event: AgentEvent) -> None:
+def add_for(db: AsyncSession, event: AgentEvent) -> None:
     """Called by ``bus.emit`` for every stored event: queue its Web Push notice, if any."""
     if event.type not in PUSH_TYPES:
         return
@@ -78,7 +86,7 @@ async def add_for(db: AsyncSession, event: AgentEvent) -> None:
     if notice is not None:
         # A plan sent back and proposed again is a new question, not a repeat.
         again = f":{event.id}" if event.type == "plan.approval_required" else ""
-        await add(db, event, "push", notice.key + again)
+        _add(db, event, "push", notice.key + again)
 
 
 def retry_delay(attempts: int) -> timedelta:
