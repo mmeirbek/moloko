@@ -110,8 +110,8 @@ async def test_a_partly_failed_plan_fails_and_says_which_parts_did_what(
     assert "2 of 3" in task["error_message"]
     assert "Part 1" in task["result"] and "Part 2" in task["result"]
     async with app.state.db.sessionmaker() as db:
-        progress = [
-            e.payload["progress"]
+        ticks = [
+            e.payload
             for e in (
                 await db.execute(
                     select(AgentEvent)
@@ -121,7 +121,10 @@ async def test_a_partly_failed_plan_fails_and_says_which_parts_did_what(
             ).scalars()
             if "progress" in e.payload
         ]
+    progress = [tick["progress"] for tick in ticks]
     assert progress and progress == sorted(progress)  # the bar moved as parts finished
+    # Ticks are stored for good: they never repeat the task's long texts.
+    assert not any({"description", "result"} & tick["task"].keys() for tick in ticks)
 
 
 async def test_continuing_a_failed_plan_reruns_only_the_parts_that_did_not_finish(
