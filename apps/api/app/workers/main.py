@@ -27,6 +27,7 @@ from app.workers.jobs import (
     shutdown,
     startup,
     sweep,
+    system_alerts,
     telegram_poll,
 )
 
@@ -52,6 +53,7 @@ class WorkerSettings:
     cron_jobs: ClassVar[list[Any]] = [
         cron(sweep, second={0, 30}, run_at_startup=False, unique=True),
         cron(housekeeping, minute={17}, second={0}, run_at_startup=False, unique=True),
+        cron(system_alerts, minute={23}, second={0}, run_at_startup=False, unique=True),
         cron(profile_consolidation, minute={47}, second={0}, run_at_startup=False, unique=True),
         cron(memory_sleep, minute={5, 35}, second={0}, run_at_startup=False, unique=True),
         cron(projects_sort, minute=set(range(1, 60, 2)), second={50}, unique=True),

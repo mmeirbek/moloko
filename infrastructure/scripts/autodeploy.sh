@@ -132,6 +132,9 @@ if NO_PULL=1 "$ROOT/infrastructure/scripts/deploy.sh" >"$deploy_log" 2>&1 </dev/
   echo "$target" >"$STATE/deployed"
   rm -f "$STATE/attempts"
 else
+  # HEALTHCHECK_PING_URL (docs/deployment.md, 4b): a failed deploy is reported at once.
+  ping_url="$(grep -E '^HEALTHCHECK_PING_URL=' .env 2>/dev/null | tail -1 | cut -d= -f2-)"
+  [[ -z "$ping_url" ]] || curl -fsS -o /dev/null --max-time 10 --data-raw "deploy of $short failed, see $deploy_log" "${ping_url%/}/fail" || true
   if online && ! grep -qiE "$NETWORK_ERRORS" "$deploy_log"; then
     failures=$((failures + 1))
     reason="деплой упал ✗ ($failures из $MAX_FAILURES)"
