@@ -139,6 +139,9 @@ async def emit(
     )
     db.info.setdefault(_PENDING, []).append(ev)
     outbox.add_for(db, ev)  # its Web Push notice, in this same transaction
+    # The caller's own rows are written now, as before (their server defaults are read
+    # right after an emit); only the event waits for the commit.
+    await db.flush()
     return ev
 
 
