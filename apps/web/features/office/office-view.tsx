@@ -3,11 +3,12 @@
 import type { AgentOut } from "@moloko/shared-types";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { UserPlus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { useNow } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
@@ -27,16 +28,6 @@ export function officeAgents(agents: AgentOut[]): AgentOut[] {
   return agents.filter((a) => !a.archived_at && a.agent_type !== "subagent");
 }
 
-/** The clock "done" is measured against: ticks every 30 s. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
-
 /**
  * The pixel office (art from Pixel Agents): the owner's agents at their desks, in the lounge or
  * in line at the owner's desk. A tap on a character opens its panel (a bottom sheet on phones).
@@ -53,7 +44,7 @@ export function OfficeView({
   const t = useTranslations("office");
   const toMessage = useErrorMessage();
   const phone = usePhone();
-  const now = useNow();
+  const now = useNow(30_000);
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [dropping, setDropping] = useState(false);
