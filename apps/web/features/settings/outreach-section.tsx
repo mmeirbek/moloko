@@ -22,6 +22,7 @@ import {
   saveOutreach,
 } from "@/lib/api/outreach";
 
+import { outreachToSave } from "./outreach-save";
 import { browserZone, zoneToAdopt } from "./time-zone";
 
 /** The server's defaults (app/outreach/settings.py), for fields the API leaves out. */
@@ -117,10 +118,13 @@ function Form({ data }: { data: OutreachOut }) {
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const uid = useId();
-  const [s, setS] = useState<Required<OutreachSettings>>(() => ({
+  const [opened] = useState<Required<OutreachSettings>>(() => ({
     ...DEFAULTS,
     ...data.settings,
     pause_until: data.settings.pause_until ?? null,
+  }));
+  const [edited, setS] = useState<Required<OutreachSettings>>(() => ({
+    ...opened,
     // Still the default UTC: show this device's zone (the app saves it on opening too).
     timezone: zoneToAdopt(data.settings, browserZone()) ?? data.settings.timezone ?? "UTC",
   }));
@@ -130,6 +134,8 @@ function Form({ data }: { data: OutreachOut }) {
       saveOutreach({ ...next, timezone_chosen: next.timezone_chosen || next.timezone !== data.settings.timezone }),
     onSuccess: (out) => queryClient.setQueryData(outreachKeys.all, out),
   });
+  // What the form shows and Save sends: the owner's edits over the server's latest values.
+  const s = outreachToSave(opened, edited, data.settings);
   const [ran, setRan] = useState<string | null>(null);
   const run = useMutation({
     mutationFn: (what: "check" | "digest") => (what === "check" ? checkNow() : digestNow()),
