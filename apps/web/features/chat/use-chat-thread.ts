@@ -5,11 +5,27 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { taskKeys } from "@/lib/api/agents";
-import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, speakFirst as postSpeakFirst } from "@/lib/api/chat";
+import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, speakFirst as postSpeakFirst, type StreamHandlers } from "@/lib/api/chat";
 
 import { withOp } from "./memory-ops";
+import { streamEnd } from "./stream-end";
 
 type Patch = (messages: MessageOut[]) => MessageOut[];
+
+/** `handlers` that also report when the answer's final message (or its hand-off) arrived. */
+function noticeEnd(handlers: StreamHandlers, ended: () => void): StreamHandlers {
+  return {
+    ...handlers,
+    onFinished: (message) => {
+      ended();
+      handlers.onFinished?.(message);
+    },
+    onHandedOff: (handoff) => {
+      ended();
+      handlers.onHandedOff?.(handoff);
+    },
+  };
+}
 
 /** What voice mode wants to know about a message it sends. */
 export type VoiceHooks = {
@@ -82,7 +98,18 @@ export function useChatThread(chatId: string) {
     };
   }, [chatId]);
 
-  // Re-attach to an answer that is still being generated.
+  /** Our stream of a running answer broke: reload the thread; the effect below re-attaches. */
+  const detach = useCallback(
+    (id: string) => {
+      if (attached.current === id) attached.current = null;
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, chatId],
+  );
+
+  // Re-attach to an answer that is still being generated (also after our own stream broke:
+  // it runs again when the reloaded page arrives).
   const items = query.data?.items;
   const running = items?.find((m) => m.role === "assistant" && m.status === "streaming");
   useEffect(() => {
@@ -91,11 +118,13 @@ export function useChatThread(chatId: string) {
     const controller = new AbortController();
     controllers.current.add(controller);
     const id = running.id;
-    attachStream(chatId, id, handlers(() => id), controller.signal)
-      .catch(() => void queryClient.invalidateQueries({ queryKey: key }))
+    let open = true;
+    attachStream(chatId, id, noticeEnd(handlers(() => id), () => (open = false)), controller.signal)
+      .then(() => null, (error: unknown) => error)
+      .then((error) => streamEnd(error, true, open) === "dropped" && detach(id))
       .finally(() => controllers.current.delete(controller));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running?.id, chatId]);
+  }, [running?.id, chatId, query.dataUpdatedAt]);
 
   /**
    * Resolves to false when the server never accepted the message (the caller restores the draft).
@@ -112,6 +141,8 @@ export function useChatThread(chatId: string) {
       setSendError(null);
       let assistantId: string | null = null;
       let accepted = false;
+      let open = false;
+      let failure: unknown = null;
       const controller = new AbortController();
       controllers.current.add(controller);
       try {
@@ -135,26 +166,33 @@ export function useChatThread(chatId: string) {
                 return;
               }
               assistantId = assistant.id;
+              open = true;
               attached.current = assistant.id; // we are already streaming it
               patch((ms) => [...ms, user, assistant]);
             },
-            ...handlers(() => assistantId),
+            ...noticeEnd(handlers(() => assistantId), () => (open = false)),
             onEmotion: voice?.onEmotion,
           },
           controller.signal,
         );
       } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          setSendError(error);
-          void queryClient.invalidateQueries({ queryKey: key });
-        }
+        failure = error;
       } finally {
         controllers.current.delete(controller);
+      }
+      const end = streamEnd(failure, accepted, open);
+      if (end === "rejected") {
+        setSendError(failure);
+        void queryClient.invalidateQueries({ queryKey: key });
+      } else if (end === "dropped" && assistantId) {
+        detach(assistantId);
+      } else if (failure && end !== "aborted") {
+        void queryClient.invalidateQueries({ queryKey: key });
       }
       return accepted;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [chatId, handlers, patch, queryClient],
+    [chatId, handlers, patch, queryClient, detach],
   );
 
   /** Voice mode: moloko speaks first; false when the server did not start it (busy, no model). */
@@ -162,6 +200,8 @@ export function useChatThread(chatId: string) {
     async (kind: "greet" | "nudge", modelConfigId: string | null, voice: VoiceHooks): Promise<boolean> => {
       let assistantId: string | null = null;
       let accepted = false;
+      let open = false;
+      let failure: unknown = null;
       const controller = new AbortController();
       controllers.current.add(controller);
       try {
@@ -173,23 +213,27 @@ export function useChatThread(chatId: string) {
               accepted = true;
               voice.onAccepted?.(null, assistant);
               assistantId = assistant.id;
+              open = true;
               attached.current = assistant.id;
               patch((ms) => [...ms, assistant]);
             },
-            ...handlers(() => assistantId),
+            ...noticeEnd(handlers(() => assistantId), () => (open = false)),
             onEmotion: voice.onEmotion,
           },
           controller.signal,
         );
       } catch (error) {
-        // Not shown as an error: moloko simply stays quiet (it may be answering elsewhere).
-        if (!(error instanceof DOMException && error.name === "AbortError")) console.info("voice mode: moloko did not speak first", error);
+        failure = error;
       } finally {
         controllers.current.delete(controller);
       }
+      const end = streamEnd(failure, accepted, open);
+      // Not shown as an error: moloko simply stays quiet (it may be answering elsewhere).
+      if (end === "rejected") console.info("voice mode: moloko did not speak first", failure);
+      if (end === "dropped" && assistantId) detach(assistantId);
       return accepted;
     },
-    [chatId, handlers, patch],
+    [chatId, handlers, patch, detach],
   );
 
   const cancel = useCallback(async () => {
