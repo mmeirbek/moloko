@@ -3,23 +3,23 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal
+import uuid
 from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
+from sqlalchemy import update
 
 from app.core.redis import create_redis
 from app.events import bus
 from app.ide.skills import SkillInvalid, parse_skill_md
-from app.models import User
+from app.models import Task, User
 from tests.conftest import (
     TEST_REDIS_URL,
     RecordingQueue,
     add_mock_model,
     create_agent,
     csrf_headers,
-    drain,
     logged_in_client,
     run_agent,
 )
@@ -156,11 +156,16 @@ async def test_a_budget_alert_of_a_skill_draft_reaches_the_clients_live(
         )
         agent = await create_agent(client)
         task_id = (await run_agent(client, agent["id"], "Release", "Cut it")).json()["task"]["id"]
-        await drain(app, queue)
-        spent = Decimal((await client.get("/api/v1/costs")).json()["spent_usd"])
+        async with app.state.db.sessionmaker() as db:  # a finished task, nothing spent yet
+            await db.execute(
+                update(Task)
+                .where(Task.id == uuid.UUID(task_id))
+                .values(status="completed", result="Tagged and shipped.")
+            )
+            await db.commit()
         resp = await client.put(
             "/api/v1/costs/budget",
-            json={"monthly_limit_usd": str(spent * 2), "warn_percent": 100, "hard_stop": False},
+            json={"monthly_limit_usd": "0.01", "warn_percent": 99, "hard_stop": False},
             headers=await csrf_headers(client),
         )
         assert resp.status_code == 200, resp.text
