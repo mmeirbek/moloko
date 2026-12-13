@@ -76,6 +76,12 @@ export function CostsView() {
         </p>
       )}
 
+      {isThisMonth && data.unpriced_calls > 0 && (
+        <p role="status" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" data-testid="unpriced-notice">
+          {t("unpricedNotice", { count: data.unpriced_calls })}
+        </p>
+      )}
+
       <div className="grid gap-4 md:grid-cols-3">
         <CardBoundary>
           <SpentTile data={data} locale={locale} isThisMonth={isThisMonth} />

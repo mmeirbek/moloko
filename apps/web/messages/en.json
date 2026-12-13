@@ -2162,6 +2162,7 @@
     "noLimit": "No limit set — set one below.",
     "defaultLimitNotice": "A paid API key is on and you have not chosen a monthly limit yet, so moloko stops paid calls at {limit} this month. Set your own limit below.",
     "noLimitNotice": "A paid API key is on and there is no monthly limit: nothing stops the spending. Set a limit below.",
+    "unpricedNotice": "{count, plural, one {# call} other {# calls}} this month have no price: the monthly limit cannot see what they cost. Enter the model's prices in Settings → AI models → Models.",
     "pastMonth": "A past month",
     "perDay": "Per day",
     "perDayMax": "Most expensive day: {max}",

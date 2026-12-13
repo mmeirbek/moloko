@@ -167,7 +167,7 @@ async def test_free_models_work_whatever_the_limit(app: FastAPI, owner: User) ->
         _target("openai", "my-model", "https://example.org/v1", (Decimal(0), Decimal(0))),
     ]
     paid = _target("anthropic", "claude-opus-5-5")
-    unknown = _target("openai", "gpt-5.4")
+    unknown = _target("openai", "gpt-9-unlisted")
     assert all(is_free(t) for t in free) and not is_free(paid) and not is_free(None)
     async with app.state.db.sessionmaker() as db:
         await set_budget(db, owner.id, Budget(monthly_limit_usd=Decimal(5), hard_stop=True))
