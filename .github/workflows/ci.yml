@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]  # a PR's branch is checked by its pull_request run; once is enough
   pull_request:
 
 permissions:
@@ -175,3 +176,21 @@ jobs:
         run: >-
           docker run --rm --network none --read-only --user 10001:10001 moloko-sandbox:ci
           sh -c 'python --version && node --version && npm --version && git --version'
+
+  # The rest of what deploy.sh builds, in parallel with the job above to keep CI short.
+  docker-more:
+    name: Docker images (render, PostgreSQL, backup, browser)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build images
+        run: |
+          docker build -f infrastructure/docker/render.Dockerfile -t moloko-render:ci .
+          docker build -f infrastructure/docker/postgres.Dockerfile -t moloko-postgres:ci infrastructure/docker
+          docker build -t moloko-backup:ci infrastructure/backup
+          docker build -f infrastructure/docker/browser.Dockerfile -t moloko-browser:ci infrastructure/docker
+      - name: Browser image runs headless Chromium (as uid 10001, no network)
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp moloko-browser:ci
+          chromium-headless-shell --version
