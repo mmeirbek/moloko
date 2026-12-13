@@ -82,10 +82,8 @@ async def _queue(app: FastAPI) -> TaskQueue:
 
 async def _statuses(app: FastAPI, *task_ids: str) -> list[str]:
     async with app.state.db.sessionmaker() as db:
-        return [
-            (await db.get(Task, uuid.UUID(t))).status  # type: ignore[union-attr]
-            for t in task_ids
-        ]
+        rows = [await db.get(Task, uuid.UUID(t)) for t in task_ids]
+    return [row.status for row in rows if row is not None]
 
 
 async def test_a_task_waits_in_the_queue_once(app: FastAPI, owner: User) -> None:
