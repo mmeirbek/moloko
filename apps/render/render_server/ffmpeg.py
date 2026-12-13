@@ -26,6 +26,7 @@ def render_argv(
     w, h = edl.size
     fps = edl.fps
     argv = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error"]
+    argv += ["-progress", "pipe:1", "-nostats"]
     chains: list[str] = []
     index = 0
     for n, scene in enumerate(edl.scenes):
@@ -80,6 +81,19 @@ def render_argv(
     argv += ["-r", str(fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
     argv += ["-t", total, "-movflags", "+faststart", "-threads", str(threads), str(out)]
     return argv
+
+
+def progress_of(line: bytes, duration: float) -> float | None:
+    """0…0.99 from one ``-progress`` line (``out_time_us=…``); None for every other line.
+    Never 1: the file is done only when ffmpeg exits and the poster is cut."""
+    key, _, value = line.strip().partition(b"=")
+    if key != b"out_time_us" or duration <= 0:
+        return None
+    try:
+        seconds = int(value) / 1_000_000
+    except ValueError:  # "N/A" before the first frame
+        return None
+    return min(0.99, max(0.0, seconds / duration))
 
 
 def poster_argv(video: Path, at: float, out: Path) -> list[str]:

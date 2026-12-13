@@ -466,13 +466,17 @@ class VideoService:
         return render
 
     async def cancel_render(self, user_id: uuid.UUID, render_id: uuid.UUID) -> VideoRender:
-        """Queued: never starts. Running: the worker stops before its next step (an ffmpeg
-        run already started finishes, and its file is thrown away)."""
+        """Queued: never starts. Running: the worker stops before its next step, and a running
+        ffmpeg is killed; whatever it already made is thrown away."""
         render = await self.get_render(user_id, render_id)
         if render.status not in state.ACTIVE:
             raise Conflict("This render has already finished.", code="video_render_finished")
+        running = render.status == "running"
         await state.set_render(self.db, render, "cancelled")
         await bus.commit(self.db)
+        client = RenderClient(self.settings)
+        if running and client.configured:
+            await client.cancel(str(render.id))
         return render
 
     # --- posts -------------------------------------------------------------------------

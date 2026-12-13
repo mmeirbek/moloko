@@ -10993,6 +10993,17 @@
             ],
             "title": "Poster Asset Id"
           },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
           "project_id": {
             "format": "uuid",
             "title": "Project Id",

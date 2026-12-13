@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import {
   RENDER_STEPS,
+  renderPercent,
   renderProgress,
   scenePicture,
   stageStates,
@@ -108,6 +109,7 @@ export function StudioStages({
   const { have, want } = scenesWithPicture(project);
   const active = render?.status === "running" || render?.status === "queued";
   const progress = renderProgress(render, have, want);
+  const percent = renderPercent(render);
   const step = render?.step && (RENDER_STEPS as readonly string[]).includes(render.step) ? render.step : null;
   const line = writing
     ? t("now.writing")
@@ -116,7 +118,9 @@ export function StudioStages({
       : render?.status === "running"
         ? step === "stock"
           ? t("now.stock", { have, want })
-          : t(`now.${(step ?? "voice") as "voice" | "words" | "render"}`)
+          : percent !== null
+            ? t("now.renderPercent", { percent })
+            : t(`now.${(step ?? "voice") as "voice" | "words" | "render"}`)
         : render?.status === "failed"
           ? t("now.failed", { stage: t(`stages.${(step ?? "render") as Stage}`) })
           : render?.status === "completed"
@@ -159,6 +163,7 @@ export function StudioStages({
                   )}
                 >
                   {t(`stages.${stage}`)}
+                  {stage === "render" && percent !== null && <span className="tabular-nums"> {percent}%</span>}
                 </span>
                 <span className="sr-only">{t(`states.${state}`)}</span>
               </button>

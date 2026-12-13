@@ -29,8 +29,10 @@ async def set_render(
     *,
     step: str | None = None,
     error: str | None = None,
+    progress: int | None = None,
 ) -> None:
-    """Move a render on (status and/or step) and log it. Terminal renders never move."""
+    """Move a render on (status and/or step) and log it. Terminal renders never move.
+    ``progress`` (0-100) belongs to the current step: any move clears it."""
     if status is not None and status != render.status:
         if status not in ALLOWED.get(render.status, set()):
             raise BadRenderTransition(f"{render.status} → {status}")
@@ -44,6 +46,10 @@ async def set_render(
             render.step = ""  # a failed render keeps its step: the page shows where it failed
     if step is not None and render.status == "running":
         render.step = step
+    if status is not None or step is not None:
+        render.progress = None
+    if progress is not None and render.status == "running":
+        render.progress = progress
     if error is not None:
         render.error = error[:2000]
     await bus.emit(
@@ -55,6 +61,7 @@ async def set_render(
             "project_id": str(render.project_id),
             "status": render.status,
             "step": render.step,
+            "progress": render.progress,
         },
     )
 

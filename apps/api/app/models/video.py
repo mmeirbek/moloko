@@ -80,6 +80,7 @@ class VideoRender(UUIDPrimaryKey, Timestamps, Base):
     # queued · running · completed · failed · cancelled
     status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
     step: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    progress: Mapped[int | None]  # 0-100 of the ffmpeg step while it runs
     edl: Mapped[dict[str, Any]] = mapped_column(default=dict)
     output_asset_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("media_assets.id", ondelete="SET NULL")

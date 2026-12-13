@@ -370,10 +370,11 @@ post yourself:
 - **Render** runs on your server, one video at a time. The page shows the stages — Script →
   Voice → Captions → Footage → Edit → Ready — with the current one live (tap a stage to open its
   panel: on a phone that is the only way between Script, Voice and Video), a storyboard whose scene
-  cards fill in as their footage is found, and the stage where a failed render stopped. The result
-  plays in the page with the TikTok safe zone shown; *Share* opens the iPhone share sheet
-  (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a sound in the
-  TikTok app.
+  cards fill in as their footage is found, how far the edit has got in percent, and the stage
+  where a failed render stopped. *Cancel* stops a render at once, even in the middle of the
+  edit. The result plays in the page with the TikTok safe zone shown; *Share* opens the iPhone
+  share sheet (TikTok, YouTube, Photos), *Download* saves the MP4. No music is added: add a
+  sound in the TikTok app.
 - **Posting is by hand.** Mark where you posted (platform and link); the plan
   shows the next 7 days.
 - Kazakhstan is not in TikTok's Creator Rewards, so the same files fit **YouTube Shorts**

@@ -16,6 +16,7 @@ import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from time import monotonic
+from typing import Any
 
 from redis.asyncio import Redis
 from sqlalchemy import select, text
@@ -147,9 +148,9 @@ class Pipeline:
         poster = self.store.new_relative(project_id, "renders", poster_id, "jpg")
         await asyncio.to_thread(self.store.resolve(out).parent.mkdir, parents=True, exist_ok=True)
         try:
-            done = await self.render.render(edl, out, poster)
+            done = await self._render(render_id, edl, out, poster)
         except RenderFailed as exc:
-            raise StepFailed(str(exc)) from None
+            raise StepFailed(str(exc)) from None  # a cancelled render stays cancelled (_finish)
         return {
             "edl": edl,
             "out": out,
@@ -158,6 +159,38 @@ class Pipeline:
             "poster_id": poster_id,
             "done": done,
         }
+
+    async def _render(
+        self, render_id: uuid.UUID, edl: dict[str, Any], out: str, poster: str
+    ) -> dict[str, Any]:
+        """The ffmpeg request, with its progress put on the render row (whole percents only, so
+        a long render writes at most a hundred events). Cancel kills it by the same job name."""
+        job = str(render_id)
+        request = asyncio.ensure_future(self.render.render(edl, out, poster, job=job))
+        shown: int | None = None
+        try:
+            while not request.done():
+                await asyncio.wait({request}, timeout=self.settings.render_progress_seconds)
+                if request.done():
+                    break
+                try:
+                    percent = int(await self.render.progress(job) * 100)
+                except RenderFailed:
+                    continue  # not started yet (waits for another render) or just finished
+                if percent != shown:
+                    shown = percent
+                    await self._progress(render_id, percent)
+            return request.result()
+        finally:
+            request.cancel()
+
+    async def _progress(self, render_id: uuid.UUID, percent: int) -> None:
+        async with self.sessionmaker() as db:
+            render = await db.get(VideoRender, render_id, with_for_update=True)
+            if render is None or render.status != "running":
+                return  # cancelled: the render request ends with the service's 409
+            await state.set_render(db, render, progress=percent)
+            await bus.commit(db)
 
     def _prepared(self, voice: MediaAsset | None) -> str | None:
         return str(voice.meta.get("prepared")) if voice is not None else None
