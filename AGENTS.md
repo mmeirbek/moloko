@@ -57,6 +57,11 @@ before breaking it.
    only what you started, by the ID or compose project you created.
 4. **Giving away the Docker socket.** Only the `sandbox` service may touch it. Any new container,
    volume or network mount needs the owner's review.
+5. **Leaving root-owned files in a worktree.** A container runs as root by default, so
+   `docker run -v "$PWD:/app" node npm ci` (or Playwright, or any tool) fills the worktree with
+   files the owner cannot delete without `sudo`; 8 GB of `node_modules` was stuck that way. Run
+   one-off containers on a bind mount with `--user "$(id -u):$(id -g)"`, or run the tool on the
+   host.
 
 ## Invariants
 
@@ -185,6 +190,9 @@ else. Before calling work done, walk this list and say in your final message whi
 ## Pull requests
 
 - Never push or open a PR unless the owner asks. The owner merges; you never do.
+- Finished a branch without a PR? Your final message names the branch and its worktree and asks
+  whether to open the PR. Work that only exists in a local branch gets lost: nine finished fixes
+  once sat for two days in worktrees nobody remembered.
 - One request is one PR. Don't bundle unrelated changes.
 - Conventional commit titles in plain language: `fix(chat): replies no longer lose the summary`.
 - PR body: the problem in a sentence or two, how you fixed it, how you tested it. UI changes need
