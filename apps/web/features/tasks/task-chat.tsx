@@ -119,10 +119,10 @@ function AgentAnswer({
     <div className="flex gap-3" data-testid={testId}>
       {/* the face feels how this turn went: busy, waiting for you, happy when done, sad when it broke;
           phones: in the name's line, so the work below gets the whole width */}
-      <AgentAvatar agentId={task.agent_id} size={28} status={task.status} className="mt-0.5 max-sm:hidden" />
+      <AgentAvatar agentId={task.agent_id} size={28} status={task.status} animated className="mt-0.5 max-sm:hidden" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm">
-          <AgentAvatar agentId={task.agent_id} size={22} status={task.status} className="sm:hidden" />
+          <AgentAvatar agentId={task.agent_id} size={22} status={task.status} animated className="sm:hidden" />
           {task.agent_id ? (
             <Link href={`/office/agents/${task.agent_id}`} className="font-medium hover:underline">
               {name ?? "—"}
