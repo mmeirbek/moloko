@@ -26,6 +26,9 @@ class Vector(UserDefinedType[list[float]]):
 ischema_names["vector"] = Vector  # so Alembic's comparison recognises the column
 
 
+WORDS_DOCUMENT = "to_tsvector('simple'::regconfig, (title || ' ') || text)"
+
+
 def vector_literal(values: list[float]) -> str:
     return "[" + ",".join(f"{v:.7g}" for v in values) + "]"
 
@@ -36,7 +39,12 @@ class SearchChunk(UUIDPrimaryKey, Base):
     whenever the source changes (the source stays the truth)."""
 
     __tablename__ = "search_chunks"
-    __table_args__ = (Index("ix_search_chunks_source", "user_id", "source_type", "source_id"),)
+    __table_args__ = (
+        Index("ix_search_chunks_source", "user_id", "source_type", "source_id"),
+        # Full-text search; search/query.py uses WORDS_DOCUMENT, the same expression, so the
+        # planner can use this index.
+        Index("ix_search_chunks_words", sql_text(WORDS_DOCUMENT), postgresql_using="gin"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     # memory | episode | file | attachment | task | agent_message | chat_message

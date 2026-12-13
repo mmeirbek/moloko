@@ -12,11 +12,23 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, false, func, literal, or_, select, text
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    exists,
+    false,
+    func,
+    literal,
+    literal_column,
+    or_,
+    select,
+    text,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.models.search import SearchChunk, vector_literal
+from app.models.search import WORDS_DOCUMENT, SearchChunk, vector_literal
 from app.providers.gateway import ModelGateway
 from app.services import ai_services
 from app.services.embed import LocalEmbedFailed
@@ -157,11 +169,7 @@ async def _by_meaning(
         return []
     # A query is compared only with chunks embedded by the same model (its tag) …
     has_vectors = (
-        await db.execute(
-            select(func.count())
-            .select_from(SearchChunk)
-            .where(*where, SearchChunk.model == engine.model)
-        )
+        await db.execute(select(exists().where(*where, SearchChunk.model == engine.model)))
     ).scalar()
     if not has_vectors:
         return []
@@ -197,21 +205,25 @@ async def _by_meaning(
     )
 
 
+def full_text_statement(
+    where: list[ColumnElement[bool]], query: str, limit: int
+) -> Select[tuple[SearchChunk, Any]]:
+    tsq = func.plainto_tsquery("simple", query)
+    doc: ColumnElement[Any] = literal_column(WORDS_DOCUMENT)  # the indexed expression, verbatim
+    rank = func.ts_rank(doc, tsq)
+    return (
+        select(SearchChunk, rank.label("r"))
+        .where(*where, doc.op("@@")(tsq))
+        .order_by(rank.desc())
+        .limit(limit)
+    )
+
+
 async def _by_words(
     db: AsyncSession, where: list[ColumnElement[bool]], query: str, limit: int
 ) -> list[Hit]:
     """Full text first, then a plain substring match."""
-    tsq = func.plainto_tsquery("simple", query)
-    doc = func.to_tsvector("simple", SearchChunk.title + " " + SearchChunk.text)
-    rank = func.ts_rank(doc, tsq)
-    rows = (
-        await db.execute(
-            select(SearchChunk, rank.label("r"))
-            .where(*where, doc.op("@@")(tsq))
-            .order_by(rank.desc())
-            .limit(limit * 4)
-        )
-    ).all()
+    rows = (await db.execute(full_text_statement(where, query, limit * 4))).all()
     if not rows:
         like = f"%{query.strip()[:100]}%"
         rows = (
