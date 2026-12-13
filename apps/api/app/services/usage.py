@@ -23,7 +23,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import Date, case, cast, func, select
+from sqlalchemy import Date, case, cast, delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -214,14 +214,24 @@ async def model_config_is_free(
     return price is not None and not (price.input or price.output)
 
 
+async def lock_budget(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Serialise budget checks of one owner until the transaction ends, so a check and the
+    reservation written with it are one step for parallel callers."""
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"budget:{user_id}"))))
+
+
 async def ensure_within_budget(
-    db: AsyncSession, user_id: uuid.UUID, target: ModelTarget | None = None
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    target: ModelTarget | None = None,
+    worst_case: Usage | None = None,
 ) -> None:
     """Called before a model call: refuse only when the owner asked to stop at the limit.
     With ``target``: a free model always goes through (the limit is about money); a model
     whose price is unknown is refused, because its calls would never count against the limit
     (the 2026-11 Anthropic bill that the costs page missed). A paid model is refused when the
-    owner switched paid keys off."""
+    owner switched paid keys off. With ``worst_case`` (the most this call can be billed): also
+    refused when it would take the month past the limit."""
     if (
         target is not None
         and is_paid(target.provider_kind, target.base_url, target.model)
@@ -231,7 +241,8 @@ async def ensure_within_budget(
     if target is None:
         await _ensure_spend(db, user_id, check_price=False, price=None)
     else:
-        await _ensure_spend(db, user_id, check_price=True, price=target_price(target))
+        worst = estimate_cost(target, worst_case) if worst_case is not None else None
+        await _ensure_spend(db, user_id, check_price=True, price=target_price(target), worst=worst)
 
 
 async def ensure_price_within_budget(
@@ -243,7 +254,12 @@ async def ensure_price_within_budget(
 
 
 async def _ensure_spend(
-    db: AsyncSession, user_id: uuid.UUID, *, check_price: bool, price: Price | None
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    check_price: bool,
+    price: Price | None,
+    worst: Decimal | None = None,
 ) -> None:
     if _zero(price):
         return
@@ -252,19 +268,30 @@ async def _ensure_spend(
         return
     if check_price and price is None:
         raise ModelUnpriced()
+    limit = budget.monthly_limit_usd
     spent = await spent_this_month(db, user_id, budget)
-    if spent >= budget.monthly_limit_usd:
-        resets = next_month(month_start(tz=budget.timezone))
-        raise BudgetExceeded(
-            f"The monthly cost limit is used up: ${spent.quantize(Decimal('0.01'))} of "
-            f"${budget.monthly_limit_usd}. It renews on {resets:%Y-%m-%d} ({budget.timezone}); "
-            "raise it in Settings → Costs.",
-            details={
-                "spent_usd": str(spent.quantize(Decimal("0.01"))),
-                "limit_usd": str(budget.monthly_limit_usd),
-                "resets_at": resets.isoformat(),
-            },
+    over = spent >= limit or (worst is not None and spent + worst > limit)
+    if not over:
+        return
+    resets = next_month(month_start(tz=budget.timezone))
+    cents = spent.quantize(Decimal("0.01"))
+    renews = f"It renews on {resets:%Y-%m-%d} ({budget.timezone}); raise it in Settings → Costs."
+    if spent >= limit:
+        text = f"The monthly cost limit is used up: ${cents} of ${limit}. {renews}"
+    else:
+        assert worst is not None
+        text = (
+            f"This call could cost up to ${worst.quantize(Decimal('0.01'))}, more than is left "
+            f"of the monthly cost limit (${cents} of ${limit} spent). {renews}"
         )
+    raise BudgetExceeded(
+        text,
+        details={
+            "spent_usd": str(cents),
+            "limit_usd": str(limit),
+            "resets_at": resets.isoformat(),
+        },
+    )
 
 
 async def record_service_call(
@@ -455,36 +482,42 @@ async def record(
     conversation_id: uuid.UUID | None = None,
     agent_warn_percent: int | None = None,
     basis: str = "live",
-) -> None:
+    replaces: uuid.UUID | None = None,
+    alerts: bool = True,
+) -> uuid.UUID:
     """Add one model call to the ledger (in the caller's transaction) and check the
     budgets: the global one, and the agent's own (``agent_warn_percent`` = its warning
-    threshold, from the settings)."""
+    threshold, from the settings). ``replaces``: the call's reservation (its worst case,
+    written before the call), now replaced by what it really cost."""
     holder_id = await budget_holder_id(db, agent_id) if agent_id is not None else None
-    db.add(
-        UsageRecord(
-            user_id=user_id,
-            source=source,
-            agent_id=agent_id,
-            agent_name=agent_name,
-            budget_agent_id=holder_id,
-            task_id=task_id,
-            run_id=run_id,
-            conversation_id=conversation_id,
-            model_config_id=target.model_config_id,
-            provider_kind=target.provider_kind,
-            model=target.model,
-            input_tokens=usage.input_tokens or 0,
-            output_tokens=usage.output_tokens or 0,
-            cache_write_tokens=usage.cache_write_tokens or 0,
-            cache_read_tokens=usage.cache_read_tokens or 0,
-            cost_usd=estimate_cost(target, usage),
-            cost_basis=basis,
-        )
+    if replaces is not None:
+        await db.execute(delete(UsageRecord).where(UsageRecord.id == replaces))
+    row = UsageRecord(
+        user_id=user_id,
+        source=source,
+        agent_id=agent_id,
+        agent_name=agent_name,
+        budget_agent_id=holder_id,
+        task_id=task_id,
+        run_id=run_id,
+        conversation_id=conversation_id,
+        model_config_id=target.model_config_id,
+        provider_kind=target.provider_kind,
+        model=target.model,
+        input_tokens=usage.input_tokens or 0,
+        output_tokens=usage.output_tokens or 0,
+        cache_write_tokens=usage.cache_write_tokens or 0,
+        cache_read_tokens=usage.cache_read_tokens or 0,
+        cost_usd=estimate_cost(target, usage),
+        cost_basis=basis,
     )
+    db.add(row)
     await db.flush()
-    await check_budget(db, user_id)
-    if holder_id is not None and agent_warn_percent is not None:
-        await check_agent_budget(db, user_id, holder_id, agent_warn_percent)
+    if alerts:
+        await check_budget(db, user_id)
+        if holder_id is not None and agent_warn_percent is not None:
+            await check_agent_budget(db, user_id, holder_id, agent_warn_percent)
+    return row.id
 
 
 def thresholds_crossed(
@@ -503,25 +536,27 @@ async def check_budget(db: AsyncSession, user_id: uuid.UUID) -> None:
     if budget.monthly_limit_usd is None:
         return
     spent = await spent_this_month(db, user_id, budget)
+    # Parallel calls may record at the same moment: create the row race-free, then lock it.
+    await db.execute(
+        pg_insert(SystemSetting)
+        .values(id=uuid.uuid4(), user_id=user_id, key=ALERTS_KEY, value={})
+        .on_conflict_do_nothing(index_elements=["user_id", "key"])
+    )
     row = (
         await db.execute(
             select(SystemSetting)
             .where(SystemSetting.user_id == user_id, SystemSetting.key == ALERTS_KEY)
             .with_for_update()
         )
-    ).scalar_one_or_none()
+    ).scalar_one()
     month = month_key(tz=budget.timezone)
     sent: list[int] = []
-    if row is not None and (row.value or {}).get("month") == month:
+    if (row.value or {}).get("month") == month:
         sent = [int(p) for p in row.value.get("sent", [])]
     due = thresholds_crossed(spent, budget.monthly_limit_usd, budget.warn_percent, sent)
     if not due:
         return
-    value = {"month": month, "sent": sorted({*sent, *due})}
-    if row is None:
-        db.add(SystemSetting(user_id=user_id, key=ALERTS_KEY, value=value))
-    else:
-        row.value = value
+    row.value = {"month": month, "sent": sorted({*sent, *due})}
     percent = max(due)
     await bus.emit(
         db,

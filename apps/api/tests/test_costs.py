@@ -38,7 +38,8 @@ async def test_costs_per_agent_and_model_and_the_budget(
         model = await add_mock_model(client)
         resp = await client.patch(
             f"/api/v1/models/{model['id']}",
-            json={"input_price_per_mtok": "1000", "output_price_per_mtok": "2000"},
+            # Output cheap enough that an agent's worst case (a whole answer) fits the $10.
+            json={"input_price_per_mtok": "1000", "output_price_per_mtok": "20"},
             headers=await csrf_headers(client),
         )
         assert resp.status_code == 200, resp.text

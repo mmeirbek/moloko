@@ -18,7 +18,7 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.control import Interrupted, Signal
@@ -40,6 +40,7 @@ from app.memory.context import build_memory_context, build_work_context
 from app.models.agent import Agent, AgentRun
 from app.models.provider import ModelConfig
 from app.models.task import Task
+from app.models.usage import UsageRecord
 from app.providers.base import (
     ChatMessage,
     ChatRequest,
@@ -68,6 +69,10 @@ ERROR_EXCERPT = 4000
 
 # Stop reasons that mean "the reply was cut off by max_tokens" (Anthropic, OpenAI).
 CUT_OFF_REASONS = frozenset({"max_tokens", "length"})
+# The provider refused the call before generating anything: nothing to pay.
+NOT_BILLED = frozenset(
+    {"auth_failed", "rate_limited", "unavailable", "busy", "bad_request", "model_not_found"}
+)
 
 
 def cut_off_note(max_tokens: int) -> str:
@@ -518,7 +523,6 @@ class NativeRuntime:
                     "max_steps_exceeded", f"The agent used all {max_steps} steps without finishing."
                 )
             await self._ensure_working(ctx)
-            await self._budget_gate(ctx, target)
             await self._take_owner_messages(
                 ctx, transcript, elapsed + time.monotonic() - segment_started
             )
@@ -529,9 +533,10 @@ class NativeRuntime:
                 max_tokens=max_tokens,
                 tools=tools,
             )
+            reserved = await self._budget_gate(ctx, target, request)
             await self._open_turn(ctx, target, transcript)
             try:
-                result: ChatResult = await self._model_call(ctx, target, request)
+                result: ChatResult = await self._model_call(ctx, target, request, reserved)
             except ProviderError as exc:
                 # The model the Orchestrator picked does not answer as a chat model (e.g. a
                 # Responses-only or search model): the part goes on with its agent's own model.
@@ -539,9 +544,9 @@ class NativeRuntime:
                 if fallback is None:
                     raise
                 target = fallback
-                await self._budget_gate(ctx, target)  # the agent's own model may cost money
                 request = replace(request, model=target.model)
-                result = await self._model_call(ctx, target, request)
+                reserved = await self._budget_gate(ctx, target, request)
+                result = await self._model_call(ctx, target, request, reserved)
             steps += 1
             if result.stop_reason in CUT_OFF_REASONS:
                 # Cut off by the output limit: the last tool call may be half-written, so none
@@ -558,6 +563,7 @@ class NativeRuntime:
                     steps,
                     replace(result, tool_calls=()),
                     elapsed + time.monotonic() - segment_started,
+                    reserved,
                 )
                 if cut_offs > ctx.settings.agent_max_cut_offs:
                     raise LimitExceeded(
@@ -573,7 +579,13 @@ class NativeRuntime:
             # Checkpoint the request for tools first; the calls run on the next turn of the
             # loop, so a restart in between resumes them (each call runs at most once).
             await self._checkpoint(
-                ctx, target, transcript, steps, result, elapsed + time.monotonic() - segment_started
+                ctx,
+                target,
+                transcript,
+                steps,
+                result,
+                elapsed + time.monotonic() - segment_started,
+                reserved,
             )
             if not result.tool_calls:
                 return result.text
@@ -686,69 +698,66 @@ class NativeRuntime:
                 await set_agent_status(db, agent, AgentStatus.WORKING)
                 await bus.commit(db)
 
-    async def _budget_gate(self, ctx: RunContext, target: ModelTarget | None = None) -> None:
-        """Before every model call: stop if the owner set "stop at the monthly limit", and
-        always at the agent's own monthly budget (a subagent: the budget of the agent
-        above it)."""
-        from app.services.usage import (
-            AgentBudgetExceeded,
-            BudgetExceeded,
-            ModelUnpriced,
-            ensure_within_agent_budget,
-            ensure_within_budget,
-        )
+    async def _budget_gate(
+        self, ctx: RunContext, target: ModelTarget, request: ChatRequest
+    ) -> uuid.UUID:
+        """Before every model call: stop if the owner set "stop at the monthly limit" (also
+        when this call's worst case would cross it), and always at the agent's own monthly
+        budget (a subagent: the budget of the agent above it). The call is then reserved in
+        the ledger at its worst case, under the owner's budget lock, so parallel agents see
+        each other's calls in flight; its real row replaces the reservation (``_checkpoint``).
+        Left in place, the reservation is the estimate of a call that never answered:
+        stopped, timed out, or the worker died — billed all the same."""
+        from app.services import usage as ledger
 
+        worst = worst_case_usage(request)
         async with ctx.sessionmaker() as db:
+            await ledger.lock_budget(db, ctx.user_id)
             try:
-                await ensure_within_budget(db, ctx.user_id, target)
-                await ensure_within_agent_budget(db, ctx.agent_id, target)
-            except (BudgetExceeded, AgentBudgetExceeded, ModelUnpriced) as exc:
+                await ledger.ensure_within_budget(db, ctx.user_id, target, worst)
+                await ledger.ensure_within_agent_budget(db, ctx.agent_id, target)
+            except (
+                ledger.BudgetExceeded,
+                ledger.AgentBudgetExceeded,
+                ledger.ModelUnpriced,
+            ) as exc:
                 raise LimitExceeded(exc.code, exc.message) from None
+            who = (
+                await db.execute(
+                    select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
+                )
+            ).one_or_none()
+            # No alerts for a worst case: the real row that replaces it raises them.
+            reserved = await ledger.record(
+                db,
+                user_id=ctx.user_id,
+                target=target,
+                usage=worst,
+                source="orchestrator" if who and who[1] == "orchestrator" else "agent",
+                agent_id=ctx.agent_id,
+                agent_name=who[0] if who else None,
+                task_id=ctx.task_id,
+                run_id=ctx.run_id,
+                basis="estimate",
+                alerts=False,
+            )
+            await bus.commit(db)
+        return reserved
 
     async def _model_call(
-        self, ctx: RunContext, target: ModelTarget, request: ChatRequest
+        self, ctx: RunContext, target: ModelTarget, request: ChatRequest, reserved: uuid.UUID
     ) -> ChatResult:
         """One model call, abandoned when the run is stopped, paused or out of time. A call
-        left without an answer (that, or the provider's timeout) is billed all the same but
-        reports no usage: it goes to the ledger as an estimate of its worst case."""
+        the provider refused costs nothing: its reservation goes. One left without an answer
+        (that, or the provider's timeout) keeps it as its estimate."""
         try:
             return await ctx.control.guard(ctx.gateway.complete(target, request))
         except ProviderError as exc:
-            if exc.kind == "timeout":
-                await self._record_estimate(ctx, target, request)
+            if exc.kind in NOT_BILLED:
+                async with ctx.sessionmaker() as db:
+                    await db.execute(delete(UsageRecord).where(UsageRecord.id == reserved))
+                    await db.commit()
             raise
-        except (Interrupted, asyncio.CancelledError):
-            await asyncio.shield(self._record_estimate(ctx, target, request))
-            raise
-
-    async def _record_estimate(
-        self, ctx: RunContext, target: ModelTarget, request: ChatRequest
-    ) -> None:
-        from app.services import usage as ledger
-
-        try:
-            async with ctx.sessionmaker() as db:
-                who = (
-                    await db.execute(
-                        select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
-                    )
-                ).one_or_none()
-                await ledger.record(
-                    db,
-                    user_id=ctx.user_id,
-                    target=target,
-                    usage=worst_case_usage(request),
-                    source="orchestrator" if who and who[1] == "orchestrator" else "agent",
-                    agent_id=ctx.agent_id,
-                    agent_name=who[0] if who else None,
-                    task_id=ctx.task_id,
-                    run_id=ctx.run_id,
-                    agent_warn_percent=ctx.settings.agent_budget_warn_percent,
-                    basis="estimate",
-                )
-                await bus.commit(db)
-        except Exception:  # the run's own outcome (stop, requeue, failure) must still happen
-            logger.exception("estimate_not_recorded", extra={"run_id": str(ctx.run_id)})
 
     async def _checkpoint(
         self,
@@ -758,6 +767,7 @@ class NativeRuntime:
         steps: int,
         result: ChatResult,
         elapsed: float,
+        reserved: uuid.UUID,
     ) -> None:
         async with ctx.sessionmaker() as db:
             run = await lock_run(db, ctx.run_id)
@@ -790,6 +800,7 @@ class NativeRuntime:
                 task_id=ctx.task_id,
                 run_id=ctx.run_id,
                 agent_warn_percent=ctx.settings.agent_budget_warn_percent,
+                replaces=reserved,
             )
             run.steps = steps
             run.state = {

@@ -116,15 +116,15 @@ class OrchestratorRuntime(NativeRuntime):
                 "max_steps_exceeded", f"The orchestrator used all {setup.max_steps} steps."
             )
         await self._ensure_working(ctx)
-        await self._budget_gate(ctx, setup.target)
         request = ChatRequest(
             model=setup.target.model,
             messages=await self._with_pictures(ctx, transcript, {}),
             system=system,
             max_tokens=ctx.settings.agent_max_output_tokens,
         )
+        reserved = await self._budget_gate(ctx, setup.target, request)
         await self._open_turn(ctx, setup.target, transcript)
-        result: ChatResult = await self._model_call(ctx, setup.target, request)
+        result: ChatResult = await self._model_call(ctx, setup.target, request, reserved)
         setup.steps += 1
         transcript.append(ChatMessage(role="assistant", content=result.text))
         await self._checkpoint(
@@ -134,6 +134,7 @@ class OrchestratorRuntime(NativeRuntime):
             setup.steps,
             result,
             setup.elapsed + time.monotonic() - segment_started,
+            reserved,
         )
         return result
 
