@@ -73,7 +73,18 @@ def test_a_paid_model_on_a_free_platform_is_not_free() -> None:
 
 
 def test_unknown_paid_model_has_no_price() -> None:
-    assert _price("openai", "gpt-5.4", base_url=None) is None
+    assert _price("openai", "gpt-9-unlisted", base_url=None) is None
+    # A dated snapshot is not its alias: some cost more (gpt-4o-2024-05-13).
+    assert _price("openai", "gpt-4o-2024-05-13") is None
+
+
+def test_openai_chat_models_are_listed() -> None:
+    p = _price("openai", "gpt-5.4")
+    assert p is not None and (p.input, p.output, p.cache_read) == (
+        Decimal("2.5"),
+        Decimal(15),
+        Decimal("0.25"),
+    )
     assert _price("anthropic", "claude-unknown-9") is None
 
 

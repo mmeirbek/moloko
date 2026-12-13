@@ -462,8 +462,9 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Built-in price list** `apps/api/app/providers/prices.json` (Anthropic first-party list
   prices, checked 2026-11-30); `PRICE_CATALOG_PATH` replaces it. Order: owner price → list →
   free (Codex sign-in, local STT, the offline mock, the free platforms of `free_catalog`) →
-  unknown. Chat models: only Anthropic is listed (Anthropic's own pricing table); other paid
-  providers keep owner-entered prices until a checked source is added. OpenAI embedding and
+  unknown. Chat models: Anthropic and OpenAI are listed (each one's own pricing page; OpenAI at
+  its Standard tier and short-context rate, and dated snapshots stay unpriced since some cost
+  more than their alias); other paid providers keep owner-entered prices. OpenAI embedding and
   speech models are listed too (2026-12): they have no model row to enter a price on, and
   the search index embeds every 30 s, so unpriced they slipped past the limit. They pass
   the same budget check as chat; speech output is priced per character (no tokens reported).
