@@ -10,10 +10,13 @@ from fastapi import FastAPI
 from sqlalchemy import select
 
 from app.models import User
+from app.models.search import SearchChunk
+from app.models.tooling import Workspace, WorkspaceFile
 from app.providers import mock_provider
 from app.search.index import chunk_text, index_user
 from app.search.query import full_text_statement
 from app.services.users import UserService
+from app.services.workspaces import record_changes, workspace_dir
 from tests.conftest import (
     OWNER_PASSWORD,
     OWNER_USERNAME,
@@ -91,6 +94,70 @@ async def test_word_search_can_use_the_full_text_index(app: FastAPI) -> None:
         result = await conn.exec_driver_sql(f"EXPLAIN EXECUTE words({values})")
         plan = "\n".join(row[0] for row in result)
     assert "ix_search_chunks_words" in plan
+
+
+async def indexed_texts(app: FastAPI, source_id: Any) -> list[str]:
+    async with app.state.db.sessionmaker() as db:
+        rows = await db.execute(
+            select(SearchChunk.text)
+            .where(SearchChunk.source_id == source_id)
+            .order_by(SearchChunk.chunk_index)
+        )
+        return list(rows.scalars())
+
+
+async def test_workspace_files_are_read_only_when_their_hash_changes(
+    app_factory: AppFactory, tmp_path: Path
+) -> None:
+    app = await app_factory(workspace_root=str(tmp_path / "ws"))
+    settings = app.state.settings
+    async with app.state.db.sessionmaker() as db:
+        owner = await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
+        ws = Workspace(user_id=owner.id, name="Farm", kind="project")
+        db.add(ws)
+        await db.flush()
+        root = workspace_dir(settings, ws.id)
+        root.mkdir(parents=True)
+
+        async def write(path: str, data: bytes | None) -> None:
+            if data is None:
+                (root / path).unlink()
+            else:
+                (root / path).write_bytes(data)
+            await record_changes(
+                db,
+                settings,
+                workspace=ws,
+                changed=[] if data is None else [path],
+                deleted=[path] if data is None else [],
+                task_id=None,
+                agent_id=None,
+                tool_call_id=None,
+            )
+            await db.commit()
+
+        await write("notes.md", b"Milk costs 90.")
+        await write("blob.bin", b"\x00\x01binary")
+        file_id = (
+            await db.execute(select(WorkspaceFile.id).where(WorkspaceFile.path == "notes.md"))
+        ).scalar_one()
+
+        await reindex(app, owner)
+        assert await indexed_texts(app, file_id) == ["Milk costs 90."]
+        assert await reindex(app, owner) == 0  # the binary file is not read again either
+
+        # Unchanged files are not read: the index follows the stored hash, not the disk.
+        (root / "notes.md").unlink()
+        assert await reindex(app, owner) == 0
+        assert await indexed_texts(app, file_id) == ["Milk costs 90."]
+
+        await write("notes.md", b"Milk costs 95 now.")
+        assert await reindex(app, owner) == 1
+        assert await indexed_texts(app, file_id) == ["Milk costs 95 now."]
+
+        await write("notes.md", None)
+        await reindex(app, owner)
+        assert await indexed_texts(app, file_id) == []
 
 
 @pytest.fixture

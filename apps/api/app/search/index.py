@@ -10,6 +10,9 @@ changed sources are re-indexed (content hash, or the embedding model changed: ch
 their model's tag), deleted ones are removed (a deleted chat leaves the search with its
 messages). At most ``SEARCH_EMBED_CHUNKS_PER_PASS`` chunks are embedded per pass.
 
+Files and chat files are compared by their stored sha256: a pass reads the text of only the
+changed ones (from disk or the database), never of all of them.
+
 Work sources are many and only grow, so a pass reads just their ids and a cheap version
 (status + last change) and loads the text of at most ``WORK_INDEX_BATCH`` changed ones,
 newest first — a backfill of a long history goes a pass at a time and never stalls the
@@ -21,11 +24,11 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, time
 from typing import Any
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import Text, bindparam, cast, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
@@ -37,7 +40,7 @@ from app.models.agent_message import AgentMessage
 from app.models.chat import Attachment, Conversation, Message
 from app.models.episode import Episode
 from app.models.memory import Memory
-from app.models.search import SearchChunk, vector_literal
+from app.models.search import SearchChunk, Vector, vector_literal
 from app.models.task import Task
 from app.models.tooling import WorkspaceFile
 from app.models.user import User
@@ -67,6 +70,12 @@ class Source:
     source_at: datetime | None = None
     meta: dict[str, Any] = field(default_factory=dict)
     max_chunks: int | None = None  # None = MAX_CHUNKS_PER_SOURCE
+    lazy: bool = False  # file / attachment: `text` is read only once the source is stale
+
+
+# Files and chat files whose text turned out empty or binary, by their hash: read once, not
+# on every pass (they have no chunk to compare with). Lost on restart, then read once again.
+_NO_TEXT: set[tuple[str, uuid.UUID, str]] = set()
 
 
 WORK_TYPES = ("task", "agent_message", "chat_message")
@@ -116,9 +125,8 @@ def episode_text(e: Episode) -> str:
     return "\n\n".join(line.strip() for line in lines if line.strip())
 
 
-async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) -> list[Source]:
-    from app.services.workspaces import workspace_dir
-
+async def sources_for(db: AsyncSession, user_id: uuid.UUID) -> list[Source]:
+    """Memories and episodes with their text; files and chat files by hash only (lazy)."""
     out: list[Source] = []
     for m in (
         await db.execute(select(Memory).where(Memory.user_id == user_id, Memory.valid_to.is_(None)))
@@ -154,26 +162,28 @@ async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) 
                 meta={"status": e.status},
             )
         )
-    # Only the start of a big file is indexed (MAX_CHUNKS_PER_SOURCE chunks anyway).
-    head = func.left(Attachment.text, MAX_CHUNKS_PER_SOURCE * settings.search_chunk_chars)
     attachments = await db.execute(
         select(
-            Attachment.id, Attachment.filename, head, Attachment.sha256, Attachment.conversation_id
+            Attachment.id, Attachment.filename, Attachment.sha256, Attachment.conversation_id
         ).where(
             Attachment.user_id == user_id,
             Attachment.message_id.is_not(None),
             Attachment.kind.in_(("text", "pdf")),
+            Attachment.text != "",
         )
     )
-    for a_id, filename, body, sha, conversation_id in attachments:
-        if body and body.strip():
-            out.append(
-                Source("attachment", a_id, filename, body, sha, conversation_id=conversation_id)
+    for a_id, filename, sha, conversation_id in attachments:
+        out.append(
+            Source(
+                "attachment", a_id, filename, "", sha, conversation_id=conversation_id, lazy=True
             )
+        )
     from app.models.tooling import Workspace
 
     files = await db.execute(
-        select(WorkspaceFile)
+        select(
+            WorkspaceFile.id, WorkspaceFile.path, WorkspaceFile.sha256, WorkspaceFile.workspace_id
+        )
         .join(Workspace, Workspace.id == WorkspaceFile.workspace_id)
         .where(
             Workspace.user_id == user_id,
@@ -182,17 +192,43 @@ async def sources_for(db: AsyncSession, settings: Settings, user_id: uuid.UUID) 
             Workspace.cleaned_at.is_(None),
         )
     )
-    for f in files.scalars():
-        if not f.sha256:
+    for f_id, path, digest, workspace_id in files.all():
+        if digest:  # no hash: too big to hash
+            out.append(Source("file", f_id, path, "", digest, workspace_id=workspace_id, lazy=True))
+    return out
+
+
+async def _read_texts(db: AsyncSession, settings: Settings, sources: list[Source]) -> list[Source]:
+    """Fills in the text of lazy sources (only the stale ones are passed)."""
+    from app.services.workspaces import workspace_dir
+
+    attachment_ids = [s.id for s in sources if s.lazy and s.type == "attachment"]
+    heads: dict[uuid.UUID, str] = {}
+    if attachment_ids:
+        # Only the start of a big file is indexed (MAX_CHUNKS_PER_SOURCE chunks anyway).
+        head = func.left(Attachment.text, MAX_CHUNKS_PER_SOURCE * settings.search_chunk_chars)
+        rows = await db.execute(
+            select(Attachment.id, head).where(Attachment.id.in_(attachment_ids))
+        )
+        heads = {a_id: body or "" for a_id, body in rows.all()}
+    out = []
+    for source in sources:
+        if not source.lazy:
+            out.append(source)
             continue
-        path = workspace_dir(settings, f.workspace_id) / f.path
-        try:
-            data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
-            body = data.decode("utf-8") if b"\x00" not in data else ""
-        except (OSError, UnicodeDecodeError):
-            body = ""
-        if body.strip():
-            out.append(Source("file", f.id, f.path, body, f.sha256, workspace_id=f.workspace_id))
+        if source.type == "attachment":
+            body = heads.get(source.id, "")
+        else:
+            assert source.workspace_id is not None
+            path = workspace_dir(settings, source.workspace_id) / source.title
+            try:
+                data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
+                body = data.decode("utf-8") if b"\x00" not in data else ""
+            except (OSError, UnicodeDecodeError):
+                body = ""
+        if not body.strip():
+            _NO_TEXT.add((source.type, source.id, source.hash))
+        out.append(replace(source, text=body if body.strip() else ""))
     return out
 
 
@@ -389,12 +425,12 @@ async def index_user(
 
     def is_stale(key: tuple[str, uuid.UUID], content_hash: str) -> bool:
         if key not in indexed:
-            return True
+            return (*key, content_hash) not in _NO_TEXT
         if paused:
             return indexed[key][0] != content_hash
         return indexed[key] != (content_hash, model)
 
-    wanted = {(s.type, s.id): s for s in await sources_for(db, settings, user_id)}
+    wanted = {(s.type, s.id): s for s in await sources_for(db, user_id)}
     work = await work_versions(db, user_id)
     indexed = {
         (t, i): (h, m)
@@ -419,6 +455,7 @@ async def index_user(
             )
         )
     stale = [s for key, s in wanted.items() if is_stale(key, s.hash)][: settings.search_index_batch]
+    stale = await _read_texts(db, settings, stale)
     changed = [key for key, (h, _) in work.items() if is_stale(key, h)]
     changed.sort(key=lambda key: _iso(work[key][1]), reverse=True)  # newest first
     stale += await load_work_sources(
@@ -452,33 +489,36 @@ async def index_user(
                 SearchChunk.source_id == source.id,
             )
         )
-        for i, piece in enumerate(pieces):
-            chunk = SearchChunk(
-                user_id=user_id,
-                source_type=source.type,
-                source_id=source.id,
-                agent_id=source.agent_id,
-                memory_type=source.memory_type,
-                project=source.project,
-                workspace_id=source.workspace_id,
-                conversation_id=source.conversation_id,
-                peer_agent_id=source.peer_agent_id,
-                run_id=source.run_id,
-                source_at=source.source_at,
-                meta={k: v for k, v in source.meta.items() if v is not None},
-                title=(" ".join(source.title.split()) or "—")[:300],
-                chunk_index=i,
-                text=piece,
-                content_hash=source.hash,
-                model=model if vectors else None,
+        if pieces:
+            as_vector = cast(bindparam("vector", type_=Text), Vector())
+            meta = {k: v for k, v in source.meta.items() if v is not None}
+            await db.execute(
+                insert(SearchChunk).values(embedding=as_vector),
+                [
+                    {
+                        "id": uuid.uuid4(),
+                        "user_id": user_id,
+                        "source_type": source.type,
+                        "source_id": source.id,
+                        "agent_id": source.agent_id,
+                        "memory_type": source.memory_type,
+                        "project": source.project,
+                        "workspace_id": source.workspace_id,
+                        "conversation_id": source.conversation_id,
+                        "peer_agent_id": source.peer_agent_id,
+                        "run_id": source.run_id,
+                        "source_at": source.source_at,
+                        "meta": meta,
+                        "title": (" ".join(source.title.split()) or "—")[:300],
+                        "chunk_index": i,
+                        "text": piece,
+                        "content_hash": source.hash,
+                        "model": model if vectors else None,
+                        "vector": vector_literal(vectors[i]) if i < len(vectors) else None,
+                    }
+                    for i, piece in enumerate(pieces)
+                ],
             )
-            db.add(chunk)
-            await db.flush()
-            if vectors and i < len(vectors):
-                await db.execute(
-                    text("UPDATE search_chunks SET embedding = CAST(:v AS vector) WHERE id = :id"),
-                    {"v": vector_literal(vectors[i]), "id": chunk.id},
-                )
         # Each source on its own: a slow local model never holds a long transaction, and a
         # pass cut short keeps what it finished.
         await db.commit()
