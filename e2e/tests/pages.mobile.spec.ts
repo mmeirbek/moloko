@@ -111,7 +111,8 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
 
   // A question dialog is a sheet that fits the screen; cancelling leaves the chat in place.
   await page.getByTestId("work-tab").click();
-  await sheet.getByRole("button", { name: `Удалить «${title}»` }).click();
+  await sheet.getByRole("button", { name: `Действия: ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Удалить" }).click();
   const confirm = page.getByTestId("confirm-dialog");
   await expect(confirm).toBeInViewport({ ratio: 1 });
   await confirm.getByRole("button", { name: "Отмена" }).click();

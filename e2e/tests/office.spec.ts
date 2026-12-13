@@ -1,6 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { api, newAgent, unique, waitForOffice, watchErrors } from "./helpers";
+
+/** A tap on a character. The canvas is scrolled into view first and measured right then: typing
+ *  into an agent's card scrolls the page when many agents (from earlier tests) fill the roster. */
+async function tapCharacter(page: Page, at: { x: number; y: number }) {
+  const canvas = page.locator("[data-testid=pixel-office] canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.click(box.x + at.x, box.y + at.y);
+}
 
 test("pixel office: real agents, status after reload, inspector, pause freezes, the Orchestrator's helpers join and work", async ({ page, request }) => {
   const errors = watchErrors(page);
@@ -14,26 +23,30 @@ test("pixel office: real agents, status after reload, inspector, pause freezes, 
   await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "type", 20_000);
   await page.reload();
   await waitForOffice(page, (s) => ["working", "reviewing", "idle"].includes(s.find((a) => a.id === agent.id)?.status ?? ""));
-  // done: it rests on a lounge sofa
+  // done: it rests in the lounge — on a sofa, or standing by when earlier tests' agents took all
+  // eight seats (sim.ts gives a spare tile to whoever has no place)
   const resting = await waitForOffice(
     page,
-    (s) => s.find((a) => a.id === agent.id)?.state === "done" && s.find((a) => a.id === agent.id)?.pose === "sit",
+    (s) => {
+      const me = s.find((a) => a.id === agent.id);
+      return me?.state === "done" && (me.pose === "sit" || me.pose === "stand");
+    },
     40_000,
   );
 
   const me = resting.find((a) => a.id === agent.id)!;
-  const box = (await page.locator("[data-testid=pixel-office] canvas").boundingBox())!;
-  await page.mouse.click(box.x + me.x, box.y + me.y);
+  await tapCharacter(page, me);
   const inspector = page.getByRole("complementary", { name: `Агент ${agent.name}` });
   await expect(inspector).toBeVisible();
   await page.getByRole("button", { name: "Закрыть" }).click();
 
-  await card.getByPlaceholder("Дайте задачу…").fill("Pause test [[mock:sleep:8]]");
+  // long enough to walk to a desk from the far end of the office (3 tiles a second) and be paused there
+  await card.getByPlaceholder("Дайте задачу…").fill("Pause test [[mock:sleep:20]]");
   await card.getByRole("button", { name: "Запустить" }).click();
   // at its desk: a tap on the character opens its panel (a tap in the roster opens its settings)
   const typing = await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.pose === "type", 20_000);
   const atDesk = typing.find((a) => a.id === agent.id)!;
-  await page.mouse.click(box.x + atDesk.x, box.y + atDesk.y);
+  await tapCharacter(page, atDesk);
   await inspector.getByRole("button", { name: "Пауза" }).click();
   await waitForOffice(page, (s) => s.find((a) => a.id === agent.id)?.state === "paused");
   await inspector.getByRole("button", { name: "Продолжить" }).click();

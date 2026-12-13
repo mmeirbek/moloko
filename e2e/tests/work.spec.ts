@@ -68,7 +68,7 @@ test("a task for a busy agent waits in line and starts by itself", async ({ page
   const box = page.getByTestId("composer-inLine");
   await expect(box).toContainText("начнётся сама");
   // Notes and files wait for it: the agent reads them first thing when it starts.
-  await box.getByTestId("task-file-input").setInputFiles({ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("Short.") });
+  await box.locator("input[type=file]").setInputFiles({ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("Short.") });
   await expect(box.locator("[data-attachment='brief.txt']")).toBeVisible();
   await box.getByRole("textbox").fill("Отвечай коротко");
   await box.getByRole("textbox").press("Enter");

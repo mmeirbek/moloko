@@ -29,8 +29,8 @@ test("performance targets", async ({ page, request }) => {
   results.realtimeEventMs = Date.now() - started;
 
   started = Date.now();
-  await page.getByRole("link", { name: "Задачи" }).first().click();
-  await expect(page).toHaveURL(/\/tasks/);
+  await page.getByRole("link", { name: "Расписание" }).first().click();
+  await expect(page).toHaveURL(/\/schedules/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   results.sectionSwitchMs = Date.now() - started;
 
