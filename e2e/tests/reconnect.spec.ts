@@ -28,7 +28,8 @@ test("an answer whose stream dropped mid-way arrives in full after the network r
   await context.setOffline(false);
 
   await expect(page.getByText(`Echo: ${words}`)).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  // in the page itself (Next.js keeps a route announcer with role="alert" outside <main>)
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Отправить" })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -61,10 +62,14 @@ test("pending approvals are right after a reconnect", async ({ page, context, re
   const [approval] = await api<{ id: string }[]>(request, "GET", `/approvals?status=pending&task_id=${beforeTask}`);
   await api(request, "POST", `/approvals/${approval!.id}/approve`);
   const during = unique("During");
-  await start(during);
+  const duringTask = await start(during);
   await context.setOffline(false);
 
   await expect(pendingSection.locator("article[data-approval-id]").filter({ hasText: during })).toBeVisible();
   await expect(pendingSection.locator("article[data-approval-id]").filter({ hasText: before })).toHaveCount(0);
   expect(errors).toEqual([]);
+
+  // Leave no pending request behind: later tests take the first one they see.
+  const [left] = await api<{ id: string }[]>(request, "GET", `/approvals?status=pending&task_id=${duringTask}`);
+  await api(request, "POST", `/approvals/${left!.id}/reject`);
 });
