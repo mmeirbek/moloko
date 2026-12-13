@@ -37,7 +37,10 @@ class LockRecorder:
     def execute(self, conn: Any, _cursor: Any, statement: str, params: Any, *_: Any) -> None:
         match = _LOCK.search(statement)
         if match and params:
-            self.open.setdefault(id(conn), []).append((match.group(1), uuid.UUID(str(params[0]))))
+            locks = self.open.setdefault(id(conn), [])
+            row = (match.group(1), uuid.UUID(str(params[0])))
+            if row not in locks:  # locking a row this transaction holds waits for nothing
+                locks.append(row)
 
     def end(self, conn: Any) -> None:
         locks = self.open.pop(id(conn), None)
