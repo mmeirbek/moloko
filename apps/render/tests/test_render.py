@@ -107,15 +107,63 @@ def test_ffmpeg_command_resolves_media_and_adds_silence_without_a_voice(tmp_path
         parsed, lambda p: tmp_path / p, tmp_path / "c.ass", Path("/f"), tmp_path / "o.mp4", 2
     )
     assert str(tmp_path / "p/a.png") in argv
-    assert "anullsrc=r=48000:cl=stereo" in argv
     graph = argv[argv.index("-filter_complex") + 1]
-    assert "concat=n=2" in graph and "zoompan" in graph and "gradients=" not in graph
+    assert "anullsrc=r=48000:cl=stereo" in graph
+    assert "concat=n=2" in graph and "zoompan" in graph and "gradients=" in graph
+    # Generated pictures and silence are filters, not inputs: every lavfi input started its own
+    # filter graph with a thread pool as big as the host's CPU count.
+    assert "lavfi" not in argv
     assert argv[-1] == str(tmp_path / "o.mp4") and "+faststart" in argv
     voiced = Edl.model_validate(edl(voice={"path": "p/v.m4a"}))
     argv = ffmpeg.render_argv(
         voiced, lambda p: tmp_path / p, tmp_path / "c.ass", Path("/f"), tmp_path / "o.mp4", 2
     )
     assert "loudnorm=I=-14" in argv[argv.index("-filter_complex") + 1]
+
+
+def test_videos_move_too_and_zoom_spans_the_whole_scene(tmp_path: Path) -> None:
+    moving = edl()
+    moving["scenes"][0]["visual"] = {"kind": "video", "path": "p/c.mp4", "motion": "zoom_out"}
+    argv = ffmpeg.render_argv(
+        Edl.model_validate(moving),
+        lambda p: tmp_path / p,
+        tmp_path / "c.ass",
+        Path("/f"),
+        tmp_path / "o.mp4",
+        2,
+    )
+    chains = argv[argv.index("-filter_complex") + 1].split(";")
+    # 0.5 s at 15 fps = 8 frames: the zoom reaches its end on the scene's last frame.
+    assert "zoompan=z='1.1-0.1*on/8'" in chains[0]
+    assert "zoompan=z='1+0.1*on/8'" in chains[1]
+
+
+def test_every_input_decodes_on_one_thread_so_many_scenes_stay_under_the_pids_limit(
+    tmp_path: Path,
+) -> None:
+    # The container allows 256 threads; ffmpeg's default (a decoder thread pool per input,
+    # each as big as the host's CPU count) went past it at about 9 scenes and failed with
+    # "Resource temporarily unavailable".
+    many = edl(voice={"path": "p/v.m4a"})
+    argv = ffmpeg.render_argv(
+        Edl.model_validate(many),
+        lambda p: tmp_path / p,
+        tmp_path / "c.ass",
+        Path("/f"),
+        tmp_path / "o.mp4",
+        3,
+    )
+    inputs = [i for i, a in enumerate(argv) if a == "-i"]
+    assert inputs and all(argv[i - 2 : i] == ["-threads", "1"] for i in inputs)
+    assert argv[argv.index("-filter_complex_threads") + 1] == "3"
+
+
+def test_the_word_being_said_pops_and_overlays_fade_in() -> None:
+    ass = captions.build(Edl.model_validate(edl()), "Montserrat")
+    first = next(line for line in ass.splitlines() if ",Caption," in line)
+    assert "\\t(0," in first and "\\fscx" in first
+    overlay = next(line for line in ass.splitlines() if ",Overlay," in line)
+    assert "\\fad(" in overlay
 
 
 def test_probe_summary_swaps_sides_of_a_rotated_phone_clip() -> None:
@@ -150,6 +198,26 @@ def test_paths_outside_the_media_volume_are_refused(tmp_path: Path) -> None:
         "/v1/render", json={"edl": {"scenes": []}, "out": "p/o.mp4", "poster": "p/o.jpg"}
     )
     assert bad.status_code == 422 and "Bad edit list" in bad.json()["error"]["message"]
+
+
+@pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")
+def test_a_real_render_of_a_dozen_gradient_scenes_without_a_voice(tmp_path: Path) -> None:
+    n, length = 12, 0.2
+    scenes = [
+        {
+            "start": round(i * length, 3),
+            "end": round((i + 1) * length, 3),
+            "visual": {"kind": "color", "colors": ["#1f2a44", "#3b5b92"]},
+            "overlay": f"{i}",
+        }
+        for i in range(n)
+    ]
+    body = edl(scenes=scenes, duration=round(n * length, 3), captions=[])
+    client = TestClient(create_app(config(tmp_path)))
+    resp = client.post("/v1/render", json={"edl": body, "out": "p/o.mp4", "poster": "p/o.jpg"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["duration_s"] == pytest.approx(n * length, abs=0.1)
+    assert resp.json()["has_audio"]
 
 
 @pytest.mark.skipif(not HAVE_FFMPEG, reason="ffmpeg is not installed")

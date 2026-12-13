@@ -21,7 +21,7 @@ class Visual(BaseModel):
     path: str | None = Field(default=None, pattern=_REL)
     start: float = Field(default=0.0, ge=0, le=36_000, alias="in")
     colors: list[Color] = Field(default_factory=list, max_length=2)
-    motion: Literal["none", "zoom_in"] = "none"
+    motion: Literal["none", "zoom_in", "zoom_out"] = "none"
 
     @model_validator(mode="after")
     def _shape(self) -> Visual:

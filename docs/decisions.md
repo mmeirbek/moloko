@@ -1149,7 +1149,11 @@ choice below is the agent's and open to change.
 - **Captions:** ASS subtitles through libass, Montserrat bold, 2–3 words a line, the word
   being said in #FFD400, inside TikTok's safe zone (captions at 30 % from the bottom, a right
   margin for the buttons); the scene's on-screen text sits at the top on a box. Loudness
-  normalised to −14 LUFS. **No music** is baked in (the owner adds a sound in TikTok — licensed
+  normalised to −14 LUFS. *2026-12-13:* every picture (clip or still) zooms 10 % over its whole
+  scene, neighbours alternating in and out, so a long scene still changes on screen; the word
+  being said pops (118 % → 108 % in 0.1 s) and the on-screen text fades in. Cuts stay hard:
+  transitions would need a per-scene field in the script, the editor and the agent's tool, and
+  short-form editing uses hard cuts anyway. **No music** is baked in (the owner adds a sound in TikTok — licensed
   there; music in the file risks muting).
 - **Voice:** the owner's own recording is the default; TTS (the owner's speech provider) only
   for drafts; `none` makes a silent draft (scene lengths from the word count, 2.5 words/s).
