@@ -329,7 +329,10 @@ class Settings(BaseSettings):
     work_history_context_chars: int = Field(4000, ge=0, le=50_000)
 
     # --- Worker (ARQ) ------------------------------------------------------------
-    worker_max_jobs: int = Field(10, ge=1, le=100)
+    worker_max_jobs: int = Field(10, ge=2, le=100)
+    # Agent runs at once (each up to RUN_TIMEOUT_SECONDS); below WORKER_MAX_JOBS, so the
+    # worker's scheduled jobs always find a free slot. A task over it stays queued.
+    worker_max_runs: int = Field(7, ge=1, le=99)
     # Queued tasks older than this are re-enqueued by the sweeper (duplicates are harmless).
     worker_requeue_after_seconds: int = Field(30, ge=5)
     # How often a running agent re-checks the DB for cancel/pause requests.
@@ -672,6 +675,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _runs_leave_worker_slots(self) -> Self:
+        if self.worker_max_runs >= self.worker_max_jobs:
+            raise ValueError("WORKER_MAX_RUNS must be below WORKER_MAX_JOBS")
+        return self
 
     @model_validator(mode="after")
     def _session_ttl_within_bounds(self) -> Self:
