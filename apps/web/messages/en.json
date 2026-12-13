@@ -1991,6 +1991,12 @@
       "pushUnsupported": "This browser does not support Web Push.",
       "pushNote": "Messages travel encrypted through your browser's push service (Apple, Google, Mozilla); it only sees the device address.",
       "pushError": "Could not turn it on: allow notifications in the browser settings and try again.",
+      "pushStale": "Notifications stopped reaching this device. Turn them back on.",
+      "pushFix": "Turn back on",
+      "inApp": {
+        "title": "No notifications in the moloko app",
+        "text": "The phone app cannot receive notifications. On an iPhone, add moloko to the Home Screen from Safari (Share → “Add to Home Screen”), open it from there and turn notifications on in Settings → Notifications. On Android, do the same in Chrome."
+      },
       "deviceTitle": "On this device",
       "homeScreen": {
         "title": "To get notifications on an iPhone or iPad:",

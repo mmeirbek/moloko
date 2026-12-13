@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { disablePush, enablePush, pushSupportState, syncPush } from "@/lib/notifications/push";
+import { disablePush, enablePush, pushHealth, pushSupportState, subscribePushHealth, syncPush } from "@/lib/notifications/push";
 import {
   DEFAULT_PREFS,
   prefsSnapshot,
@@ -25,6 +25,7 @@ export function NotificationsSection() {
   const permission = asked ?? browserPermission;
   const locale = useLocale();
   const pushSupport = useSyncExternalStore(noop, pushSupportState, () => "no");
+  const health = useSyncExternalStore(subscribePushHealth, pushHealth, () => "unknown");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
   const update = (next: NotificationPrefs) => {
@@ -68,7 +69,13 @@ export function NotificationsSection() {
             {t(`kinds.${kind}`)}
           </label>
         ))}
-        {pushSupport === "homescreen" ? (
+        {pushSupport === "app" ? (
+          // The phone app's web view gets no push: notifications come through the PWA.
+          <div className="flex flex-col gap-1.5 border-t pt-3" data-testid="push-settings">
+            <p className="font-medium">{t("inApp.title")}</p>
+            <p>{t("inApp.text")}</p>
+          </div>
+        ) : pushSupport === "homescreen" ? (
           // An iPhone in a Safari tab: nothing works until moloko is on the Home Screen.
           <div className="flex flex-col gap-1.5 border-t pt-3" data-testid="push-settings">
             <p className="font-medium">{t("homeScreen.title")}</p>
@@ -112,6 +119,14 @@ export function NotificationsSection() {
                 </label>
               ) : (
                 <p className="text-muted-foreground">{t("pushUnsupported")}</p>
+              )}
+              {pushSupport === "yes" && prefs.push && health === "broken" && !pushBusy && (
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-destructive">
+                  <span>{t("pushStale")}</span>
+                  <Button variant="outline" size="sm" onClick={() => void togglePush(true)}>
+                    {t("pushFix")}
+                  </Button>
+                </div>
               )}
               <p className="text-xs text-muted-foreground">{t("pushNote")}</p>
               {pushError && (
