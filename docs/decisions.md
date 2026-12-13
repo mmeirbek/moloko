@@ -854,6 +854,15 @@ us to design the UI in the current style; each point can be overturned.
   answer, since nothing tells how much was generated) and `backfill` (priced later by `reprice-usage`). Budgets count `live` +
   `estimate` only: re-pricing old calls showed $128.61 of early-November usage against a $5
   limit and stopped every answer, although that money was spent before the limit existed.
+- **The limit holds under parallel agents** (2026-12): before an agent's or the Orchestrator's
+  call, the check (spent + this call's worst case: its prompt and a full `max_tokens` answer, at
+  the model's price) and a reservation row at that worst case (`estimate`) are one step under a
+  per-owner advisory lock; the call's real row replaces the reservation, and a call that never
+  answers (stopped, timed out, worker died) keeps it as its estimate. Chat, voice, memory and
+  other one-off calls are checked against spent only and not reserved: each can still overshoot
+  the limit by at most its own cost while an agent's reservation or another one-off call is in
+  flight. Extending reservations there means threading the row id through ~25 callers; not done
+  until it proves needed.
 - **The budget month is the owner's**: `Budget.timezone` (Settings → Costs, default the device's
   zone); limit, alerts, the costs page and daily bars all use it.
 - **OpenAI cache tokens** are split out of `prompt_tokens` and priced as cache reads.
