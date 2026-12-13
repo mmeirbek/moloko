@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.engine import (
     agent_is_busy,
     lock_agent,
-    lock_run,
     lock_task,
     raise_task_progress,
     set_task_status,
@@ -82,10 +81,11 @@ async def schedule_tree(
     ).scalar_one_or_none()
     if root_task_id is None:
         return []
-    # The plan's task, then its run, before any part (engine.py: lock order); this also
-    # serialises every pass of this tree.
+    # The plan's task first (engine.py: lock order): it serialises every pass of this tree.
+    # Its run is only read here.
     root_task = await lock_task(db, root_task_id)
-    root_run = await lock_run(db, root_run_id)
+    root_run = await db.get(AgentRun, root_run_id)
+    assert root_run is not None
     if TaskStatus(root_task.status) in TERMINAL_TASK:
         await db.rollback()  # the caller's next tree must not run under these locks
         return []
