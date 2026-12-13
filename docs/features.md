@@ -356,8 +356,8 @@ moloko helps make short vertical videos in your style — from an idea to a 1080
 post yourself:
 
 - **Idea → script.** Write the idea, tap *Write with moloko* (or ask the «Видеопродюсер» agent):
-  one model call writes a hook and 3–12 short scenes in Russian, using what moloko knows about
-  you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
+  one model call writes a hook and 6–12 short scenes (5–10 s each) in Russian, using what
+  moloko knows about you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
   text and a b-roll search query.
 - **Voice.** Your own recording is the default: the *Voice* tab shows the script as a
   teleprompter while you record on the phone (or upload a file). A TTS voice (your speech

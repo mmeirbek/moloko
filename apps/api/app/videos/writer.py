@@ -37,8 +37,10 @@ SCRIPT_RULES = """\
 Rules for a short vertical video (TikTok, YouTube Shorts, Reels), recorded in the owner's own voice:
 - The hook: at most 8 words, said in the first two seconds and shown on screen. A question, a \
 surprising fact or a promise; no greeting, no "in this video".
-- 4 to 6 scenes, 60 to 80 seconds of speech in all (about 150 to 200 words). Something changes \
-on screen every 2 to 4 seconds.
+- 6 to 12 scenes, 60 to 80 seconds of speech in all (about 150 to 200 words), so a scene is \
+5 to 10 seconds. Each scene is one picture: a new scene is the only way the picture changes \
+(moloko slowly zooms every picture and changes the captions every few words). Long thought? \
+Split it into two scenes with two pictures.
 - `say` is what the owner says: plain spoken language, first person, concrete, from their own \
 experience; short sentences; no hashtags, no emojis, no stage directions.
 - `on_screen`: at most 6 words of big text for the scene (may be empty).
