@@ -4,7 +4,8 @@ media volume.
 
     {"size": [1080, 1920], "fps": 30, "duration": 64.2,
      "scenes": [{"start": 0.0, "end": 3.2,
-                 "visual": {"kind": "video", "path": "…", "in": 0.0, "motion": "none"},
+                 "visual": {"kind": "video", "path": "…", "in": 0.0,
+                            "motion": "zoom_in" | "zoom_out" | "none"},
                  "overlay": "3 ошибки новичка"}],
      "voice": {"path": "…"} | null,
      "captions": [{"w": "Три", "s": 0.1, "e": 0.32}]}
@@ -60,7 +61,9 @@ def build(
                 "kind": visual.kind,
                 "path": visual.path,
                 "in": 0.0,
-                "motion": "zoom_in" if visual.kind == "image" else "none",
+                # Every picture moves: a slow zoom is a visual change inside a long scene.
+                # Neighbours alternate, so two cuts in a row never look like one long zoom.
+                "motion": "zoom_in" if len(out_scenes) % 2 == 0 else "zoom_out",
             }
         begin = out_scenes[-1]["end"] if out_scenes else 0.0
         out_scenes.append(

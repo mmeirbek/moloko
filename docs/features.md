@@ -362,7 +362,10 @@ post yourself:
 - **Voice.** Your own recording is the default: the *Voice* tab shows the script as a
   teleprompter while you record on the phone (or upload a file). A TTS voice (your speech
   provider) is for drafts only; *No voice* makes a silent draft.
-- **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow. Word
+- **Motion:** every clip and photo slowly zooms in or out over its scene, so the picture keeps
+  changing; cuts between scenes are hard cuts.
+- **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow and
+  popping slightly; the scene's big text fades in at the top. Word
   times come from the local speech recognition when it is on; otherwise words are spread over
   the voice. The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys

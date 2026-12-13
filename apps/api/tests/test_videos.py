@@ -555,6 +555,25 @@ def test_edl_merges_tiny_scenes_and_fills_the_duration() -> None:
     assert edl["voice"] is None
 
 
+def test_edl_moves_every_picture_and_alternates_zoom_in_and_out() -> None:
+    scenes = [Scene(say="a"), Scene(say="b"), Scene(say="c"), Scene(say="d")]
+    line = timing.Timeline(
+        [timing.Word(w, i, i + 0.5) for i, w in enumerate("abcd")],
+        [(0.0, 1.0), (1.0, 2.0), (2.0, 3.0), (3.0, 4.0)],
+        4.0,
+    )
+    visuals = [
+        edls.Visual("video", "p/a.mp4"),
+        edls.Visual("video", "p/b.mp4"),
+        None,
+        edls.Visual("image", "p/c.png"),
+    ]
+    edl = edls.build(scenes, line, visuals, None, "")
+    assert [s["visual"]["motion"] for s in edl["scenes"]] == [
+        "zoom_in", "zoom_out", "none", "zoom_out"
+    ]  # fmt: skip
+
+
 def test_stock_answers_are_parsed_defensively() -> None:
     pexels = stock.parse_pexels(
         {

@@ -3,7 +3,8 @@
 * Captions: 2 or 3 words per line, the word being said in the accent colour (one event per
   word), white with a dark outline, placed in TikTok's safe zone — above the bottom quarter
   (caption, buttons) and clear of the right edge (like, comment, share).
-* Overlays: each scene's big on-screen text near the top, on a dark box.
+  The word being said pops: it starts a little bigger and settles in a tenth of a second.
+* Overlays: each scene's big on-screen text near the top, on a dark box, fading in.
 """
 
 from __future__ import annotations
@@ -18,6 +19,9 @@ MAX_GAP = 0.6  # a pause this long starts a new line
 HOLD = 0.35  # a line stays this long after its last word (unless the next one comes first)
 ACCENT = "&H0000D4FF&"  # #FFD400 in ASS's BGR order
 WHITE = "&H00FFFFFF&"
+POP = "\\fscx118\\fscy118\\t(0,100,\\fscx108\\fscy108)"  # the said word: 118 % → 108 %
+NORMAL = "\\fscx100\\fscy100"
+FADE_IN = "{\\fad(150,0)}"
 
 
 @dataclass(frozen=True)
@@ -82,14 +86,16 @@ def caption_events(words: list[Word], duration: float) -> list[Event]:
             parts = []
             for j, other in enumerate(line):
                 text = escape(other.w)
-                parts.append(f"{{\\c{ACCENT}}}{text}{{\\c{WHITE}}}" if j == k else text)
+                parts.append(
+                    f"{{\\c{ACCENT}{POP}}}{text}{{\\c{WHITE}{NORMAL}}}" if j == k else text
+                )
             events.append(Event(start, end, "Caption", " ".join(parts)))
     return events
 
 
 def overlay_events(edl: Edl) -> list[Event]:
     return [
-        Event(scene.start, scene.end, "Overlay", escape(scene.overlay))
+        Event(scene.start, scene.end, "Overlay", FADE_IN + escape(scene.overlay))
         for scene in edl.scenes
         if scene.overlay.strip()
     ]

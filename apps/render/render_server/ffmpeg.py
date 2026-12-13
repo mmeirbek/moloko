@@ -1,9 +1,10 @@
 """EDL → ffmpeg argv (a pure function, unit-tested without running ffmpeg).
 
-Per scene: the input cut to its length, scaled to cover the frame and cropped, stills get a
-slow zoom; scenes are concatenated, the captions burned in (libass), the voice normalised to
--14 LUFS (what TikTok and YouTube play at). H.264 + AAC with ``+faststart`` so iOS starts
-playing before the whole file is there.
+Per scene: the input cut to its length, scaled to cover the frame and cropped, then a slow
+zoom in or out over the whole scene when asked (stills and clips alike); scenes are
+concatenated, the captions burned in (libass), the voice normalised to -14 LUFS (what TikTok
+and YouTube play at). H.264 + AAC with ``+faststart`` so iOS starts playing before the whole
+file is there.
 """
 
 from __future__ import annotations
@@ -18,6 +19,25 @@ Resolve = Callable[[str], Path]
 
 def _seconds(value: float) -> str:
     return f"{value:.3f}"
+
+
+ZOOM = 0.1  # how far a scene zooms (10 %), spread over its whole length
+
+
+def _motion(motion: str, seconds: float, edl: Edl) -> str:
+    """A slow zoom centred on the frame, from the first frame of the scene to its last. The
+    frame is upscaled first so zoompan's whole-pixel steps do not shake the picture."""
+    if motion == "none":
+        return ""
+    w, h = edl.size
+    frames = max(1, round(seconds * edl.fps))
+    zoom = f"1+{ZOOM}*on/{frames}" if motion == "zoom_in" else f"{1 + ZOOM}-{ZOOM}*on/{frames}"
+    big_w, big_h = w * 3 // 2 // 2 * 2, h * 3 // 2 // 2 * 2
+    return (
+        f",scale={big_w}:{big_h},zoompan=z='{zoom}'"
+        ":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+        f":d=1:s={w}x{h}:fps={edl.fps}"
+    )
 
 
 def render_argv(
@@ -36,21 +56,12 @@ def render_argv(
             assert visual.path is not None
             argv += ["-stream_loop", "-1", "-ss", _seconds(visual.start), "-t", length]
             argv += ["-i", str(resolve(visual.path))]
-            chain = f"[{index}:v]{cover},fps={fps}"
+            chain = f"[{index}:v]{cover},fps={fps}" + _motion(visual.motion, scene.length, edl)
         elif visual.kind == "image":
             assert visual.path is not None
             argv += ["-loop", "1", "-framerate", str(fps), "-t", length]
             argv += ["-i", str(resolve(visual.path))]
-            chain = f"[{index}:v]{cover}"
-            if visual.motion == "zoom_in":
-                big_w, big_h = w * 3 // 2 // 2 * 2, h * 3 // 2 // 2 * 2
-                chain += (
-                    f",scale={big_w}:{big_h},zoompan=z='min(1+0.0007*on,1.2)'"
-                    ":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                    f":d=1:s={w}x{h}:fps={fps}"
-                )
-            else:
-                chain += f",fps={fps}"
+            chain = f"[{index}:v]{cover},fps={fps}" + _motion(visual.motion, scene.length, edl)
         else:
             top, bottom = visual.colors
             argv += ["-f", "lavfi", "-i"]

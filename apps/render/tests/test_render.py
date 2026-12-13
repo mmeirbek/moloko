@@ -118,6 +118,31 @@ def test_ffmpeg_command_resolves_media_and_adds_silence_without_a_voice(tmp_path
     assert "loudnorm=I=-14" in argv[argv.index("-filter_complex") + 1]
 
 
+def test_videos_move_too_and_zoom_spans_the_whole_scene(tmp_path: Path) -> None:
+    moving = edl()
+    moving["scenes"][0]["visual"] = {"kind": "video", "path": "p/c.mp4", "motion": "zoom_out"}
+    argv = ffmpeg.render_argv(
+        Edl.model_validate(moving),
+        lambda p: tmp_path / p,
+        tmp_path / "c.ass",
+        Path("/f"),
+        tmp_path / "o.mp4",
+        2,
+    )
+    chains = argv[argv.index("-filter_complex") + 1].split(";")
+    # 0.5 s at 15 fps = 8 frames: the zoom reaches its end on the scene's last frame.
+    assert "zoompan=z='1.1-0.1*on/8'" in chains[0]
+    assert "zoompan=z='1+0.1*on/8'" in chains[1]
+
+
+def test_the_word_being_said_pops_and_overlays_fade_in() -> None:
+    ass = captions.build(Edl.model_validate(edl()), "Montserrat")
+    first = next(line for line in ass.splitlines() if ",Caption," in line)
+    assert "\\t(0," in first and "\\fscx" in first
+    overlay = next(line for line in ass.splitlines() if ",Overlay," in line)
+    assert "\\fad(" in overlay
+
+
 def test_probe_summary_swaps_sides_of_a_rotated_phone_clip() -> None:
     data = {
         "format": {"duration": "3.5"},
