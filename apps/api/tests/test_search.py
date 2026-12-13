@@ -12,6 +12,7 @@ from sqlalchemy import select
 from app.models import User
 from app.providers import mock_provider
 from app.search.index import chunk_text, index_user
+from app.search.query import full_text_statement
 from app.services.users import UserService
 from tests.conftest import (
     OWNER_PASSWORD,
@@ -72,6 +73,24 @@ async def test_owner_finds_notes_by_meaning_and_by_words(app: FastAPI, owner: Us
         await reindex(app, owner)
         hits = (await client.get("/api/v1/search", params={"q": "молоко"})).json()["hits"]
         assert [h["source_id"] for h in hits] == []
+
+
+async def test_word_search_can_use_the_full_text_index(app: FastAPI) -> None:
+    """The query must repeat the indexed expression exactly, or every search reads every
+    chunk. Scans that ignore the index are switched off, so the plan shows whether it fits."""
+    statement = full_text_statement([], "milk price", 10)
+    async with app.state.db.engine.connect() as conn:
+        compiled = statement.compile(dialect=conn.dialect)
+        params = tuple(compiled.params[name] for name in compiled.positiontup or [])
+        await conn.exec_driver_sql("SET enable_seqscan = off")
+        await conn.exec_driver_sql("SET enable_indexscan = off")
+        # asyncpg reuses prepared statements, so repeated searches get the generic plan.
+        await conn.exec_driver_sql("SET plan_cache_mode = force_generic_plan")
+        await conn.exec_driver_sql(f"PREPARE words AS {compiled}")
+        values = ", ".join(f"'{v}'" if isinstance(v, str) else str(v) for v in params)
+        result = await conn.exec_driver_sql(f"EXPLAIN EXECUTE words({values})")
+        plan = "\n".join(row[0] for row in result)
+    assert "ix_search_chunks_words" in plan
 
 
 @pytest.fixture
