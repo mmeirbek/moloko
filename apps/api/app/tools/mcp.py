@@ -72,6 +72,18 @@ async def server_token(db: AsyncSession, server: McpServer, settings: Settings) 
         ) from None
 
 
+DESCRIPTION_LIMIT = 1000
+
+
+def clean_description(text: str | None) -> str:
+    """A server's tool description reaches the model as documentation, so it is untrusted
+    text: whitespace and control characters collapse to single spaces (no fake prompt
+    structure) and the length is capped."""
+    return " ".join("".join(c if c.isprintable() else " " for c in text or "").split())[
+        :DESCRIPTION_LIMIT
+    ]
+
+
 def suggested_category(tool: Any) -> str:
     """MCP annotations are hints from the server (untrusted): read-only tools are suggested
     as ``read``, everything else as ``sensitive``. Tools stay OFF until the owner decides."""
@@ -140,7 +152,7 @@ async def refresh_server(db: AsyncSession, server: McpServer, settings: Settings
                 source="mcp",
                 server_id=server.id,
                 remote_name=item.name,
-                description=(item.description or "")[:2000],
+                description=clean_description(item.description),
                 category=suggested_category(item),
                 input_schema=schema,
                 enabled=False,
@@ -149,14 +161,11 @@ async def refresh_server(db: AsyncSession, server: McpServer, settings: Settings
             db.add(row)
             existing[item.name] = row
         else:
-            changed_schema = row.input_schema != schema
-            row.description, row.input_schema, row.available = (
-                (item.description or "")[:2000],
-                schema,
-                True,
-            )
-            if changed_schema:
+            description = clean_description(item.description)
+            # rows stored before descriptions were cleaned compare equal once cleaned
+            if row.input_schema != schema or clean_description(row.description) != description:
                 row.enabled = False  # a changed tool must be re-approved by the owner
+            row.description, row.input_schema, row.available = description, schema, True
     for name, row in existing.items():
         if name not in seen:
             row.available = False
@@ -171,7 +180,7 @@ class McpTool(BaseTool):
         self.row, self.server = row, server
         self.name = row.name
         self.title = f"{server.name}: {row.remote_name}"
-        self.description = f"[MCP {server.name}] {row.description}"[:2000]
+        self.description = f"[MCP {server.name}] {clean_description(row.description)}"
         self.category = ToolCategory(row.category or ToolCategory.SENSITIVE.value)
         schema = dict(row.input_schema or {})
         schema.setdefault("type", "object")
