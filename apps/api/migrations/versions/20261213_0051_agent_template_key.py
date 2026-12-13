@@ -4,8 +4,8 @@ Agents made before this learn their template from their ``agent.created`` audit 
 named the template since 2026-11-02). Their version stays unknown (NULL): the owner is
 offered the template once if it differs from the agent today.
 
-Revision ID: 0050_agent_template_key
-Revises: 0049_message_initiative
+Revision ID: 0051_agent_template_key
+Revises: 0050_render_progress
 Create Date: 2026-12-13 12:00:00+00:00
 """
 
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0050_agent_template_key"
-down_revision: str | Sequence[str] | None = "0049_message_initiative"
+revision: str = "0051_agent_template_key"
+down_revision: str | Sequence[str] | None = "0050_render_progress"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

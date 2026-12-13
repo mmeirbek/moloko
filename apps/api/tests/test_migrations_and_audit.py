@@ -185,9 +185,9 @@ async def test_migration_builds_turns_from_the_stored_history(scratch_database_u
 
 
 async def test_migration_remembers_the_template_of_older_agents(scratch_database_url: str) -> None:
-    # 0050: an agent made from a built-in template learns its key from its agent.created
+    # 0051: an agent made from a built-in template learns its key from its agent.created
     # audit row; an agent made by hand or from an own template stays without one.
-    await run_alembic(scratch_database_url, command.upgrade, "0049_message_initiative")
+    await run_alembic(scratch_database_url, command.upgrade, "0050_render_progress")
     engine = create_async_engine(scratch_database_url)
     try:
         async with engine.begin() as conn:
