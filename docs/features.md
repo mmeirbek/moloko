@@ -391,6 +391,13 @@ Coming next: view stats and a learning loop, automatic posting, music.
 - **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
   budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
   **debugger**.
+- **Template updates.** When moloko ships a better version of a built-in template (new tools, new
+  instructions), the page of every agent made from it shows «Шаблон обновился». *Посмотреть
+  изменения* lists the tools the agent gets and loses and whether its instructions change.
+  *Обновить* replaces the agent's tool list and instructions with the template's — your own edits
+  to those two are replaced too; name, model, autonomy, per-tool rules, limits, memory, budget and
+  contacts stay. *Оставить как есть* hides the notice until the template changes again. Agents
+  made from your own templates are not updated.
 - **A task opens as a chat** — the same header, conversation and message box: your request on the
   right, the agent's answer on the left with its work in between, drawn like Claude Code: a dot per
   step, «**Терминал** Тесты · 1 упал», and under it a small box with **IN** (the command, what it
@@ -487,8 +494,8 @@ b-roll and stock licences, sounds, publishing, platform rules and monetization, 
 ideas. The «Видеопродюсер» agent and the script writer use them. They update with moloko until you
 edit one (then it is yours); a built-in skill can be switched off but not deleted. Agents that run
 on Codex or Claude Code get the enabled skills as files in their workspace (`.moloko/skills/`) when
-they are allowed `skill_read`. An agent made from a template earlier keeps its old tool list: give
-it *List skills* and *Read a skill* in its settings.
+they are allowed `skill_read`. An agent made from a template earlier gets *List skills* and *Read a
+skill* when you take the template's update on its page (see Agents and tasks).
 
 ## ⏰ Schedules
 

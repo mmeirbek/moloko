@@ -7,6 +7,7 @@ does nothing until it is given a task.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 from app.videos.writer import SCRIPT_RULES
@@ -269,6 +270,13 @@ TEMPLATES: tuple[AgentTemplate, ...] = (
 )
 
 BY_KEY = {t.key: t for t in TEMPLATES}
+
+
+def fingerprint(template: AgentTemplate) -> str:
+    """Changes whenever moloko ships a different prompt or tool list for this template; an
+    agent remembers the one it last took or declined (``Agent.template_version``)."""
+    text = template.system_prompt + "\n" + "\n".join(sorted(template.allowed_tools))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def localized(value: dict[str, str], locale: str) -> str:

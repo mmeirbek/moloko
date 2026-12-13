@@ -58,6 +58,10 @@ class AgentOut(BaseModel):
         "changed only through PUT /agents/{id}/full-access)."
     )
     full_access_since: datetime | None = Field(description="When full access was turned on.")
+    template_key: str | None = Field(
+        description="The built-in template it was made from (GET /agents/{id}/template-update "
+        "tells whether that template has changed since)."
+    )
     animal: str | None = Field(
         default=None, description="Its animal (face and office character); null = the Orchestrator."
     )
@@ -191,6 +195,37 @@ class AgentFromTemplate(BaseModel):
     )
     name: str | None = Field(default=None, min_length=1, max_length=100)
     locale: str = Field(default="ru", max_length=8)
+
+
+class AgentTemplateUpdateOut(BaseModel):
+    """What taking the agent's built-in template as it is today would change. Only the
+    tool list and the instructions are replaced; name, description, model, autonomy,
+    per-tool rules, limits, memory settings, budget and contacts stay as they are."""
+
+    available: bool = Field(
+        description="The template changed since the agent took or declined it, and taking "
+        "it would change something."
+    )
+    template: str | None = Field(description="The template's key; null = not from a template.")
+    template_name: str | None
+    version: str | None = Field(
+        description="The template's current version: what POST .../template-update takes."
+    )
+    tools_added: list[str]
+    tools_removed: list[str]
+    prompt_changed: bool
+    system_prompt: str | None = Field(description="The template's instructions today.")
+
+
+class AgentTemplateUpdateApply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: str = Field(
+        min_length=1,
+        max_length=16,
+        description="The version the owner saw; a different one means the template changed "
+        "again and the request is refused.",
+    )
 
 
 class SaveAsTemplate(BaseModel):

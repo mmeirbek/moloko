@@ -870,6 +870,18 @@
             "title": "System Prompt",
             "type": "string"
           },
+          "template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The built-in template it was made from (GET /agents/{id}/template-update tells whether that template has changed since).",
+            "title": "Template Key"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -915,6 +927,7 @@
           "contacts",
           "full_access",
           "full_access_since",
+          "template_key",
           "created_at",
           "updated_at"
         ],
@@ -1119,6 +1132,110 @@
           "created_at"
         ],
         "title": "AgentTemplateOut",
+        "type": "object"
+      },
+      "AgentTemplateUpdateApply": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "description": "The version the owner saw; a different one means the template changed again and the request is refused.",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "AgentTemplateUpdateApply",
+        "type": "object"
+      },
+      "AgentTemplateUpdateOut": {
+        "description": "What taking the agent's built-in template as it is today would change. Only the\ntool list and the instructions are replaced; name, description, model, autonomy,\nper-tool rules, limits, memory settings, budget and contacts stay as they are.",
+        "properties": {
+          "available": {
+            "description": "The template changed since the agent took or declined it, and taking it would change something.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "prompt_changed": {
+            "title": "Prompt Changed",
+            "type": "boolean"
+          },
+          "system_prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The template's instructions today.",
+            "title": "System Prompt"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The template's key; null = not from a template.",
+            "title": "Template"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "tools_added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Added",
+            "type": "array"
+          },
+          "tools_removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Removed",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The template's current version: what POST .../template-update takes.",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "available",
+          "template",
+          "template_name",
+          "version",
+          "tools_added",
+          "tools_removed",
+          "prompt_changed",
+          "system_prompt"
+        ],
+        "title": "AgentTemplateUpdateOut",
         "type": "object"
       },
       "AgentType": {
@@ -16127,6 +16244,164 @@
           }
         },
         "summary": "Stop Agent",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/api/v1/agents/{agent_id}/template-update": {
+      "get": {
+        "operationId": "get_template_update_api_v1_agents__agent_id__template_update_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "ru",
+              "maxLength": 8,
+              "title": "Locale",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTemplateUpdateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Whether the agent's built-in template changed since, and what taking it changes",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "apply_template_update_api_v1_agents__agent_id__template_update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTemplateUpdateApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take the template's tools and instructions; name, model, limits and the rest stay",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/api/v1/agents/{agent_id}/template-update/decline": {
+      "post": {
+        "operationId": "decline_template_update_api_v1_agents__agent_id__template_update_decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTemplateUpdateApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep the agent as it is; the template is offered again after its next change",
         "tags": [
           "agents"
         ]

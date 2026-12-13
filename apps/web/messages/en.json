@@ -156,6 +156,8 @@
     "invalid_contacts": "“Who it may talk to” can only list your own agents (not the Orchestrator).",
     "agent_budget_exceeded": "The agent's monthly budget is used up. Raise it on the agent's page (\"Monthly budget, $\").",
     "template_name_taken": "You already have a template with this name. Choose another one.",
+    "template_update_unavailable": "There is nothing new in this agent's template.",
+    "template_changed_again": "The template changed again since you looked. Check what changes and try again.",
     "template_limit_reached": "You have reached the limit of own templates. Delete one first.",
     "agent_not_templatable": "Only your own persistent agents can be saved as a template — not the Orchestrator.",
     "invalid_recurrence": "The schedule is incomplete: check the time, the days and the date.",
@@ -1287,6 +1289,17 @@
       "own_new": "Your own agent"
     },
     "confirmStop": "Stop {name} and cancel its task?",
+    "templateUpdate": {
+      "notice": "The \"{template}\" template was updated: the agent can get new tools and instructions.",
+      "review": "See what changes",
+      "title": "Update from the \"{template}\" template",
+      "toolsAdded": "The agent gets these tools:",
+      "toolsRemoved": "The agent loses these tools:",
+      "promptChanged": "The instructions are replaced (show)",
+      "kept": "Kept as they are: name, description, model, autonomy, per-tool rules, limits, memory, budget and contacts. Your own edits to the instructions and the tool list are replaced by the template's.",
+      "apply": "Update",
+      "decline": "Keep as it is"
+    },
     "saveTemplate": {
       "button": "Save as template",
       "title": "Save as template",

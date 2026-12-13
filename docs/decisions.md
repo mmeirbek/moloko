@@ -1749,6 +1749,12 @@ Codex and Claude Code do an agent's task with their own tools in their container
 |---|---|---|
 | 2026-12-10 | **Background models and several switches have a per-owner value** in one `system_settings` row (`app/services/owner_settings.py`, Settings → ИИ-модели → Фоновая работа); absent = the `.env` value. Code reads them through `owner_settings.effective(db, user_id, settings)` where a request or job uses them (the `*_target` model pickers, the switch checks), never through the global `Settings` alone. A new owner-facing switch joins that list, or it is invisible from the phone. `ALLOW_PAID_API_KEYS` in `.env` stays a ceiling: the owner's value can only switch paid keys off, enforced in `ensure_within_budget` before every model call and in the providers API. The approval lifetime is bounded to 5 minutes … 7 days. | The owner runs moloko from the phone and could neither see nor change these. |
 
+## Updating an agent from its template (2026-12-13)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-13 | **An agent made from a built-in template remembers its key and the template's fingerprint (`agents.template_key`, `template_version`; `app/agents/templates.fingerprint`, a hash of prompt + tools).** An update is offered when today's fingerprint differs from the stored one *and* taking it would change the agent. Taking it replaces exactly `allowed_tools` and `system_prompt`; everything else the owner set stays. Declining stores the fingerprint without changing the agent, so the next template release is offered again. Apply and decline carry the version the owner looked at and are refused if the template changed in between. Both write an `agent.updated` event and an audit row (`agent.template_applied` lists the tools added and removed). Agents made before 2026-12-13 got their key from their `agent.created` audit row; their version is unknown, so a differing template is offered once. Own templates are not tracked: they are a copy of the owner's own agent, moloko never ships a new version of them. | Agents never received new template tools (`skill_read`, `video_render`). Comparing contents alone would nag forever about tools the owner removed on purpose; the fingerprint marks "moloko changed the template", not "the agent differs". New tools widen what an agent may do, so it happens only on the owner's click and is audited. |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).

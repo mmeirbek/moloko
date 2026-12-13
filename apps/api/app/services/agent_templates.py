@@ -1,6 +1,10 @@
 """Agent templates: the built-in ones (``app/agents/templates.py``) and the owner's own
 ("Save as template" on an agent's page).
 
+An agent made from a built-in template remembers it; when moloko ships a newer version of
+that template the owner can take its tools and instructions (``template_update``) or
+decline it until the next change.
+
 An own template keeps an agent's reusable configuration — name, description,
 specialization, instructions, model, autonomy, tools and per-tool rules, limits, memory
 settings and monthly budget. It does not keep the agent's memory entries, task history or
@@ -10,19 +14,21 @@ project workspace: a new agent from it starts with an empty memory and its own f
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.engine import agent_payload, lock_agent
 from app.agents.state import AgentType
-from app.agents.templates import TEMPLATES, localized
+from app.agents.templates import BY_KEY, TEMPLATES, fingerprint, localized
 from app.core.config import Settings
 from app.core.errors import Conflict, NotFound
 from app.events import bus
 from app.models.agent import Agent, SavedAgentTemplate
-from app.schemas.agents import AgentTemplateOut
+from app.schemas.agents import AgentTemplateOut, AgentTemplateUpdateOut
 from app.services.audit import AuditService
 
 
@@ -39,6 +45,48 @@ class TemplateLimitReached(Conflict):
 class AgentNotTemplatable(Conflict):
     code = "agent_not_templatable"
     message = "Only your own persistent agents can be saved as a template."
+
+
+class TemplateUpdateUnavailable(Conflict):
+    code = "template_update_unavailable"
+    message = "There is nothing new in this agent's template."
+
+
+class TemplateChangedAgain(Conflict):
+    code = "template_changed_again"
+    message = "The template has changed again since you looked. Check what changes and retry."
+
+
+def template_update_of(agent: Agent, locale: str) -> AgentTemplateUpdateOut:
+    """What taking the agent's built-in template as it is today would change."""
+    template = BY_KEY.get(agent.template_key or "")
+    if template is None:
+        return AgentTemplateUpdateOut(
+            available=False,
+            template=None,
+            template_name=None,
+            version=None,
+            tools_added=[],
+            tools_removed=[],
+            prompt_changed=False,
+            system_prompt=None,
+        )
+    current = list(agent.allowed_tools or [])
+    added = [t for t in template.allowed_tools if t not in current]
+    removed = [t for t in current if t not in template.allowed_tools]
+    prompt_changed = agent.system_prompt != template.system_prompt
+    version = fingerprint(template)
+    return AgentTemplateUpdateOut(
+        # Declined or taken: no offer until moloko ships a different version again.
+        available=version != agent.template_version and bool(added or removed or prompt_changed),
+        template=template.key,
+        template_name=localized(template.names, locale),
+        version=version,
+        tools_added=added,
+        tools_removed=removed,
+        prompt_changed=prompt_changed,
+        system_prompt=template.system_prompt,
+    )
 
 
 def builtin_out(locale: str) -> list[AgentTemplateOut]:
@@ -176,6 +224,101 @@ class AgentTemplateService:
             details=details,
         )
         await bus.commit(self.db)
+
+    async def template_update(
+        self, user_id: uuid.UUID, agent_id: uuid.UUID, locale: str
+    ) -> AgentTemplateUpdateOut:
+        agent = await self.db.get(Agent, agent_id)
+        if agent is None or agent.user_id != user_id or agent.archived_at is not None:
+            raise NotFound("Agent not found.")
+        return template_update_of(agent, locale)
+
+    async def apply_template_update(
+        self, user_id: uuid.UUID, agent_id: uuid.UUID, version: str
+    ) -> Agent:
+        """The owner's explicit choice: the agent takes its template's tools and instructions
+        as they are today. Everything else the owner set stays. New tools widen what the
+        agent may do, so the change is audited with the exact tools added and removed."""
+        from app.services.tools import ToolsService
+
+        agent, diff = await self._pending_update(user_id, agent_id, version)
+        template = BY_KEY[diff.template or ""]
+        await ToolsService(self.db, self.settings).validate_names(
+            user_id, list(template.allowed_tools)
+        )
+        changed = [
+            *(["allowed_tools"] if diff.tools_added or diff.tools_removed else []),
+            *(["system_prompt"] if diff.prompt_changed else []),
+        ]
+        agent.allowed_tools = list(template.allowed_tools)
+        agent.system_prompt = template.system_prompt
+        agent.template_version = diff.version
+        agent.config_version += 1
+        agent.updated_at = datetime.now(UTC)
+        await bus.emit(
+            self.db,
+            user_id=user_id,
+            type="agent.updated",
+            agent_id=agent.id,
+            payload={"changed": changed, "agent": agent_payload(agent)},
+        )
+        await self.audit.record(
+            "agent.template_applied",
+            "success",
+            actor_type="user",
+            actor_id=user_id,
+            user_id=user_id,
+            resource_type="agent",
+            resource_id=str(agent.id),
+            details={
+                "template": template.key,
+                "version": diff.version,
+                "tools_added": diff.tools_added,
+                "tools_removed": diff.tools_removed,
+                "prompt_changed": diff.prompt_changed,
+            },
+        )
+        await bus.commit(self.db)
+        return agent
+
+    async def decline_template_update(
+        self, user_id: uuid.UUID, agent_id: uuid.UUID, version: str
+    ) -> Agent:
+        """Keep the agent as it is; the template is offered again after its next change."""
+        agent, diff = await self._pending_update(user_id, agent_id, version)
+        agent.template_version = diff.version
+        await bus.emit(
+            self.db,
+            user_id=user_id,
+            type="agent.updated",
+            agent_id=agent.id,
+            payload={"changed": ["template_version"], "agent": agent_payload(agent)},
+        )
+        await self.audit.record(
+            "agent.template_declined",
+            "success",
+            actor_type="user",
+            actor_id=user_id,
+            user_id=user_id,
+            resource_type="agent",
+            resource_id=str(agent.id),
+            details={"template": diff.template, "version": diff.version},
+        )
+        await bus.commit(self.db)
+        return agent
+
+    async def _pending_update(
+        self, user_id: uuid.UUID, agent_id: uuid.UUID, version: str
+    ) -> tuple[Agent, AgentTemplateUpdateOut]:
+        agent = await lock_agent(self.db, agent_id)
+        if agent.user_id != user_id or agent.archived_at is not None:
+            raise NotFound("Agent not found.")
+        diff = template_update_of(agent, "en")
+        if not diff.available:
+            raise TemplateUpdateUnavailable()
+        if diff.version != version:
+            raise TemplateChangedAgain(details={"version": diff.version})
+        return agent, diff
 
     async def _check_name(self, user_id: uuid.UUID, name: str) -> None:
         clash = (
