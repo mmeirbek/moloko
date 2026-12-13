@@ -28,7 +28,7 @@ from app.agents.engine import (
 from app.agents.state import TERMINAL_TASK, AgentStatus, AgentType, TaskStatus, TaskType
 from app.agents.waiting import resume_merge, wait_to_merge
 from app.events import bus
-from app.models.agent import Agent
+from app.models.agent import Agent, AgentRun
 from app.models.task import Task
 from app.orchestrator.messaging import send_message
 from app.services.tasks import prepare_start
@@ -77,11 +77,17 @@ async def schedule_tree(
     The active-parts limit is read from the run (snapshotted from settings when it
     delegated), so one run always uses one consistent limit."""
     to_enqueue: list[uuid.UUID] = []
-    root_run = await lock_run(db, root_run_id)  # serialises every pass of this tree
-    root_task = await db.get(Task, root_run.task_id)
-    if root_task is None:
+    root_task_id = (
+        await db.execute(select(AgentRun.task_id).where(AgentRun.id == root_run_id))
+    ).scalar_one_or_none()
+    if root_task_id is None:
         return []
+    # The plan's task, then its run, before any part (engine.py: lock order); this also
+    # serialises every pass of this tree.
+    root_task = await lock_task(db, root_task_id)
+    root_run = await lock_run(db, root_run_id)
     if TaskStatus(root_task.status) in TERMINAL_TASK:
+        await db.rollback()  # the caller's next tree must not run under these locks
         return []
 
     tasks = await tree_tasks(db, root_run_id)

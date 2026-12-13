@@ -48,6 +48,10 @@ def run_payload(run: AgentRun) -> dict[str, Any]:
 
 
 # --- loading with row locks ---------------------------------------------------------
+# Lock order: a transaction that locks several of these rows takes them task → agent → run,
+# and a plan's task (and run) before its parts. Two transactions that take the same rows in
+# opposite orders deadlock; PostgreSQL then aborts one, which ends a healthy run as failed.
+# Code that starts from an agent looks its task up first (services/agents.py).
 
 
 async def lock_task(db: AsyncSession, task_id: uuid.UUID) -> Task:

@@ -220,8 +220,8 @@ class OrchestratorRuntime(NativeRuntime):
         from app.orchestrator.plan_approval import PLAN_APPROVAL
 
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
@@ -283,8 +283,8 @@ class OrchestratorRuntime(NativeRuntime):
 
     async def _delegate(self, ctx: RunContext, plan: Plan) -> None:
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
@@ -299,8 +299,8 @@ class OrchestratorRuntime(NativeRuntime):
         """The saved plan of the attempt this one continues: its finished parts are kept (their
         results go to this run's merge), the others run again. False: nothing to redo."""
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return True

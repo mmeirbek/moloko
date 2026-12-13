@@ -1,0 +1,119 @@
+"""Row locks are taken task → agent → run (engine.py). Two transactions that lock the same rows
+in opposite orders deadlock, and PostgreSQL aborts one: a step checkpoint aborted that way
+ended a healthy run as failed. The recorder sees every ``FOR UPDATE`` per transaction."""
+
+from __future__ import annotations
+
+import re
+import uuid
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import event, select
+
+from app.models import AgentRun, Task, User
+from tests.conftest import (
+    RecordingQueue,
+    add_mock_model,
+    create_agent,
+    csrf_headers,
+    drain,
+    executor_for,
+    logged_in_client,
+    run_agent,
+)
+
+_LOCK = re.compile(r"FROM (tasks|agents|agent_runs)\s+WHERE \1\.id = \$1\S*\s+FOR UPDATE", re.S)
+
+
+class LockRecorder:
+    def __init__(self) -> None:
+        self.open: dict[int, list[tuple[str, uuid.UUID]]] = {}
+        self.transactions: list[list[tuple[str, uuid.UUID]]] = []
+
+    def execute(self, conn: Any, _cursor: Any, statement: str, params: Any, *_: Any) -> None:
+        match = _LOCK.search(statement)
+        if match and params:
+            self.open.setdefault(id(conn), []).append((match.group(1), uuid.UUID(str(params[0]))))
+
+    def end(self, conn: Any) -> None:
+        locks = self.open.pop(id(conn), None)
+        if locks:
+            self.transactions.append(locks)
+
+    async def violations(self, app: FastAPI) -> list[str]:
+        async with app.state.db.sessionmaker() as db:
+            runs = {r.id: r for r in (await db.execute(select(AgentRun))).scalars()}
+            tasks = {t.id: t for t in (await db.execute(select(Task))).scalars()}
+        found = []
+        for locks in self.transactions:
+            for i, (table, row_id) in enumerate(locks):
+                before = locks[:i]
+                if table == "tasks":
+                    task = tasks[row_id]
+                    late = any(
+                        (t == "agent_runs" and runs[r].task_id == row_id)
+                        or (t == "agents" and r == task.agent_id)
+                        for t, r in before
+                    )
+                elif table == "agents":
+                    late = any(t == "agent_runs" and runs[r].agent_id == row_id for t, r in before)
+                else:
+                    late = False
+                if late:
+                    found.append(" → ".join(t for t, _ in locks))
+        return found
+
+
+@pytest.fixture
+def locks(app: FastAPI) -> Iterator[LockRecorder]:
+    recorder = LockRecorder()
+    engine = app.state.db.engine.sync_engine
+    hooks = (
+        ("before_cursor_execute", recorder.execute),
+        ("commit", recorder.end),
+        ("rollback", recorder.end),
+    )
+    for name, fn in hooks:
+        event.listen(engine, name, fn)
+    yield recorder
+    for name, fn in hooks:
+        event.remove(engine, name, fn)
+
+
+async def test_an_agent_run_locks_task_before_agent_before_run(
+    app: FastAPI, owner: User, queue: RecordingQueue, locks: LockRecorder
+) -> None:
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        agent = await create_agent(client)
+        task_id = (await run_agent(client, agent["id"], "Lock order")).json()["task"]["id"]
+        headers = await csrf_headers(client)
+        assert (await client.post(f"/api/v1/agents/{agent['id']}/pause", headers=headers)).is_success
+        assert (await client.post(f"/api/v1/agents/{agent['id']}/resume", headers=headers)).is_success
+        await executor_for(app).execute(uuid.UUID(task_id))
+        assert (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]["status"] == (
+            "completed"
+        )
+    assert locks.transactions
+    assert await locks.violations(app) == []
+
+
+async def test_a_plan_locks_task_before_agent_before_run(
+    app: FastAPI, owner: User, queue: RecordingQueue, locks: LockRecorder
+) -> None:
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        resp = await client.post(
+            "/api/v1/runs",
+            json={"title": "Market report", "description": "[[mock:plan:2]]"},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+        await drain(app, queue)
+        assert (await client.get(f"/api/v1/runs/{resp.json()['run']['id']}")).json()["task"][
+            "status"
+        ] == "completed"
+    assert await locks.violations(app) == []
