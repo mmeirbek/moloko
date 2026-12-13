@@ -86,11 +86,25 @@ def render_argv(
     else:
         argv += ["-f", "lavfi", "-t", total, "-i", "anullsrc=r=48000:cl=stereo"]
         audio = f"{index}:a"
+    argv += ["-filter_complex_threads", str(threads)]
     argv += ["-filter_complex", ";".join(chains), "-map", "[vout]", "-map", audio]
     argv += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"]
     argv += ["-r", str(fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
     argv += ["-t", total, "-movflags", "+faststart", "-threads", str(threads), str(out)]
-    return argv
+    return _one_decoder_thread(argv)
+
+
+def _one_decoder_thread(argv: list[str]) -> list[str]:
+    """``-threads 1`` before every input. By default each input gets a decoder thread pool as
+    big as the host's CPU count; with a dozen scenes that passed the container's 256-thread
+    limit and ffmpeg failed ("Resource temporarily unavailable"). The scenes decode in
+    parallel anyway, and the encoder keeps its own ``-threads``."""
+    out: list[str] = []
+    for arg in argv:
+        if arg == "-i":
+            out += ["-threads", "1"]
+        out.append(arg)
+    return out
 
 
 def poster_argv(video: Path, at: float, out: Path) -> list[str]:

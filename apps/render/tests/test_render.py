@@ -135,6 +135,26 @@ def test_videos_move_too_and_zoom_spans_the_whole_scene(tmp_path: Path) -> None:
     assert "zoompan=z='1+0.1*on/8'" in chains[1]
 
 
+def test_every_input_decodes_on_one_thread_so_many_scenes_stay_under_the_pids_limit(
+    tmp_path: Path,
+) -> None:
+    # The container allows 256 threads; ffmpeg's default (a decoder thread pool per input,
+    # each as big as the host's CPU count) went past it at about 9 scenes and failed with
+    # "Resource temporarily unavailable".
+    many = edl(voice={"path": "p/v.m4a"})
+    argv = ffmpeg.render_argv(
+        Edl.model_validate(many),
+        lambda p: tmp_path / p,
+        tmp_path / "c.ass",
+        Path("/f"),
+        tmp_path / "o.mp4",
+        3,
+    )
+    inputs = [i for i, a in enumerate(argv) if a == "-i"]
+    assert inputs and all(argv[i - 2 : i] == ["-threads", "1"] for i in inputs)
+    assert argv[argv.index("-filter_complex_threads") + 1] == "3"
+
+
 def test_the_word_being_said_pops_and_overlays_fade_in() -> None:
     ass = captions.build(Edl.model_validate(edl()), "Montserrat")
     first = next(line for line in ass.splitlines() if ",Caption," in line)
