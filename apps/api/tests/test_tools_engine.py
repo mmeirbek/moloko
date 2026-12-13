@@ -17,6 +17,8 @@ from app.agents.state import TaskStatus
 from app.events import bus
 from app.models import AgentEvent, Approval, Task
 from app.providers import mock_provider
+from app.providers.base import ChatRequest, ChatResult
+from app.providers.base import ToolCall as ModelToolCall
 from app.services.approvals import expire_due
 from app.services.users import UserService
 from app.tools.builtin import files as files_module
@@ -332,6 +334,31 @@ async def test_a_call_interrupted_by_a_crash_is_never_repeated(
     call = (await tool_calls(tool_app, task_id))[0]
     assert call.status == "unknown" and "unknown" in (call.result or "")
     assert (await task_of(tool_app, task_id)).status == "completed"
+
+
+async def test_a_call_id_reused_in_a_later_step_is_a_new_call(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OpenAI-compatible servers may send the same id (or none: "call_0") every step."""
+
+    def same_id(req: ChatRequest) -> ChatResult:
+        turn = sum(1 for m in req.messages if m.role == "assistant")
+        if turn == 2:
+            return ChatResult(text="done")
+        args = {"path": f"{turn}.txt", "content": str(turn)}
+        return ChatResult(text="", tool_calls=(ModelToolCall("call_0", "fs_write", args),))
+
+    monkeypatch.setattr(mock_provider, "_handlers", [same_id])
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write two")).json()["task"]["id"]
+        await drain(tool_app, tool_app.state.queue)
+    assert ws_file(tool_app, "0.txt") and ws_file(tool_app, "1.txt")
+    calls = await tool_calls(tool_app, task_id)
+    assert [(c.step, c.args["path"], c.status) for c in calls] == [
+        (1, "0.txt", "succeeded"),
+        (2, "1.txt", "succeeded"),
+    ]
 
 
 async def test_pending_approvals_are_in_the_realtime_snapshot(
