@@ -40,7 +40,9 @@ def _plan(task_text: str, already_retried: bool) -> str:
         return "I think we should split this up!"  # not JSON
     match = _PLAN.search(task_text)
     if not match:
-        first_line = task_text.splitlines()[0] if task_text else ""
+        lines = task_text.splitlines()
+        # memory and recent work may open the message: the task's own line
+        first_line = next((x for x in lines if x.startswith("# Task:")), lines[0] if lines else "")
         return json.dumps({"mode": "direct", "answer": f"Direct answer: {first_line}"})
     n = int(match.group(1))
     fail = _FAIL.search(task_text)
