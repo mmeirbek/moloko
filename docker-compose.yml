@@ -321,9 +321,9 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=8)"
       interval: 15s
-      timeout: 6s
+      timeout: 10s  # a loaded machine answers slowly; five misses in a row still mark it unhealthy
       retries: 5
       start_period: 30s
     stop_grace_period: 30s
@@ -354,10 +354,16 @@ services:
       - ${BACKUP_DIR:-./backups}:/backups:ro  # backup status: alerts when backups fail (outreach/alerts.py)
     # Needs PostgreSQL/Redis (internal) and AI providers (edge). No published ports.
     networks: [internal, edge, codex-rpc, claude-code-rpc]
+    # The key arq's worker refreshes every health_check_interval (30 s; arq's default queue).
+    # Read directly: `arq --check` imports the whole app first, which took 14 s under load.
     healthcheck:
-      test: ["CMD", "arq", "--check", "app.workers.main.WorkerSettings"]
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, redis; raise SystemExit(0 if redis.Redis.from_url(os.environ['REDIS_URL'], socket_timeout=5).exists('arq:queue:health-check') else 1)"
       interval: 30s
-      timeout: 10s
+      timeout: 15s
       retries: 5
       start_period: 40s
     # Running agents checkpoint and re-queue themselves on SIGTERM.

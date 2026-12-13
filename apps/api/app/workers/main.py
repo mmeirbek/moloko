@@ -74,5 +74,5 @@ class WorkerSettings:
     job_timeout = settings.run_timeout_seconds + 120
     max_tries = 1
     keep_result = 60
-    health_check_interval = 30
+    health_check_interval = 30  # docker-compose.yml: the worker health check reads this key
     allow_abort_jobs = True
