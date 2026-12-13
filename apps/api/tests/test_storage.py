@@ -41,6 +41,16 @@ def test_old_failed_backup_and_failed_drill_are_warned(tmp_path: Path) -> None:
     status = storage_status(make_settings(backup_dir=str(root), workspace_root=str(tmp_path)))
     assert {"backup_too_old", "restore_drill_failed"} <= set(status["warnings"])
     assert status["backups"]["files"][0]["name"] == "moloko-20261101-030000.dump"
+    (root / "daily" / "media-20261101-030000.tar").write_bytes(b"x")
+    (root / "predeploy").mkdir()
+    (root / "predeploy" / "moloko-20261102-120000.dump").write_bytes(b"x")
+    settings = make_settings(backup_dir=str(root), workspace_root=str(tmp_path))
+    files = storage_status(settings)["backups"]["files"]
+    assert {(f["kind"], f["name"]) for f in files} == {
+        ("daily", "moloko-20261101-030000.dump"),
+        ("daily", "media-20261101-030000.tar"),
+        ("predeploy", "moloko-20261102-120000.dump"),
+    }
     assert status["backups"]["age_hours"] >= 49
     assert status["disks"] and status["disks"][0]["total_bytes"] > 0
 

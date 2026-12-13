@@ -49,8 +49,10 @@ if [[ "$target" == "--replace" ]]; then
   restore_into "$staging"
   dump="$(ls -1 "$staging"/backups/daily/moloko-*.dump 2> /dev/null | head -n 1 || true)"
   files="$(ls -1 "$staging"/backups/daily/workspaces-*.tar.gz 2> /dev/null | head -n 1 || true)"
+  media="$(ls -1 "$staging"/backups/daily/media-*.tar 2> /dev/null | head -n 1 || true)"
   [[ -n "$dump" ]] || fail "В копии нет дампа базы."
-  infrastructure/scripts/restore.sh "$dump" ${files:+"$files"}
+  # restore.sh takes the media archive third: without a workspace archive it has none.
+  infrastructure/scripts/restore.sh "$dump" ${files:+"$files"} ${files:+${media:+"$media"}}
   exit 0
 fi
 
@@ -63,5 +65,5 @@ cat <<EOF
 Файлы копии лежат в $target/backups/daily:
 $(ls -1 "$target"/backups/daily)
 Вернуть их в moloko (ЗАМЕНИТ все данные):
-  infrastructure/scripts/restore.sh $target/backups/daily/moloko-….dump $target/backups/daily/workspaces-….tar.gz
+  infrastructure/scripts/restore.sh $target/backups/daily/moloko-….dump $target/backups/daily/workspaces-….tar.gz [$target/backups/daily/media-….tar]
 EOF
