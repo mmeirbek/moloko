@@ -27,6 +27,7 @@ export const toolingKeys = {
   workspaces: ["workspaces"] as const,
   files: (ws: string, path: string) => ["workspaces", ws, "files", path] as const,
   file: (ws: string, path: string) => ["workspaces", ws, "file", path] as const,
+  approvalsAll: ["approvals"] as const,
   approvals: (status: string) => ["approvals", status] as const,
   taskCalls: (taskId: string) => ["tasks", "tool-calls", taskId] as const,
   taskWorkspace: (taskId: string) => ["tasks", "workspace", taskId] as const,

@@ -605,16 +605,17 @@ function Wear({ face, accessory }: { face: Face; accessory: Accessory }) {
 const BLINKS = ["avatar-blink-0", "avatar-blink-1", "avatar-blink-2", "avatar-blink-3"] as const;
 
 /**
- * The picture of a look. Decorative: the agent's name is always shown next to it. It blinks,
- * and with a mood it shows how the agent feels: busy (bobs), thinking (eyes up, thought dots),
- * waiting for the owner (a question), done (^^, sparkles), failed (sad, a tear), paused (Zz).
- * Animations stop for people who ask the system for less motion.
+ * The picture of a look. Decorative: the agent's name is always shown next to it. With a mood it
+ * shows how the agent feels: busy (bobs), thinking (eyes up, thought dots), waiting for the owner
+ * (a question), done (^^, sparkles), failed (sad, a tear), paused (Zz). `animated` plays the mood
+ * a few times when it appears or changes, then the face holds still (a phone's battery); never
+ * for people who ask the system for less motion.
  */
 export function AvatarArt({
   look,
   size = 28,
   mood = "calm",
-  animated = true,
+  animated = false,
   className,
 }: {
   look: Look;
@@ -629,6 +630,7 @@ export function AvatarArt({
   const blink = BLINKS[(look.backdrop.charCodeAt(2) + look.animal.length) % BLINKS.length];
   return (
     <svg
+      key={mood}
       viewBox="0 0 64 64"
       width={size}
       height={size}
@@ -674,7 +676,7 @@ export function AgentAvatar({
   size = 28,
   status,
   mood,
-  animated = true,
+  animated = false,
   className,
 }: {
   agentId: string | null | undefined;

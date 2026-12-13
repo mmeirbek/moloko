@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { listProviders, providerKeys } from "@/lib/api/providers";
+import { useFormEdits } from "@/lib/form-edits";
 import { getAiServices, searchKeys, searchStatus, updateAiServices } from "@/lib/api/search";
 import { VoiceModeSettingsBlock } from "@/features/voice/conversation/settings-block";
 import { autoReadEnabled, setAutoRead } from "@/features/voice/read-aloud";
@@ -20,7 +21,7 @@ export function AiServicesSection() {
   const t = useTranslations("aiServices");
   const ai = useQuery({ queryKey: searchKeys.ai, queryFn: ({ signal }) => getAiServices(signal) });
   if (!ai.data) return null;
-  // Mounted once with the loaded values: saving must not reset the form (and its "Saved" state).
+  // Kept mounted: saving must not reset the form (and its "Saved" state).
   return <AiServicesForm data={ai.data} title={t("title")} />;
 }
 
@@ -89,10 +90,13 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
   const queryClient = useQueryClient();
   const providers = useQuery({ queryKey: providerKeys.list, queryFn: ({ signal }) => listProviders(signal) });
   const status = useQuery({ queryKey: searchKeys.status, queryFn: ({ signal }) => searchStatus(signal) });
-  const [provider, setProvider] = useState(data.provider_id ?? "");
-  const [voiceModel, setVoiceModel] = useState(data.transcription_model);
-  const [embedModel, setEmbedModel] = useState(data.embedding_model);
-  const [semantic, setSemantic] = useState(data.semantic_search);
+  const form = useFormEdits({
+    provider: data.provider_id ?? "",
+    voiceModel: data.transcription_model,
+    embedModel: data.embedding_model,
+    semantic: data.semantic_search,
+  });
+  const { provider, voiceModel, embedModel, semantic } = form.values;
   const capable = (providers.data ?? []).filter((p: ProviderOut) => p.kind === "openai" || p.kind === "mock");
   const save = useMutation({
     mutationFn: () =>
@@ -102,7 +106,10 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
         embedding_model: embedModel.trim() || null,
         semantic_search: semantic,
       }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["ai"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["ai"] });
+      form.clear();
+    },
   });
   return (
     <Card data-testid="ai-services">
@@ -126,7 +133,7 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
               <select
                 id="ai-provider"
                 value={provider}
-                onChange={(e) => setProvider(e.target.value)}
+                onChange={(e) => form.set("provider", e.target.value)}
                 className="h-10 w-full min-w-0 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken"
               >
                 <option value="">{t("auto")}</option>
@@ -139,15 +146,15 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-voice">{t("voiceModel")}</Label>
-              <Input id="ai-voice" value={voiceModel} onChange={(e) => setVoiceModel(e.target.value)} />
+              <Input id="ai-voice" value={voiceModel} onChange={(e) => form.set("voiceModel", e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-embed">{t("embedModel")}</Label>
-              <Input id="ai-embed" value={embedModel} onChange={(e) => setEmbedModel(e.target.value)} />
+              <Input id="ai-embed" value={embedModel} onChange={(e) => form.set("embedModel", e.target.value)} />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4" checked={semantic} onChange={(e) => setSemantic(e.target.checked)} />
+            <input type="checkbox" className="size-4" checked={semantic} onChange={(e) => form.set("semantic", e.target.checked)} />
             {data.search_engine === "local" ? t("semanticLocal") : t("semantic")}
           </label>
           {status.data && (

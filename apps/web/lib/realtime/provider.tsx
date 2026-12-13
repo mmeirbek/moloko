@@ -7,11 +7,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
 import { chatKeys } from "@/lib/api/chat";
 import { chessKeys } from "@/lib/api/chess";
+import { costKeys } from "@/lib/api/costs";
 import { memoryKeys } from "@/lib/api/memories";
 import { scheduleKeys } from "@/lib/api/schedules";
+import { toolingKeys } from "@/lib/api/tooling";
 import { videoKeys } from "@/lib/api/videos";
 
-import { RealtimeClient } from "./socket";
+import { RealtimeClient, type SnapshotSignal } from "./socket";
 import { useRealtimeStore } from "./store";
 
 const ClientContext = createContext<RealtimeClient | null>(null);
@@ -49,10 +51,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }, 250);
     };
 
-    const off = client.subscribe((event: EventEnvelope | { type: "snapshot" }) => {
+    const off = client.subscribe((event: EventEnvelope | SnapshotSignal) => {
       if (event.type === "snapshot") {
-        // Caught up after a gap: refresh everything that may be stale.
-        void queryClient.invalidateQueries();
+        // Caught up after a gap too long to replay: refresh everything that may be stale. The
+        // first snapshot replaces nothing (the pages just loaded their data).
+        if ((event as SnapshotSignal).resync) void queryClient.invalidateQueries();
         return;
       }
       const e = event as EventEnvelope;
@@ -73,6 +76,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }
       if (e.type.startsWith("chess.")) {
         refresh(chessKeys.all);
+      }
+      if (e.type.startsWith("approval.")) {
+        // The approvals page's REST list (answered requests) and the task's tool calls.
+        refresh(toolingKeys.approvalsAll);
+        refresh(taskKeys.all);
+      }
+      if (e.type.startsWith("plan.")) {
+        refresh(taskKeys.all);
+        refresh(systemStateKey);
+      }
+      if (e.type === "budget.warning") {
+        refresh(costKeys.all);
       }
       if (e.type === "chat.message_completed") {
         const conversationId = String(e.payload.conversation_id ?? "");

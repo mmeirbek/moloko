@@ -215,12 +215,10 @@ function TaskRow({
         className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-3 [@media(hover:hover)]:pr-2 pointer-coarse:min-h-11"
       >
         <span className="relative shrink-0">
-          {/* working: a soft ring breathes around the face */}
-          {task.status === "running" && (
-            <span aria-hidden className="absolute -inset-1 rounded-full ring-2 ring-sky/50 motion-safe:animate-pulse" />
-          )}
-          {/* feelings for what is going on; finished work stays calm (a long list would never stop moving) */}
-          <AgentAvatar agentId={task.agent_id} size={22} status={task.status === "completed" ? null : task.status} />
+          {/* working: a ring around the face (the spinner next to it already moves) */}
+          {task.status === "running" && <span aria-hidden className="absolute -inset-1 rounded-full ring-2 ring-sky/50" />}
+          {/* feelings for what is going on, played when they change; finished work stays calm */}
+          <AgentAvatar agentId={task.agent_id} size={22} status={task.status === "completed" ? null : task.status} animated />
           <span className="absolute -right-1 -bottom-1 flex rounded-full bg-card p-px">
             <TaskIcon status={task.status} reason={reason} />
           </span>

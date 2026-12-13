@@ -7,10 +7,15 @@ import { useRealtimeStore } from "./store";
 
 const HEARTBEAT_MS = 25_000;
 const PONG_TIMEOUT_MS = 10_000;
+/** After the phone wakes or the network returns, an open socket may be dead: probe it quickly. */
+const WAKE_PONG_TIMEOUT_MS = 3_000;
 /** A handshake can hang forever if it started while the server was going down. */
 const FIRST_FRAME_TIMEOUT_MS = 10_000;
 const MAX_BACKOFF_MS = 30_000;
 
+/** `resync`: a fresh snapshot replaced an earlier one (we were too far behind), not the first. */
+export type SnapshotSignal = { type: "snapshot"; resync: boolean };
+/** Snapshots arrive as a `SnapshotSignal` cast to an envelope (only the provider reads them). */
 export type EventListener = (event: EventEnvelope) => void;
 
 export function backoffDelay(attempt: number, random = Math.random): number {
@@ -34,6 +39,7 @@ export class RealtimeClient {
   private listeners = new Set<EventListener>();
   /** A connect() is between "start" and "socket created" (it awaits the CSRF token). */
   private connecting = false;
+  private hadSnapshot = false;
   private onUnauthenticated: () => void;
 
   constructor(opts: { onUnauthenticated: () => void }) {
@@ -57,10 +63,14 @@ export class RealtimeClient {
     this.ws = null;
   }
 
-  /** Reconnect now (e.g. the tab became visible or the network came back). */
+  /** The tab became visible or the network came back: check an open socket, reconnect a closed one now. */
   nudge(): void {
     if (this.stopped || this.connecting) return;
-    if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ping(WAKE_PONG_TIMEOUT_MS);
+      return;
+    }
+    if (this.ws?.readyState === WebSocket.CONNECTING) return;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.attempt = 0;
     void this.connect();
@@ -107,17 +117,35 @@ export class RealtimeClient {
     ws.onmessage = (message) => this.handle(message.data);
     ws.onclose = (event) => {
       if (this.ws !== ws) return;
-      this.cleanup();
-      this.ws = null;
-      useRealtimeStore.getState().setStatus("offline");
       if (event.code === 4401) {
+        this.drop();
         this.stopped = true;
         this.onUnauthenticated();
         return;
       }
+      this.drop();
       this.scheduleReconnect();
     };
     ws.onerror = () => ws.close();
+  }
+
+  /** Forget the current socket. A dead link may never fire `close`, so we don't wait for it. */
+  private drop() {
+    this.cleanup();
+    const ws = this.ws;
+    this.ws = null;
+    useRealtimeStore.getState().setStatus("offline");
+    if (ws && ws.readyState <= WebSocket.OPEN) ws.close();
+  }
+
+  /** No pong in time: the link is dead. */
+  private ping(timeoutMs: number) {
+    this.send({ type: "ping" });
+    if (this.pongTimer) clearTimeout(this.pongTimer);
+    this.pongTimer = setTimeout(() => {
+      this.drop();
+      this.scheduleReconnect();
+    }, timeoutMs);
   }
 
   private handle(raw: unknown) {
@@ -139,7 +167,9 @@ export class RealtimeClient {
     store.setStatus("online");
     if (frame.type === "snapshot") {
       store.applySnapshot(frame);
-      for (const listener of this.listeners) listener({ type: "snapshot" } as unknown as EventEnvelope);
+      const signal: SnapshotSignal = { type: "snapshot", resync: this.hadSnapshot };
+      this.hadSnapshot = true;
+      for (const listener of this.listeners) listener(signal as unknown as EventEnvelope);
       return;
     }
     if (frame.type === "event" && store.applyEvent(frame.event)) {
@@ -149,8 +179,7 @@ export class RealtimeClient {
 
   private startHeartbeat() {
     this.heartbeat = setInterval(() => {
-      this.send({ type: "ping" });
-      this.pongTimer ??= setTimeout(() => this.ws?.close(4000), PONG_TIMEOUT_MS);
+      if (!this.pongTimer) this.ping(PONG_TIMEOUT_MS);
     }, HEARTBEAT_MS);
   }
 

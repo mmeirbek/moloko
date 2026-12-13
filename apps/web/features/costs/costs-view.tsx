@@ -13,7 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { EmptyState } from "@/features/mascot/empty-state";
+import { browserZone } from "@/features/settings/time-zone";
 import { costKeys, getCosts, updateBudget } from "@/lib/api/costs";
+import { useFormEdits } from "@/lib/form-edits";
 import { listAllModels, providerKeys, updateModel } from "@/lib/api/providers";
 import { cn } from "@/lib/utils";
 import { CardBoundary } from "@/features/settings/card-boundary";
@@ -379,13 +381,15 @@ function BudgetCard({ data }: { data: CostSummary }) {
   const t = useTranslations("costs.budget");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
-  const [limit, setLimit] = useState(data.budget.monthly_limit_usd ?? "");
-  const [warn, setWarn] = useState(String(data.budget.warn_percent));
-  const [hardStop, setHardStop] = useState(data.budget.hard_stop);
-  const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const [zone, setZone] = useState(
-    !data.budget.timezone || data.budget.timezone === "UTC" ? deviceZone : data.budget.timezone,
-  );
+  const { budget } = data;
+  const form = useFormEdits({
+    limit: budget.monthly_limit_usd ?? "",
+    warn: String(budget.warn_percent),
+    hardStop: budget.hard_stop,
+    zone: budget.timezone || "UTC",
+  });
+  const { limit, warn, hardStop, zone } = form.values;
+  const deviceZone = browserZone();
   const save = useMutation({
     mutationFn: () =>
       updateBudget({
@@ -394,7 +398,10 @@ function BudgetCard({ data }: { data: CostSummary }) {
         hard_stop: hardStop,
         timezone: zone.trim() || "UTC",
       }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: costKeys.all }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: costKeys.all });
+      form.clear();
+    },
   });
   return (
     <Card data-testid="budget-settings">
@@ -414,20 +421,25 @@ function BudgetCard({ data }: { data: CostSummary }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="budget-limit">{t("limit")}</Label>
-              <Input id="budget-limit" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder={t("limitPlaceholder")} />
+              <Input id="budget-limit" inputMode="decimal" value={limit} onChange={(e) => form.set("limit", e.target.value)} placeholder={t("limitPlaceholder")} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="budget-warn">{t("warn")}</Label>
-              <Input id="budget-warn" type="number" min={10} max={99} value={warn} onChange={(e) => setWarn(e.target.value)} />
+              <Input id="budget-warn" type="number" min={10} max={99} value={warn} onChange={(e) => form.set("warn", e.target.value)} />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="budget-zone">{t("timezone")}</Label>
-            <Input id="budget-zone" value={zone} onChange={(e) => setZone(e.target.value)} />
+            <Input id="budget-zone" value={zone} onChange={(e) => form.set("zone", e.target.value)} />
             <p className="text-xs text-muted-foreground">{t("timezoneHint")}</p>
+            {deviceZone !== "UTC" && zone !== deviceZone && (
+              <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => form.set("zone", deviceZone)}>
+                {t("useDeviceZone", { zone: deviceZone })}
+              </Button>
+            )}
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4" checked={hardStop} onChange={(e) => setHardStop(e.target.checked)} />
+            <input type="checkbox" className="size-4" checked={hardStop} onChange={(e) => form.set("hardStop", e.target.checked)} />
             {t("hardStop")}
           </label>
           {save.error && (
@@ -469,17 +481,18 @@ function PriceRow({ model }: { model: ModelOut }) {
   const t = useTranslations("costs.prices");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
-  const [input, setInput] = useState(model.input_price_per_mtok ?? "");
-  const [output, setOutput] = useState(model.output_price_per_mtok ?? "");
+  const form = useFormEdits({ input: model.input_price_per_mtok ?? "", output: model.output_price_per_mtok ?? "" });
+  const { input, output } = form.values;
   const save = useMutation({
     mutationFn: () =>
       updateModel(model.id, {
         input_price_per_mtok: input.trim() === "" ? null : input.trim().replace(",", "."),
         output_price_per_mtok: output.trim() === "" ? null : output.trim().replace(",", "."),
       }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: providerKeys.models });
+    onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: costKeys.all });
+      await queryClient.invalidateQueries({ queryKey: providerKeys.models });
+      form.clear();
     },
   });
   return (
@@ -498,13 +511,13 @@ function PriceRow({ model }: { model: ModelOut }) {
         <Label htmlFor={`in-${model.id}`} className="text-xs">
           {t("input")}
         </Label>
-        <Input id={`in-${model.id}`} inputMode="decimal" value={input} onChange={(e) => setInput(e.target.value)} placeholder="—" />
+        <Input id={`in-${model.id}`} inputMode="decimal" value={input} onChange={(e) => form.set("input", e.target.value)} placeholder="—" />
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`out-${model.id}`} className="text-xs">
           {t("output")}
         </Label>
-        <Input id={`out-${model.id}`} inputMode="decimal" value={output} onChange={(e) => setOutput(e.target.value)} placeholder="—" />
+        <Input id={`out-${model.id}`} inputMode="decimal" value={output} onChange={(e) => form.set("output", e.target.value)} placeholder="—" />
       </div>
       <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>
         {save.isSuccess ? t("saved") : t("save")}
