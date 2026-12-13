@@ -58,6 +58,18 @@ def test_free_kinds_and_free_platforms_cost_nothing() -> None:
     assert _price("codex", "gpt-6-sol") == FREE
     assert _price("claude_code", "sonnet") == FREE
     assert _price("openai", "llama-3.3-70b", base_url="https://api.groq.com/openai/v1") == FREE
+    openrouter = "https://openrouter.ai/api/v1"
+    assert _price("openai", "meta-llama/llama-3.3-70b-instruct:free", base_url=openrouter) == FREE
+
+
+def test_a_paid_model_on_a_free_platform_is_not_free() -> None:
+    """OpenRouter bills its non-«:free» models: added by hand, they were counted $0."""
+    assert (
+        _price("openai", "anthropic/claude-opus-5", base_url="https://openrouter.ai/api/v1") is None
+    )
+    gemini = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    assert _price("openai", "models/gemini-3-flash", base_url=gemini) == FREE
+    assert _price("openai", "imagen-4", base_url=gemini) is None
 
 
 def test_unknown_paid_model_has_no_price() -> None:

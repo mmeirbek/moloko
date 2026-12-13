@@ -865,7 +865,11 @@ us to design the UI in the current style; each point can be overturned.
   official OpenAI API cannot be added, enabled, given a key or called (`paid_keys_disabled`),
   and `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` are ignored. Free platforms of `free_catalog`, local
   addresses (localhost, `host.docker.internal`, private IPs, `.local`) and Codex with the ChatGPT
-  sign-in keep working; any other public OpenAI-compatible endpoint counts as paid.
+  sign-in keep working; any other public OpenAI-compatible endpoint counts as paid. On a free
+  platform only its free models are free: a model added by hand outside its free list
+  (OpenRouter's non-«:free» ones) is paid — refused with paid keys off, otherwise unpriced until
+  the owner enters its price. Codex signed in with an API key is refused outright, like Claude
+  Code with one: it would bill per token and its models have no list price to count.
 - **moloko never takes a Claude sign-in**: Anthropic does not allow apps to offer claude.ai login,
   or to collect, store or relay Claude credentials. A Claude subscription is used only by the
   unmodified Claude Code CLI the owner signs in to themself (the `claude-code` service, issue #63)

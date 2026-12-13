@@ -18,6 +18,9 @@ def test_what_counts_as_paid() -> None:
     assert is_paid("openai", None)  # the official API
     assert is_paid("openai", "https://api.openai.com/v1")
     assert not is_paid("openai", "https://api.groq.com/openai/v1")  # a free platform
+    openrouter = "https://openrouter.ai/api/v1"
+    assert not is_paid("openai", openrouter, "qwen/qwen3-coder:free")
+    assert is_paid("openai", openrouter, "openai/gpt-5")  # not on its free list
     assert not is_paid("openai", "http://host.docker.internal:11434/v1")  # local Ollama
     assert not is_paid("openai", "http://192.168.1.20:8000/v1")
     assert not is_paid("codex", None)
@@ -74,6 +77,46 @@ async def test_paid_providers_cannot_be_added_enabled_or_called(app_factory: App
     async with app.state.db.sessionmaker() as db:
         config = (
             await db.execute(select(ModelConfig).where(ModelConfig.provider_id == old_id))
+        ).scalar_one()
+        await db.refresh(config, ["provider"])
+        with pytest.raises(PaidKeysDisabled):
+            app.state.gateway.target_for(config)
+
+
+async def test_a_paid_model_on_a_free_platform_is_a_paid_key(app_factory: AppFactory) -> None:
+    """OpenRouter bills its non-«:free» models: added by hand, one passed as free and went past
+    the switch (and the limit, priced $0)."""
+    app = await app_factory(allow_paid_api_keys=False)
+    user = await make_owner(app)
+    async with logged_in_client(app) as client:
+        h = await csrf_headers(client)
+        provider = await client.post(
+            "/api/v1/providers",
+            json={
+                "kind": "openai",
+                "name": "OpenRouter",
+                "base_url": "https://openrouter.ai/api/v1",
+                "api_key": "sk-or-test-123",
+            },
+            headers=h,
+        )
+        assert provider.status_code == 201, provider.text
+        pid = provider.json()["id"]
+        free = await client.post(
+            "/api/v1/models", json={"provider_id": pid, "model": "qwen/qwen3-coder:free"}, headers=h
+        )
+        assert free.status_code == 201, free.text
+        paid = await client.post(
+            "/api/v1/models", json={"provider_id": pid, "model": "openai/gpt-5"}, headers=h
+        )
+        assert paid.status_code == 409 and paid.json()["error"]["code"] == "paid_keys_disabled"
+
+    # One added while paid keys were allowed cannot be called once they are off.
+    async with app.state.db.sessionmaker() as db:
+        db.add(ModelConfig(user_id=user.id, provider_id=pid, model="openai/gpt-5"))
+        await db.commit()
+        config = (
+            await db.execute(select(ModelConfig).where(ModelConfig.model == "openai/gpt-5"))
         ).scalar_one()
         await db.refresh(config, ["provider"])
         with pytest.raises(PaidKeysDisabled):

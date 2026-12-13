@@ -79,4 +79,5 @@ async def _signed_in(kind: str, settings: Settings) -> bool:
         return (await ClaudeCodeClient(settings).status()).state == "signed_in"
     from app.codex.client import CodexClient
 
-    return (await CodexClient(settings).status()).logged_in
+    status = await CodexClient(settings).status()
+    return status.logged_in and status.mode == "chatgpt"  # an API key would bill per token

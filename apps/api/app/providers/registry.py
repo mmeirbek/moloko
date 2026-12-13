@@ -38,9 +38,10 @@ def runs_app_tools(kind: str) -> bool:
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "host.docker.internal", "ollama")
 
 
-def is_paid(kind: str, base_url: str | None) -> bool:
+def is_paid(kind: str, base_url: str | None, model: str | None = None) -> bool:
     """A provider billed per token through an API key: Anthropic, and the OpenAI-type
-    API unless it is one of the free platforms or a model running on this network."""
+    API unless it is one of the free platforms or a model running on this network. With
+    ``model``: on a free platform, a model outside its free list is paid too."""
     if kind == "anthropic":
         return True
     if kind != "openai":
@@ -49,10 +50,10 @@ def is_paid(kind: str, base_url: str | None) -> bool:
         return True  # the official OpenAI API
     from urllib.parse import urlparse
 
-    from app.providers.free_catalog import preset_for
+    from app.providers.free_catalog import is_free_model, preset_for
 
     if preset_for(base_url) is not None:
-        return False
+        return model is not None and not is_free_model(base_url, model)
     host = (urlparse(base_url).hostname or "").lower()
     if host in _LOCAL_HOSTS or host.endswith(".local"):
         return False
@@ -64,8 +65,10 @@ def is_paid(kind: str, base_url: str | None) -> bool:
         return True  # any other public endpoint may bill
 
 
-def paid_blocked(settings: Settings, kind: str, base_url: str | None) -> bool:
-    return not settings.allow_paid_api_keys and is_paid(kind, base_url)
+def paid_blocked(
+    settings: Settings, kind: str, base_url: str | None, model: str | None = None
+) -> bool:
+    return not settings.allow_paid_api_keys and is_paid(kind, base_url, model)
 
 
 def env_api_key(kind: str, settings: Settings) -> str | None:

@@ -131,7 +131,7 @@ def price_for(
         return found
     if provider_kind in catalog.free_kinds:
         return FREE
-    if provider_kind == "openai" and free_catalog.preset_for(base_url) is not None:
+    if provider_kind == "openai" and free_catalog.is_free_model(base_url, model):
         return FREE
     return None
 
