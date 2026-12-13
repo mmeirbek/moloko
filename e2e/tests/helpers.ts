@@ -44,8 +44,10 @@ export async function officeState(
   page: Page,
 ): Promise<{ id: string; status: string; state: string; pose: string; x: number; y: number }[]> {
   return page.evaluate(() => {
-    const c = document.querySelector<HTMLCanvasElement>("[data-testid=pixel-office] canvas");
-    return c?.dataset.agents ? JSON.parse(c.dataset.agents) : [];
+    // office-canvas.tsx puts this on the canvas once the office is drawn
+    type Probe = HTMLCanvasElement & { officeState?: () => [] };
+    const c = document.querySelector<Probe>("[data-testid=pixel-office] canvas");
+    return c?.officeState?.() ?? [];
   });
 }
 
