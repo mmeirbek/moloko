@@ -9,11 +9,13 @@
 
 name: moloko
 
+# journald keeps a container's logs after it is recreated (every deploy recreates them);
+# `docker compose logs` still works through Docker's local cache. Without journald (Docker
+# Desktop): LOG_DRIVER=json-file in .env.
 x-logging: &logging
-  driver: json-file
+  driver: ${LOG_DRIVER:-journald}
   options:
-    max-size: "10m"
-    max-file: "5"
+    tag: "{{.Name}}"  # journalctl -t moloko-backend-1
 
 x-backend-env: &backend-env
   ENVIRONMENT: production

@@ -253,6 +253,29 @@ docker compose up -d --force-recreate
 
 Другие проекты в Docker на этом ноутбуке пересоздайте так же, каждый в своей папке.
 
+### 4d. Журналы сервисов
+
+Контейнеры пишут журналы в systemd-journald. `docker compose logs` показывает журнал только с момента, когда контейнер был создан, а каждый деплой создаёт контейнеры заново. В journald остаются и более старые записи, в том числе после перезагрузки:
+
+```bash
+journalctl -t moloko-backend-1 --since "2 hours ago"   # бэкенд; moloko-worker-1 — воркер, и т. д.
+journalctl -t moloko-backend-1 -f                      # следить
+```
+
+Без `sudo` пользователю нужна группа `systemd-journal`: `sudo usermod -aG systemd-journal $USER`, затем перелогиньтесь.
+
+Размер журнала ограничивает сам journald: по умолчанию до 10 % диска, но не больше 4 ГБ. Чтобы задать свой предел и хранить журнал после перезагрузки, создайте `/etc/systemd/journald.conf.d/moloko.conf`:
+
+```ini
+[Journal]
+Storage=persistent
+SystemMaxUse=2G
+```
+
+Затем `sudo systemctl restart systemd-journald`. Если в журнале не хватает строк от болтливого сервиса, journald мог их отбросить: поднимите там же `RateLimitBurst=50000`.
+
+На машине без journald (Docker Desktop на Mac или Windows) впишите в `.env` `LOG_DRIVER=json-file` и выполните `docker compose up -d`. Тогда журнал контейнера пропадает при его пересоздании.
+
 ## 5. Инструменты агентов (песочница, GitHub, MCP)
 
 - **Песочница.** Сервис `sandbox` — единственный, кому доступен Docker (`/var/run/docker.sock`). Команды агентов выполняются в отдельных контейнерах без сети и без root. Нужен Docker Engine 26 или новее: проверьте `docker version`. Образ для команд — `moloko-sandbox:local` (Python 3.12, Node.js 22 с npm/npx, git, make). Его собирает `deploy.sh`; вручную: `docker compose --profile sandbox-image build sandbox-image`. Без него агенты не смогут выполнять команды. Лимиты на одну команду по умолчанию: 2 ГБ памяти, 512 процессов, до 10 минут (`SANDBOX_MEMORY_MB`, `SANDBOX_PIDS_LIMIT`, `SANDBOX_TIMEOUT_SECONDS`). Этого хватает на `npm ci`, проверку типов и сборку Next.js. `init-env.sh --add-missing` (его запускает `deploy.sh`) заменяет в `.env` старые значения по умолчанию (`python:3.12.16-slim`, 512, 128, 60) на новые. Значения, которые вы меняли сами, он не трогает.
@@ -677,7 +700,7 @@ npm ci && infrastructure/scripts/e2e.sh
 | Симптом | Что проверить |
 |---|---|
 | Сайт не открывается | `tailscale status` на обоих устройствах, `tailscale serve status`, `docker compose ps` |
-| Сервис `unhealthy` | `docker compose logs <сервис>`. Ответ `/api/v1/health` показывает, что именно недоступно |
+| Сервис `unhealthy` | `docker compose logs <сервис>` (записи до последнего деплоя — `journalctl -t moloko-<сервис>-1`, раздел 4d). Ответ `/api/v1/health` показывает, что именно недоступно |
 | «Слишком много неудачных попыток» | Подождите 15 минут (`LOGIN_LOCKOUT_SECONDS`) |
 | Сразу выкидывает на страницу входа | Открывайте сайт по `https://`: cookie с флагом `Secure` по `http://` не сохраняются |
 | Терминал агента «не настроен» | `docker compose ps sandbox`; в `.env` задан `SANDBOX_RUNNER_TOKEN` (`init-env.sh --add-missing`) и верный `DOCKER_GID` (`stat -c %g /var/run/docker.sock`) |
