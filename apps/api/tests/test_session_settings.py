@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from app.core.security import hash_token
 from app.models import AuditLog, Session, User
 from app.services.auth import login_subject_key
+from app.workers.jobs import housekeeping
 from tests.conftest import (
     OWNER_PASSWORD,
     OWNER_USERNAME,
@@ -361,3 +362,17 @@ async def test_requires_csrf(app: FastAPI, owner: User) -> None:
         assert resp.json()["error"]["code"] == "csrf_failed"
     assert (await _user(app)).session_ttl_hours is None
     assert await _audit(app, "auth.password_confirm_failed") == []
+
+
+async def test_housekeeping_deletes_expired_sessions_only(app: FastAPI, owner: User) -> None:
+    async with logged_in_client(app) as laptop, logged_in_client(app) as phone:
+        old, live = await _session_of(app, laptop), await _session_of(app, phone)
+        async with app.state.db.sessionmaker() as s:
+            past = datetime.now(UTC) - HOUR
+            await s.execute(update(Session).where(Session.id == old.id).values(expires_at=past))
+            await s.commit()
+        await housekeeping({"db": app.state.db, "settings": app.state.settings})
+        async with app.state.db.sessionmaker() as s:
+            left = set((await s.execute(select(Session.id))).scalars())
+        assert left == {live.id}
+        assert (await phone.get("/api/v1/auth/me")).status_code == 200
