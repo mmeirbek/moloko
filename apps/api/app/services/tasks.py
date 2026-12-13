@@ -10,11 +10,11 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.engine import (
-    agent_payload,
     lock_agent,
     lock_run,
     lock_task,
     release_agent,
+    reserve_agent,
     set_agent_status,
     set_task_status,
     task_payload,
@@ -604,20 +604,8 @@ async def prepare_start(
     await _continue_from(db, task, run)
     _take_pending_notes(task, run)
     task.run_id = run.id
-    agent.current_task_id = task.id
-    if agent.agent_type == AgentType.ORCHESTRATOR.value:
-        agent.run_id = run.id  # the root run of everything this orchestrator delegates
-    # Reserved but still idle until a worker picks the run up: clients must see it as busy now,
-    # or a second "Start" in that window is refused with "agent busy".
-    await bus.emit(
-        db,
-        user_id=agent.user_id,
-        type="agent.updated",
-        agent_id=agent.id,
-        task_id=task.id,
-        run_id=run.id,
-        payload={"changed": ["current_task_id"], "agent": agent_payload(agent)},
-    )
+    orchestrator = agent.agent_type == AgentType.ORCHESTRATOR.value
+    await reserve_agent(db, agent, task, run_id=run.id if orchestrator else None)
     await set_task_status(db, task, TaskStatus.QUEUED, reason="started", run=run)
     return run
 

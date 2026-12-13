@@ -24,9 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import (
     agent_is_busy,
-    agent_payload,
     lock_agent,
     lock_task,
+    reserve_agent,
     set_task_reason,
     set_task_status,
 )
@@ -110,17 +110,7 @@ async def put_in_line(db: AsyncSession, task: Task) -> None:
 async def resume_merge(db: AsyncSession, task: Task, orchestrator: Agent) -> None:
     """All parts of the plan are done and its Orchestrator (row locked) is free: reserve it
     and queue the same run again (it merges the results)."""
-    orchestrator.current_task_id = task.id
-    orchestrator.run_id = task.run_id
-    await bus.emit(
-        db,
-        user_id=orchestrator.user_id,
-        type="agent.updated",
-        agent_id=orchestrator.id,
-        task_id=task.id,
-        run_id=task.run_id,
-        payload={"changed": ["current_task_id"], "agent": agent_payload(orchestrator)},
-    )
+    await reserve_agent(db, orchestrator, task, run_id=task.run_id)
     await set_task_status(db, task, TaskStatus.QUEUED, reason="subtasks_done")
 
 

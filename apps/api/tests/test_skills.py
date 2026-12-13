@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 
+from app.core.redis import create_redis
+from app.events import bus
 from app.ide.skills import SkillInvalid, parse_skill_md
 from app.models import User
-from tests.conftest import csrf_headers, logged_in_client
+from tests.conftest import (
+    TEST_REDIS_URL,
+    RecordingQueue,
+    add_mock_model,
+    create_agent,
+    csrf_headers,
+    drain,
+    logged_in_client,
+    run_agent,
+)
 
 
 def test_parse_skill_md() -> None:
@@ -127,3 +140,41 @@ def test_skill_files_for_agent_clis(tmp_path: Path) -> None:
     assert "/.moloko/" in (tmp_path / ".git/info/exclude").read_text().splitlines()
     assert write_skill_files(tmp_path, []) == ""
     assert not list((tmp_path / ".moloko" / "skills").iterdir())
+
+
+async def test_a_budget_alert_of_a_skill_draft_reaches_the_clients_live(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    """The draft's model call crosses the monthly limit: its ``budget.warning`` is stored
+    and published to the open clients (it was committed without being published)."""
+    async with logged_in_client(app) as client:
+        model = await add_mock_model(client)
+        await client.patch(
+            f"/api/v1/models/{model['id']}",
+            json={"input_price_per_mtok": "1000", "output_price_per_mtok": "20"},
+            headers=await csrf_headers(client),
+        )
+        agent = await create_agent(client)
+        task_id = (await run_agent(client, agent["id"], "Release", "Cut it")).json()["task"]["id"]
+        await drain(app, queue)
+        spent = Decimal((await client.get("/api/v1/costs")).json()["spent_usd"])
+        resp = await client.put(
+            "/api/v1/costs/budget",
+            json={"monthly_limit_usd": str(spent * 2), "warn_percent": 100, "hard_stop": False},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+        redis = create_redis(TEST_REDIS_URL, socket_timeout=None)
+        pubsub = redis.pubsub()
+        await pubsub.subscribe(bus.channel(owner.id))
+        await pubsub.get_message(timeout=1)  # subscribe confirmation
+        resp = await client.post(
+            f"/api/v1/skills/draft-from-task/{task_id}", headers=await csrf_headers(client)
+        )
+        assert resp.status_code == 200, resp.text
+    published = []
+    while message := await pubsub.get_message(ignore_subscribe_messages=True, timeout=2):
+        published.append(json.loads(message["data"])["type"])
+    await pubsub.aclose()  # type: ignore[no-untyped-call]
+    await redis.aclose()
+    assert "budget.warning" in published

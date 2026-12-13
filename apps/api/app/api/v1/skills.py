@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import AppError, NotFound
+from app.events import bus
 from app.ide.skills import ensure_builtin_skills, parse_skill_md
 from app.models.ide import Skill
 from app.models.task import Task
@@ -129,5 +130,5 @@ async def draft_from_task(
         ),
     )
     await ledger.record(db, user_id=ctx.user.id, target=target, usage=result.usage, source="memory")
-    await db.commit()
+    await bus.commit(db)
     return SkillDraft(markdown=(result.text or "").strip())

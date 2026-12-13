@@ -168,7 +168,7 @@ async def write_script(
     await db.commit()  # no transaction held open during the model call
     response = await gateway.complete(target, request)
     await ledger.record(db, user_id=user_id, target=target, usage=response.usage, source="video")
-    await db.commit()  # the call is paid for even when its answer is unusable
+    await bus.commit(db)  # the call is paid for even when its answer is unusable
     hook, scenes = parse_script(
         response.text or "", settings.video_max_scenes, settings.video_scene_max_chars
     )
