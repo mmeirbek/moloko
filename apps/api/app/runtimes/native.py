@@ -62,7 +62,7 @@ from app.services.task_pictures import refs, with_pictures
 from app.tools.base import AwaitingAgent
 from app.tools.policy import check_cli_model
 from app.tools.registry import specs_for
-from app.tools.runner import AwaitingApproval, ToolRunner
+from app.tools.runner import AwaitingApproval, ToolResult, ToolRunner, with_tool_outputs
 
 logger = logging.getLogger("moloko.runtime")
 
@@ -119,7 +119,11 @@ def dump_messages(messages: list[ChatMessage]) -> list[dict[str, Any]]:
     return [
         {
             "role": m.role,
-            "content": m.content,
+            **(
+                {"output_of": str(m.row_id)}  # read back on resume (``with_tool_outputs``)
+                if isinstance(m, ToolResult) and m.row_id
+                else {"content": m.content}
+            ),
             "tool_calls": [
                 {"id": c.id, "name": c.name, "arguments": c.arguments} for c in m.tool_calls
             ],
@@ -134,7 +138,14 @@ def dump_messages(messages: list[ChatMessage]) -> list[dict[str, Any]]:
 
 def load_messages(raw: list[dict[str, Any]] | None) -> list[ChatMessage]:
     return [
-        ChatMessage(
+        ToolResult(
+            role="tool",
+            tool_call_id=item.get("tool_call_id"),
+            is_error=bool(item.get("is_error")),
+            row_id=uuid.UUID(item["output_of"]),
+        )
+        if item.get("output_of")
+        else ChatMessage(
             role=item["role"],
             content=item.get("content", ""),
             tool_calls=tuple(
@@ -459,6 +470,8 @@ class NativeRuntime:
         transcript = load_messages(setup.run.state.get("messages")) or [
             await self._first_prompt(ctx, setup)
         ]
+        async with ctx.sessionmaker() as db:
+            transcript = await with_tool_outputs(db, transcript, ctx.settings.tool_output_max_chars)
         await self._snapshot(ctx, "start")  # the files as they were before this run's turns
         if driver is not None:  # an agent CLI does the task (runtimes/drivers.py)
             first = with_context(transcript[:1], setup.memory)[0]
