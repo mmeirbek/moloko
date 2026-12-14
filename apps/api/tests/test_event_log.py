@@ -6,12 +6,13 @@ import uuid
 
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text, update
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.redis import create_redis
 from app.events import bus
-from app.models import AgentEvent, User
+from app.models import AgentEvent, SystemSetting, User
 from tests.conftest import TEST_REDIS_URL
 
 
@@ -69,25 +70,28 @@ async def test_rolled_back_events_are_neither_stored_nor_published(
     assert types == ["agent.updated"]
 
 
-async def test_concurrent_writers_commit_in_seq_order(app: FastAPI, owner: User) -> None:
-    """The advisory lock makes the second writer wait for the first commit."""
+async def test_an_open_transaction_with_events_does_not_hold_other_writers(
+    app: FastAPI, owner: User
+) -> None:
+    """The event lock is taken at commit only: a transaction that emitted early and keeps
+    working does not queue every other writer behind it, and ``seq`` follows commit order."""
     first = app.state.db.sessionmaker()
     second = app.state.db.sessionmaker()
     async with first, second:
         await bus.emit(first, user_id=owner.id, type="task.updated", payload={"who": "first"})
-        waiting = asyncio.create_task(_second(second, owner.id))
-        await asyncio.sleep(0.3)
-        assert not waiting.done(), "second writer must wait for the first transaction"
+        await first.execute(update(User).where(User.id == owner.id).values(display_name="A"))
+        # On its own row work and its own events, the second writer finishes meanwhile.
+        await asyncio.wait_for(_second(second, owner.id), timeout=10)
         await bus.commit(first)
-        await asyncio.wait_for(waiting, timeout=5)
     async with app.state.db.sessionmaker() as db:
         rows = list((await db.execute(select(AgentEvent).order_by(AgentEvent.seq))).scalars())
-    assert [r.payload["who"] for r in rows] == ["first", "second"]
+    assert [r.payload["who"] for r in rows] == ["second", "first"]
 
 
-async def _second(db: object, user_id: uuid.UUID) -> None:
-    await bus.emit(db, user_id=user_id, type="task.updated", payload={"who": "second"})  # type: ignore[arg-type]
-    await bus.commit(db)  # type: ignore[arg-type]
+async def _second(db: AsyncSession, user_id: uuid.UUID) -> None:
+    await bus.emit(db, user_id=user_id, type="task.updated", payload={"who": "second"})
+    await db.execute(insert(SystemSetting).values(user_id=user_id, key="probe", value={}))
+    await bus.commit(db)
 
 
 @pytest.mark.parametrize(
