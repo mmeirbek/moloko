@@ -143,10 +143,14 @@ async def deliver(
     task_id: uuid.UUID | None,
     read: bool,
     extra: dict[str, Any] | None = None,
+    summary: str | None = None,
 ) -> AgentMessage:
-    """Store a delivered message and announce it (the office flies an envelope)."""
+    """Store a delivered message and announce it (the office flies an envelope). The summary
+    is the text's first line unless given."""
+    if summary is None:
+        summary = text.strip().splitlines()[0] if text.strip() else ""
     content: dict[str, Any] = {
-        "summary": text.strip().splitlines()[0][:SUMMARY_CHARS] if text.strip() else "",
+        "summary": summary[:SUMMARY_CHARS],
         "result": text,
         "artifacts": [],
         "notes": [],
