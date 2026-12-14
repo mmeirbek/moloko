@@ -414,7 +414,7 @@ async def heartbeat(
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     message = parse_decision(result.text or "")
     if message is None:
         return None
@@ -467,7 +467,7 @@ async def digest(
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     text = (result.text or "").strip()
     if not text:
         return None

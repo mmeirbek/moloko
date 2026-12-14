@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.state import MemoryType
 from app.core.config import Settings
 from app.core.fence import neutralise
+from app.events import bus
 from app.memory.episodes import (
     EpisodeOp,
     EpisodeResult,
@@ -745,5 +746,5 @@ async def learn_from_message(
                     "rules": len(result.rules),
                 },
             )
-        await db.commit()
+        await bus.commit(db)
     return result

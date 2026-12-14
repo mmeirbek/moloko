@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.api.deps import DbSession, GatewayDep, QueueDep, SettingsDep
 from app.core.fence import fence
+from app.events import bus
 from app.ide.skills import ensure_builtin_skills
 from app.ide.tokens import user_for_token
 from app.memory.learn import current_user_facts, learn_target
@@ -120,7 +121,7 @@ async def session_log(
     await ledger.record(db, user_id=user.id, target=target, usage=result.usage, source="memory")
     note = (result.text or "").strip()
     if not note:
-        await db.commit()
+        await bus.commit(db)
         return {"id": ""}
     title = f"Coding session {datetime.now(UTC):%Y-%m-%d %H:%M} UTC"
     memory = await memories.save_from_ide(
@@ -164,7 +165,7 @@ async def ask(
         ),
     )
     await ledger.record(db, user_id=user.id, target=target, usage=result.usage, source="chat")
-    await db.commit()
+    await bus.commit(db)
     return IdeAnswer(answer=(result.text or "").strip())
 
 
@@ -172,7 +173,6 @@ async def ask(
 async def hand_off(
     body: IdeTask, request: Request, user: TokenUser, db: DbSession, queue: QueueDep
 ) -> IdeTaskOut:
-    from app.events import bus
     from app.orchestrator.service import start_orchestrated_run
 
     task, _run = await start_orchestrated_run(
