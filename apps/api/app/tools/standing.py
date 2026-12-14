@@ -116,18 +116,14 @@ def programs(command: str) -> list[str] | None:
 
 def _offerable(words: list[str]) -> bool:
     """Whether allowing this command's program for good would not allow arbitrary code,
-    publishing or signing in. ``find`` and ``git`` check every word (``-exec`` and
-    ``-c`` may come anywhere); the others their subcommand, the first non-option word."""
+    publishing or signing in. A risky word anywhere blocks the offer: options take values
+    (``npm --prefix dir publish``), so "the first non-option word" is not the subcommand,
+    and ``find -exec`` / ``git -c`` may come anywhere. Asking once too often is fine."""
     program, rest = words[0], words[1:]
     if program in _RUNS_ANYTHING or _INTERPRETER.match(program):
         return False
-    risky = _RISKY_SUBCOMMANDS.get(program)
-    if risky is None:
-        return True
-    if program in ("find", "git"):
-        return not any(w in risky for w in rest)
-    sub = next((w for w in rest if not w.startswith("-")), "")
-    return sub not in risky
+    risky = _RISKY_SUBCOMMANDS.get(program, frozenset())
+    return not any(w in risky for w in rest)
 
 
 def scopes(tool: str, args: dict[str, Any]) -> list[str] | None:
