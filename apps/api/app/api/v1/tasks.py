@@ -218,10 +218,9 @@ async def upload_task_file(
     ctx: CurrentAuth,
     db: DbSession,
     settings: SettingsDep,
-    queue: QueueDep,
 ) -> TaskFileOut:
     # Streamed to disk as it arrives (app/services/files.py), never into memory.
-    return await receive_task_file(db, queue, settings, ctx.user.id, task_id, request)
+    return await receive_task_file(db, settings, ctx.user.id, task_id, request)
 
 
 @router.get("/{task_id}/events", response_model=list[EventOut], summary="Execution history")

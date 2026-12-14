@@ -16,7 +16,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select
 
-from app.agents import team
+from app.agents import team_contacts, team_sweep
 from app.models import AgentMessage, Task, ToolCall
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
@@ -547,7 +547,7 @@ async def test_no_answer_in_time(team_app: FastAPI, monkeypatch: pytest.MonkeyPa
             past = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
             consult.extra = {**consult.extra, "ask": {**consult.extra["ask"], "deadline": past}}
             await db.commit()
-        assert await team.sweep(team_app.state.db.sessionmaker, queue) == 1
+        assert await team_sweep.sweep(team_app.state.db.sessionmaker, queue) == 1
         await drain(team_app, queue)
         bob = (await client.get(f"/api/v1/agents/{agents['Bob']['id']}")).json()
     consult = (await consults(team_app))[0]
@@ -707,20 +707,23 @@ def test_who_may_talk_to_whom() -> None:
     run = uuid.uuid4()
     # an old temporary subagent (before 2026-11-02) is nobody's colleague, either way
     sub, sibling = _agent("subagent", run=run), _agent("subagent", run=run)
-    assert team.contact_problem(sub, sibling) == "not_a_colleague"
+    assert team_contacts.contact_problem(sub, sibling) == "not_a_colleague"
     me, colleague = _agent("autonomous"), _agent("autonomous")
-    assert team.contact_problem(sub, me) == "not_a_colleague"
-    assert team.contact_problem(me, colleague) is None
-    assert team.contact_problem(me, me) == "self"
-    assert team.contact_problem(me, _agent("orchestrator")) == "orchestrator"
-    assert team.contact_problem(me, sub) == "not_a_colleague"
-    assert team.contact_problem(me, _agent("autonomous", user=uuid.uuid4())) == "different_owner"
+    assert team_contacts.contact_problem(sub, me) == "not_a_colleague"
+    assert team_contacts.contact_problem(me, colleague) is None
+    assert team_contacts.contact_problem(me, me) == "self"
+    assert team_contacts.contact_problem(me, _agent("orchestrator")) == "orchestrator"
+    assert team_contacts.contact_problem(me, sub) == "not_a_colleague"
+    assert (
+        team_contacts.contact_problem(me, _agent("autonomous", user=uuid.uuid4()))
+        == "different_owner"
+    )
     gone = _agent("autonomous", archived_at=datetime.now(UTC))
-    assert team.contact_problem(me, gone) == "agent_unavailable"
+    assert team_contacts.contact_problem(me, gone) == "agent_unavailable"
     picky = _agent("autonomous", contacts={"mode": "list", "agent_ids": [str(colleague.id)]})
-    assert team.contact_problem(picky, colleague) is None
-    assert team.contact_problem(picky, me) == "not_in_contacts"
-    assert team.contact_problem(me, picky) == "receiver_refuses"
+    assert team_contacts.contact_problem(picky, colleague) is None
+    assert team_contacts.contact_problem(picky, me) == "not_in_contacts"
+    assert team_contacts.contact_problem(me, picky) == "receiver_refuses"
     # A value we do not understand never widens access.
     odd = _agent("autonomous", contacts={"mode": "everyone"})
-    assert team.contact_problem(odd, me) == "not_in_contacts"
+    assert team_contacts.contact_problem(odd, me) == "not_in_contacts"

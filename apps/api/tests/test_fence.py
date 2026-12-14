@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from app.agents.team import fenced
+from app.agents.team_delivery import fenced
 from app.core.fence import FENCE_TAGS, attr, fence, neutralise
 from app.models.chat import Attachment
 from app.services.attachments import Shown
