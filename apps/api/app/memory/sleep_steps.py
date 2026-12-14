@@ -48,7 +48,6 @@ MAX_GROUP_SIZE = 4
 MAX_STALE = 12
 MAX_OBSERVATIONS = 3
 HISTORY_RUNS = 365  # how far back decisions are remembered
-STEP_MAX_TOKENS = 1500
 
 # (system, text, max_tokens) → the model's reply; raises ``sleep.Stop`` at a cap.
 Ask = Callable[[str, str, int], Awaitable[str]]
@@ -399,7 +398,7 @@ async def merge_duplicates(
         text = render_groups(groups)
         ids = [[m.id for m in g] for g in groups]
         pinned = [any(m.pinned for m in g) for g in groups]
-    reply = await ask(MERGE_INSTRUCTIONS, text, STEP_MAX_TOKENS)
+    reply = await ask(MERGE_INSTRUCTIONS, text, settings.memory_sleep_merge_max_tokens)
     decisions = parse_groups(reply, len(groups))
     async with sessionmaker() as db:
         items: list[dict[str, Any]] = []
@@ -525,7 +524,11 @@ async def close_stale(
             return
         text = render_stale(rows)
         ids = [m.id for m, _ in rows]
-    reply = await ask(STALE_INSTRUCTIONS.replace("{today}", today.isoformat()), text, 800)
+    reply = await ask(
+        STALE_INSTRUCTIONS.replace("{today}", today.isoformat()),
+        text,
+        settings.memory_sleep_reply_max_tokens,
+    )
     decisions = parse_stale(reply, len(ids))
     async with sessionmaker() as db:
         items: list[dict[str, Any]] = []
@@ -672,7 +675,11 @@ async def find_patterns(
     system = PATTERN_INSTRUCTIONS.replace("{days}", str(PATTERN_DAYS)).replace(
         "{max}", str(MAX_OBSERVATIONS)
     )
-    noticed = parse_observations(await ask(system, text, 800), len(episode_ids), known_texts)
+    noticed = parse_observations(
+        await ask(system, text, settings.memory_sleep_reply_max_tokens),
+        len(episode_ids),
+        known_texts,
+    )
     if not noticed:
         return
     async with sessionmaker() as db:
