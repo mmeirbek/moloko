@@ -103,6 +103,13 @@ async def tick(app: FastAPI, at: datetime) -> None:
     await poll_due(app.state.db.sessionmaker, app.state.settings, now=at)
 
 
+async def started_at(app: FastAPI) -> datetime:
+    """When the server started the sign-in (its first poll is one interval later)."""
+    async with app.state.db.sessionmaker() as db:
+        device = (await db.execute(select(Integration))).scalar_one().config["device"]
+    return datetime.fromisoformat(device["next_poll_at"]) - timedelta(seconds=device["interval"])
+
+
 async def state(app: FastAPI) -> dict[str, Any]:
     async with logged_in_client(app) as client:
         return (await client.get(URL)).json()
@@ -119,8 +126,10 @@ async def test_sign_in_waits_slows_down_and_stores_the_token_encrypted(
             {"access_token": TOKEN, "token_type": "bearer", "scope": "repo,workflow"},
         ]
     )
-    began = datetime.now(UTC)
     body = await start(app, fake, monkeypatch)
+    began = await started_at(
+        app
+    )  # the server's clock, not the test's: a slow start must not shift it
     device = body["device"]
     assert device["status"] == "pending" and device["user_code"] == "WDJB-MJHT"
     # the link is always GitHub's own page, whatever the answer said
