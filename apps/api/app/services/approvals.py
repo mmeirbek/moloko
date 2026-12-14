@@ -21,7 +21,7 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
 from app.models.agent import Agent
 from app.models.task import Task
-from app.models.tooling import Approval
+from app.models.tooling import Approval, ToolCall
 from app.services import owner_settings
 from app.services.audit import AuditService
 from app.tasks.queue import TaskEnqueuer
@@ -100,6 +100,14 @@ class ApprovalService:
         if approval is None or approval.user_id != user_id:
             raise NotFound("Approval request not found.")
         return approval
+
+    async def full_args(self, user_id: uuid.UUID, approval_id: uuid.UUID) -> dict[str, Any]:
+        """The whole arguments of the call the approval is for (its hash is what approves)."""
+        approval = await self.get(user_id, approval_id)
+        call = await self.db.get(ToolCall, approval.tool_call_id)
+        if call is None:
+            raise NotFound("Approval request not found.")
+        return call.args
 
     async def list_approvals(
         self, user_id: uuid.UUID, *, status: str | None, task_id: uuid.UUID | None, limit: int

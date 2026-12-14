@@ -1,16 +1,17 @@
 "use client";
 
 import type { ApprovalOut } from "@moloko/shared-types";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
+import { useState } from "react";
 
 import { Ban, Check, ShieldAlert, ShieldCheck, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { agentKeys, taskKeys } from "@/lib/api/agents";
-import { approveAlways, resolveApproval } from "@/lib/api/tooling";
+import { approveAlways, getApprovalArgs, resolveApproval } from "@/lib/api/tooling";
 import { useNow } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
@@ -120,12 +121,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
           <dd>{reason}</dd>
         </dl>
       )}
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground pointer-coarse:py-2">{t("exactArgs")}</summary>
-        <pre className="mt-2 max-h-64 overflow-auto bg-muted p-3 text-xs whitespace-pre-wrap break-all">
-          {JSON.stringify(approval.args, null, 2)}
-        </pre>
-      </details>
+      <ExactArgs approval={approval} />
       {pending && (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => act.mutate("approve")} disabled={act.isPending}>
@@ -181,5 +177,41 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
         </p>
       )}
     </article>
+  );
+}
+
+/** The arguments the approval is bound to. Long ones come shortened; the owner can load them whole. */
+function ExactArgs({ approval }: { approval: ApprovalOut }) {
+  const t = useTranslations("approvals");
+  const toMessage = useErrorMessage();
+  const [whole, setWhole] = useState(false);
+  const full = useQuery({
+    queryKey: ["approvals", "args", approval.id],
+    queryFn: ({ signal }) => getApprovalArgs(approval.id, signal),
+    enabled: whole,
+    staleTime: Infinity,
+  });
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      {approval.args_shortened && !full.data && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+          {t("argsShortened")}
+          <Button size="sm" variant="outline" disabled={full.isFetching} onClick={() => setWhole(true)}>
+            {t("showWholeArgs")}
+          </Button>
+        </p>
+      )}
+      {full.error && (
+        <p role="alert" className="text-xs text-destructive">
+          {toMessage(full.error).message}
+        </p>
+      )}
+      <details open={whole}>
+        <summary className="cursor-pointer text-muted-foreground pointer-coarse:py-2">{t("exactArgs")}</summary>
+        <pre className="mt-2 max-h-64 overflow-auto bg-muted p-3 text-xs whitespace-pre-wrap break-all">
+          {JSON.stringify(full.data?.args ?? approval.args, null, 2)}
+        </pre>
+      </details>
+    </div>
   );
 }

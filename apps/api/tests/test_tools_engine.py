@@ -146,6 +146,42 @@ async def test_supervised_write_waits_for_approval_of_that_exact_operation(
     assert len({a.args_hash for a in rows}) == 2
 
 
+async def test_the_owner_can_read_shortened_arguments_and_huge_ones_are_refused(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = await app_factory(workspace_root=str(tmp_path / "ws"), approval_max_args_chars=10_000)
+    async with app.state.db.sessionmaker() as db:
+        await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
+    app.state.queue = queue = RecordingQueue()
+    long = "safe text " * 300 + "the hidden end"
+    monkeypatch.setattr(
+        mock_provider,
+        "_handlers",
+        [
+            scripted(
+                ("fs_write", {"path": "a.txt", "content": long}),
+                ("fs_write", {"path": "b.txt", "content": "x" * 20_000}),
+                "ok",
+            )
+        ],
+    )
+    async with logged_in_client(app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write")).json()["task"]["id"]
+        await drain(app, queue)
+        card = (await client.get("/api/v1/approvals?status=pending")).json()[0]
+        assert card["args_shortened"] and "hidden end" not in card["args"]["content"]
+        whole = (await client.get(f"/api/v1/approvals/{card['id']}/args")).json()
+        assert whole["args"]["content"] == long
+
+        assert (await decide(client, card["id"], "approve")).status_code == 200
+        await drain(app, queue)
+    calls = {c.args["path"]: c for c in await tool_calls(app, task_id)}
+    assert calls["a.txt"].status == "succeeded"
+    assert calls["b.txt"].status == "denied" and "too large" in (calls["b.txt"].result or "")
+    assert len(await approvals(app, task_id)) == 1  # the huge one never asked
+
+
 async def test_rejected_action_is_not_run_and_the_agent_is_told(
     tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
