@@ -482,6 +482,46 @@ async def test_a_deadlock_is_refused(team_app: FastAPI, monkeypatch: pytest.Monk
     assert (await task_of(team_app, alice_task)).status == "completed"  # Carol answered later
 
 
+async def test_a_question_goes_before_the_receivers_own_tasks_in_line(
+    team_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Owner's decision: when Bob gets free, Alice's question starts before Bob's own task
+    that waits in line — and the question is never shown as «в очереди» (waiting_for_agent)."""
+    monkeypatch.setattr(
+        mock_provider,
+        "_handlers",
+        [
+            per_agent(
+                {
+                    "Alice": [
+                        ("agent_ask", {"agent": "Bob", "request": "quick question"}),
+                        lambda req: "alice: " + last_tool_result(req),
+                    ],
+                    "Bob": ["bob done"],
+                }
+            )
+        ],
+    )
+    queue: RecordingQueue = team_app.state.queue
+    async with logged_in_client(team_app) as client:
+        agents = await make_agents(client, "Alice", "Bob")
+        first = (await run_agent(client, agents["Bob"]["id"], "First")).json()["task"]["id"]
+        queue.enqueued.remove(uuid.UUID(first))  # Bob is busy with it, not started yet
+        own = (await run_agent(client, agents["Bob"]["id"], "Own")).json()["task"]["id"]
+        assert (await task_of(team_app, own)).status_reason == "waiting_for_agent"
+        await run_agent(client, agents["Alice"]["id"], "Ask")
+        await step(team_app)  # Alice asks Bob; the question waits for him
+        [consult] = await consults(team_app)
+        assert consult.status == "created" and consult.status_reason != "waiting_for_agent"
+        await executor_for(team_app).execute(uuid.UUID(first))  # Bob gets free
+        [consult] = await consults(team_app)
+        assert consult.status == "queued"
+        line = await task_of(team_app, own)
+        assert (line.status, line.status_reason) == ("created", "waiting_for_agent")
+        await drain(team_app, queue)
+    assert (await task_of(team_app, own)).status == "completed"
+
+
 async def test_supervised_agent_needs_approval_to_ask(
     team_app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:

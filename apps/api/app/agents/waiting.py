@@ -8,6 +8,9 @@ parts of its plans (``orchestrator/runtime.py``), so it takes the next task mean
 ``ORCHESTRATOR_MAX_TASKS_AT_ONCE`` plans at a time; a plan whose parts are all done waits
 here (``parts_done``) until the Orchestrator can merge them, before any new task.
 
+A colleague's question (``agent_ask``, a ``consult`` task) waits here too and goes before the
+receiver's own tasks (owner's decision 2026-12-14); it is not «в очереди» in the clients.
+
 Passes run after every run step (executor hook), every 30 s (worker sweep) and after a
 cancel / stop (API). Parts of a plan wait for busy agents in ``orchestrator/scheduler.py``.
 """
@@ -19,7 +22,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import (
@@ -30,7 +33,7 @@ from app.agents.engine import (
     set_task_reason,
     set_task_status,
 )
-from app.agents.state import AgentType, TaskStatus
+from app.agents.state import AgentType, TaskStatus, TaskType
 from app.core.config import Settings
 from app.events import bus
 from app.models.agent import Agent
@@ -120,6 +123,9 @@ async def wait_to_merge(db: AsyncSession, task: Task) -> None:
 
 
 def _in_line(user_id: uuid.UUID | None) -> Any:
+    question = (Task.task_type == TaskType.CONSULT.value) & (
+        Task.status == TaskStatus.CREATED.value
+    )
     query = (
         select(Task.id, Task.agent_id, Task.user_id, Task.status)
         .where(
@@ -128,12 +134,15 @@ def _in_line(user_id: uuid.UUID | None) -> Any:
             | (
                 (Task.status == TaskStatus.WAITING.value)
                 & Task.status_reason.in_((PARTS_DONE, PLAN_DECIDED))
-            ),
+            )
+            | question,
         )
-        # merging a finished plan first, then by priority, then the oldest
+        # a colleague's question first (the oldest), then merging a finished plan, then by
+        # priority, then the oldest
         .order_by(
+            question.desc(),
             (Task.status == TaskStatus.WAITING.value).desc(),
-            Task.priority.desc(),
+            case((question, 0), else_=Task.priority).desc(),
             Task.created_at,
             Task.id,
         )
@@ -145,7 +154,8 @@ async def dispatch(
     sessionmaker: async_sessionmaker[AsyncSession],
     user_id: uuid.UUID | None = None,
 ) -> list[uuid.UUID]:
-    """Start what waits for agents that are free now. Returns the tasks to enqueue."""
+    """Start what waits for agents that are free now (one per agent). Returns the tasks to
+    enqueue."""
     from app.services.system import engine_stopped
     from app.services.tasks import TaskService, prepare_start
 
@@ -162,7 +172,17 @@ async def dispatch(
                 continue  # the kill switch: nothing new starts
             task = await lock_task(db, task_id)
             agent = await lock_agent(db, agent_id)
-            if task.status == TaskStatus.WAITING.value and task.status_reason in (
+            if task.task_type == TaskType.CONSULT.value and task.status == TaskStatus.CREATED.value:
+                if agent.archived_at is not None:
+                    await TaskService(db, None)._cancel_tree(task, "agent_unavailable")
+                    await bus.commit(db)
+                    tried.discard(agent_id)
+                    continue
+                if agent_is_busy(agent):
+                    continue
+                asker = await db.get(Task, task.parent_task_id) if task.parent_task_id else None
+                await prepare_start(db, task, parent_run_id=asker.run_id if asker else None)
+            elif task.status == TaskStatus.WAITING.value and task.status_reason in (
                 PARTS_DONE,
                 PLAN_DECIDED,
             ):
