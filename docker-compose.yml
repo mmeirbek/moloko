@@ -195,6 +195,8 @@ x-backend-env: &backend-env
   CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
   CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
   CLAUDE_CODE_MODELS: ${CLAUDE_CODE_MODELS:-sonnet,opus,haiku,fable}
+  # Codex and Claude Code reach only these hosts through egress-cli (empty = any public host)
+  CLI_EGRESS_HOSTS: ${CLI_EGRESS_HOSTS:-}
   # Chess (optional service `chess`, COMPOSE_PROFILES=chess); empty CHESS_URL = off
   CHESS_URL: ${CHESS_URL-}
   CHESS_SERVICE_TOKEN: ${CHESS_SERVICE_TOKEN:-}
@@ -487,6 +489,36 @@ services:
       retries: 5
     logging: *logging
 
+  # The only way out for the `codex` and `claude-code` services (and the commands they run):
+  # public addresses on ports 80/443 only, never the home network, Tailscale, the Docker
+  # networks or the server (app/sandbox/egress.py). CLI_EGRESS_HOSTS set: only those hosts,
+  # HTTPS only. Each CLI service has its own internal network with just this proxy on it, so
+  # the two never see each other. No byte limit per connection (a run keeps one connection to
+  # its provider for an hour); a long idle limit, as a model may think for minutes between
+  # bytes on a streamed answer.
+  egress-cli:
+    image: moloko-backend:local
+    entrypoint: []
+    command: ["python", "-m", "app.sandbox.egress"]
+    restart: unless-stopped
+    mem_limit: ${EGRESS_CLI_MEMORY:-256m}  # one service never takes the whole machine (#61)
+    <<: *hardening
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      EGRESS_PORT: "3128"
+      EGRESS_ALLOWED_HOSTS: ${CLI_EGRESS_HOSTS:-}
+      EGRESS_MAX_BYTES: "0"
+      EGRESS_IDLE_SECONDS: "900"
+      EGRESS_MAX_CONNECTIONS: "256"
+    networks: [codex-egress, claude-code-egress, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 3128), 3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
   # Speech-to-text for voice input on this server's CPU, OpenAI-compatible API (apps/stt):
   # GigaAM v4 for Russian and English (~0.15 s a phrase, always loaded); Whisper (faster-whisper,
   # int8) for video-caption word timings and other languages, loaded on demand and unloaded
@@ -735,7 +767,8 @@ services:
   # OpenAI's Codex CLI signed in with the owner's ChatGPT account (owner's decision 2026-11-04)
   # runs agents' coding tasks in their workspace (apps/api/app/codex_service/server.py).
   # Only the backend and the worker reach it (codex-rpc + a token); it goes out to the internet
-  # on codex-out (OpenAI, and what the task's commands fetch). No docker socket, no database.
+  # only through egress-cli (OpenAI, and what the task's commands fetch: public hosts only).
+  # No docker socket, no database.
   # Sign in once: docker compose exec codex codex login --device-auth
   codex:
     build:
@@ -753,13 +786,21 @@ services:
       CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
       CODEX_MODE: ${CODEX_MODE:-app-server}
       CODEX_WORKSPACES: /data/workspaces
+      # Out only through egress-cli; moloko's backend (git, MCP) directly on codex-rpc
+      HTTPS_PROXY: http://egress-cli:3128
+      HTTP_PROXY: http://egress-cli:3128
+      https_proxy: http://egress-cli:3128
+      http_proxy: http://egress-cli:3128
+      NO_PROXY: backend,localhost,127.0.0.1,::1
+      no_proxy: backend,localhost,127.0.0.1,::1
     volumes:
       - workspaces:/data/workspaces
       - codex-home:/codex-home  # the sign-in (auth.json): like a password, never backed up
     cpus: ${CODEX_CPUS:-4}
     mem_limit: ${CODEX_MEMORY:-4g}
     pids_limit: 1024
-    networks: [codex-rpc, codex-out]
+    networks: [codex-rpc, codex-egress]
+    depends_on: [egress-cli]
     healthcheck:
       test:
         - CMD
@@ -774,9 +815,9 @@ services:
 
   # Anthropic's Claude Code CLI signed in with the owner's Claude subscription (issue #63) runs
   # agents' coding tasks in their workspace (apps/api/app/claude_code_service/server.py). Only
-  # the backend and the worker reach it (claude-code-rpc + a token); it goes out on
-  # claude-code-out (Anthropic, and what the task's commands fetch). No docker socket, no
-  # database, no API key. Sign in once: docker compose exec claude-code claude auth login
+  # the backend and the worker reach it (claude-code-rpc + a token); it goes out only through
+  # egress-cli (Anthropic, and what the task's commands fetch: public hosts only). No docker
+  # socket, no database, no API key. Sign in once: docker compose exec claude-code claude auth login
   claude-code:
     build:
       context: .
@@ -795,13 +836,21 @@ services:
       CLAUDE_CODE_WORKSPACES: /data/workspaces
       # optional: a `claude setup-token` token instead of signing in inside the container
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # Out only through egress-cli; moloko's backend (git, MCP) directly on claude-code-rpc
+      HTTPS_PROXY: http://egress-cli:3128
+      HTTP_PROXY: http://egress-cli:3128
+      https_proxy: http://egress-cli:3128
+      http_proxy: http://egress-cli:3128
+      NO_PROXY: backend,localhost,127.0.0.1,::1
+      no_proxy: backend,localhost,127.0.0.1,::1
     volumes:
       - workspaces:/data/workspaces
       - claude-code-home:/claude-home  # the sign-in: like a password, never backed up
     cpus: ${CLAUDE_CODE_CPUS:-4}
     mem_limit: ${CLAUDE_CODE_MEMORY:-4g}
     pids_limit: 1024
-    networks: [claude-code-rpc, claude-code-out]
+    networks: [claude-code-rpc, claude-code-egress]
+    depends_on: [egress-cli]
     healthcheck:
       test:
         - CMD
@@ -992,12 +1041,22 @@ networks:
   offsite: {}  # the backup service's way out (off-site copies); no other service is on it
   stt-download: {}  # only stt-models: fetches the speech model, nothing else lives here
   embed-download: {}  # only embed-models: fetches the embedding model, nothing else lives here
+  # The CLI services' networks give the host no address on them (inhibit_ipv4): on an internal
+  # network the host's bridge address still answers (e.g. its SSH server), so a command the CLI
+  # runs could reach the server itself.
   codex-rpc:
     internal: true  # backend and worker → codex only
-  codex-out: {}  # codex's way out (OpenAI); no other service is on it
+    driver_opts: &no-host-address
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  codex-egress:
+    internal: true  # codex → egress-cli, its only way out
+    driver_opts: *no-host-address
   claude-code-rpc:
     internal: true  # backend and worker → claude-code only
-  claude-code-out: {}  # claude-code's way out (Anthropic); no other service is on it
+    driver_opts: *no-host-address
+  claude-code-egress:
+    internal: true  # claude-code → egress-cli, its only way out
+    driver_opts: *no-host-address
 
 volumes:
   workspaces:
