@@ -106,12 +106,8 @@ def _after_commit(session: SyncSession) -> None:
         session.info.setdefault(_COMMITTED, []).extend(pending)
 
 
-@sa_event.listens_for(SyncSession, "after_soft_rollback")
-def _after_rollback(session: SyncSession, previous: Any) -> None:
-    # "soft": also a rollback of a transaction that never reached the database (events
-    # are only in the session until commit).
-    if previous.parent is not None:
-        return
+@sa_event.listens_for(SyncSession, "after_rollback")
+def _after_rollback(session: SyncSession) -> None:
     session.info.pop(_PENDING, None)
     session.info.pop(outbox.PENDING, None)
 
@@ -141,8 +137,10 @@ async def emit(
     db.info.setdefault(_PENDING, []).append(ev)
     outbox.add_for(db, ev)  # its Web Push notice, in this same transaction
     # The caller's own rows are written now, as before (their server defaults are read
-    # right after an emit); only the event waits for the commit.
+    # right after an emit); only the event waits for the commit. The transaction is begun
+    # either way, so a rollback before any other SQL still drops the event.
     await db.flush()
+    await db.connection()
     return ev
 
 
