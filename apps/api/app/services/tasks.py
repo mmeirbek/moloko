@@ -39,6 +39,9 @@ from app.schemas.tasks import TaskCreate, TaskFilter, TaskUpdate
 from app.services.approvals import cancel_pending_for_task
 from app.services.audit import AuditService
 from app.services.system import ensure_engine_running
+from app.services.task_files import copy_chat_files, copy_task_files
+from app.services.task_pictures import picture_paths
+from app.services.workspaces import workspace_dir, workspace_for_task
 from app.tasks.queue import TaskEnqueuer
 
 
@@ -186,8 +189,6 @@ class TaskService:
         self.db.add(task)
         await self.db.flush()
         if data.attachment_ids:  # before it starts: its first turn sees them
-            from app.services.task_files import copy_chat_files  # task_files → tasks
-
             settings = self.settings or get_settings()
             await copy_chat_files(self.db, settings, user_id, task, data.attachment_ids)
         await bus.emit(
@@ -381,8 +382,6 @@ class TaskService:
         await self.db.flush()
         if not after_result and (old.extra or {}).get("files"):
             # from scratch, but with the files the owner gave it (a fresh folder)
-            from app.services.task_files import copy_task_files  # task_files → tasks
-
             await copy_task_files(self.db, self.settings or get_settings(), old, task)
         await bus.emit(
             self.db,
@@ -481,9 +480,6 @@ class TaskService:
         """The owner's pictures for a message to ``task``, checked against its folder."""
         if not paths:
             return []
-        from app.services.task_pictures import picture_paths
-        from app.services.workspaces import workspace_dir, workspace_for_task
-
         settings = self.settings or get_settings()
         workspace = await workspace_for_task(self.db, settings, task.id)
         root = workspace_dir(settings, workspace.id)
@@ -558,7 +554,7 @@ async def after_cancel(db: AsyncSession, queue: TaskEnqueuer | None, user_id: uu
     are free move on; the freed agent takes the next task waiting in line for it — now, not
     at the next sweep."""
     from app.agents import waiting
-    from app.agents.team import after_change  # team → tasks at import time
+    from app.agents.team_sweep import after_change  # team_sweep → tasks at import time
     from app.orchestrator import scheduler  # scheduler → tasks at import time
 
     await after_change(db, queue, user_id)

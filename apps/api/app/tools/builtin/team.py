@@ -5,7 +5,8 @@
   task; this run stops without holding a worker and continues with the answer.
 * ``agent_tell`` (write) — a one-way note (with workspace files) for the colleague's next run.
 
-Who may talk to whom, the limits and the waiting mechanics live in ``app/agents/team.py``.
+Who may talk to whom and the limits live in ``app/agents/team_contacts.py``, the waiting
+mechanics in ``app/agents/team.py``.
 The scope check refuses a contact the rules do not allow (stored as a ``refused`` message and
 audited) before any approval is asked for.
 """
@@ -14,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.agents import team
+from app.agents import team, team_contacts, team_delivery
 from app.agents.engine import agent_is_busy
 from app.models.agent import Agent
 from app.models.task import Task
@@ -52,7 +53,7 @@ class AgentsList(BaseTool):
         async with ctx.sessionmaker() as db:
             me = await db.get(Agent, ctx.agent.id)
             assert me is not None
-            people = await team.colleagues(db, me)
+            people = await team_contacts.colleagues(db, me)
         if not people:
             return ToolOutput("You have no colleagues you may contact.")
         lines = ["Colleagues you may contact:"]
@@ -72,19 +73,19 @@ async def _receiver(ctx: ToolContext, ref: str, message_type: str) -> Agent:
     async with ctx.sessionmaker() as db:
         me = await db.get(Agent, ctx.agent.id)
         assert me is not None
-        receiver = await team.find_agent(db, me, ref)
+        receiver = await team_contacts.find_agent(db, me, ref)
         if receiver is None:
             raise ScopeError(f"there is no colleague named '{ref}' (see agents_list)")
         try:
-            problem = team.contact_problem(me, receiver)
+            problem = team_contacts.contact_problem(me, receiver)
             if problem:
-                raise team.Refused(problem)
+                raise team_contacts.Refused(problem)
             if message_type == "request":
                 task = await db.get(Task, ctx.task_id)
                 assert task is not None
-                await team.check_ask(db, ctx.settings, me, task, receiver)
-        except team.Refused as refused:
-            await team.record_refusal(
+                await team_contacts.check_ask(db, ctx.settings, me, task, receiver)
+        except team_contacts.Refused as refused:
+            await team_contacts.record_refusal(
                 db,
                 sender=me,
                 receiver=receiver,
@@ -101,7 +102,7 @@ async def _receiver(ctx: ToolContext, ref: str, message_type: str) -> Agent:
 async def _check_files(ctx: ToolContext, args: dict[str, Any]) -> None:
     paths = [str(p) for p in args.get("files") or []]
     if paths:
-        team.file_refs(ctx.settings, await ctx.workspace(), paths)
+        team_delivery.file_refs(ctx.settings, await ctx.workspace(), paths)
 
 
 class AgentAsk(BaseTool):
@@ -126,8 +127,8 @@ class AgentAsk(BaseTool):
     )
 
     async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
-        team.check_text(ctx.settings, "request", str(args["request"]))
-        team.check_text(ctx.settings, "context", str(args.get("context") or ""))
+        team_delivery.check_text(ctx.settings, "request", str(args["request"]))
+        team_delivery.check_text(ctx.settings, "context", str(args.get("context") or ""))
         await _check_files(ctx, args)
         await _receiver(ctx, str(args["agent"]), "request")
 
@@ -167,7 +168,7 @@ class AgentTell(BaseTool):
     )
 
     async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
-        team.check_text(ctx.settings, "message", str(args["message"]))
+        team_delivery.check_text(ctx.settings, "message", str(args["message"]))
         await _check_files(ctx, args)
         await _receiver(ctx, str(args["agent"]), "note")
 

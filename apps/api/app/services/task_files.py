@@ -26,22 +26,21 @@ from app.services.audit import AuditService
 from app.services.files import FileStore, receive_upload
 from app.services.images import ImageNotUsable, make_model_copy
 from app.services.task_pictures import MODEL_TYPES
-from app.services.tasks import TaskService
 from app.services.workspaces import workspace_dir, workspace_for_task
-from app.tasks.queue import TaskEnqueuer
 
 INBOX = "inbox"
 
 
 async def receive_task_file(
     db: AsyncSession,
-    queue: TaskEnqueuer | None,
     settings: Settings,
     user_id: uuid.UUID,
     task_id: uuid.UUID,
     request: Request,
 ) -> TaskFileOut:
-    task = await TaskService(db, queue).get(user_id, task_id)
+    task = await db.get(Task, task_id)
+    if task is None or task.user_id != user_id:
+        raise NotFound("Task not found.")
     if TaskStatus(task.status) in TERMINAL_TASK and task.parent_task_id is not None:
         # a finished task takes files for the reply that continues it (in the same folder);
         # a finished part is continued through its whole task
