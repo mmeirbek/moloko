@@ -56,7 +56,10 @@ else
   infrastructure/scripts/init-env.sh --add-missing
 fi
 env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- || true; }
-if [[ "$(env_value PUSH_CONTACT)" == *"moloko.invalid"* || -z "$(env_value PUSH_CONTACT)" ]]; then
+# Apple refuses a placeholder push contact; the backend then sends the site's https address
+# from WEBAUTHN_ORIGINS instead (app/push/webpush.py), so only warn when there is neither.
+if [[ ( "$(env_value PUSH_CONTACT)" == *"moloko.invalid"* || -z "$(env_value PUSH_CONTACT)" ) \
+  && "$(env_value WEBAUTHN_ORIGINS)" != *"https://"* ]]; then
   warn "PUSH_CONTACT не задан: push-уведомления на iPhone не придут. Впишите в .env: PUSH_CONTACT=mailto:ваш@адрес"
 fi
 backup_dir="$(env_value BACKUP_DIR)"
