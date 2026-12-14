@@ -592,6 +592,16 @@ GitHub: токен из **Настройки → Интеграции → GitHub
 Другой способ: на любом компьютере с Claude Code выполните `claude setup-token` и запишите токен в `.env` как `CLAUDE_CODE_OAUTH_TOKEN=…`, затем `docker compose up -d claude-code`. Этот токен получает только контейнер `claude-code`.
 
 Что важно: вход хранится только в томе `claude-code-home` и не попадает в резервные копии (после восстановления войдите заново); moloko его не видит и не хранит. Задачи идут по одной и расходуют лимиты вашей подписки. Агенту дан полный доступ внутри контейнера (режим `bypassPermissions`), поэтому модель Claude Code (как и Codex) можно выбрать только агенту с **полным доступом**; контейнер — песочница: без Docker-сокета и базы, только папки задач. Если вход истёк, карточка покажет «Вход истёк» — войдите заново той же командой. Выйти: кнопка «Выйти» в карточке или `docker compose exec claude-code claude auth logout`. Выключить совсем: `CLAUDE_CODE_URL=` в `.env`.
+### Выход в интернет Codex и Claude Code
+
+Контейнеры `codex` и `claude-code` (и все команды, которые запускает CLI) выходят в интернет только через сервис `egress-cli`: только публичные адреса и порты 80/443. Домашняя сеть, Tailscale, другие контейнеры и сам сервер для них закрыты; moloko (git и инструменты) они достают напрямую. По умолчанию открыт любой публичный сайт. Чтобы оставить только нужные, перечислите их в `.env` (`*.example.org` — его поддомены; тогда только HTTPS) и выполните `docker compose up -d egress-cli`:
+
+```bash
+CLI_EGRESS_HOSTS=chatgpt.com,auth.openai.com,api.anthropic.com,platform.claude.com,registry.npmjs.org,pypi.org,files.pythonhosted.org
+```
+
+`chatgpt.com` и `auth.openai.com` нужны Codex, `api.anthropic.com` и `platform.claude.com` — Claude Code, остальные — для `npm` и `pip` в задачах. Что было закрыто, видно в `docker compose logs egress-cli` (там только адреса сайтов и объёмы).
+
 ## 8e. Шахматы (по желанию)
 
 Разбор партий с lichess и chess.com делает движок **Stockfish** на этом сервере (сервис `chess`). По умолчанию он выключен: без него ничего шахматного не запускается.

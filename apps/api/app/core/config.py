@@ -499,6 +499,9 @@ class Settings(BaseSettings):
     claude_code_models: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["sonnet", "opus", "haiku", "fable"]
     )
+    # The `codex` and `claude-code` services reach only these hosts (HTTPS, through the
+    # `egress-cli` proxy, which gets the same list); empty = any public host.
+    cli_egress_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     # --- Chess (optional service `chess`, COMPOSE_PROFILES=chess). Unset CHESS_URL = off.
     chess_url: str | None = None
@@ -683,6 +686,7 @@ class Settings(BaseSettings):
         "chat_recall_types",
         "tts_local_languages",
         "claude_code_models",
+        "cli_egress_hosts",
         "chess_analyse_speeds",
         mode="before",
     )
