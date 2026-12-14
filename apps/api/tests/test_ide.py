@@ -186,3 +186,41 @@ async def test_a_budget_alert_of_an_ide_question_reaches_the_clients_live(
     await pubsub.aclose()  # type: ignore[no-untyped-call]
     await redis.aclose()
     assert "budget.warning" in published
+
+
+async def test_an_ide_question_reads_memory_as_data_in_its_message(
+    app: FastAPI, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Like the chat: the owner's memory opens the question as fenced data, never the system."""
+    from app.memory.context import HEADER
+    from app.providers import mock_provider
+    from app.providers.base import ChatRequest, ChatResult
+
+    seen: list[ChatRequest] = []
+
+    def capture(req: ChatRequest) -> ChatResult | None:
+        seen.append(req)
+        return None
+
+    monkeypatch.setattr(mock_provider, "_handlers", [capture])
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        resp = await client.post(
+            "/api/v1/memories",
+            json={
+                "memory_type": "user",
+                "title": "Stack",
+                "content": "Uses FastAPI",
+                "pinned": True,
+            },
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 201, resp.text
+        token = (await new_token(client))["token"]
+    async with make_client(app) as ide:
+        resp = await ide.post("/api/v1/ide/ask", json={"question": "hello"}, headers=bearer(token))
+        assert resp.status_code == 200, resp.text
+    question = seen[-1].messages[-1]
+    assert question.role == "user" and question.content.endswith("hello")
+    assert HEADER in question.content and "Uses FastAPI" in question.content
+    assert "Uses FastAPI" not in (seen[-1].system or "")
