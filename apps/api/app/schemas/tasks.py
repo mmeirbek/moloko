@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -51,6 +52,10 @@ class TurnOut(BaseModel):
     error_code: str | None
     started_at: datetime | None
     finished_at: datetime | None
+
+
+class TaskCostOut(BaseModel):
+    cost_usd: Decimal = Field(description="What the task's run cost so far (the usage ledger).")
 
 
 class CheckpointOut(BaseModel):

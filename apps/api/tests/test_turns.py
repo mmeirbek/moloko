@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
-from app.models import AgentTurn, Task, ToolCall, User
+from app.models import AgentTurn, Task, ToolCall, UsageRecord, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.providers.base import ToolCall as ModelToolCall
@@ -139,3 +140,27 @@ async def test_failed_run_closes_its_turn_as_failed(
         await executor_for(app).execute(uuid.UUID(task_id))
     turns = await turns_of(app, task_id)
     assert [(t.status, t.error_code) for t in turns] == [("failed", "provider_auth_failed")]
+
+
+async def test_task_cost_follows_the_usage_ledger(
+    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ledger is the one record of spend: when ``reprice-usage`` prices a run's calls
+    afterwards, the task shows that price."""
+    monkeypatch.setattr(mock_provider, "_handlers", [tool_then_answer])
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        agent = await create_agent(client)
+        task_id = (await run_agent(client, agent["id"], "Two turns")).json()["task"]["id"]
+        await executor_for(app).execute(uuid.UUID(task_id))
+        async with app.state.db.sessionmaker() as db:
+            task = await db.get(Task, uuid.UUID(task_id))
+            assert task is not None
+            await db.execute(
+                update(UsageRecord)
+                .where(UsageRecord.run_id == task.run_id)
+                .values(cost_usd=Decimal("0.21"), cost_basis="backfill")
+            )
+            await db.commit()
+        body = (await client.get(f"/api/v1/tasks/{task_id}/cost")).json()
+    assert Decimal(body["cost_usd"]) == Decimal("0.42")

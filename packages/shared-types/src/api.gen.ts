@@ -3230,6 +3230,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/{task_id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the task's run cost */
+        get: operations["task_cost_api_v1_tasks__task_id__cost_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{task_id}/events": {
         parameters: {
             query?: never;
@@ -8632,6 +8649,14 @@ export interface components {
             instruction?: string | null;
             /** Pictures */
             pictures?: string[];
+        };
+        /** TaskCostOut */
+        TaskCostOut: {
+            /**
+             * Cost Usd
+             * @description What the task's run cost so far (the usage ledger).
+             */
+            cost_usd: string;
         };
         /** TaskCreate */
         TaskCreate: {
@@ -16264,6 +16289,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_cost_api_v1_tasks__task_id__cost_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskCostOut"];
                 };
             };
             /** @description Validation Error */

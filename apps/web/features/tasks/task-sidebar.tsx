@@ -18,7 +18,7 @@ import { useShowInConversation } from "@/features/chat/chat-frame";
 import { canContinue } from "@/features/tasks/task-control";
 import { TaskCheckpoints } from "@/features/tasks/task-checkpoints";
 import { TaskWorkspace, usePendingApprovals } from "@/features/tasks/tool-calls";
-import { agentKeys, retryTask, taskKeys, taskTurns } from "@/lib/api/agents";
+import { agentKeys, retryTask, taskCost, taskKeys, taskTurns } from "@/lib/api/agents";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
@@ -74,13 +74,14 @@ function useWhere(taskIds: string[], status: string) {
   return { repos, sites, commands };
 }
 
-/** The model the turns used and what they cost, summed (the run's own usage when no turns). */
+/** The model the turns used and their tokens (the run's own usage when no turns); the cost from the ledger. */
 function useSpend(taskId: string, status: string) {
   const turns = useQuery({ queryKey: [...taskKeys.turns(taskId), status], queryFn: ({ signal }) => taskTurns(taskId, signal) });
+  const spent = useQuery({ queryKey: [...taskKeys.cost(taskId), status], queryFn: ({ signal }) => taskCost(taskId, signal) });
   const list = turns.data ?? [];
   const models = [...new Set(list.map((x) => x.model).filter((m): m is string => Boolean(m)))];
   const tokens = list.reduce((n, x) => n + Number(x.usage?.input_tokens ?? 0) + Number(x.usage?.output_tokens ?? 0), 0);
-  const cost = list.reduce((n, x) => n + Number(x.cost_usd ?? 0), 0);
+  const cost = Number(spent.data?.cost_usd ?? 0);
   const count = (status: string) => list.filter((x) => x.status === status).length;
   return { models, tokens, cost, turns: list.length, failed: count("failed"), interrupted: count("interrupted") };
 }

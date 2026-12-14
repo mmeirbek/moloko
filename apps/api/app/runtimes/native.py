@@ -818,9 +818,6 @@ class NativeRuntime:
             )
             for key in ("cache_write_tokens", "cache_read_tokens"):
                 usage[key] = usage.get(key, 0) + (getattr(result.usage, key) or 0)
-            cost = estimate_cost(target, result.usage)
-            if cost is not None:
-                usage["cost_usd"] = float(usage.get("cost_usd", 0.0)) + float(cost)
             run.usage = usage
             from app.services import usage as ledger
 
@@ -857,7 +854,7 @@ class NativeRuntime:
                     "input_tokens": result.usage.input_tokens,
                     "output_tokens": result.usage.output_tokens,
                 },
-                cost=cost,
+                cost=estimate_cost(target, result.usage),
             )
             if task is not None:
                 await raise_task_progress(
