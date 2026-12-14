@@ -568,3 +568,28 @@ async def test_every_agent_may_use_the_history_tools_without_allowing_them(
     flags = {t["name"]: t["always_allowed"] for t in tools}
     assert flags["work_search"] and flags["work_read"] and not flags["fs_read"]
     assert next(t for t in tools if t["name"] == "work_read")["category"] == "read"
+
+
+async def test_the_offline_mock_reads_markers_only_from_the_task_not_its_recent_work(
+    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recent work opens the first message; a [[mock:…]] marker of an earlier task in it must
+    not script the next task (the E2E's direct question was planned as the earlier laptops)."""
+    from app.orchestrator.mock_script import scripted as orchestrator_script
+
+    monkeypatch.setattr(mock_provider, "_handlers", [orchestrator_script])
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        ids = []
+        for text in ("Compare laptops [[mock:plan:2]]", "What time zone is Almaty in?"):
+            resp = await client.post(
+                "/api/v1/runs",
+                json={"title": text, "description": text},
+                headers=await csrf_headers(client),
+            )
+            assert resp.status_code == 200, resp.text
+            ids.append(uuid.UUID(resp.json()["task"]["id"]))
+            await drain(app, queue)
+    async with app.state.db.sessionmaker() as db:
+        second = await db.get(Task, ids[1])
+    assert second is not None and (second.result or "").startswith("Direct answer:")

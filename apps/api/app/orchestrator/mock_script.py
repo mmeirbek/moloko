@@ -22,7 +22,7 @@ import re
 
 from app.orchestrator.prompts import PROTOCOL_PLAN, PROTOCOL_SYNTHESIS
 from app.providers.base import ChatRequest, ChatResult, Usage
-from app.providers.mock_provider import last_user_text, register_scripted_handler
+from app.providers.mock_provider import last_user_text, own_text, register_scripted_handler
 
 _PLAN = re.compile(r"\[\[mock:plan:(\d+)\]\]")
 _FAIL = re.compile(r"\[\[mock:failpart:(\d+)\]\]")
@@ -99,7 +99,7 @@ def _plan(task_text: str, already_retried: bool) -> str:
 def scripted(req: ChatRequest) -> ChatResult | None:
     system = req.system or ""
     if PROTOCOL_PLAN in system:
-        first = next((m.content for m in req.messages if m.role == "user"), "")
+        first = next((own_text(m.content) for m in req.messages if m.role == "user"), "")
         retried = sum(1 for m in req.messages if m.role == "user") > 1
         return ChatResult(text=_plan(first, retried), usage=Usage(10, 10), stop_reason="end_turn")
     if PROTOCOL_SYNTHESIS in system:
