@@ -851,17 +851,26 @@ class AgentService:
             )
         return await self.tasks.start(user_id, task.id)
 
-    async def _current_task(self, agent: Agent) -> Task | None:
-        return await lock_task(self.db, agent.current_task_id) if agent.current_task_id else None
+    async def _lock_with_task(self, agent_id: uuid.UUID) -> tuple[Agent, Task | None]:
+        """The agent and its current task, both locked — the task first (engine.py: lock
+        order). An agent that took another task in between is looked up again."""
+        while True:
+            task_id = (
+                await self.db.execute(select(Agent.current_task_id).where(Agent.id == agent_id))
+            ).scalar_one_or_none()
+            task = await lock_task(self.db, task_id) if task_id else None
+            agent = await lock_agent(self.db, agent_id)
+            if agent.current_task_id == task_id:
+                return agent, task
+            await self.db.rollback()
 
     async def pause(self, user_id: uuid.UUID, agent_id: uuid.UUID) -> Agent:
-        agent = await lock_agent(self.db, agent_id)
+        agent, task = await self._lock_with_task(agent_id)
         if agent.user_id != user_id:
             raise NotFound("Agent not found.")
         if AgentStatus(agent.status) not in ACTIVE_AGENT:
             raise InvalidTransition("Only a working agent can be paused.")
         await set_agent_status(self.db, agent, AgentStatus.PAUSED, reason="paused_by_user")
-        task = await self._current_task(agent)
         # A task waiting for an approval keeps waiting for it; once answered, the worker parks
         # it as paused too (executor._claim) until resume.
         if task is not None and TaskStatus(task.status) in (TaskStatus.RUNNING, TaskStatus.QUEUED):
@@ -881,10 +890,9 @@ class AgentService:
 
     async def resume(self, user_id: uuid.UUID, agent_id: uuid.UUID) -> Agent:
         await ensure_engine_running(self.db, user_id)
-        agent = await lock_agent(self.db, agent_id)
+        agent, task = await self._lock_with_task(agent_id)
         if agent.user_id != user_id:
             raise NotFound("Agent not found.")
-        task = await self._current_task(agent)
         if AgentStatus(agent.status) == AgentStatus.PAUSED:
             await set_agent_status(
                 self.db,
@@ -914,10 +922,9 @@ class AgentService:
         return agent
 
     async def stop(self, user_id: uuid.UUID, agent_id: uuid.UUID) -> Agent:
-        agent = await lock_agent(self.db, agent_id)
+        agent, task = await self._lock_with_task(agent_id)
         if agent.user_id != user_id:
             raise NotFound("Agent not found.")
-        task = await self._current_task(agent)
         if task is not None and TaskStatus(task.status) not in (
             TaskStatus.COMPLETED,
             TaskStatus.FAILED,

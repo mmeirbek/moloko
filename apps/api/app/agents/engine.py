@@ -55,6 +55,10 @@ def run_payload(run: AgentRun) -> dict[str, Any]:
 
 
 # --- loading with row locks ---------------------------------------------------------
+# Lock order: a transaction that locks several of these rows takes them task → agent → run,
+# and a plan's task (and run) before its parts. Two transactions that take the same rows in
+# opposite orders deadlock; PostgreSQL then aborts one, which ends a healthy run as failed.
+# Code that starts from an agent looks its task up first (services/agents.py).
 
 
 async def lock_task(db: AsyncSession, task_id: uuid.UUID) -> Task:
@@ -114,6 +118,33 @@ async def set_agent_status(
             "reason": reason,
             "agent": agent_payload(agent),
         },
+    )
+
+
+async def reserve_agent(
+    db: AsyncSession, agent: Agent, task: Task, *, run_id: uuid.UUID | None = None
+) -> None:
+    """The agent (row locked) takes ``task``: the clients see it busy from now on, also while
+    the run still waits for a worker — or a second "Start" in that window is refused as busy.
+    ``run_id``: an Orchestrator's root run of everything it delegates."""
+    changed = []
+    if agent.current_task_id != task.id:
+        agent.current_task_id = task.id
+        changed.append("current_task_id")
+    if run_id is not None and agent.run_id != run_id:
+        agent.run_id = run_id
+        changed.append("run_id")
+    if not changed:
+        return
+    agent.updated_at = utcnow()
+    await emit(
+        db,
+        user_id=agent.user_id,
+        type="agent.updated",
+        agent_id=agent.id,
+        task_id=task.id,
+        run_id=task.run_id,
+        payload={"changed": changed, "agent": agent_payload(agent)},
     )
 
 
@@ -248,6 +279,19 @@ def agent_is_busy(agent: Agent) -> bool:
     return agent.current_task_id is not None or AgentStatus(agent.status) in ACTIVE_AGENT | {
         AgentStatus.PAUSED
     }
+
+
+async def requeue_interrupted(db: AsyncSession, task: Task, run: AgentRun, reason: str) -> bool:
+    """A run cut off by a worker restart or shutdown (task and run locked): back to ``queued``
+    to resume from its checkpoint — unless an operation with side effects was in flight, which
+    is never repeated by itself (``hold_unknown_outcome``). An agent CLI's turn with a session
+    to go on in counts as resumable. Returns True when the task is held for the owner."""
+    in_flight = (run.state or {}).get("in_flight")
+    if in_flight and in_flight.get("side_effects") and not in_flight.get("resumable"):
+        await hold_unknown_outcome(db, task, run, in_flight)
+        return True
+    await set_task_status(db, task, TaskStatus.QUEUED, reason=reason, run=run)
+    return False
 
 
 async def hold_unknown_outcome(

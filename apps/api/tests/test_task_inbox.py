@@ -4,6 +4,7 @@ work and reads them when it plans and merges; files land in the task's workspace
 
 from __future__ import annotations
 
+import re
 import uuid
 from pathlib import Path
 
@@ -54,7 +55,7 @@ async def test_a_note_to_a_task_in_line_is_read_before_its_first_step(
 
     done = await task_of(tool_app, second)
     assert done.status == "completed" and "pending_inbox" not in done.extra
-    [first_step] = [r for r in seen if r.messages[0].content.startswith("# Task: Two")]
+    [first_step] = [r for r in seen if re.search(r"^# Task: Two", r.messages[0].content, re.M)]
     assert "Message from the owner" in texts(first_step)
     assert "Use short words" in texts(first_step) and "And add a title" in texts(first_step)
 
@@ -114,7 +115,7 @@ async def test_a_note_to_the_orchestrator_reaches_its_plan_its_parts_and_its_mer
     assert (await task_of(tool_app, task_id)).status == "completed"
     [plan] = [r for r in seen if PROTOCOL_PLAN in (r.system or "")]
     assert "Keep it in Russian" in texts(plan) and "Mention the price" not in texts(plan)
-    part_steps = [r for r in seen if r.messages[0].content.startswith("# Task: Part")]
+    part_steps = [r for r in seen if re.search(r"^# Task: Part", r.messages[0].content, re.M)]
     assert part_steps and all("Mention the price" in texts(r) for r in part_steps)
     merge = seen[-1]
     assert "Mention the price" in texts(merge) and "Keep it in Russian" not in texts(merge)

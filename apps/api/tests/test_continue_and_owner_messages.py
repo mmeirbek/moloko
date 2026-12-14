@@ -4,6 +4,7 @@ message is read once, before the agent's next step, also after an approval wait.
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -117,7 +118,7 @@ async def test_a_task_that_never_ran_is_continued_as_a_plain_retry(
         )
         assert again.status_code == 409
     assert (await task_of(tool_app, resp.json()["id"])).status == "completed"
-    assert seen[0].messages[0].content.startswith("# Task: Quick one")
+    assert re.search(r"^# Task: Quick one", seen[0].messages[0].content, re.M)
 
 
 async def test_the_owner_writes_to_a_working_agent(

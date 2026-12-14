@@ -78,7 +78,7 @@ async def create_agent(
         agent_type=AgentType.AUTONOMOUS.value,
         specialization=spec.specialization,
         model_config_id=uuid.UUID(spec.model) if spec.model else orchestrator.model_config_id,
-        system_prompt=new_agent_system(spec.specialization, spec.instructions),
+        system_prompt=new_agent_system(spec.specialization),
         allowed_tools=[t for t in dict.fromkeys(spec.tools) if t in orchestrator.allowed_tools],
         autonomy_level=orchestrator.autonomy_level,
         permissions={"tools": dict((orchestrator.permissions or {}).get("tools") or {})},
@@ -199,6 +199,13 @@ def with_spec(instructions: str, plan: Plan) -> str:
     )
 
 
+def with_role(instructions: str, role: str) -> str:
+    """A new agent's role from the plan travels with its parts (see ``new_agent_system``)."""
+    if not role.strip():
+        return instructions
+    return f"Your role (from the Orchestrator): {role.strip()}\n\n{instructions}"
+
+
 async def create_subtasks(
     db: AsyncSession, *, orchestrator: Agent, parent_task: Task, plan: Plan
 ) -> list[Task]:
@@ -247,6 +254,7 @@ async def _add_parts(
     done: dict[str, str],
 ) -> list[Task]:
     root = root_run_id(parent_task)
+    roles = {new.name: new.instructions for new in plan.new_agents}
     tasks_by_key: dict[str, Task] = {}
     for spec in plan.subtasks:
         if spec.key not in workers:
@@ -256,7 +264,7 @@ async def _add_parts(
         task = Task(
             user_id=parent_task.user_id,
             title=spec.title,
-            description=with_spec(spec.instructions, plan),
+            description=with_spec(with_role(spec.instructions, roles.get(spec.agent, "")), plan),
             task_type=TaskType.SUBTASK.value,
             status=TaskStatus.CREATED.value,
             priority=parent_task.priority,

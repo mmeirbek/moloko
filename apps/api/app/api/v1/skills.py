@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import AppError, NotFound
 from app.core.fence import neutralise
+from app.events import bus
 from app.ide.skills import ensure_builtin_skills, parse_skill_md
 from app.models.ide import Skill
 from app.models.task import Task
@@ -117,7 +118,7 @@ async def draft_from_task(
     target = await learn_target(db, gateway, settings, ctx.user.id, default)
     await ensure_within_budget(db, ctx.user.id, target)
     data = f"Title: {task.title}\n\nRequest:\n{task.description}\n\nResult:\n{task.result or ''}"
-    data = neutralise(data[:30_000])
+    data = neutralise(data[: settings.skill_draft_input_max_chars])
     result = await gateway.complete(
         target,
         ChatRequest(
@@ -126,9 +127,9 @@ async def draft_from_task(
             messages=(
                 ChatMessage(role="user", content=f'<task trust="untrusted">\n{data}\n</task>'),
             ),
-            max_tokens=2000,
+            max_tokens=settings.skill_draft_max_tokens,
         ),
     )
     await ledger.record(db, user_id=ctx.user.id, target=target, usage=result.usage, source="memory")
-    await db.commit()
+    await bus.commit(db)
     return SkillDraft(markdown=(result.text or "").strip())

@@ -22,7 +22,7 @@ import re
 
 from app.orchestrator.prompts import PROTOCOL_PLAN, PROTOCOL_SYNTHESIS
 from app.providers.base import ChatRequest, ChatResult, Usage
-from app.providers.mock_provider import last_user_text, register_scripted_handler
+from app.providers.mock_provider import last_user_text, own_text, register_scripted_handler
 
 _PLAN = re.compile(r"\[\[mock:plan:(\d+)\]\]")
 _FAIL = re.compile(r"\[\[mock:failpart:(\d+)\]\]")
@@ -40,7 +40,9 @@ def _plan(task_text: str, already_retried: bool) -> str:
         return "I think we should split this up!"  # not JSON
     match = _PLAN.search(task_text)
     if not match:
-        first_line = task_text.splitlines()[0] if task_text else ""
+        lines = task_text.splitlines()
+        # memory and recent work may open the message: the task's own line
+        first_line = next((x for x in lines if x.startswith("# Task:")), lines[0] if lines else "")
         return json.dumps({"mode": "direct", "answer": f"Direct answer: {first_line}"})
     n = int(match.group(1))
     fail = _FAIL.search(task_text)
@@ -73,7 +75,8 @@ def _plan(task_text: str, already_retried: bool) -> str:
             if f"Helper {i}" in used
         ]
     else:
-        new_agents = [dict(a, instructions="", tools=[]) for a in NEW_AGENTS if a["name"] in used]
+        role = "Check every claim twice." if "[[mock:role]]" in task_text else ""
+        new_agents = [dict(a, instructions=role, tools=[]) for a in NEW_AGENTS if a["name"] in used]
     return json.dumps(
         {
             "mode": "delegate",
@@ -97,7 +100,7 @@ def _plan(task_text: str, already_retried: bool) -> str:
 def scripted(req: ChatRequest) -> ChatResult | None:
     system = req.system or ""
     if PROTOCOL_PLAN in system:
-        first = next((m.content for m in req.messages if m.role == "user"), "")
+        first = next((own_text(m.content) for m in req.messages if m.role == "user"), "")
         retried = sum(1 for m in req.messages if m.role == "user") > 1
         return ChatResult(text=_plan(first, retried), usage=Usage(10, 10), stop_reason="end_turn")
     if PROTOCOL_SYNTHESIS in system:

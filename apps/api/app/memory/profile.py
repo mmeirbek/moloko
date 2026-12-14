@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.fence import neutralise
+from app.events import bus
 from app.memory.help import HELP_RULE, active_rules, render_rules
 from app.memory.learn import current_user_facts, learning_enabled
 from app.models.memory import Memory
@@ -390,7 +391,7 @@ async def consolidate(
             if write_block(db, blocks[key], content, by="moloko", settings=settings):
                 changed.append(key)
         await _set_last_at(db, user_id, now)
-        await db.commit()
+        await bus.commit(db)
     return changed
 
 

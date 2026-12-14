@@ -54,6 +54,7 @@ from app.runtimes.native import (
     owner_note,
     task_pictures,
     task_prompt,
+    with_context,
 )
 from app.schemas.chat import MessageOut
 from app.services.task_pictures import refs
@@ -79,9 +80,9 @@ def _plan_of(stored: dict[str, Any] | None) -> Plan:
 
 
 def with_owner_context(system: str, setup: RunSetup) -> str:
-    """The Orchestrator's protocol prompt, then the owner's form of address (an
-    instruction), then saved memory (data, always last)."""
-    return "\n\n".join(p for p in (system, setup.address, setup.memory) if p)
+    """The Orchestrator's protocol prompt, then the owner's form of address (an instruction).
+    Saved memory is data: it opens the conversation (``_call``)."""
+    return "\n\n".join(p for p in (system, setup.address) if p)
 
 
 class OrchestratorRuntime(NativeRuntime):
@@ -118,7 +119,7 @@ class OrchestratorRuntime(NativeRuntime):
         await self._ensure_working(ctx)
         request = ChatRequest(
             model=setup.target.model,
-            messages=await self._with_pictures(ctx, transcript, {}),
+            messages=await self._with_pictures(ctx, with_context(transcript, setup.memory), {}),
             system=system,
             max_tokens=ctx.settings.agent_max_output_tokens,
         )
@@ -220,8 +221,8 @@ class OrchestratorRuntime(NativeRuntime):
         from app.orchestrator.plan_approval import PLAN_APPROVAL
 
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
@@ -283,8 +284,8 @@ class OrchestratorRuntime(NativeRuntime):
 
     async def _delegate(self, ctx: RunContext, plan: Plan) -> None:
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
@@ -299,8 +300,8 @@ class OrchestratorRuntime(NativeRuntime):
         """The saved plan of the attempt this one continues: its finished parts are kept (their
         results go to this run's merge), the others run again. False: nothing to redo."""
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return True

@@ -1717,6 +1717,21 @@
         "title": "AnswerUndoOut",
         "type": "object"
       },
+      "ApprovalArgsOut": {
+        "description": "The exact arguments an approval is bound to (the card shows them shortened).",
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          }
+        },
+        "required": [
+          "args"
+        ],
+        "title": "ApprovalArgsOut",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "additionalProperties": false,
         "properties": {
@@ -1765,6 +1780,11 @@
             "additionalProperties": true,
             "title": "Args",
             "type": "object"
+          },
+          "args_shortened": {
+            "default": false,
+            "title": "Args Shortened",
+            "type": "boolean"
           },
           "category": {
             "title": "Category",
@@ -16689,6 +16709,49 @@
           }
         },
         "summary": "Approve this ONE operation",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/v1/approvals/{approval_id}/args": {
+      "get": {
+        "operationId": "approval_args_api_v1_approvals__approval_id__args_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "approval_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Approval Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalArgsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The whole arguments of a request (the card shortens long ones)",
         "tags": [
           "approvals"
         ]
