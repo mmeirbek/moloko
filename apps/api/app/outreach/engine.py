@@ -407,7 +407,7 @@ async def heartbeat(
         model=target.model,
         system=system,
         messages=(ChatMessage(role="user", content=data.text or "(nothing known yet)"),),
-        max_tokens=600,
+        max_tokens=settings.outreach_check_max_tokens,
     )
     result = await gateway.complete(target, request)
     async with sessionmaker() as db:
@@ -460,7 +460,7 @@ async def digest(
             "{weekday}", local.strftime("%A")
         ),
         messages=(ChatMessage(role="user", content=data.text or "(nothing known yet)"),),
-        max_tokens=1200,
+        max_tokens=settings.outreach_digest_max_tokens,
     )
     result = await gateway.complete(target, request)
     async with sessionmaker() as db:

@@ -106,16 +106,15 @@ async def session_log(
     await memories.require_learning(user.id)  # before the model call: nothing to pay for
     default = await gateway.resolve(db, user.id, None)
     target = await learn_target(db, gateway, settings, user.id, default)
+    transcript = body.transcript[-settings.ide_session_input_max_chars :]
     await ensure_within_budget(db, user.id, target)
     result = await gateway.complete(
         target,
         ChatRequest(
             model=target.model,
             system=SESSION_INSTRUCTIONS,
-            messages=(
-                ChatMessage(role="user", content=fence("session", body.transcript[-20_000:])),
-            ),
-            max_tokens=600,
+            messages=(ChatMessage(role="user", content=fence("session", transcript)),),
+            max_tokens=settings.ide_session_max_tokens,
         ),
     )
     await ledger.record(db, user_id=user.id, target=target, usage=result.usage, source="memory")
