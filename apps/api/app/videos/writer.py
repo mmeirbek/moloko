@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.fence import neutralise
 from app.events import bus
 from app.ide.skills import skill_guides
 from app.memory.context import build_owner_context
@@ -142,7 +143,7 @@ def render_input(project: VideoProject, owner: str) -> str:
     if owner:
         parts.append(f"<owner>\n{owner}\n</owner>")
     idea = project.idea.strip() or project.title
-    parts.append(f"<idea>\n{idea}\n</idea>")
+    parts.append(f"<idea>\n{neutralise(idea)}\n</idea>")
     return "\n\n".join(parts)
 
 

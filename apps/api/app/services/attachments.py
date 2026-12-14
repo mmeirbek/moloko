@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from app.core.config import Settings
+from app.core.fence import neutralise
 from app.models.chat import Attachment
 
 TEXT, IMAGE, PDF, FILE = "text", "image", "pdf", "file"
@@ -168,9 +169,6 @@ def allocate(groups: list[list[tuple[uuid.UUID, int]]], budget: int) -> dict[uui
     return out
 
 
-_FENCE = re.compile(r"<(/?)(attachment)", re.IGNORECASE)
-
-
 def _name(a: Attachment) -> str:
     return html.escape(a.filename.replace('"', "'"), quote=False)
 
@@ -208,7 +206,7 @@ def fence(a: Attachment, shown: Shown) -> str:
         )
     text = shown.text or ""
     total = total_chars(a, shown.stored_chars)
-    body = _FENCE.sub(lambda m: "&lt;" + m.group(1) + m.group(2), text)
+    body = neutralise(text)
     cut = len(text) < total
     attrs = f' shown_chars="{len(text)}" total_chars="{total}"' if cut else ""
     if a.kind == PDF:

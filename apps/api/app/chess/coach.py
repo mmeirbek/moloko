@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.chess import analysis, review
+from app.core.fence import neutralise
 
 # --- strength ----------------------------------------------------------------------------------
 
@@ -280,10 +281,6 @@ briefly and stay on this position.
 {_COMMON}"""
 
 
-def _neutral(text: str) -> str:
-    return re.sub(r"</?position_data", lambda m: m.group(0).replace("<", "&lt;"), text)
-
-
 def _tactic_rows(title: str, tactics: list[dict[str, Any]]) -> list[str]:
     rows = []
     for t in tactics:
@@ -365,7 +362,7 @@ def position_data(
 
 
 def _fence(rows: list[str]) -> str:
-    body = _neutral("\n".join(rows))
+    body = neutralise("\n".join(rows))
     return f'<position_data trust="untrusted">\n{body}\n</position_data>'
 
 

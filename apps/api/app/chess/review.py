@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.chess.analysis import move_number
+from app.core.fence import neutralise
 
 TOP_MOMENTS = 3
 SEVERITY_RU = {"blunder": "зевок", "mistake": "ошибка", "inaccuracy": "неточность"}
@@ -121,7 +122,7 @@ def game_data(
         )
         for line in m.lines[:3]:
             rows.append(f"  engine line ({line['win']:.0f}%): {_line_text(m.ply, line['pv_san'])}")
-    body = "\n".join(rows).replace("</game_data", "&lt;/game_data")
+    body = neutralise("\n".join(rows))
     return f'<game_data trust="untrusted">\n{body}\n</game_data>'
 
 

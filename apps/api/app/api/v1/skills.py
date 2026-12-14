@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentAuth, DbSession, GatewayDep, SettingsDep
 from app.core.errors import AppError, NotFound
+from app.core.fence import neutralise
 from app.events import bus
 from app.ide.skills import ensure_builtin_skills, parse_skill_md
 from app.models.ide import Skill
@@ -117,7 +118,7 @@ async def draft_from_task(
     target = await learn_target(db, gateway, settings, ctx.user.id, default)
     await ensure_within_budget(db, ctx.user.id, target)
     data = f"Title: {task.title}\n\nRequest:\n{task.description}\n\nResult:\n{task.result or ''}"
-    data = data.replace("</task", "&lt;/task")[: settings.skill_draft_input_max_chars]
+    data = neutralise(data[: settings.skill_draft_input_max_chars])
     result = await gateway.complete(
         target,
         ChatRequest(

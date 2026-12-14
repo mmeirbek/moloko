@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.crypto import SecretBox
 from app.core.errors import AppError
+from app.core.fence import fence
 from app.events import bus, outbox
 from app.models.chat import Conversation, Message
 from app.models.event import AgentEvent, OutboxItem
@@ -104,11 +105,6 @@ async def owner_memory(db: AsyncSession, user_id: uuid.UUID, settings: Settings)
     return (await build_owner_context(db, user_id, settings, today=today)).text
 
 
-def _fence(tag: str, body: str) -> str:
-    body = body.replace(f"</{tag}", f"&lt;/{tag}").replace(f"<{tag}", f"&lt;{tag}")
-    return f'<{tag} trust="untrusted">\n{body}\n</{tag}>'
-
-
 def _excerpt(text: str | None, size: int = EXCERPT) -> str:
     text = " ".join((text or "").split())
     return text if len(text) <= size else text[: size - 1] + "…"
@@ -150,7 +146,7 @@ async def gather(
     )
     if done:
         parts.append(
-            _fence(
+            fence(
                 "work",
                 "\n".join(
                     f"- [{t.status}] {_excerpt(t.title, 120)}: "
@@ -167,7 +163,7 @@ async def gather(
         )
     ).scalar() or 0
     if pending:
-        parts.append(_fence("waiting", f"{pending} approval request(s) wait for the owner."))
+        parts.append(fence("waiting", f"{pending} approval request(s) wait for the owner."))
     if recent and conversation_id is not None:
         said = list(
             (
@@ -185,7 +181,7 @@ async def gather(
         )
         if said:
             parts.append(
-                _fence(
+                fence(
                     "recent_from_moloko",
                     "\n".join(f"- ({at:%Y-%m-%d %H:%M}) {_excerpt(c)}" for c, at in said),
                 )

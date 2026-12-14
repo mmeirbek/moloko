@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from app.core.fence import neutralise
 from app.sandbox.base import SandboxUnavailable
 from app.services.workspaces import record_changes, workspace_dir
 from app.tools.base import (
@@ -117,7 +118,7 @@ class BrowserScreenshot(BaseTool):
             )
             await db.commit()
         title, text = html_to_text(html)
-        body = text[:TEXT_LIMIT].replace("</page", "&lt;/page")
+        body = neutralise(text[:TEXT_LIMIT])
         return ToolOutput(
             f"Opened {args['url']}\nTitle: {title}\nScreenshot saved: {shot}\n\n"
             f'<page url="{args["url"][:300]}" trust="untrusted">\n{body}\n</page>'
