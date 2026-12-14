@@ -47,6 +47,8 @@ x-backend-env: &backend-env
   MAX_STEPS_PER_RUN: ${MAX_STEPS_PER_RUN:-50}
   RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-1800}
   MAX_RETRIES_PER_STEP: ${MAX_RETRIES_PER_STEP:-2}
+  WORKER_MAX_JOBS: ${WORKER_MAX_JOBS:-10}
+  WORKER_MAX_RUNS: ${WORKER_MAX_RUNS:-7}
   MAX_PARALLEL_TOOL_CALLS: ${MAX_PARALLEL_TOOL_CALLS:-3}
   APPROVAL_TTL_MINUTES: ${APPROVAL_TTL_MINUTES:-60}
   PLAN_APPROVAL_TTL_HOURS: ${PLAN_APPROVAL_TTL_HOURS:-24}
@@ -342,7 +344,7 @@ services:
     command: ["arq", "app.workers.main.WorkerSettings"]
     restart: unless-stopped
     mem_limit: ${WORKER_MEMORY:-2g}  # one service never takes the whole machine (#61)
-    pids_limit: 1024  # up to WORKER_MAX_JOBS runs, each with git and thread pools
+    pids_limit: 1024  # up to WORKER_MAX_RUNS runs, each with git and thread pools
     <<: *hardening
     read_only: true
     tmpfs:
