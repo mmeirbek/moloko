@@ -51,6 +51,12 @@ def test_programs_that_run_anything_are_never_allowed_for_good() -> None:
         "npx some-package",
         "npm publish",
         "npm --registry x publish",
+        # an option's value is not the subcommand
+        "npm --prefix dir publish",
+        "cargo --manifest-path x/Cargo.toml publish",
+        "docker --context x push img",
+        "docker compose run app sh",
+        "gh -R me/a release create v1",
         "npm exec foo",
         "twine upload dist/*",
         "uv publish",
@@ -61,6 +67,8 @@ def test_programs_that_run_anything_are_never_allowed_for_good() -> None:
     assert scopes("terminal_run", {"command": "npm ci && npm test"}) == ["npm"]
     assert scopes("terminal_run", {"command": "find . -name '*.py'"}) == ["find"]
     assert scopes("terminal_run", {"command": "git status"}) == ["git"]
+    assert scopes("terminal_run", {"command": "npm --prefix web ci"}) == ["npm"]
+    assert scopes("terminal_run", {"command": "cargo --manifest-path x test"}) == ["cargo"]
     # a rule stored before still never covers them
     agent = Agent(
         permissions={
