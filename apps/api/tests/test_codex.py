@@ -24,6 +24,7 @@ from app.codex_service import server
 from app.models import Task, User
 from app.models.agent import AgentRun, AgentTurn
 from app.models.event import AgentEvent
+from tests.cli_helpers import SANDBOX, answering_health, task_containers
 from tests.conftest import (
     OWNER_PASSWORD,
     OWNER_USERNAME,
@@ -92,6 +93,7 @@ def codex_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[st
     monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
     monkeypatch.setattr(server, "TOKEN", "secret-token")
     monkeypatch.setattr(server, "MODE", "exec")  # one `codex exec` per prompt
+    monkeypatch.setattr(server, "_one_at_a_time", server.SignInLine(tmp_path / "run.lock"))
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -207,14 +209,20 @@ async def _codex_app(
     from app.services.users import UserService
 
     original = codex_client.CodexClient.__init__
+    transport = answering_health(transport)
 
     def with_transport(self: Any, settings: Any, transport_: Any = None) -> None:
         original(self, settings, transport)
 
     monkeypatch.setattr(codex_client.CodexClient, "__init__", with_transport)
+    containers = task_containers(monkeypatch)
     app = await app_factory(
-        codex_url="http://codex.test", codex_service_token="t", workspace_root=str(tmp_path / "ws")
+        codex_url="http://codex.test",
+        codex_service_token="t",
+        workspace_root=str(tmp_path / "ws"),
+        **SANDBOX,
     )
+    app.state.task_containers = containers
     async with app.state.db.sessionmaker() as db:
         await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
     app.state.queue = RecordingQueue()
@@ -294,6 +302,10 @@ async def test_an_agent_with_a_codex_model_has_its_task_done_by_codex(
     assert call["model"] == "gpt-6-sol" and call["thread_id"] is None
     assert call["cwd"] and "Почини тесты" in call["prompt"]
     assert (tmp_path / "ws" / call["cwd"]).is_dir()  # the task's own workspace
+    # in the task's own container, which sees only that folder, removed after the run
+    containers = app.state.task_containers
+    assert containers.started == [{"kind": "codex", "workspace_id": call["cwd"]}]
+    assert len(containers.stopped) == 1
 
 
 async def test_the_owners_note_continues_the_codex_thread_and_a_plan_limit_is_named(

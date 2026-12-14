@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agents.state import MemoryType
 from app.core.config import Settings
 from app.core.fence import neutralise
+from app.events import bus
 from app.memory.episodes import (
     EpisodeOp,
     EpisodeResult,
@@ -57,8 +58,6 @@ logger = logging.getLogger("moloko.memory.learn")
 
 LEARNING_KEY = "memory_learning"
 CONTEXT_REPLY_MAX_CHARS = 1500
-# Room for facts and episodes in one JSON reply: a cut-off reply parses to nothing.
-LEARN_MAX_TOKENS = 2048
 
 LEARN_INSTRUCTIONS = """\
 You maintain a short list of lasting facts about one person, the owner of a personal AI \
@@ -677,7 +676,7 @@ async def learn_from_message(
         model=target.model,
         system=system.replace("{max_changes}", str(max_changes)),
         messages=(ChatMessage(role="user", content=text),),
-        max_tokens=LEARN_MAX_TOKENS,
+        max_tokens=settings.memory_learn_max_tokens,
     )
     response = await gateway.complete(target, request)
     changes = parse_changes(response.text or "", known=len(known_ids), max_changes=max_changes)
@@ -747,5 +746,5 @@ async def learn_from_message(
                     "rules": len(result.rules),
                 },
             )
-        await db.commit()
+        await bus.commit(db)
     return result

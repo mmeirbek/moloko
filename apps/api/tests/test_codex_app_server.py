@@ -150,6 +150,7 @@ def service(
     monkeypatch.setattr(server, "SERVER", app_server)
     monkeypatch.setattr(server, "MODE", "app-server")
     monkeypatch.setattr(server, "TOKEN", "secret-token")
+    monkeypatch.setattr(server, "_one_at_a_time", server.SignInLine(tmp_path / "run.lock"))
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"

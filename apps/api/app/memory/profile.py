@@ -370,7 +370,7 @@ async def consolidate(
         model=target.model,
         system=CONSOLIDATE_INSTRUCTIONS.format(max_chars=limit, block_hints=hints),
         messages=(ChatMessage(role="user", content=text),),
-        max_tokens=2048,
+        max_tokens=settings.profile_consolidate_max_tokens,
     )
     if guard is not None:
         await guard.before(target, request)

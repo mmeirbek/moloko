@@ -9,11 +9,16 @@ registries): only HTTPS tunnels (``CONNECT``) to those exact hosts, and the TLS 
 that follows must name the same host (SNI), so a client cannot reach another site behind the
 same CDN address. It sits alone with the sandbox containers on its own internal network.
 
+``egress-cli`` — the Codex and Claude Code services. Each sits on its own internal network
+whose only way out is this proxy; any public host (or ``CLI_EGRESS_HOSTS`` when set, then
+HTTPS only, as above). No per-connection byte limit there (``EGRESS_MAX_BYTES=0``): a CLI
+keeps one connection to its provider for a whole run.
+
 Both resolve the host themselves and connect only to public addresses on allowed ports —
 never to the home network, the Tailscale range, the Docker networks or the server (SSRF
 protection, also against DNS rebinding: the checked address is the one connected to).
-Per-connection byte and idle limits. They log hosts and sizes only, never paths, headers or
-bodies.
+Per-connection byte (0 = none) and idle limits. They log hosts and sizes only, never paths,
+headers or bodies.
 
 Supports ``CONNECT host:port`` (HTTPS) and, without an allow-list, plain ``http://``
 requests.
@@ -112,13 +117,19 @@ async def read_client_hello(
     return raw, None
 
 
+def refused(host: str, reason: str) -> None:
+    logger.info(
+        "egress_refused %s: %s", host[:100], reason, extra={"host": host[:100], "reason": reason}
+    )
+
+
 class EgressProxy:
     def __init__(
         self,
         *,
         allowed_ports: tuple[int, ...] = (80, 443),
         allowed_hosts: Iterable[str] = (),  # empty = any public host (the browser's proxy)
-        max_bytes: int = 30_000_000,
+        max_bytes: int = 30_000_000,  # per connection; 0 = no limit
         idle_seconds: float = 20.0,
         max_connections: int = 64,
         resolver: Resolver = resolve,
@@ -191,7 +202,7 @@ class EgressProxy:
         try:
             address = await self._target(host, port)
         except PermissionError as exc:
-            logger.info("egress_refused", extra={"host": host[:100], "reason": str(exc)})
+            refused(host, str(exc))
             return await self._refuse(writer, 403, str(exc))
         if self.allowed_hosts:
             # Package registries: the tunnel must be TLS to the very host it was opened for
@@ -202,7 +213,7 @@ class EgressProxy:
             rest, name = await read_client_hello(reader, self.idle_seconds)
             if name != host.lower().rstrip("."):
                 reason = "not a TLS connection" if name is None else "TLS name differs"
-                logger.info("egress_refused", extra={"host": host[:100], "reason": reason})
+                refused(host, reason)
                 return None
         try:
             up_reader, up_writer = await asyncio.wait_for(
@@ -218,21 +229,23 @@ class EgressProxy:
         if rest:
             up_writer.write(rest)
             await up_writer.drain()
-        budget = [self.max_bytes - len(rest)]
+        moved = [len(rest)]
         await asyncio.gather(
-            self._pipe(reader, up_writer, budget), self._pipe(up_reader, writer, budget)
+            self._pipe(reader, up_writer, moved), self._pipe(up_reader, writer, moved)
         )
-        logger.info("egress", extra={"host": host[:100], "bytes": self.max_bytes - budget[0]})
+        # in the text too: the services log plain messages (docker compose logs egress-cli)
+        shown = host[:100]
+        logger.info("egress %s %d bytes", shown, moved[0], extra={"host": shown, "bytes": moved[0]})
 
     async def _pipe(
-        self, src: asyncio.StreamReader, dst: asyncio.StreamWriter, budget: list[int]
+        self, src: asyncio.StreamReader, dst: asyncio.StreamWriter, moved: list[int]
     ) -> None:
         try:
-            while budget[0] > 0:
+            while not self.max_bytes or moved[0] < self.max_bytes:
                 data = await asyncio.wait_for(src.read(65_536), self.idle_seconds)
                 if not data:
                     break
-                budget[0] -= len(data)
+                moved[0] += len(data)
                 dst.write(data)
                 await dst.drain()
         except (ConnectionError, TimeoutError):
@@ -266,6 +279,7 @@ def main() -> None:  # python -m app.sandbox.egress
         allowed_hosts=_list("EGRESS_ALLOWED_HOSTS", ""),
         max_bytes=int(os.environ.get("EGRESS_MAX_BYTES", "30000000")),
         idle_seconds=float(os.environ.get("EGRESS_IDLE_SECONDS", "20")),
+        max_connections=int(os.environ.get("EGRESS_MAX_CONNECTIONS", "64")),
     )
     port = int(os.environ.get("EGRESS_PORT", "3128"))
 

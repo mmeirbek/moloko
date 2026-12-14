@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.api.deps import DbSession, GatewayDep, QueueDep, SettingsDep
 from app.core.fence import fence
+from app.events import bus
 from app.ide.skills import ensure_builtin_skills
 from app.ide.tokens import user_for_token
 from app.memory.learn import current_user_facts, learn_target
@@ -106,22 +107,21 @@ async def session_log(
     await memories.require_learning(user.id)  # before the model call: nothing to pay for
     default = await gateway.resolve(db, user.id, None)
     target = await learn_target(db, gateway, settings, user.id, default)
+    transcript = body.transcript[-settings.ide_session_input_max_chars :]
     await ensure_within_budget(db, user.id, target)
     result = await gateway.complete(
         target,
         ChatRequest(
             model=target.model,
             system=SESSION_INSTRUCTIONS,
-            messages=(
-                ChatMessage(role="user", content=fence("session", body.transcript[-20_000:])),
-            ),
-            max_tokens=600,
+            messages=(ChatMessage(role="user", content=fence("session", transcript)),),
+            max_tokens=settings.ide_session_max_tokens,
         ),
     )
     await ledger.record(db, user_id=user.id, target=target, usage=result.usage, source="memory")
     note = (result.text or "").strip()
     if not note:
-        await db.commit()
+        await bus.commit(db)
         return {"id": ""}
     title = f"Coding session {datetime.now(UTC):%Y-%m-%d %H:%M} UTC"
     memory = await memories.save_from_ide(
@@ -165,7 +165,7 @@ async def ask(
         ),
     )
     await ledger.record(db, user_id=user.id, target=target, usage=result.usage, source="chat")
-    await db.commit()
+    await bus.commit(db)
     return IdeAnswer(answer=(result.text or "").strip())
 
 
@@ -173,7 +173,6 @@ async def ask(
 async def hand_off(
     body: IdeTask, request: Request, user: TokenUser, db: DbSession, queue: QueueDep
 ) -> IdeTaskOut:
-    from app.events import bus
     from app.orchestrator.service import start_orchestrated_run
 
     task, _run = await start_orchestrated_run(

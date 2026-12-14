@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import httpx
@@ -9,10 +10,19 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select
 
+from app.core.redis import create_redis
+from app.events import bus
 from app.models import User
 from app.models.memory import Memory
 from app.models.task import Task
-from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client, make_client
+from tests.conftest import (
+    TEST_REDIS_URL,
+    AppFactory,
+    add_mock_model,
+    csrf_headers,
+    logged_in_client,
+    make_client,
+)
 
 
 @pytest.fixture
@@ -141,3 +151,38 @@ async def test_ide_writes_respect_learning_and_can_be_seen_and_undone(
         )
         assert resp.status_code == 200, resp.text
         assert (await client.get("/api/v1/memories")).json() == []
+
+
+async def test_a_budget_alert_of_an_ide_question_reaches_the_clients_live(
+    app: FastAPI, owner: User
+) -> None:
+    """The answer's model call crosses the monthly limit: its ``budget.warning`` is stored
+    and published to the open clients (it was committed without being published)."""
+    async with logged_in_client(app) as client:
+        model = await add_mock_model(client)
+        await client.patch(
+            f"/api/v1/models/{model['id']}",
+            json={"input_price_per_mtok": "1000", "output_price_per_mtok": "20"},
+            headers=await csrf_headers(client),
+        )
+        resp = await client.put(
+            "/api/v1/costs/budget",
+            json={"monthly_limit_usd": "0.01", "warn_percent": 99, "hard_stop": False},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+        token = (await new_token(client))["token"]
+    redis = create_redis(TEST_REDIS_URL, socket_timeout=None)
+    pubsub = redis.pubsub()
+    await pubsub.subscribe(bus.channel(owner.id))
+    await pubsub.get_message(timeout=1)  # subscribe confirmation
+    async with make_client(app) as ide:
+        question = "What did I spend this month? " * 10  # 60 words: the mock bills a token each
+        resp = await ide.post("/api/v1/ide/ask", json={"question": question}, headers=bearer(token))
+        assert resp.status_code == 200, resp.text
+    published = []
+    while message := await pubsub.get_message(ignore_subscribe_messages=True, timeout=2):
+        published.append(json.loads(message["data"])["type"])
+    await pubsub.aclose()  # type: ignore[no-untyped-call]
+    await redis.aclose()
+    assert "budget.warning" in published

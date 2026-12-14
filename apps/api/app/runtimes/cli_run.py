@@ -3,8 +3,14 @@ its usage and the owner's notes the same way, so the task page shows either one 
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import time
+import uuid
 from collections.abc import AsyncIterator, Sequence
-from typing import TYPE_CHECKING, Any
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol, Self
+from urllib.parse import urlsplit
 
 from app.agents.control import Interrupted, Signal
 from app.agents.engine import (
@@ -16,20 +22,76 @@ from app.agents.engine import (
 )
 from app.events import bus
 from app.models.agent import Agent, AgentRun
-from app.providers.base import ImagePart, Usage
+from app.providers.base import ImagePart, ProviderError, Usage
 from app.runtimes import turns
+from app.sandbox.base import SandboxUnavailable
+from app.sandbox.client import RunnerSandbox
 
 if TYPE_CHECKING:
     from app.runtimes.base import RunContext
     from app.runtimes.native import RunSetup
 
 EXCERPT = 2000
+READY_SECONDS = 60  # a task's CLI container answers in about a second
 # What a CLI is sent when its run goes on after it was cut off mid-turn (a worker restart, a
 # pause): never the task again — what it already did (pushes, pull requests, new repositories)
 # would happen twice.
 RESUME_NOTE = (
     "Работа была прервана перезапуском. Проверь, что уже сделано, и продолжи с того места."  # noqa: RUF001
 )
+
+
+class CliClient(Protocol):
+    url: str | None
+
+    def at(self, url: str, token: str) -> Self: ...
+
+    async def ready(self) -> bool: ...
+
+
+@dataclass
+class TaskService[C: CliClient]:
+    """An agent's task's own copy of the CLI service: it sees only this task's folder."""
+
+    client: C
+    name: str
+    sandbox: RunnerSandbox
+
+    async def stop(self) -> None:
+        # The container also ends itself when idle and Docker removes it then.
+        with contextlib.suppress(SandboxUnavailable):
+            await self.sandbox.stop_cli(self.name)
+
+
+async def start_task_service[C: CliClient](
+    ctx: RunContext, kind: str, workspace_id: uuid.UUID, client: C, *, provider: str
+) -> TaskService[C]:
+    """Starts the task's container through the sandbox runner (the only Docker user) and
+    waits until it answers. ``client`` is the service's client; the result talks to the copy."""
+    if client.url is None:
+        raise ProviderError("unavailable", f"{kind} is not set up", provider=provider)
+    try:
+        sandbox = RunnerSandbox(ctx.settings)
+        name, token = await sandbox.start_cli(kind, workspace_id)
+    except SandboxUnavailable as exc:
+        raise ProviderError("unavailable", str(exc)[:300], provider=provider) from None
+    service = TaskService(client.at(task_url(client.url, name), token), name, sandbox)
+    deadline = time.monotonic() + READY_SECONDS
+    while not await service.client.ready():
+        if time.monotonic() > deadline:
+            await service.stop()
+            raise ProviderError(
+                "unavailable", f"the task's {kind} container did not start", provider=provider
+            )
+        await asyncio.sleep(0.2)
+    return service
+
+
+def task_url(service_url: str, name: str) -> str:
+    """The service's URL with the task container's name for its host (same network, port)."""
+    parts = urlsplit(service_url)
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{name}{port}"
 
 
 async def save_state(ctx: RunContext, values: dict[str, Any]) -> None:

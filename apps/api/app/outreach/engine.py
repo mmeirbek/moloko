@@ -407,14 +407,14 @@ async def heartbeat(
         model=target.model,
         system=system,
         messages=(ChatMessage(role="user", content=data.text or "(nothing known yet)"),),
-        max_tokens=600,
+        max_tokens=settings.outreach_check_max_tokens,
     )
     result = await gateway.complete(target, request)
     async with sessionmaker() as db:
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     message = parse_decision(result.text or "")
     if message is None:
         return None
@@ -460,14 +460,14 @@ async def digest(
             "{weekday}", local.strftime("%A")
         ),
         messages=(ChatMessage(role="user", content=data.text or "(nothing known yet)"),),
-        max_tokens=1200,
+        max_tokens=settings.outreach_digest_max_tokens,
     )
     result = await gateway.complete(target, request)
     async with sessionmaker() as db:
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     text = (result.text or "").strip()
     if not text:
         return None

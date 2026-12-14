@@ -89,6 +89,33 @@ class RunnerSandbox:
             duration_ms=int(data.get("duration_ms", 0)),
         )
 
+    async def start_cli(self, kind: str, workspace_id: uuid.UUID) -> tuple[str, str]:
+        """A task's own copy of the codex / claude-code service (app/sandbox/cli_runs.py):
+        (its container name, its service token)."""
+        body = {"kind": kind, "workspace_id": str(workspace_id)}
+        try:
+            async with self._client(60) as client:
+                resp = await client.post("/v1/cli/start", json=body)
+        except httpx2.HTTPError as exc:
+            raise SandboxUnavailable("The sandbox service cannot be reached.") from exc
+        if resp.status_code != 200:
+            detail = resp.json().get("detail") if resp.status_code == 503 else None
+            raise SandboxUnavailable(
+                f"The task's {kind} container could not start "
+                f"({detail or f'HTTP {resp.status_code}'})."
+            )
+        data = resp.json()
+        return str(data["name"]), str(data["token"])
+
+    async def stop_cli(self, name: str) -> None:
+        try:
+            async with self._client(30) as client:
+                resp = await client.post("/v1/cli/stop", json={"name": name})
+        except httpx2.HTTPError as exc:
+            raise SandboxUnavailable("The sandbox service cannot be reached.") from exc
+        if resp.status_code != 200:
+            raise SandboxUnavailable(f"The task's container was not removed ({resp.status_code}).")
+
     async def health(self) -> dict[str, object]:
         try:
             async with self._client(5) as client:

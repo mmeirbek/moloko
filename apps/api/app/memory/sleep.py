@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.events import bus
 from app.memory.learn import learn_target, learning_enabled, model_by_name
 from app.memory.sleep_steps import close_stale, find_patterns, item, journal, merge_duplicates
 from app.models.chat import Message
@@ -115,7 +116,7 @@ class Allowance:
             await ledger.record(
                 db, user_id=self.user_id, target=self.target, usage=response.usage, source="memory"
             )
-            await db.commit()
+            await bus.commit(db)
         return response.text or ""
 
 

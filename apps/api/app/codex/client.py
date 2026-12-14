@@ -4,6 +4,7 @@ them is never logged; prompts are never logged either."""
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
@@ -37,6 +38,21 @@ class CodexClient:
     @property
     def configured(self) -> bool:
         return self.url is not None
+
+    def at(self, url: str, token: str) -> CodexClient:
+        """This client for an agent's task: its own copy of the service, which sees only
+        that task's folder (app/sandbox/cli_runs.py)."""
+        other = copy.copy(self)
+        other.url = url
+        other._headers = {"Authorization": f"Bearer {token}"}
+        return other
+
+    async def ready(self) -> bool:
+        try:
+            async with self._client(5) as client:
+                return (await client.get("/v1/health")).status_code == 200
+        except httpx2.HTTPError:
+            return False
 
     def _client(self, timeout: float) -> httpx2.AsyncClient:
         if self.url is None:

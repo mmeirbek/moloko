@@ -3,9 +3,12 @@
 tasks. Only the backend and the worker reach it (their own network, a shared token); the owner
 signs in once inside the container: ``docker compose exec codex codex login --device-auth``.
 
-The container is the sandbox (no docker socket, no database, only the agents' workspaces and
-its own home with ``auth.json``), so an agent's task runs with Codex's own sandbox off. One run
-at a time: OpenAI says one ``auth.json`` must not serve concurrent jobs. Standard library only —
+The container is the sandbox (no docker socket, no database, only its own home with
+``auth.json``), so an agent's task runs with Codex's own sandbox off. An agent's task runs in a
+copy of this container that the sandbox runner starts for it (app/sandbox/cli_runs.py): the
+same file, with only that task's folder under CODEX_WORKSPACES; the long-lived service keeps
+the chat calls, in a folder of its home. One run at a time across all of them (SignInLine):
+OpenAI says one ``auth.json`` must not serve concurrent jobs. Standard library only —
 this file is copied into the image as it is (infrastructure/docker/codex.Dockerfile).
 
 No GitHub credential ever comes here (no ``GH_TOKEN``, no credential helper, nothing in a
@@ -46,6 +49,7 @@ import base64
 import binascii
 import collections
 import contextlib
+import fcntl
 import hmac
 import json
 import os
@@ -78,14 +82,94 @@ IMAGE_TYPES = {
 MAX_IMAGES = 100
 STDERR_KEEP = 2000
 
-_one_at_a_time = threading.Lock()
+HOME = Path(os.environ.get("CODEX_HOME", "/codex-home"))
+# The folder of the backend's chat calls (app/providers/codex_provider.py CHAT_FOLDER), made at
+# start: in the service the workspaces are a folder of the home volume, not the agents' tasks.
+CHAT_FOLDER = ".codex-chat"
+# A per-task container (started by the sandbox runner) ends itself when no run has been in
+# progress for this long; 0 = never (the long-lived service).
+IDLE_EXIT = int(os.environ.get("CODEX_IDLE_EXIT_SECONDS", "0"))
+
+
+class SignInLine:
+    """One run at a time on the sign-in: OpenAI says one ``auth.json`` must not serve
+    concurrent jobs. Across this service and the per-task containers that share its home
+    volume: an flock on a file there, dropped by the kernel when its holder ends."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._here = threading.Lock()
+        self._fd: int | None = None
+
+    def acquire(self, timeout: float = -1) -> bool:
+        deadline = time.monotonic() + timeout if timeout >= 0 else None
+        if not self._here.acquire(timeout=timeout):
+            return False
+        try:
+            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError:
+            self._here.release()
+            raise
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                if deadline is not None and time.monotonic() >= deadline:
+                    os.close(fd)
+                    self._here.release()
+                    return False
+                time.sleep(0.2)
+                continue
+            self._fd = fd
+            return True
+
+    def release(self) -> None:
+        fd, self._fd = self._fd, None
+        if fd is not None:
+            os.close(fd)
+        self._here.release()
+
+    def __enter__(self) -> SignInLine:
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.release()
+
+
+class Idle:
+    """How long no run has been in progress (for IDLE_EXIT)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._busy = 0
+        self._since = time.monotonic()
+
+    @contextlib.contextmanager
+    def running(self) -> Any:
+        with self._lock:
+            self._busy += 1
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._busy -= 1
+                self._since = time.monotonic()
+
+    def for_seconds(self) -> float:
+        with self._lock:
+            return 0.0 if self._busy else time.monotonic() - self._since
+
+
+_one_at_a_time = SignInLine(HOME / "moloko-run.lock")
+IDLE = Idle()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
     r"(sk-[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_.-]+|Bearer\s+\S+"
     r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|m[cg][ct]_[A-Za-z0-9._-]{16,})"
 )
 # Where an older version kept the owner's GitHub token: removed at start (main).
-OLD_GITHUB_FILE = Path(os.environ.get("CODEX_HOME", "/codex-home")) / "moloko-github.json"
+OLD_GITHUB_FILE = HOME / "moloko-github.json"
 # An API key in the environment would bill OpenAI per token instead of the ChatGPT plan.
 _STRIPPED_ENV = (
     "CODEX_SERVICE_TOKEN",
@@ -669,17 +753,18 @@ class Handler(BaseHTTPRequestHandler):
             # Billed per token by OpenAI, with no price moloko could count (honest money).
             self._json(HTTPStatus.FORBIDDEN, {"error": API_KEY_REFUSED})
             return
-        if not _one_at_a_time.acquire(timeout=wait):
-            self._json(HTTPStatus.CONFLICT, {"error": "busy"})
-            return
-        try:
-            args = (prompt, body.get("model"), body.get("thread_id"), cwd, images)
-            if MODE == "exec":
-                self._run(*args, config=config, own_tools=own_tools)
-            else:
-                self._run_turn(*args, config=config, own_tools=own_tools)
-        finally:
-            _one_at_a_time.release()
+        with IDLE.running():
+            if not _one_at_a_time.acquire(timeout=wait):
+                self._json(HTTPStatus.CONFLICT, {"error": "busy"})
+                return
+            try:
+                args = (prompt, body.get("model"), body.get("thread_id"), cwd, images)
+                if MODE == "exec":
+                    self._run(*args, config=config, own_tools=own_tools)
+                else:
+                    self._run_turn(*args, config=config, own_tools=own_tools)
+            finally:
+                _one_at_a_time.release()
 
     def _steer(self) -> None:
         """The owner's note into the turn in progress (app-server mode only)."""
@@ -840,8 +925,21 @@ def _kill(proc: subprocess.Popen[str]) -> None:
 def main() -> None:
     # Without a token it still starts (healthy), but refuses every request but /v1/health.
     OLD_GITHUB_FILE.unlink(missing_ok=True)  # the owner's GitHub token no longer lives here
+    with contextlib.suppress(OSError):  # read-only in a per-task container: no chat there
+        (WORKSPACES / CHAT_FOLDER).mkdir(parents=True, exist_ok=True)
     port = int(os.environ.get("CODEX_SERVICE_PORT", "8095"))
-    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104 — own network
+    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)  # noqa: S104 — own network
+    if IDLE_EXIT > 0:
+        threading.Thread(target=end_when_idle, args=(httpd, IDLE_EXIT), daemon=True).start()
+    httpd.serve_forever()
+
+
+def end_when_idle(httpd: ThreadingHTTPServer, seconds: float) -> None:
+    """A per-task container ends itself when unused, even if the worker that started it is
+    gone (Docker then removes it)."""
+    while IDLE.for_seconds() < seconds:
+        time.sleep(1)
+    httpd.shutdown()
 
 
 if __name__ == "__main__":

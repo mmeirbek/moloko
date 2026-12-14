@@ -8,6 +8,7 @@ import asyncio
 import re
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.providers.base import ToolCall as ModelToolCall
 from tests.conftest import (
+    AppFactory,
     RecordingQueue,
     add_mock_model,
     create_agent,
@@ -28,8 +30,14 @@ from tests.conftest import (
     logged_in_client,
     run_agent,
 )
+from tests.tools_helpers import decide, scripted, tool_agent
 
 _LOCK = re.compile(r"FROM (tasks|agents|agent_runs)\s+WHERE \1\.id = \$1\S*\s+FOR UPDATE", re.S)
+
+
+@pytest.fixture
+async def app(app_factory: AppFactory, tmp_path: Path) -> FastAPI:
+    return await app_factory(workspace_root=str(tmp_path / "ws"))
 
 
 class LockRecorder:
@@ -183,6 +191,28 @@ async def test_an_agent_asking_another_locks_task_before_agent_before_run(
         assert (await client.post(resume, headers=await csrf_headers(client))).is_success
         await drain(app, queue)
         queue.enqueued.append(consult_id)  # Bob answers, Alice continues
+        await drain(app, queue)
+        task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
+    assert task["status"] == "completed"
+    assert await locks.violations(app) == []
+
+
+async def test_a_tool_call_locks_task_before_agent_before_run(
+    app: FastAPI,
+    owner: User,
+    queue: RecordingQueue,
+    locks: LockRecorder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write = ("fs_write", {"path": "a.txt", "content": "A"})
+    monkeypatch.setattr(mock_provider, "_handlers", [scripted(write, "Done.")])
+    async with logged_in_client(app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write a file")).json()["task"]["id"]
+        await drain(app, queue)  # the call waits for the owner's approval
+        pending = (await client.get("/api/v1/approvals?status=pending")).json()
+        assert [a["tool_name"] for a in pending] == ["fs_write"]
+        assert (await decide(client, pending[0]["id"], "approve")).status_code == 200
         await drain(app, queue)
         task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
     assert task["status"] == "completed"

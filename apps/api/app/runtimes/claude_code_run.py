@@ -28,6 +28,7 @@ from app.runtimes.cli_run import (
     save_state,
     session_started,
     skills_section,
+    start_task_service,
     take_notes,
     turn_pictures,
 )
@@ -172,7 +173,6 @@ async def run_with_claude_code(
     prompt: str,
     pictures: Sequence[str] = (),
 ) -> str:
-    client = ClaudeCodeClient(ctx.settings)
     async with ctx.sessionmaker() as db:
         workspace = await workspace_for_task(db, ctx.settings, ctx.task_id)
         await db.commit()
@@ -185,6 +185,10 @@ async def run_with_claude_code(
     text = await first_prompt(ctx, setup, session_id, task)
     if text != task:
         pictures = ()  # going on after a cut-off turn: the session has them already
+    service = await start_task_service(
+        ctx, "claude-code", workspace.id, ClaudeCodeClient(ctx.settings), provider=PROVIDER
+    )
+    client = service.client
     started = time.monotonic()
 
     def elapsed() -> float:
@@ -264,4 +268,5 @@ async def run_with_claude_code(
             text = notes
     finally:  # also when stopped, paused or failed: the time it ran counts
         await save_state(ctx, {"elapsed_seconds": elapsed()})
+        await service.stop()
     return final

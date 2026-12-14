@@ -4,6 +4,7 @@ no double execution, honest outcomes, audit (spec 15, 16)."""
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,12 +17,13 @@ from sqlalchemy import select, update
 from app.agents.engine import lock_task, set_task_status
 from app.agents.state import TaskStatus
 from app.events import bus
-from app.models import AgentEvent, Approval, Task
+from app.models import AgentEvent, AgentRun, Approval, Task
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.providers.base import ToolCall as ModelToolCall
 from app.services.approvals import expire_due
 from app.services.users import UserService
+from app.tools.base import ToolOutput
 from app.tools.builtin import files as files_module
 from app.workers.recovery import recover
 from tests.conftest import (
@@ -416,6 +418,49 @@ async def test_a_call_cut_off_by_a_worker_shutdown_is_never_repeated(
     call = (await tool_calls(tool_app, task_id))[0]
     assert call.status == "unknown"
     assert (await task_of(tool_app, task_id)).status == "completed"
+
+
+async def test_after_a_restart_the_model_sees_the_same_tool_outputs(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The checkpoint keeps tool outputs as references to their ``tool_calls`` rows (a run
+    rewrote every output at every step); a resumed run reads them back unchanged."""
+    big = "line of a long file\n" * 500
+
+    class WorkerDied(BaseException):
+        pass
+
+    async def read_big(self: Any, ctx: Any, args: dict[str, Any]) -> ToolOutput:
+        return ToolOutput(big)
+
+    script = scripted(("fs_read", {"path": "big.txt"}), "ok")
+    seen: list[list[tuple[str, str, str | None, bool]]] = []
+
+    def dies_once(req: ChatRequest) -> ChatResult | None:
+        if any(m.role == "tool" for m in req.messages):
+            seen.append([(m.role, m.content, m.tool_call_id, m.is_error) for m in req.messages])
+            if len(seen) == 1:
+                raise WorkerDied
+        return script(req)
+
+    monkeypatch.setattr(files_module.FsRead, "run", read_big)
+    monkeypatch.setattr(mock_provider, "_handlers", [dies_once])
+    queue: RecordingQueue = tool_app.state.queue
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, tools=["fs_read"])
+        task_id = (await run_agent(client, agent["id"], "Read it")).json()["task"]["id"]
+        with pytest.raises(WorkerDied):
+            await drain(tool_app, queue)
+        task = await task_of(tool_app, task_id)
+        async with tool_app.state.db.sessionmaker() as db:
+            run = await db.get(AgentRun, task.run_id)
+            assert run is not None
+            assert len(json.dumps(run.state)) < len(big)  # the output stays in its row
+        assert (await recover(tool_app.state.db.sessionmaker, queue))["resumed"] == 1
+        await drain(tool_app, queue)
+    assert (await task_of(tool_app, task_id)).status == "completed"
+    assert len(seen) == 2 and seen[1] == seen[0]
+    assert big[:100] in seen[1][-1][1]
 
 
 async def test_a_call_id_reused_in_a_later_step_is_a_new_call(
