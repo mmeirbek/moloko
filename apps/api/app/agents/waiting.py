@@ -172,10 +172,7 @@ async def dispatch(
                 continue  # the kill switch: nothing new starts
             task = await lock_task(db, task_id)
             agent = await lock_agent(db, agent_id)
-            if (
-                task.task_type == TaskType.CONSULT.value
-                and task.status == TaskStatus.CREATED.value
-            ):
+            if task.task_type == TaskType.CONSULT.value and task.status == TaskStatus.CREATED.value:
                 if agent.archived_at is not None:
                     await TaskService(db, None)._cancel_tree(task, "agent_unavailable")
                     await bus.commit(db)
