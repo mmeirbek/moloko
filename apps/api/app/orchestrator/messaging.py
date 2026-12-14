@@ -8,14 +8,13 @@ deliveries are stored as ``refused`` and audited — never silently dropped.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.team_delivery import SUMMARY_CHARS, deliver
 from app.core.errors import AppError
 from app.core.fence import attr, neutralise
-from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.agent_message import AgentMessage
 from app.services.audit import AuditService
@@ -46,74 +45,54 @@ async def send_message(
     receiver: Agent,
     message_type: str,
     summary: str,
-    result: str | None = None,
-    artifacts: list[dict[str, Any]] | None = None,
-    notes: list[str] | None = None,
-    task_id: uuid.UUID | None = None,
-    tree_run: uuid.UUID | None = None,
+    result: str | None,
+    task_id: uuid.UUID,
+    tree_run: uuid.UUID,
 ) -> AgentMessage:
-    """``tree_run``: only the scheduler passes it — it vouches that both agents work on that
-    run tree (a persistent agent assigned a part has no ``run_id`` of its own)."""
-    run_id = run_of(sender) or tree_run
-    content = {
-        "summary": summary[:500],
-        "result": (result or "")[:MAX_TEXT],
-        "artifacts": artifacts or [],
-        "notes": notes or [],
-    }
-    if tree_run is not None:
-        members = {run_of(sender), run_of(receiver)}
-        # The Orchestrator has several plans under way: the tree may be any run of its own.
-        same_run = sender.user_id == receiver.user_id and (
-            tree_run in members or await _runs_tree(db, receiver, tree_run)
-        )
-        run_id = tree_run
-    else:
-        same_run = (
-            run_id is not None and run_id == run_of(receiver) and sender.user_id == receiver.user_id
-        )
-    message = AgentMessage(
-        user_id=sender.user_id,
-        run_id=run_id or uuid.uuid4(),
-        sender_agent_id=sender.id,
-        receiver_agent_id=receiver.id,
-        task_id=task_id,
-        message_type=message_type,
-        content=content if same_run else {"summary": summary[:500]},
-        status="delivered" if same_run else "refused",
-        error=None if same_run else "different_run",
+    """``tree_run``: the run tree both agents work on — the caller vouches for it (a
+    persistent agent assigned a part has no ``run_id`` of its own); it is checked here."""
+    members = {run_of(sender), run_of(receiver)}
+    # The Orchestrator has several plans under way: the tree may be any run of its own.
+    same_run = sender.user_id == receiver.user_id and (
+        tree_run in members or await _runs_tree(db, receiver, tree_run)
     )
-    db.add(message)
-    await db.flush()
-    if not same_run:
-        await AuditService(db).record(
-            "agent.message_refused",
-            "denied",
-            actor_type="agent",
-            actor_id=sender.id,
+    if same_run:
+        return await deliver(
+            db,
+            sender=sender,
+            receiver=receiver,
+            message_type=message_type,
+            text=(result or "")[:MAX_TEXT],
+            summary=summary,
+            run_id=tree_run,
+            task_id=task_id,
+            read=False,
+        )
+    db.add(
+        AgentMessage(
             user_id=sender.user_id,
-            resource_type="agent",
-            resource_id=str(receiver.id),
-            details={"reason": "different_run"},
+            run_id=tree_run,
+            sender_agent_id=sender.id,
+            receiver_agent_id=receiver.id,
+            task_id=task_id,
+            message_type=message_type,
+            content={"summary": summary[:SUMMARY_CHARS]},
+            status="refused",
+            error="different_run",
         )
-        raise DeliveryRefused()
-    await bus.emit(
-        db,
-        user_id=sender.user_id,
-        type="agent.message",
-        agent_id=sender.id,
-        task_id=task_id,
-        run_id=run_id,
-        payload={
-            "kind": "agent_to_agent",
-            "message_id": str(message.id),
-            "message_type": message_type,
-            "sender_agent_id": str(sender.id),
-            "receiver_agent_id": str(receiver.id),
-            "summary": content["summary"],
-        },
     )
-    return message
+    await db.flush()
+    await AuditService(db).record(
+        "agent.message_refused",
+        "denied",
+        actor_type="agent",
+        actor_id=sender.id,
+        user_id=sender.user_id,
+        resource_type="agent",
+        resource_id=str(receiver.id),
+        details={"reason": "different_run"},
+    )
+    raise DeliveryRefused()
 
 
 async def inbox(

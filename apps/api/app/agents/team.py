@@ -83,7 +83,6 @@ from app.tools.base import AwaitingAgent, ToolContext, ToolFailed, ToolOutput
 
 WAITING_FOR_AGENT = "waiting_for_agent"
 ASK_TIMEOUT = "ask_timeout"
-AGENT_UNAVAILABLE = "agent_unavailable"
 AWAITING = "awaiting_agent"  # tool_calls.status while the answer is pending
 
 

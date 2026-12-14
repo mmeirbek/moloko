@@ -112,7 +112,7 @@ async def schedule_tree(
     # 1. Report finished parts to the Orchestrator (once).
     for task in tasks:
         if TaskStatus(task.status) in TERMINAL_TASK and not (task.extra or {}).get("reported"):
-            await _report(db, task, agents)
+            await _report(db, task, agents, root_run_id)
 
     # 2. Dependants of failed/cancelled parts cannot run.
     for task in tasks:
@@ -121,7 +121,7 @@ async def schedule_tree(
         ):
             locked = await lock_task(db, task.id)
             await set_task_status(db, locked, TaskStatus.CANCELLED, reason="dependency_failed")
-            await _report(db, locked, agents)
+            await _report(db, locked, agents, root_run_id)
 
     # 3. Wake the Orchestrator when all its parts are finished. It is free while the parts
     #    run (it takes other tasks meanwhile): busy now → the plan waits for it in line.
@@ -166,7 +166,7 @@ async def schedule_tree(
             # the part waits and is picked up when that agent finishes (see after_task).
             if consumer is None or consumer.archived_at is not None:
                 await set_task_status(db, locked, TaskStatus.CANCELLED, reason="agent_unavailable")
-                await _report(db, locked, agents)
+                await _report(db, locked, agents, root_run_id)
                 continue
             if agent_is_busy(consumer):
                 continue
@@ -181,11 +181,6 @@ async def schedule_tree(
         for task_id in to_enqueue:
             await queue.enqueue_task(task_id)
     return to_enqueue
-
-
-def _tree_of(task: Task) -> uuid.UUID | None:
-    root = (task.extra or {}).get("root_run")
-    return uuid.UUID(str(root)) if root else None
 
 
 def with_inputs(description: str, deps: list[Task], agents: dict[uuid.UUID, Agent]) -> str:
@@ -210,7 +205,9 @@ async def _update_progress(db: AsyncSession, parent: Task, children: list[Task])
     await raise_task_progress(db, parent, min(int(done * 100 / len(children)), 99))
 
 
-async def _report(db: AsyncSession, task: Task, agents: dict[uuid.UUID, Agent]) -> None:
+async def _report(
+    db: AsyncSession, task: Task, agents: dict[uuid.UUID, Agent], tree_run: uuid.UUID
+) -> None:
     parent = await db.get(Task, task.parent_task_id) if task.parent_task_id else None
     sender = agents.get(task.agent_id) if task.agent_id else None
     receiver = await db.get(Agent, parent.agent_id) if parent and parent.agent_id else None
@@ -224,7 +221,7 @@ async def _report(db: AsyncSession, task: Task, agents: dict[uuid.UUID, Agent]) 
             summary=f"{task.title}: {task.status}",
             result=task.result if ok else (task.error_message or task.status_reason or task.status),
             task_id=task.id,
-            tree_run=_tree_of(task),
+            tree_run=tree_run,
         )
     task.extra = {**(task.extra or {}), "reported": True}
 

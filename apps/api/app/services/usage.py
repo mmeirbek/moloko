@@ -175,6 +175,18 @@ async def spent_this_month(
     return Decimal(str(total or 0))
 
 
+async def run_cost(db: AsyncSession, user_id: uuid.UUID, run_id: uuid.UUID) -> Decimal:
+    """What a run cost: its ledger rows, every basis (the same rows as Settings → Costs)."""
+    total = (
+        await db.execute(
+            select(func.coalesce(func.sum(UsageRecord.cost_usd), 0)).where(
+                UsageRecord.user_id == user_id, UsageRecord.run_id == run_id
+            )
+        )
+    ).scalar()
+    return Decimal(str(total or 0))
+
+
 def is_free(target: ModelTarget | None) -> bool:
     """A call that costs nothing (Codex with the ChatGPT sign-in, local models, the free
     platforms, or a price the owner set to 0): limits never stop it (owner, 2026-12-01)."""

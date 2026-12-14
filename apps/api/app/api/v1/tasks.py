@@ -16,6 +16,7 @@ from app.schemas.tasks import (
     EventOut,
     RunOut,
     TaskContinue,
+    TaskCostOut,
     TaskCreate,
     TaskDetail,
     TaskFileOut,
@@ -234,6 +235,13 @@ async def task_events(
     return [
         event_out(e) for e in await TaskService(db, queue).events(ctx.user.id, task_id, limit=limit)
     ]
+
+
+@router.get("/{task_id}/cost", response_model=TaskCostOut, summary="What the task's run cost")
+async def task_cost(
+    task_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, queue: QueueDep
+) -> TaskCostOut:
+    return TaskCostOut(cost_usd=await TaskService(db, queue).cost(ctx.user.id, task_id))
 
 
 @router.get("/{task_id}/turns", response_model=list[TurnOut], summary="The run's turns")

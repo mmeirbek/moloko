@@ -297,12 +297,16 @@ class Settings(BaseSettings):
     # MEMORY_SLEEP_HOURS ago: merges duplicate facts, closes stale ones, proposes patterns and
     # keeps the profile short. Never more than MEMORY_SLEEP_MAX_CALLS model calls and
     # MEMORY_SLEEP_MAX_USD dollars per run. Model: MEMORY_SLEEP_MODEL, else MEMORY_LEARN_MODEL.
+    # Reply size per call: MEMORY_SLEEP_MERGE_MAX_TOKENS for merging duplicates,
+    # MEMORY_SLEEP_REPLY_MAX_TOKENS for closing stale facts and finding patterns.
     memory_sleep_enabled: bool = True
     memory_sleep_model: str = ""
     memory_sleep_idle_minutes: int = Field(120, ge=1, le=24 * 60 * 7)
     memory_sleep_hours: int = Field(24, ge=1, le=24 * 30)
     memory_sleep_max_calls: int = Field(6, ge=0, le=50)
     memory_sleep_max_usd: float = Field(0.05, ge=0, le=10)
+    memory_sleep_merge_max_tokens: int = Field(1500, ge=100, le=16000)
+    memory_sleep_reply_max_tokens: int = Field(800, ge=100, le=16000)
     # Projects (#128): the worker sorts a chat that has been quiet for PROJECTS_IDLE_MINUTES and
     # where the owner wrote at least PROJECTS_MIN_MESSAGES messages into a project — once, with
     # one call of PROJECTS_MODEL (else MEMORY_LEARN_MODEL / CHAT_SUMMARY_MODEL / the default

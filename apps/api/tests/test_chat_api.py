@@ -424,3 +424,27 @@ async def test_startup_marks_orphaned_streaming_messages_failed(
     assert row.status == "failed"
     assert row.error_code == "interrupted"
     assert row.content == "half"
+
+
+async def test_other_devices_hear_once_that_an_answer_started(
+    app: FastAPI, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The asking tab streams the answer itself; other devices only need to know that one
+    started (they then attach to its stream), not every token over the WebSocket."""
+    from app.events import bus
+
+    sent: list[tuple[str, dict[str, Any]]] = []
+
+    async def record(user_id: uuid.UUID, type: str, payload: dict[str, Any], **_: Any) -> None:
+        sent.append((type, payload))
+
+    monkeypatch.setattr(bus, "publish_ephemeral", record)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = await new_chat(client)
+        events = await send(client, chat["id"], "hello there")
+    assert sum(1 for n, _ in events if n == "message.delta") > 1  # several tokens streamed
+    message_id = events[-1][1]["message"]["id"]
+    assert sent == [
+        ("chat.message_started", {"conversation_id": chat["id"], "message_id": message_id})
+    ]

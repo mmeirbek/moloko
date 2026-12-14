@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import and_, or_, select
@@ -159,6 +160,15 @@ class TaskService:
             select(AgentTurn).where(AgentTurn.run_id == task.run_id).order_by(AgentTurn.ordinal)
         )
         return list(rows.scalars())
+
+    async def cost(self, user_id: uuid.UUID, task_id: uuid.UUID) -> Decimal:
+        """What the task's run cost so far, from the usage ledger."""
+        from app.services.usage import run_cost
+
+        task = await self.get(user_id, task_id)
+        if task.run_id is None:
+            return Decimal(0)
+        return await run_cost(self.db, user_id, task.run_id)
 
     # --- create / edit -------------------------------------------------------------------
 

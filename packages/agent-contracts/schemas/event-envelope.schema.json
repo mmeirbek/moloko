@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://moloko.local/schemas/event-envelope.json",
   "title": "EventEnvelope",
-  "description": "One entry of the append-only event log (spec 10.1). `seq` is null for stream-only events (chat.message_delta).",
+  "description": "One entry of the append-only event log (spec 10.1). `seq` is null for stream-only events (chat.message_started).",
   "type": "object",
   "required": ["id", "seq", "type", "version", "timestamp", "agent_id", "task_id", "run_id", "payload"],
   "properties": {
@@ -15,7 +15,7 @@
         "agent.task_started", "agent.task_completed", "agent.task_failed",
         "task.created", "task.updated", "task.completed", "task.failed", "task.cancelled",
         "approval.required", "approval.resolved", "budget.warning",
-        "chat.message_delta", "chat.message_completed", "chat.summary_updated", "memory.changed",
+        "chat.message_started", "chat.message_completed", "chat.summary_updated", "memory.changed",
         "schedule.created", "schedule.updated", "schedule.deleted", "schedule.fired", "schedule.skipped",
         "turn.updated", "workspace.checkpoint", "workspace.reverted"
       ]

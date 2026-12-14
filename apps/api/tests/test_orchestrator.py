@@ -416,6 +416,8 @@ async def test_messages_between_different_runs_are_refused(app: FastAPI, owner: 
                 message_type="task_result",
                 summary="leak",
                 result="secret",
+                task_id=uuid.uuid4(),
+                tree_run=uuid.uuid4(),  # a tree neither agent works on
             )
         await db.commit()
         stored = (await db.execute(select(AgentMessage))).scalar_one()
