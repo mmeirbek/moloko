@@ -433,8 +433,8 @@ class ToolRunner:
             assert fresh is not None
             fresh.status, fresh.approval_id = "awaiting_approval", approval.id
             task = await lock_task(db, self.ctx.task_id)
-            run = await lock_run(db, self.ctx.run_id)
             agent = await lock_agent(db, self.agent.id)
+            run = await lock_run(db, self.ctx.run_id)
             await set_task_status(
                 db, task, TaskStatus.WAITING_APPROVAL, reason="approval_required", run=run
             )
