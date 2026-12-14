@@ -262,6 +262,8 @@ class Settings(BaseSettings):
     memory_learn_input_max_chars: int = Field(4000, ge=200, le=50_000)
     memory_learn_known_max: int = Field(80, ge=0, le=500)  # current facts shown to the model
     memory_learn_min_chars: int = Field(12, ge=0, le=1000)  # shorter messages are skipped
+    # Room for facts and episodes in one JSON reply: a cut-off reply parses to nothing.
+    memory_learn_max_tokens: int = Field(2048, ge=200, le=16_000)
     # Reflect once this many new owner messages are waiting in a chat (and always when older
     # messages are folded into the summary). 1 = after every message.
     memory_reflect_every_messages: int = Field(4, ge=1, le=100)
@@ -282,6 +284,7 @@ class Settings(BaseSettings):
     # moloko rewrites unlocked blocks from the current facts at most this often (hours),
     # and only when facts changed since (the check runs hourly).
     profile_consolidate_hours: int = Field(1, ge=1, le=24 * 30)
+    profile_consolidate_max_tokens: int = Field(2048, ge=200, le=16_000)  # longest rewrite
     # Memory v3: rules about how the owner likes to be helped (👍/👎, their words in chat).
     # The longest rule; how many times one feedback chip must repeat (within
     # HELP_EVIDENCE_DAYS) before moloko proposes a rule from it; rules from one reflection.
@@ -324,6 +327,13 @@ class Settings(BaseSettings):
     outreach_model: str = ""
     # Longest morning or evening message (tokens).
     outreach_ritual_max_tokens: int = Field(700, ge=100, le=8000)
+    # Longest reply of a «should I write?» check, and of the morning digest (tokens).
+    outreach_check_max_tokens: int = Field(600, ge=100, le=8000)
+    outreach_digest_max_tokens: int = Field(1200, ge=100, le=8000)
+    # IDE bridge: how much of a coding session's transcript the model reads, and the longest
+    # session note (tokens).
+    ide_session_input_max_chars: int = Field(20_000, ge=1000, le=200_000)
+    ide_session_max_tokens: int = Field(600, ge=100, le=8000)
     # «Сделать навык из задачи»: how much of the task the model reads, and the longest draft.
     skill_draft_input_max_chars: int = Field(30_000, ge=1000, le=200_000)
     skill_draft_max_tokens: int = Field(2000, ge=200, le=16_000)
