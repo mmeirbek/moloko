@@ -771,6 +771,17 @@ class NativeRuntime:
         reserved: uuid.UUID,
     ) -> None:
         async with ctx.sessionmaker() as db:
+            who = (
+                await db.execute(
+                    select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
+                )
+            ).one_or_none()
+            # a plan's progress = its parts; the task is locked before the run (engine.py)
+            task = (
+                await lock_task(db, ctx.task_id)
+                if who is not None and who[1] != "orchestrator"
+                else None
+            )
             run = await lock_run(db, ctx.run_id)
             usage = dict(run.usage or {})
             usage["input_tokens"] = usage.get("input_tokens", 0) + (result.usage.input_tokens or 0)
@@ -785,11 +796,6 @@ class NativeRuntime:
             run.usage = usage
             from app.services import usage as ledger
 
-            who = (
-                await db.execute(
-                    select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
-                )
-            ).one_or_none()
             await ledger.record(
                 db,
                 user_id=ctx.user_id,
@@ -825,8 +831,7 @@ class NativeRuntime:
                 },
                 cost=cost,
             )
-            if who is not None and who[1] != "orchestrator":  # a plan's progress = its parts
-                task = await lock_task(db, ctx.task_id)
+            if task is not None:
                 await raise_task_progress(
                     db, task, step_progress(steps, ctx.settings.task_progress_half_steps)
                 )
@@ -853,8 +858,8 @@ class NativeRuntime:
 
     async def _complete(self, ctx: RunContext, final: str) -> None:
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return  # cancelled or paused meanwhile: nothing to complete
@@ -898,8 +903,8 @@ class NativeRuntime:
             "run_failed", extra={"run_id": str(ctx.run_id), "code": code, "error_id": error[2]}
         )
         async with ctx.sessionmaker() as db:
-            agent = await lock_agent(db, ctx.agent_id)
             task = await lock_task(db, ctx.task_id)
+            agent = await lock_agent(db, ctx.agent_id)
             run = await lock_run(db, ctx.run_id)
             if TaskStatus(task.status) != TaskStatus.RUNNING:
                 return
