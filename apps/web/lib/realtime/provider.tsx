@@ -102,7 +102,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         // Changed on another device or tab: Settings → Memory and the panels under answers.
         refresh(memoryKeys.all);
       }
-      if (e.type === "chat.message_delta") {
+      if (e.type === "chat.message_started") {
         // Another device started an answer we don't know yet: load it (we then re-attach).
         const conversationId = String(e.payload.conversation_id ?? "");
         const page = queryClient.getQueryData<MessagePage>(chatKeys.messages(conversationId));

@@ -204,7 +204,7 @@ async def test_chat_answers_are_in_the_event_log(app: FastAPI, owner: User) -> N
     completed = [e for e in events if e.type == "chat.message_completed"]
     assert len(completed) == 1
     assert completed[0].payload["message"]["content"] == "Echo: hi"
-    assert not any(e.type == "chat.message_delta" for e in events)  # deltas are stream-only
+    assert not any(e.type == "chat.message_started" for e in events)  # deltas are stream-only
 
 
 async def test_agent_templates_add_idle_agents_that_wait_for_a_task(

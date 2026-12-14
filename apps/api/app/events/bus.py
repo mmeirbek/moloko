@@ -8,7 +8,7 @@
   work (an event emitted early in a long transaction used to hold every writer).
 * ``commit()`` commits and then publishes what was committed. Events of a rolled-back
   transaction are dropped and never published.
-* ``publish_ephemeral()`` sends stream-only events (``chat.message_delta``) that are not stored.
+* ``publish_ephemeral()`` sends stream-only events (``chat.message_started``) that are not stored.
 
 If Redis is down, events are still in PostgreSQL; clients catch up on reconnect.
 Notifications that leave the server (Web Push, Telegram) go through ``app/events/outbox.py``.
