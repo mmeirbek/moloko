@@ -524,7 +524,11 @@ async def close_stale(
             return
         text = render_stale(rows)
         ids = [m.id for m, _ in rows]
-    reply = await ask(STALE_INSTRUCTIONS.replace("{today}", today.isoformat()), text, settings.memory_sleep_reply_max_tokens)
+    reply = await ask(
+        STALE_INSTRUCTIONS.replace("{today}", today.isoformat()),
+        text,
+        settings.memory_sleep_reply_max_tokens,
+    )
     decisions = parse_stale(reply, len(ids))
     async with sessionmaker() as db:
         items: list[dict[str, Any]] = []
@@ -671,7 +675,11 @@ async def find_patterns(
     system = PATTERN_INSTRUCTIONS.replace("{days}", str(PATTERN_DAYS)).replace(
         "{max}", str(MAX_OBSERVATIONS)
     )
-    noticed = parse_observations(await ask(system, text, settings.memory_sleep_reply_max_tokens), len(episode_ids), known_texts)
+    noticed = parse_observations(
+        await ask(system, text, settings.memory_sleep_reply_max_tokens),
+        len(episode_ids),
+        known_texts,
+    )
     if not noticed:
         return
     async with sessionmaker() as db:
