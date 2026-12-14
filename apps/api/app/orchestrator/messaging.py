@@ -8,6 +8,7 @@ deliveries are stored as ``refused`` and audited — never silently dropped.
 from __future__ import annotations
 
 import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
