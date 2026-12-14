@@ -1,7 +1,14 @@
 """Untrusted text (memory, files, web, tool and other agents' output) goes into a prompt
-inside a fence: ``<tag … trust="untrusted">…</tag>``. Text that looks like ANY of the app's
-fence tags is neutralised (``<`` → ``&lt;``), so one source cannot close another source's
-fence, or the one around it, and pose as instructions. Every fence tag is listed here."""
+inside a fence: ``<tag … trust="untrusted">…</tag>``. Text that looks like a CLOSING tag of
+ANY of the app's fences is neutralised (``</`` → ``&lt;/``), so one source cannot close
+another source's fence, or the one around it, and pose as instructions. Every fence tag is
+listed here.
+
+Opening tags are left alone. Only a closing tag can end a fence; an opening tag inside one
+is still inside it, so it is data like the rest (at worst it makes text look like more
+data, never like instructions). Escaping them corrupted code one agent hands to another
+(an HTML ``<input>`` arrived as ``&lt;input>``). Attribute values cannot break out either
+way: ``attr`` removes quotes."""
 
 from __future__ import annotations
 
@@ -27,17 +34,20 @@ FENCE_TAGS = frozenset(
         *("recent_chats_without_project", "item", "owner", "idea"),
     }
 )
-_TAG = re.compile(
-    r"<(?=/?(?:" + "|".join(sorted(FENCE_TAGS, key=len, reverse=True)) + r")\b)", re.IGNORECASE
-)
+
+
+def _closing(names: Iterable[str]) -> re.Pattern[str]:
+    # "< /tag" and "</ tag" too: a model may read them as a closing tag
+    alts = "|".join(re.escape(t) for t in sorted(names, key=len, reverse=True))
+    return re.compile(rf"<(?=\s*/\s*(?:{alts})\b)", re.IGNORECASE)
+
+
+_CLOSING = _closing(FENCE_TAGS)
 
 
 def neutralise(text: str, tags: Iterable[str] | None = None) -> str:
-    """``text`` with every fence tag (or only ``tags``) made harmless."""
-    if tags is None:
-        return _TAG.sub("&lt;", text)
-    names = "|".join(re.escape(t) for t in tags)
-    return re.sub(rf"<(?=/?(?:{names})\b)", "&lt;", text, flags=re.IGNORECASE)
+    """``text`` with every closing fence tag (or only those of ``tags``) made harmless."""
+    return (_CLOSING if tags is None else _closing(tags)).sub("&lt;", text)
 
 
 def attr(value: str, limit: int = 300) -> str:
