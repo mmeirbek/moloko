@@ -317,7 +317,7 @@ async def write_review(
                         ),
                     ),
                 ),
-                max_tokens=700,
+                max_tokens=settings.chess_review_max_tokens,
             ),
         )
         async with sessionmaker() as db:

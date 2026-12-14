@@ -97,17 +97,20 @@ async def test_a_failed_delivery_is_retried_later_then_given_up(app: FastAPI, ow
 
     channel.failing = True
     await approval(app, owner, "a2")
-    for _ in range(outbox.MAX_ATTEMPTS):
+    for _ in range(app.state.settings.outbox_max_attempts):
         await make_due(app)
         await relay(app, channel)
     last = (await items(app))[-1]
-    assert (last.dedupe_key, last.status, last.attempts) == ("approval:a2", "failed", 8)
+    tries = app.state.settings.outbox_max_attempts
+    assert (last.dedupe_key, last.status, last.attempts) == ("approval:a2", "failed", tries)
 
 
 async def test_a_relay_that_died_mid_delivery_is_taken_over(app: FastAPI, owner: User) -> None:
     channel = Channel()
     await approval(app, owner, "a1")
-    [(item_id, dead_lease)] = await outbox._claim(app.state.db.sessionmaker)  # then it died
+    [(item_id, dead_lease)] = await outbox._claim(
+        app.state.db.sessionmaker, app.state.settings
+    )  # then it died
     assert await relay(app, channel) == 0  # its lease still holds
     async with app.state.db.sessionmaker() as db:
         past = datetime.now(UTC) - timedelta(seconds=1)
@@ -142,6 +145,8 @@ async def test_settled_rows_are_pruned_after_a_week(app: FastAPI, owner: User) -
     await relay(app, Channel())
     await approval(app, owner, "a3")  # still pending: kept
     async with app.state.db.sessionmaker() as db:
-        assert await outbox.prune(db, datetime.now(UTC) + timedelta(days=8)) == 2
+        assert (
+            await outbox.prune(db, app.state.settings, datetime.now(UTC) + timedelta(days=8)) == 2
+        )
         await db.commit()
     assert [r.dedupe_key for r in await items(app)] == ["approval:a3"]

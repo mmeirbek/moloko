@@ -319,6 +319,11 @@ class Settings(BaseSettings):
     # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
     # else your default model.
     outreach_model: str = ""
+    # Longest morning or evening message (tokens).
+    outreach_ritual_max_tokens: int = Field(700, ge=100, le=8000)
+    # «Сделать навык из задачи»: how much of the task the model reads, and the longest draft.
+    skill_draft_input_max_chars: int = Field(30_000, ge=1000, le=200_000)
+    skill_draft_max_tokens: int = Field(2000, ge=200, le=16_000)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True
@@ -524,6 +529,8 @@ class Settings(BaseSettings):
     chess_coach_nodes: int = Field(300_000, ge=10_000, le=5_000_000)
     chess_coach_ask_nodes: int = Field(1_000_000, ge=10_000, le=10_000_000)
     chess_coach_max_tokens: int = Field(450, ge=100, le=2000)
+    # Longest written review of a finished game (tokens).
+    chess_review_max_tokens: int = Field(700, ge=100, le=8000)
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
@@ -570,6 +577,7 @@ class Settings(BaseSettings):
     video_max_scenes: int = Field(12, ge=1, le=40)
     video_scene_max_chars: int = Field(600, ge=50, le=4000)
     video_script_model: str = ""  # empty = the owner's default model
+    video_script_max_tokens: int = Field(2000, ge=200, le=16_000)
     video_stock_max_bytes: int = Field(60_000_000, ge=1_000_000, le=1_000_000_000)
     video_stock_cache_seconds: int = Field(86_400, ge=0, le=604_800)  # Pixabay asks for 24 h
     video_cleanup_days: int = Field(30, ge=0, le=3650)  # 0 = keep stock clips forever
@@ -594,6 +602,11 @@ class Settings(BaseSettings):
     # refuses placeholder contacts.
     push_contact: str = "mailto:owner@moloko.invalid"
     push_ttl_seconds: int = Field(86_400, ge=60, le=2_419_200)
+    # The outbox (Web Push, Telegram): how long a relay holds a notice it is sending, how many
+    # tries before it gives up, and how many days settled notices are kept.
+    outbox_lease_seconds: int = Field(120, ge=10, le=3600)
+    outbox_max_attempts: int = Field(8, ge=1, le=50)
+    outbox_keep_days: int = Field(7, ge=1, le=365)
     # Subscriptions may only point to these push services (no requests to anything else).
     push_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [

@@ -38,12 +38,9 @@ PUSH_TYPES = frozenset(
         "plan.approval_required",
     }
 )
-LEASE = timedelta(minutes=2)
 BATCH = 50
-MAX_ATTEMPTS = 8
 FIRST_RETRY_SECONDS = 5
 MAX_RETRY = timedelta(minutes=15)
-KEEP = timedelta(days=7)
 
 Outcome = Literal["sent", "skipped"]
 Sender = Callable[[AsyncSession, Settings, OutboxItem, AgentEvent], Awaitable[Outcome]]
@@ -86,10 +83,10 @@ def retry_delay(attempts: int) -> timedelta:
 
 
 async def _claim(
-    sessionmaker: async_sessionmaker[AsyncSession],
+    sessionmaker: async_sessionmaker[AsyncSession], settings: Settings
 ) -> list[tuple[uuid.UUID, datetime]]:
     now = datetime.now(UTC)
-    until = now + LEASE
+    until = now + timedelta(seconds=settings.outbox_lease_seconds)
     async with sessionmaker() as db:
         ids = list(
             (
@@ -142,7 +139,7 @@ async def _deliver_one(
             logger.exception("outbox_sender_crashed", extra={"channel": item.channel})
             error = type(exc).__name__
         if error is not None:
-            if item.attempts >= MAX_ATTEMPTS:
+            if item.attempts >= settings.outbox_max_attempts:
                 status = "failed"
             available = now + retry_delay(item.attempts)
             logger.warning(
@@ -174,14 +171,14 @@ async def relay(
 ) -> int:
     """One pass: deliver what is due. Returns how many were sent."""
     sent = 0
-    for item_id, lease in await _claim(sessionmaker):
+    for item_id, lease in await _claim(sessionmaker, settings):
         sent += await _deliver_one(sessionmaker, settings, senders, item_id, lease)
     return sent
 
 
-async def prune(db: AsyncSession, now: datetime | None = None) -> int:
-    """Forget settled rows after a week (pending ones stay until they settle)."""
-    cutoff = (now or datetime.now(UTC)) - KEEP
+async def prune(db: AsyncSession, settings: Settings, now: datetime | None = None) -> int:
+    """Forget settled rows after OUTBOX_KEEP_DAYS (pending ones stay until they settle)."""
+    cutoff = (now or datetime.now(UTC)) - timedelta(days=settings.outbox_keep_days)
     result = await db.execute(
         delete(OutboxItem).where(OutboxItem.status != "pending", OutboxItem.created_at < cutoff)
     )

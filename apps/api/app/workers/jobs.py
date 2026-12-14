@@ -236,7 +236,7 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
 
     async with ctx["db"].sessionmaker() as db:
         cleaned = await clean_task_workspaces(db, ctx["settings"])
-        await outbox.prune(db)
+        await outbox.prune(db, ctx["settings"])
         await AuthService(db, ctx["settings"]).delete_expired_sessions()
         await db.commit()
         media = await clean_old_media(db, ctx["settings"])
