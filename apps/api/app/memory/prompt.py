@@ -11,11 +11,13 @@ from turn to turn (the clock, recall) sits at the end."""
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.memory.context import OwnerContext
 from app.services.usage import get_budget, zone
 
 
@@ -51,6 +53,22 @@ def with_context(context: str, message: str) -> str:
     """The message being answered, opened by the clock and the fenced data. Only in the
     request: the stored message stays the owner's own words."""
     return f"{context}\n\n{MESSAGE_FOLLOWS}\n{message}" if context else message
+
+
+@dataclass(frozen=True)
+class BuiltPrompt:
+    system: str | None  # moloko's instructions only
+    context: str  # the clock and the fenced data: opens the message being answered
+    owner: OwnerContext  # what the prompt shows about the owner (for messages.memory_used)
+    recall: list[dict[str, Any]] = field(default_factory=list)  # recall sources, with n
+
+    def message(self, text: str) -> str:
+        """``text`` (the message being answered) opened by the context."""
+        return with_context(self.context, text)
+
+    def used(self) -> dict[str, Any]:
+        """``messages.memory_used`` of the answer."""
+        return self.owner.used(self.recall)
 
 
 async def owner_now(db: AsyncSession, user_id: uuid.UUID, now: datetime | None = None) -> datetime:

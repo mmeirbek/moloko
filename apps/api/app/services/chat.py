@@ -10,7 +10,6 @@ import os
 import time
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -22,7 +21,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
 from app.events import bus
 from app.memory import chat_tools, prompt
-from app.memory.context import OwnerContext, build_owner_context
+from app.memory.context import build_owner_context
 from app.memory.help import chat_scopes
 from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
@@ -119,22 +118,6 @@ async def chat_system_prompt(
     return "\n\n".join(p for p in parts if p) or None
 
 
-@dataclass(frozen=True)
-class BuiltPrompt:
-    system: str | None  # moloko's instructions only
-    context: str  # the clock and the fenced data: opens the message being answered
-    owner: OwnerContext  # what the prompt shows about the owner (for messages.memory_used)
-    recall: list[dict[str, Any]] = field(default_factory=list)  # recall sources, with n
-
-    def message(self, text: str) -> str:
-        """``text`` (the message being answered) opened by the context."""
-        return prompt.with_context(self.context, text)
-
-    def used(self) -> dict[str, Any]:
-        """``messages.memory_used`` of the answer."""
-        return self.owner.used(self.recall)
-
-
 async def chat_prompt(
     db: AsyncSession,
     settings: Settings,
@@ -151,10 +134,10 @@ async def chat_prompt(
     message: str = "",
     cite: bool = False,
     github: str = "",
-) -> BuiltPrompt:
+) -> prompt.BuiltPrompt:
     """The prompt of a chat answer, the same for the web chat, Telegram and the IDE: the
     instructions (system), and the clock with what moloko knows (fenced data), which opens
-    the message being answered (``BuiltPrompt.message``). ``recalled``: recall's
+    the message being answered (``prompt.BuiltPrompt.message``). ``recalled``: recall's
     finds, numbered after the facts (``recall``: an already fenced block instead, unnumbered).
     ``relevant``: the facts recall found for this message, kept first when not all facts fit.
     ``message``: the owner's message being answered (which scoped help rules fit it).
@@ -194,7 +177,7 @@ async def chat_prompt(
             recall=recall,
         )
     )
-    return BuiltPrompt(system, context, owner, sources)
+    return prompt.BuiltPrompt(system, context, owner, sources)
 
 
 def make_title(content: str, max_chars: int) -> str:
