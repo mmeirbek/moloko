@@ -19,12 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import (
-    hold_unknown_outcome,
     lock_agent,
     lock_run,
     lock_task,
     release_agent,
-    set_task_status,
+    requeue_interrupted,
 )
 from app.agents.state import (
     ACTIVE_AGENT,
@@ -63,16 +62,11 @@ async def recover(
             await turns.close_open(
                 db, run.id, "interrupted", agent_id=task.agent_id, error_code="restarted"
             )
-            in_flight = (run.state or {}).get("in_flight")
             # A CLI turn (Codex, Claude Code) goes on in its own session after a restart
             # (``resumable``): the driver sends a short note instead of the task.
-            if in_flight and in_flight.get("side_effects") and not in_flight.get("resumable"):
-                await hold_unknown_outcome(db, task, run, in_flight)
+            if await requeue_interrupted(db, task, run, "recovered_after_restart"):
                 stats["needs_decision"] += 1
             else:
-                await set_task_status(
-                    db, task, TaskStatus.QUEUED, reason="recovered_after_restart", run=run
-                )
                 stats["resumed"] += 1
             await bus.commit(db)
 

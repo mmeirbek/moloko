@@ -28,6 +28,7 @@ from app.agents.engine import (
     lock_task,
     raise_task_progress,
     release_agent,
+    requeue_interrupted,
     set_agent_status,
     set_task_status,
     step_progress,
@@ -923,15 +924,15 @@ class NativeRuntime:
             await bus.commit(db)
 
     async def _requeue_on_shutdown(self, ctx: RunContext) -> None:
-        """Worker is stopping: put the task back to ``queued`` so it resumes from the checkpoint."""
+        """Worker is stopping: as after a restart (workers/recovery.py), the task goes back to
+        ``queued`` to resume from its checkpoint, or waits for the owner when an operation with
+        side effects was cut off."""
         try:
             async with ctx.sessionmaker() as db:
                 task = await lock_task(db, ctx.task_id)
                 run = await lock_run(db, ctx.run_id)
                 if TaskStatus(task.status) == TaskStatus.RUNNING:
-                    await set_task_status(
-                        db, task, TaskStatus.QUEUED, reason="worker_shutdown", run=run
-                    )
+                    await requeue_interrupted(db, task, run, "worker_shutdown")
                     await turns.close_open(
                         db, run.id, "interrupted", agent_id=ctx.agent_id, error_code="shutdown"
                     )
