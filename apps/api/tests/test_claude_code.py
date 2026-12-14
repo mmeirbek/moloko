@@ -29,6 +29,7 @@ from app.models.agent import AgentRun
 from app.models.event import AgentEvent
 from app.models.provider import Provider
 from app.runtimes.claude_code_run import StreamReader, failure
+from tests.cli_helpers import SANDBOX, answering_health, task_containers
 from tests.conftest import (
     OWNER_PASSWORD,
     OWNER_USERNAME,
@@ -208,6 +209,7 @@ def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     monkeypatch.setattr(server, "WORKSPACES", (tmp_path / "ws").resolve())
     monkeypatch.setattr(server, "TOKEN", "secret-token")
     monkeypatch.setattr(server, "STATE_FILE", tmp_path / "home" / "moloko-state.json")
+    monkeypatch.setattr(server, "_one_at_a_time", server.SignInLine(tmp_path / "run.lock"))
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -374,16 +376,20 @@ async def _app(
     from app.services.users import UserService
 
     original = cc_client.ClaudeCodeClient.__init__
+    transport = answering_health(transport)
 
     def with_transport(self: Any, settings: Any, transport_: Any = None) -> None:
         original(self, settings, transport)
 
     monkeypatch.setattr(cc_client.ClaudeCodeClient, "__init__", with_transport)
+    containers = task_containers(monkeypatch)
     app = await app_factory(
         claude_code_url="http://claude-code.test",
         claude_code_service_token="t",
         workspace_root=str(tmp_path / "ws"),
+        **SANDBOX,
     )
+    app.state.task_containers = containers
     async with app.state.db.sessionmaker() as db:
         await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
     app.state.queue = RecordingQueue()
@@ -457,6 +463,10 @@ async def test_an_agent_with_a_claude_code_model_has_its_task_done_by_claude_cod
     assert call["model"] == "opus" and call["session_id"] is None
     assert "Почини тесты" in call["prompt"]
     assert (tmp_path / "ws" / call["cwd"]).is_dir()  # the task's own workspace
+    # in the task's own container, which sees only that folder, removed after the run
+    containers = app.state.task_containers
+    assert containers.started == [{"kind": "claude-code", "workspace_id": call["cwd"]}]
+    assert len(containers.stopped) == 1
 
 
 async def test_the_owners_note_continues_the_session_and_a_plan_limit_is_named(

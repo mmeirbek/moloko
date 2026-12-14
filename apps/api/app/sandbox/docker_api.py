@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import struct
 from typing import Any
 
@@ -70,6 +71,10 @@ class DockerApi:
 
     async def inspect(self, cid: str) -> dict[str, Any]:
         return dict(await self._json("GET", f"/containers/{cid}/json"))
+
+    async def containers(self, filters: dict[str, list[str]]) -> list[dict[str, Any]]:
+        params = {"filters": json.dumps(filters)}
+        return list(await self._json("GET", "/containers/json", params=params))
 
     async def logs(self, cid: str, limit: int) -> tuple[str, str, bool]:
         """stdout, stderr (each capped at ``limit`` bytes), truncated."""
