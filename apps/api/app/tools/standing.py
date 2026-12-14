@@ -4,9 +4,12 @@ agent may do that kind of action from then on without an approval.
 
 What "that kind" is depends on the tool:
 
-* ``terminal_run`` — the programs the command runs (``python3``, ``npm``, ``git``…). A later
+* ``terminal_run`` — the programs the command runs (``pytest``, ``npm``, ``git``…). A later
   command is covered only if EVERY program in it is allowed; command substitution
-  (``$(…)``, backticks) and anything that cannot be parsed always ask again. With package
+  (``$(…)``, backticks) and anything that cannot be parsed always ask again. Shells,
+  interpreters and wrappers (``bash``, ``python3``, ``node``, ``env``, ``xargs``…) and the
+  publish/sign-in subcommands of package tools (``npm publish``…) are never covered: they
+  would allow anything. With package
   downloads (``network: "packages"``) the scope is ``packages:<program>``: it also covers
   that program without network, but an offline approval never covers downloads;
 * GitHub tools — the repository; ``browser_screenshot`` — the site; ``agent_ask`` /
@@ -37,8 +40,49 @@ _PROGRAM = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
 _OPERATOR = re.compile(r"^[;&|\n]+$")
 
 
-def programs(command: str) -> list[str] | None:
-    """The programs a shell command runs, in order; None when that cannot be said safely."""
+# Programs that run whatever code or command their arguments say: allowing one would allow
+# everything, so a command with one of these is never offered "don't ask again".
+_RUNS_ANYTHING = frozenset(
+    {
+        *("sh", "bash", "zsh", "dash", "ksh", "mksh", "fish", "csh", "tcsh", "ash", "busybox"),
+        *("node", "nodejs", "deno", "bun", "bunx", "npx", "pnpx", "uvx", "pipx", "tsx", "ts-node"),
+        *("perl", "ruby", "irb", "php", "lua", "luajit", "tclsh", "wish", "Rscript", "julia"),
+        *("awk", "gawk", "mawk", "nawk", "osascript", "pwsh", "powershell"),
+        *("env", "xargs", "parallel", "sudo", "doas", "su", "nohup", "setsid", "timeout"),
+        *("nice", "ionice", "time", "watch", "stdbuf", "strace", "chroot", "unshare", "script"),
+        *("exec", "eval", "source", ".", "command", "builtin", "trap"),
+    }
+)
+_INTERPRETER = re.compile(r"^(python|pypy|jython|ipython)[0-9.]*$")
+# Subcommands of package tools that publish, sign in or run arbitrary code: never "always".
+_RISKY_SUBCOMMANDS: dict[str, frozenset[str]] = {
+    **dict.fromkeys(
+        ("npm", "pnpm", "yarn"),
+        frozenset(
+            {
+                *("publish", "unpublish", "deprecate", "dist-tag", "login", "logout"),
+                *("adduser", "add-user", "token", "owner", "access", "team", "org", "profile"),
+                *("exec", "x", "dlx", "npm"),
+            }
+        ),
+    ),
+    "uv": frozenset({"publish", "run", "tool"}),
+    "poetry": frozenset({"publish", "run", "config", "shell"}),
+    "pip": frozenset({"config"}),
+    "pip3": frozenset({"config"}),
+    "cargo": frozenset({"publish", "login", "logout", "owner", "yank", "run", "install"}),
+    "gem": frozenset({"push", "signin", "signout", "owner", "yank"}),
+    "twine": frozenset({"upload", "register"}),
+    "gh": frozenset({"auth", "api", "secret", "release", "repo", "extension"}),
+    "docker": frozenset({"login", "push", "run", "exec"}),
+    "git": frozenset({"push", "config", "credential", "submodule", "-c"}),
+    "find": frozenset({"-exec", "-execdir", "-ok", "-okdir", "-delete"}),
+}
+
+
+def _commands(command: str) -> list[list[str]] | None:
+    """The simple commands of a shell command line, as words; None when that cannot be
+    said safely."""
     if "$(" in command or "`" in command:
         return None
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|\n")
@@ -48,28 +92,52 @@ def programs(command: str) -> list[str] | None:
         tokens = list(lexer)
     except ValueError:  # unbalanced quotes
         return None
-    found: list[str] = []
-    expect_program = True
+    found: list[list[str]] = []
     for token in tokens:
         if _OPERATOR.match(token):
-            expect_program = True
+            if found and found[-1]:
+                found.append([])
             continue
-        if expect_program:
-            name = token.rsplit("/", 1)[-1]
-            if not _PROGRAM.match(name):
+        if not found:
+            found.append([])
+        if not found[-1]:
+            token = token.rsplit("/", 1)[-1]
+            if not _PROGRAM.match(token):
                 return None  # FOO=1 cmd, (subshell), <(…) and the like: ask
-            found.append(name)
-            expect_program = False
-    return found or None
+        found[-1].append(token)
+    return [c for c in found if c] or None
+
+
+def programs(command: str) -> list[str] | None:
+    """The programs a shell command runs, in order; None when that cannot be said safely."""
+    found = _commands(command)
+    return [words[0] for words in found] if found else None
+
+
+def _offerable(words: list[str]) -> bool:
+    """Whether allowing this command's program for good would not allow arbitrary code,
+    publishing or signing in. ``find`` and ``git`` check every word (``-exec`` and
+    ``-c`` may come anywhere); the others their subcommand, the first non-option word."""
+    program, rest = words[0], words[1:]
+    if program in _RUNS_ANYTHING or _INTERPRETER.match(program):
+        return False
+    risky = _RISKY_SUBCOMMANDS.get(program)
+    if risky is None:
+        return True
+    if program in ("find", "git"):
+        return not any(w in risky for w in rest)
+    sub = next((w for w in rest if not w.startswith("-")), "")
+    return sub not in risky
 
 
 def scopes(tool: str, args: dict[str, Any]) -> list[str] | None:
     """What a standing approval of this call would cover ("" = the whole tool);
     None when it cannot be offered."""
     if tool == "terminal_run":
-        found = programs(str(args.get("command", "")))
-        if not found:
+        commands = _commands(str(args.get("command", "")))
+        if not commands or not all(_offerable(words) for words in commands):
             return None
+        found = [words[0] for words in commands]
         prefix = PACKAGES if args.get("network") == "packages" else ""
         return list(dict.fromkeys(prefix + p for p in found))
     if tool.startswith("github_"):
