@@ -13311,24 +13311,56 @@
             "$ref": "#/components/schemas/SubscriptionKeys"
           },
           "kinds": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "title": "Kinds",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinds"
           },
           "label": {
-            "default": "",
-            "maxLength": 200,
-            "title": "Label",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
           },
           "locale": {
-            "default": "ru",
-            "maxLength": 8,
-            "title": "Locale",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The endpoint the browser renewed",
+            "title": "Replaces"
           }
         },
         "required": [

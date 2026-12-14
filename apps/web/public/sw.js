@@ -133,8 +133,12 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       await fetch("/api/v1/push/subscriptions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf.csrf_token },
-        // The owner's kinds live in the page: the server's defaults until it opens again.
-        body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
+        // The server carries the owner's choices over from the subscription this one renews.
+        body: JSON.stringify({
+          endpoint: json.endpoint,
+          keys: json.keys,
+          replaces: event.oldSubscription ? event.oldSubscription.endpoint : undefined,
+        }),
       });
     })().catch(() => undefined),
   );

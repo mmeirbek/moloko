@@ -26,11 +26,13 @@ class SubscriptionIn(BaseModel):
 
     endpoint: str = Field(min_length=10, max_length=1000)
     keys: SubscriptionKeys
-    kinds: list[str] = Field(
-        default_factory=lambda: ["approval", "taskDone", "taskFailed", "budget"], max_length=10
+    # Left out: kept from the subscription this one renews (or the defaults for a new device).
+    kinds: list[str] | None = Field(default=None, max_length=10)
+    locale: str | None = Field(default=None, max_length=8)
+    label: str | None = Field(default=None, max_length=200)
+    replaces: str | None = Field(
+        default=None, max_length=1000, description="The endpoint the browser renewed"
     )
-    locale: str = Field(default="ru", max_length=8)
-    label: str = Field(default="", max_length=200)
 
 
 class SubscriptionOut(BaseModel):
@@ -69,6 +71,7 @@ async def subscribe(
         kinds=body.kinds,
         locale=body.locale,
         label=body.label,
+        replaces=body.replaces,
     )
     return SubscriptionOut.model_validate(row)
 

@@ -18,6 +18,7 @@ from app.services.audit import AuditService
 
 VAPID_KEY = "push_vapid"
 KINDS = ("approval", "taskDone", "taskFailed", "budget", "moloko")
+DEFAULT_KINDS = ["approval", "taskDone", "taskFailed", "budget"]
 
 
 class PushUnavailable(Conflict):
@@ -86,10 +87,14 @@ class PushService:
         endpoint: str,
         p256dh: str,
         auth: str,
-        kinds: list[str],
-        locale: str,
-        label: str,
+        kinds: list[str] | None,
+        locale: str | None,
+        label: str | None,
+        replaces: str | None = None,
     ) -> PushSubscription:
+        """Add or update a device. Fields left out (None) keep their stored value, also when
+        `replaces` names the endpoint the browser renewed: the service worker re-registers
+        the new one without the owner's choices, which only the page knows."""
         if not host_allowed(endpoint, self.settings.push_allowed_hosts):
             raise InvalidSubscription("This push service is not allowed (PUSH_ALLOWED_HOSTS).")
         try:
@@ -104,9 +109,26 @@ class PushService:
         ).scalar_one_or_none()
         if row is not None and row.user_id != user_id:
             raise InvalidSubscription()
+        if row is None and replaces:
+            row = (
+                await self.db.execute(
+                    select(PushSubscription).where(
+                        PushSubscription.endpoint == replaces, PushSubscription.user_id == user_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if row is not None:
+                row.endpoint = endpoint
         if row is None:
             row = PushSubscription(
-                user_id=user_id, endpoint=endpoint, p256dh=p256dh, auth=auth, kinds=[], failures=0
+                user_id=user_id,
+                endpoint=endpoint,
+                p256dh=p256dh,
+                auth=auth,
+                kinds=list(DEFAULT_KINDS),
+                locale="ru",
+                label="",
+                failures=0,
             )
             self.db.add(row)
             await AuditService(self.db).record(
@@ -116,12 +138,15 @@ class PushService:
                 actor_id=user_id,
                 user_id=user_id,
                 resource_type="push_subscription",
-                details={"label": label[:100]},
+                details={"label": (label or "")[:100]},
             )
         row.p256dh, row.auth = p256dh, auth
-        row.kinds = [k for k in dict.fromkeys(kinds) if k in KINDS]
-        row.locale = "en" if locale.startswith("en") else "ru"
-        row.label = label[:200]
+        if kinds is not None:
+            row.kinds = [k for k in dict.fromkeys(kinds) if k in KINDS]
+        if locale is not None:
+            row.locale = "en" if locale.startswith("en") else "ru"
+        if label is not None:
+            row.label = label[:200]
         row.failures = 0
         await self.db.commit()
         return row

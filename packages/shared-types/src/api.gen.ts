@@ -8545,17 +8545,16 @@ export interface components {
             endpoint: string;
             keys: components["schemas"]["SubscriptionKeys"];
             /** Kinds */
-            kinds?: string[];
+            kinds?: string[] | null;
+            /** Label */
+            label?: string | null;
+            /** Locale */
+            locale?: string | null;
             /**
-             * Label
-             * @default
+             * Replaces
+             * @description The endpoint the browser renewed
              */
-            label?: string;
-            /**
-             * Locale
-             * @default ru
-             */
-            locale?: string;
+            replaces?: string | null;
         };
         /** SubscriptionKeys */
         SubscriptionKeys: {
