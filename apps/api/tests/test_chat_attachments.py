@@ -19,6 +19,7 @@ from app.models import User
 from app.models.chat import Attachment
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
+from app.providers.mock_provider import own_text
 from tests.conftest import (
     OWNER_PASSWORD,
     OWNER_USERNAME,
@@ -153,7 +154,7 @@ async def test_attached_text_reaches_the_model_as_data(
         resp = await client.get(f"/api/v1/chats/{chat['id']}/attachments/{file['id']}/content")
         assert resp.content.startswith(b"# Notes")
         assert resp.headers["content-type"] == "text/plain; charset=utf-8"
-    first = seen[0].messages[-1].content
+    first = own_text(seen[0].messages[-1].content)
     assert first.startswith("Summarise the file")
     assert '<attachment name="notes.md" trust="untrusted">' in first
     assert first.count("</attachment>") == 1 and "&lt;/attachment" in first

@@ -43,7 +43,8 @@ def test_every_case_builds_a_prompt_with_moloko_code() -> None:
     assert len(ids) == len(set(ids))
     for case in CASES:
         _system, messages = build(case)
-        assert messages[-1] == {"role": "user", "content": case.message}
+        assert messages[-1]["role"] == "user"
+        assert messages[-1]["content"].endswith(f"\n{case.message}")
 
 
 # --- memory eval (evals/memory) --------------------------------------------------------
@@ -93,9 +94,11 @@ def test_memory_cases_cover_the_design() -> None:
 def test_every_memory_case_builds_a_tier_p_prompt() -> None:
     for case in MEMORY_CASES:
         built = build_memory(case)
-        assert built.messages == [{"role": "user", "content": case.question}]
+        [message] = built.messages
+        assert message["role"] == "user" and message["content"].endswith(case.question)
         for text in (*case.facts, *case.episodes, *case.prefs):
-            assert text.split()[0] in built.system  # the memory state reached the prompt
+            # the memory state reached the prompt, as data opening the question
+            assert text.split()[0] in message["content"]
 
 
 def test_report_rates_per_category_and_baseline() -> None:

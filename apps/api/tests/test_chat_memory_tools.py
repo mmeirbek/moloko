@@ -27,6 +27,7 @@ from app.planner import chat_tools as planner_tools
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ToolCall, Usage
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
+from tests.prompt_helpers import data_of
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 from tests.test_memory import remember
@@ -125,7 +126,7 @@ async def test_correct_in_the_stream_then_undo(app_factory: AppFactory, model: M
         # The step after the call saw the call and its result; both steps form one answer.
         first, second = model.chat
         assert {t.name for t in first.tools} == set(chat_tools.SPECS) | planner_tools.NAMES
-        assert 'n="1"' in (first.system or "") and "memory_correct" in (first.system or "")
+        assert 'n="1"' in data_of(first) and "memory_correct" in (first.system or "")
         assert second.messages[-2].tool_calls[0].name == "memory_correct"
         assert tool_results(second)[0].startswith("Corrected")
         answer = events[-1][1]["message"]
