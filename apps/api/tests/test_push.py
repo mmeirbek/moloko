@@ -228,6 +228,35 @@ async def test_subscribe_and_receive_pushes_for_new_events(
         assert (await db.execute(select(PushSubscription))).scalars().all() == []
 
 
+async def test_a_renewed_subscription_keeps_the_devices_choices(push_app: FastAPI) -> None:
+    """The service worker re-registers a renewed subscription without the page's choices."""
+    browser = Browser()
+    renewed = "https://fcm.googleapis.com/fcm/send/device-1-renewed"
+    async with logged_in_client(push_app) as client:
+        await client.post(
+            "/api/v1/push/subscriptions",
+            json={
+                "endpoint": ENDPOINT,
+                "keys": browser.keys,
+                "kinds": ["moloko", "approval"],
+                "locale": "en",
+                "label": "Phone",
+            },
+            headers=await csrf_headers(client),
+        )
+        resp = await client.post(
+            "/api/v1/push/subscriptions",
+            json={"endpoint": renewed, "keys": Browser().keys, "replaces": ENDPOINT},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+    async with push_app.state.db.sessionmaker() as db:
+        rows = (await db.execute(select(PushSubscription))).scalars().all()
+    assert [(r.endpoint, r.kinds, r.locale, r.label) for r in rows] == [
+        (renewed, ["moloko", "approval"], "en", "Phone")
+    ]
+
+
 async def test_push_needs_an_encryption_key(app_factory: AppFactory) -> None:
     from app.services.users import UserService
     from tests.conftest import OWNER_PASSWORD, OWNER_USERNAME
