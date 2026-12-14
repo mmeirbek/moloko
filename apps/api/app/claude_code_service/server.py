@@ -8,12 +8,13 @@ The owner signs in once inside the container with Anthropic's own flow:
 only asks whether the sign-in works. Anthropic does not allow apps to collect or relay Claude
 sign-in tokens, so nothing here accepts or returns one.
 
-The container is the sandbox (no docker socket, no database, only the agents' workspaces and its
-own home), so Claude Code runs with ``bypassPermissions`` (owner, 2026-11-04: agents have full
-access). Nothing may bill the API: API-key variables are removed from its environment, a
-repository's own .claude settings are not loaded, and a run that reports any API-key source is
-stopped. One run at a time, like Codex. Standard library only — this file is copied into the
-image as it is (infrastructure/docker/claude-code.Dockerfile).
+The container is the sandbox (no docker socket, no database, only its own home; an agent's task
+runs in a copy of it that the sandbox runner starts with only that task's folder,
+app/sandbox/cli_runs.py), so Claude Code runs with ``bypassPermissions`` (owner, 2026-11-04:
+agents have full access). Nothing may bill the API: API-key variables are removed from its
+environment, a repository's own .claude settings are not loaded, and a run that reports any
+API-key source is stopped. One agent's task at a time, like Codex. Standard library only — this
+file is copied into the image as it is (infrastructure/docker/claude-code.Dockerfile).
 
 API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN``):
   GET  /v1/health  → {"ok": true}
@@ -66,6 +67,7 @@ from __future__ import annotations
 import base64
 import binascii
 import contextlib
+import fcntl
 import hmac
 import json
 import os
@@ -112,7 +114,85 @@ _STRIPPED_ENV = (
     "GITHUB_TOKEN",
 )
 
-_one_at_a_time = threading.Lock()  # agents' tasks
+# The folder of the backend's chat calls (app/providers/claude_code_provider.py CHAT_FOLDER),
+# made at start: in the service the workspaces are a folder of the home volume.
+CHAT_FOLDER = ".claude-code-chat"
+# A per-task container (started by the sandbox runner) ends itself when no run has been in
+# progress for this long; 0 = never (the long-lived service).
+IDLE_EXIT = int(os.environ.get("CLAUDE_CODE_IDLE_EXIT_SECONDS", "0"))
+
+
+class SignInLine:
+    """One agent's task at a time on the sign-in, across the per-task containers that share
+    the home volume: an flock on a file there, dropped by the kernel when its holder ends."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._here = threading.Lock()
+        self._fd: int | None = None
+
+    def acquire(self, timeout: float = -1) -> bool:
+        deadline = time.monotonic() + timeout if timeout >= 0 else None
+        if not self._here.acquire(timeout=timeout):
+            return False
+        try:
+            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
+        except OSError:
+            self._here.release()
+            raise
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                if deadline is not None and time.monotonic() >= deadline:
+                    os.close(fd)
+                    self._here.release()
+                    return False
+                time.sleep(0.2)
+                continue
+            self._fd = fd
+            return True
+
+    def release(self) -> None:
+        fd, self._fd = self._fd, None
+        if fd is not None:
+            os.close(fd)
+        self._here.release()
+
+    def __enter__(self) -> SignInLine:
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.release()
+
+
+class Idle:
+    """How long no run has been in progress (for IDLE_EXIT)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._busy = 0
+        self._since = time.monotonic()
+
+    @contextlib.contextmanager
+    def running(self) -> Any:
+        with self._lock:
+            self._busy += 1
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._busy -= 1
+                self._since = time.monotonic()
+
+    def for_seconds(self) -> float:
+        with self._lock:
+            return 0.0 if self._busy else time.monotonic() - self._since
+
+
+_one_at_a_time = SignInLine(STATE_FILE.parent / "moloko-run.lock")  # agents' tasks
+IDLE = Idle()
 _one_reply_at_a_time = threading.Lock()  # provider calls: chat answers, plans, summaries
 _one_fast_at_a_time = threading.Lock()  # spoken answers
 _state_lock = threading.Lock()
@@ -570,27 +650,28 @@ class Handler(BaseHTTPRequestHandler):
             wait = QUEUE_WAIT
         partial = body.get("partial") is True
         line = _one_fast_at_a_time if fast else _one_reply_at_a_time if partial else _one_at_a_time
-        if not line.acquire(timeout=wait):
-            self._json(HTTPStatus.CONFLICT, {"error": "busy"})
-            return
-        try:
-            if fast:
-                self._run(SPARES.take(cwd, model), user_message(prompt, images))
-            else:
-                session = str(body["session_id"]) if body.get("session_id") else None
-                own_tools = body.get("own_tools") is not False
-                cmd = run_command(
-                    model,
-                    session,
-                    partial=partial,
-                    messages=bool(images),
-                    mcp=mcp,
-                    own_tools=own_tools,
-                )
-                text = user_message(prompt, images) if images else prompt
-                self._run(_start(cmd, cwd, git), text)
-        finally:
-            line.release()
+        with IDLE.running():
+            if not line.acquire(timeout=wait):
+                self._json(HTTPStatus.CONFLICT, {"error": "busy"})
+                return
+            try:
+                if fast:
+                    self._run(SPARES.take(cwd, model), user_message(prompt, images))
+                else:
+                    session = str(body["session_id"]) if body.get("session_id") else None
+                    own_tools = body.get("own_tools") is not False
+                    cmd = run_command(
+                        model,
+                        session,
+                        partial=partial,
+                        messages=bool(images),
+                        mcp=mcp,
+                        own_tools=own_tools,
+                    )
+                    text = user_message(prompt, images) if images else prompt
+                    self._run(_start(cmd, cwd, git), text)
+            finally:
+                line.release()
 
     def _run(self, proc: subprocess.Popen[str], prompt: str) -> None:
         stderr: list[str] = []
@@ -672,8 +753,21 @@ def _kill(proc: subprocess.Popen[str]) -> None:
 
 def main() -> None:
     # Without a token it still starts (healthy), but refuses every request but /v1/health.
+    with contextlib.suppress(OSError):  # read-only in a per-task container: no chat there
+        (WORKSPACES / CHAT_FOLDER).mkdir(parents=True, exist_ok=True)
     port = int(os.environ.get("CLAUDE_CODE_SERVICE_PORT", "8096"))
-    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104 — own network
+    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)  # noqa: S104 — own network
+    if IDLE_EXIT > 0:
+        threading.Thread(target=end_when_idle, args=(httpd, IDLE_EXIT), daemon=True).start()
+    httpd.serve_forever()
+
+
+def end_when_idle(httpd: ThreadingHTTPServer, seconds: float) -> None:
+    """A per-task container ends itself when unused, even if the worker that started it is
+    gone (Docker then removes it)."""
+    while IDLE.for_seconds() < seconds:
+        time.sleep(1)
+    httpd.shutdown()
 
 
 if __name__ == "__main__":

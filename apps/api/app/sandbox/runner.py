@@ -13,6 +13,9 @@ argv in that workspace. Everything else is fixed here, not by the caller:
   never host secrets, no environment from the host;
 * wall-clock timeout (killed when exceeded); output capped; the container is removed.
 
+It also starts and ends the per-task copies of the Codex and Claude Code services
+(app/sandbox/cli_runs.py): one task's folder, the service's sign-in, nothing else.
+
 Its settings deliberately contain no database, Redis or app secrets.
 """
 
@@ -33,6 +36,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.sandbox.cli_runs import CliRuns, CliStart, CliStarted, CliStop, ServiceMissing
 from app.sandbox.docker_api import DockerApi, DockerError
 
 logger = logging.getLogger("moloko.sandbox")
@@ -77,6 +81,9 @@ class RunnerSettings(BaseSettings):
     # exit is the allow-listing proxy `egress-packages` (registries only, HTTPS only).
     sandbox_packages_network: str = "moloko_packages"
     sandbox_packages_proxy: str = "http://egress-packages:3128"
+    # A task's own Codex / Claude Code container (app/sandbox/cli_runs.py) ends itself after
+    # this long without a run in progress (the worker normally removes it right away).
+    sandbox_cli_idle_seconds: int = Field(300, ge=30, le=3600)
 
 
 class RunRequest(BaseModel):
@@ -408,6 +415,12 @@ def create_runner_app(
         lifespan=lifespan,
     )
     app.state.runner = runner
+    cli_runs = CliRuns(
+        runner.docker,
+        workspaces_volume=settings.sandbox_workspaces_volume,
+        workspaces_host_path=settings.sandbox_workspaces_host_path,
+        idle_seconds=settings.sandbox_cli_idle_seconds,
+    )
 
     def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
         given = (authorization or "").removeprefix("Bearer ").strip()
@@ -449,6 +462,26 @@ def create_runner_app(
         except DockerError as exc:
             logger.warning("sandbox_docker_error", extra={"error": str(exc)[:300]})
             raise HTTPException(status_code=502, detail="docker error") from None
+
+    @app.post("/v1/cli/start", response_model=CliStarted, dependencies=[Depends(require_token)])
+    async def cli_start(req: CliStart) -> CliStarted:
+        try:
+            return await cli_runs.start(req)
+        except ServiceMissing as exc:
+            logger.warning("cli_service_missing", extra={"error": str(exc)[:300]})
+            raise HTTPException(status_code=503, detail=str(exc)[:300]) from None
+        except DockerError as exc:
+            logger.warning("sandbox_docker_error", extra={"error": str(exc)[:300]})
+            raise HTTPException(status_code=502, detail="docker error") from None
+
+    @app.post("/v1/cli/stop", dependencies=[Depends(require_token)])
+    async def cli_stop(req: CliStop) -> dict[str, bool]:
+        try:
+            await cli_runs.stop(req)
+        except DockerError as exc:
+            logger.warning("sandbox_docker_error", extra={"error": str(exc)[:300]})
+            raise HTTPException(status_code=502, detail="docker error") from None
+        return {"ok": True}
 
     return app
 

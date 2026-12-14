@@ -785,7 +785,9 @@ services:
       CODEX_SERVICE_TOKEN: ${CODEX_SERVICE_TOKEN:-}
       CODEX_RUN_TIMEOUT_SECONDS: ${CODEX_RUN_TIMEOUT_SECONDS:-3600}
       CODEX_MODE: ${CODEX_MODE:-app-server}
-      CODEX_WORKSPACES: /data/workspaces
+      # Agents' tasks run in a per-task copy of this container that sees only that task's folder
+      # (the sandbox runner starts it: app/sandbox/cli_runs.py); here only the chat calls run.
+      CODEX_WORKSPACES: /codex-home/chat
       # Out only through egress-cli; moloko's backend (git, MCP) directly on codex-rpc
       HTTPS_PROXY: http://egress-cli:3128
       HTTP_PROXY: http://egress-cli:3128
@@ -794,7 +796,6 @@ services:
       NO_PROXY: backend,localhost,127.0.0.1,::1
       no_proxy: backend,localhost,127.0.0.1,::1
     volumes:
-      - workspaces:/data/workspaces
       - codex-home:/codex-home  # the sign-in (auth.json): like a password, never backed up
     cpus: ${CODEX_CPUS:-4}
     mem_limit: ${CODEX_MEMORY:-4g}
@@ -833,7 +834,9 @@ services:
       CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
       CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
       CLAUDE_CODE_SPARE_SECONDS: ${CLAUDE_CODE_SPARE_SECONDS:-600}
-      CLAUDE_CODE_WORKSPACES: /data/workspaces
+      # Agents' tasks run in a per-task copy of this container that sees only that task's folder
+      # (the sandbox runner starts it: app/sandbox/cli_runs.py); here only the chat calls run.
+      CLAUDE_CODE_WORKSPACES: /claude-home/chat
       # optional: a `claude setup-token` token instead of signing in inside the container
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       # Out only through egress-cli; moloko's backend (git, MCP) directly on claude-code-rpc
@@ -844,7 +847,6 @@ services:
       NO_PROXY: backend,localhost,127.0.0.1,::1
       no_proxy: backend,localhost,127.0.0.1,::1
     volumes:
-      - workspaces:/data/workspaces
       - claude-code-home:/claude-home  # the sign-in: like a password, never backed up
     cpus: ${CLAUDE_CODE_CPUS:-4}
     mem_limit: ${CLAUDE_CODE_MEMORY:-4g}
