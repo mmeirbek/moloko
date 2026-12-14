@@ -160,7 +160,7 @@ async def ask(
         ChatRequest(
             model=target.model,
             system=built.system,
-            messages=(ChatMessage(role="user", content=body.question),),
+            messages=(ChatMessage(role="user", content=built.message(body.question)),),
             max_tokens=settings.chat_max_output_tokens,
         ),
     )

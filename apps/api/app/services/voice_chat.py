@@ -168,9 +168,10 @@ async def speak_first(
     await db.commit()
     request = ChatRequest(
         model=chosen.model,
-        messages=(*history, ChatMessage(role="user", content=cue)),
-        system=f"{built.system}\n\n{instruction(emotion_tags)}\n\n"
-        + (_GREET if kind == "greet" else _NUDGE),
+        messages=(*history, ChatMessage(role="user", content=built.message(cue))),
+        system=chat_memory.chat_system(
+            built.system, instruction(emotion_tags), _GREET if kind == "greet" else _NUDGE
+        ),
         voice=True,
     )
     streams.start(

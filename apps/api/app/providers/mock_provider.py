@@ -53,13 +53,17 @@ def register_scripted_handler(handler: ScriptedHandler) -> None:
         _handlers.append(handler)
 
 
-# Saved memory and recent work open an agent's first message as fenced data; their text
-# (an earlier task's [[mock:…]] markers too) must never script this request.
+# Saved memory and recent work open an agent's first message as fenced data, and the clock
+# and memory open the chat message being answered; their text (an earlier [[mock:…]]
+# marker too) must never script this request.
 _CONTEXT_RE = re.compile(r"<(memory|work)\b[^>]*>.*?</\1>", re.DOTALL)
 
 
 def own_text(text: str) -> str:
-    return _CONTEXT_RE.sub("", text)
+    from app.memory.prompt import MESSAGE_FOLLOWS
+
+    _, follows, message = text.rpartition(f"\n{MESSAGE_FOLLOWS}\n")
+    return _CONTEXT_RE.sub("", message if follows else text)
 
 
 def last_user_text(req: ChatRequest) -> str:

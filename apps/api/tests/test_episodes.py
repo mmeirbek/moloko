@@ -27,6 +27,7 @@ from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, Usage
 from app.search.index import index_user
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
+from tests.prompt_helpers import data_of
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 
@@ -281,7 +282,7 @@ async def test_learned_in_reflection_shown_used_and_edited_by_the_owner(
         events = await send(client, chat, "Всё, сходил на собеседование, меня взяли")
         answer = events[-1][1]["message"]
         await app.state.chat_streams.idle()
-        system = reflector.chat[-1].system or ""
+        system = data_of(reflector.chat[-1])
         assert EPISODES_HEADER in system and 'n="1" date=' in system
         assert answer["memory_used"]["episodes"] == [{"id": ep["id"], "n": 1}]
         assert '<episode n="1"' in reflector.learn[-1].messages[0].content

@@ -14,6 +14,7 @@ from sqlalchemy import select
 from app.models import AuditLog, Conversation, Message, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
+from app.providers.mock_provider import own_text
 from app.services.chat import ChatService
 from app.services.chat_stream import StreamState
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
@@ -114,7 +115,7 @@ async def test_history_is_sent_as_context(
         chat = await new_chat(client)
         await send(client, chat["id"], "first")
         await send(client, chat["id"], "second")
-    assert [(m.role, m.content) for m in seen[-1].messages] == [
+    assert [(m.role, own_text(m.content)) for m in seen[-1].messages] == [
         ("user", "first"),
         ("assistant", "Echo: first"),
         ("user", "second"),
@@ -341,8 +342,10 @@ async def test_cost_is_estimated_when_prices_are_set(app: FastAPI, owner: User) 
         chat = await new_chat(client)
         events = await send(client, chat["id"], "price me")
     message = events[-1][1]["message"]
-    # 2 input words + 3 output words at $1/token
-    assert float(message["cost_usd"]) == pytest.approx(5.0)
+    # every input and output token at $1/token (the mock counts words: 3 output words)
+    assert message["output_tokens"] == 3 and message["input_tokens"] > 2
+    tokens = message["input_tokens"] + message["output_tokens"]
+    assert float(message["cost_usd"]) == pytest.approx(tokens)
 
 
 async def test_messages_and_chats_paginate(app: FastAPI, owner: User) -> None:

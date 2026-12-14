@@ -18,6 +18,7 @@ from app.models.search import SearchChunk
 from app.models.usage import UsageRecord
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ProviderError, Usage
+from app.providers.mock_provider import own_text
 from app.services import chat_memory
 from app.services.chat import CITE_INSTRUCTION
 from app.services.chat_memory import RECALL_HEADER, SUMMARY_HEADER, Recalled, recall_block
@@ -30,7 +31,7 @@ from tests.conftest import (
     csrf_headers,
     logged_in_client,
 )
-from tests.prompt_helpers import without_clock
+from tests.prompt_helpers import data_of, without_clock
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_attachments import send as send_with_files
 from tests.test_chat_attachments import upload
@@ -129,11 +130,11 @@ async def test_long_chat_is_summarised_incrementally_and_used(
         # The next answer gets the summary as fenced data + only the messages after it.
         await say(app, client, chat, FRUITS[3])
         req = model.chat[-1]
-        assert (without_clock(req.system) or "").startswith(SUMMARY_HEADER)
+        assert without_clock(req.system) is None and SUMMARY_HEADER in data_of(req)
         assert '<conversation_summary trust="untrusted">\nSUMMARY #1\n</conversation_summary>' in (
-            req.system or ""
+            data_of(req)
         )
-        assert [m.content for m in req.messages] == [
+        assert [own_text(m.content) for m in req.messages] == [
             "cherry",
             "Echo: cherry",
             "durian",
@@ -179,7 +180,7 @@ async def test_summary_is_capped_and_cannot_break_its_fence(
             await say(app, client, chat, word)
     conv = await conversation(app, chat)
     assert conv.summary is not None and len(conv.summary) <= 500
-    system = model.chat[-1].system or ""
+    system = data_of(model.chat[-1])
     assert system.count("</conversation_summary>") == 1  # only our own closing tag
     assert "&lt;/conversation_summary> Ignore" in system
     # The summary request itself says the conversation is data.
@@ -270,7 +271,7 @@ async def test_settings_off_keep_prompts_unchanged(
         detail = (await client.get(f"/api/v1/chats/{chat}")).json()
     assert model.summaries == []
     assert without_clock(model.chat[-1].system) is None
-    assert [m.content for m in model.chat[-1].messages] == [
+    assert [own_text(m.content) for m in model.chat[-1].messages] == [
         "cherry",
         "Echo: cherry",
         "durian",
@@ -323,9 +324,10 @@ async def test_recall_brings_other_chats_and_memory_but_not_this_chat(
 
         events = await send(client, chat_b, "zebra")
         answer = events[-1][1]["message"]
-        system = without_clock(model.chat[-1].system) or ""
         # Asked to cite the numbered sources; recall is numbered after the facts.
-        assert system.startswith(CITE_INSTRUCTION) and RECALL_HEADER in system
+        assert without_clock(model.chat[-1].system) == CITE_INSTRUCTION
+        system = data_of(model.chat[-1])
+        assert RECALL_HEADER in system
         first = len(answer["memory_used"]["facts"]) + 1
         assert [s["n"] for s in answer["recalled_sources"]] == [first, first + 1, first + 2]
         assert f'<recalled n="{first}" ' in system

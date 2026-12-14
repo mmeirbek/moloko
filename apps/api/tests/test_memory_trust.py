@@ -18,6 +18,7 @@ from app.models.sleep import Observation
 from app.services.chat import chat_prompt
 from app.services.chat_memory import Recalled
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
+from tests.prompt_helpers import data_of
 from tests.test_chat_api import new_chat
 from tests.test_chat_memory import make_owner
 from tests.test_chat_memory_tools import TOOLS, Model, calls, directive, facts, say, tool_results
@@ -57,8 +58,8 @@ async def test_dont_mention_keeps_a_fact_out_of_the_prompt_but_search_finds_it(
             app, client, chat, "как спину лечить? " + directive("memory_search", query="спину")
         )
         first = model.chat[0]
-        assert "Лечит спину" not in (first.system or "")  # not a fact, not recall
-        assert 'n="1" type="user" title="Город"' in (first.system or "")
+        assert "Лечит спину" not in data_of(first)  # not a fact, not recall
+        assert 'n="1" type="user" title="Город"' in data_of(first)
         # Only the fact list is numbered: the muted fact is not among what the answer used.
         answer = await last_answer(client, chat)
         assert answer["memory_used"]["facts"] == [{"id": city["id"], "n": 1}]
@@ -73,7 +74,7 @@ async def test_dont_mention_keeps_a_fact_out_of_the_prompt_but_search_finds_it(
         )
         assert resp.json()["mention"] is True
         await say(app, client, chat, "ещё раз")
-        assert "Лечит спину" in (model.chat[-1].system or "")
+        assert "Лечит спину" in data_of(model.chat[-1])
         async with app.state.db.sessionmaker() as db:
             audits = (
                 await db.execute(
@@ -150,7 +151,7 @@ async def test_wrong_closes_the_fact_and_the_owners_text_replaces_it(
 
         # The next answer no longer sees the wrong fact, only the owner's text.
         await say(app, client, chat, "а теперь?")
-        system = model.chat[-1].system or ""
+        system = data_of(model.chat[-1])
         assert "Астане" not in system and "Алматы" in system and "банке" not in system
         async with app.state.db.sessionmaker() as db:
             actions = (
@@ -225,8 +226,8 @@ async def test_recall_sources_are_numbered_after_the_facts(app: FastAPI, cite: b
         )
     assert [s["n"] for s in built.recall] == [3, 4]
     assert [s["id"] for s in built.used()["recall"]] == [str(r.id) for r in found]
-    assert '<recalled n="3" source="conversation" title="Отпуск"' in built.system
-    assert ("[2]" in built.system) is cite  # the instruction's example, only when asked
+    assert '<recalled n="3" source="conversation" title="Отпуск"' in built.context
+    assert ("[2]" in (built.system or "")) is cite  # the instruction's example, only when asked
 
 
 async def test_the_panel_shows_accepted_observations_and_their_rejection(
@@ -253,4 +254,4 @@ async def test_the_panel_shows_accepted_observations_and_their_rejection(
         items = (await client.get(f"/api/v1/messages/{answer['id']}/memory-used")).json()
         assert items["observations"][0]["status"] == "rejected"
         await say(app, client, chat, "а вечером?")
-        assert "Лучше думает по утрам" not in (model.chat[-1].system or "")
+        assert "Лучше думает по утрам" not in data_of(model.chat[-1])
