@@ -112,7 +112,7 @@ async def test_a_note_and_a_reply_with_photos_reach_the_agent_and_stay_in_its_co
         )
         assert resp.status_code == 200, resp.text
         await drain(tool_app, tool_app.state.queue)
-        [first_step] = [r for r in seen if "# Task: Two" in r.messages[0].content]
+        [first_step] = [r for r in seen if re.search(r"^# Task: Two", r.messages[0].content, re.M)]
         assert pictures(first_step) == [RED]
 
         # the task is done; a reply with another photo continues it in the same folder
@@ -197,7 +197,9 @@ async def test_handing_a_chat_message_with_a_photo_to_the_agents_takes_the_photo
     assert task.extra["pictures"] == ["inbox/photo.png"]
     [plan] = [r for r in seen if PROTOCOL_PLAN in (r.system or "")]
     assert pictures(plan) == [RED] and "inbox/photo.png" in (plan.system or "")
-    [part] = [r for r in seen if r.messages and "# Task: Part" in r.messages[0].content]
+    [part] = [
+        r for r in seen if r.messages and re.search(r"^# Task: Part", r.messages[0].content, re.M)
+    ]
     assert pictures(part) == [RED]
 
 
@@ -227,7 +229,9 @@ async def test_work_the_chat_hands_to_the_agents_by_itself_keeps_its_photo(
         task_id = events[-1][1]["task_id"]
         await drain(tool_app, tool_app.state.queue)
     assert (await task_of(tool_app, task_id)).extra["pictures"] == ["inbox/photo.png"]
-    assert any(pictures(r) == [RED] for r in seen if "# Task" in r.messages[0].content)
+    assert any(
+        pictures(r) == [RED] for r in seen if re.search(r"^# Task", r.messages[0].content, re.M)
+    )
 
 
 async def test_start_over_keeps_the_photos_in_its_fresh_folder(
