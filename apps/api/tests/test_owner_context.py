@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app import cli
 from app.core.config import get_settings
 from app.memory.context import HEADER
+from app.memory.prompt import MESSAGE_FOLLOWS
 from app.models import Memory, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
@@ -73,17 +74,19 @@ async def test_the_chat_always_reads_the_shared_facts_about_the_owner(
     assert answer["memory_used"]["facts"] == expected
     assert page[-1]["memory_used"] == answer["memory_used"]
     assert page[-2]["memory_used"] is None  # the owner's own message
-    system = without_clock(seen[-1].system) or ""
-    assert 'n="1" type="user" title="Про владельца"' in system
-    # The only instruction in this app: cite the numbered facts as [n]; then the data.
-    assert system.startswith(CITE_INSTRUCTION + "\n\n" + HEADER)
-    assert 'title="Про владельца"' in system and "Пишет по-русски" in system
-    assert system.count("</memory>") == 2  # two entries; the injected tag cannot close one
-    assert "&lt;/memory>" in system
-    assert "любит чай" in system  # every shared fact, pinned ones first
-    assert system.index("Пишет по-русски") < system.index("любит чай")
-    assert "don't list or recite it unprompted" in system  # used like a friend, not recited
-    assert all("Пишет по-русски" not in m.content for m in seen[-1].messages)
+    # The system part is moloko's instructions only (here: cite the numbered facts as [n]);
+    # memory is untrusted, so it opens the owner's message as fenced data.
+    assert without_clock(seen[-1].system) == CITE_INSTRUCTION
+    assert "Пишет по-русски" not in (seen[-1].system or "")
+    data = seen[-1].messages[-1]
+    assert data.role == "user" and data.content.endswith("Привет")
+    assert data.content.rpartition(MESSAGE_FOLLOWS)[2].strip() == "Привет"
+    assert HEADER in data.content and 'n="1" type="user" title="Про владельца"' in data.content
+    assert data.content.count("</memory>") == 2  # the injected tag cannot close an entry
+    assert "&lt;/memory>" in data.content
+    assert data.content.index("Пишет по-русски") < data.content.index("любит чай")
+    # the stored message stays the owner's own words
+    assert page[-2]["content"] == "Привет"
 
 
 async def test_switched_off_the_chat_gets_no_memory_block(
@@ -100,6 +103,7 @@ async def test_switched_off_the_chat_gets_no_memory_block(
         chat = await new_chat(client)
         await send(client, chat["id"], "Привет")
     assert without_clock(seen[-1].system) is None
+    assert HEADER not in seen[-1].messages[-1].content
 
 
 def test_cli_remember_saves_and_updates_one_pinned_entry(

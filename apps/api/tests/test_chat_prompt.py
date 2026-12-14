@@ -1,5 +1,5 @@
-"""The chat prompt's layout: the clock, the data blocks, the recall query and which facts
-are shown (with their numbers)."""
+"""The chat prompt's layout: instructions apart from the clock and the data blocks, the
+recall query and which facts are shown (with their numbers)."""
 
 import uuid
 from datetime import UTC, datetime
@@ -18,16 +18,18 @@ from app.search.query import Hit, fuse
 from app.services.chat_memory import recall_queries
 
 
-def test_instructions_then_clock_then_data() -> None:
+def test_instructions_alone_then_clock_and_data_open_the_message() -> None:
     now = datetime(2026, 12, 2, 14, 30, tzinfo=UTC).astimezone(ZoneInfo("Asia/Almaty"))
-    text = prompt.compose(
+    system, context = prompt.compose(
         prompt.ChatPrompt(instructions="ROLE", now=now, owner="OWNER", recall="RECALL")
     )
+    assert system == "ROLE"
+    message = prompt.with_context(context, "Hi")
     assert (
-        text.index("ROLE")
-        < text.index("Wednesday, 02 December 2026, 19:30")
-        < text.index("OWNER")
-        < text.index("RECALL")
+        message.index("Wednesday, 02 December 2026, 19:30")
+        < message.index("OWNER")
+        < message.index("RECALL")
+        < message.index("Hi")
     )
 
 

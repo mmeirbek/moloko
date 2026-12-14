@@ -17,7 +17,7 @@ import asyncio
 import os
 import secrets
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -130,15 +130,14 @@ class MolokoSessions:
     async def _reply(
         self, db: AsyncSession, p: Prepared, history: list[ChatMessage], at: datetime
     ) -> str:
-        system = (
-            await chat_prompt(db, self.settings, p.user_id, persona_id=p.persona_id, now=at)
-        ).system
+        built = await chat_prompt(db, self.settings, p.user_id, persona_id=p.persona_id, now=at)
+        last = history[-1]
         result = await self.gateway.complete(
             p.target,
             ChatRequest(
                 model=p.target.model,
-                system=system,
-                messages=tuple(history),
+                system=built.system,
+                messages=(*history[:-1], replace(last, content=built.message(last.content))),
                 max_tokens=REPLY_MAX_TOKENS,
             ),
         )
@@ -234,7 +233,7 @@ class MolokoSessions:
                 now=now,
                 message=case.question,
             )
-            owner, system = built.owner.text, built.system
+            owner, system, question = built.owner.text, built.system, built.message(case.question)
             recall_chars = len(
                 chat_memory.recall_block(
                     recalled, self.settings.chat_recall_max_chars, len(built.owner.facts) + 1
@@ -245,7 +244,7 @@ class MolokoSessions:
             ChatRequest(
                 model=p.target.model,
                 system=system,
-                messages=(ChatMessage(role="user", content=case.question),),
+                messages=(ChatMessage(role="user", content=question),),
             ),
         )
         return Answer(

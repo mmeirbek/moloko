@@ -121,9 +121,14 @@ async def chat_system_prompt(
 
 @dataclass(frozen=True)
 class BuiltPrompt:
-    system: str
+    system: str | None  # moloko's instructions only
+    context: str  # the clock and the fenced data: opens the message being answered
     owner: OwnerContext  # what the prompt shows about the owner (for messages.memory_used)
     recall: list[dict[str, Any]] = field(default_factory=list)  # recall sources, with n
+
+    def message(self, text: str) -> str:
+        """``text`` (the message being answered) opened by the context."""
+        return prompt.with_context(self.context, text)
 
     def used(self) -> dict[str, Any]:
         """``messages.memory_used`` of the answer."""
@@ -147,8 +152,9 @@ async def chat_prompt(
     cite: bool = False,
     github: str = "",
 ) -> BuiltPrompt:
-    """The whole system prompt of a chat answer, the same for the web chat, Telegram and the
-    IDE: instructions, the clock, then what moloko knows (fenced data). ``recalled``: recall's
+    """The prompt of a chat answer, the same for the web chat, Telegram and the IDE: the
+    instructions (system), and the clock with what moloko knows (fenced data), which opens
+    the message being answered (``BuiltPrompt.message``). ``recalled``: recall's
     finds, numbered after the facts (``recall``: an already fenced block instead, unnumbered).
     ``relevant``: the facts recall found for this message, kept first when not all facts fit.
     ``message``: the owner's message being answered (which scoped help rules fit it).
@@ -169,7 +175,7 @@ async def chat_prompt(
             list(recalled), settings.chat_recall_max_chars, first
         )
         sources = [{**r.public(), "n": n} for n, r in enumerate(shown, start=first)]
-    system = prompt.compose(
+    system, context = prompt.compose(
         prompt.ChatPrompt(
             instructions=await chat_system_prompt(
                 db,
@@ -188,7 +194,7 @@ async def chat_prompt(
             recall=recall,
         )
     )
-    return BuiltPrompt(system, owner, sources)
+    return BuiltPrompt(system, context, owner, sources)
 
 
 def make_title(content: str, max_chars: int) -> str:
@@ -957,15 +963,18 @@ class ChatService:
                 *history,
                 ChatMessage(
                     role="user",
-                    content=att.with_attachments(content, files, shown),
+                    content=built.message(att.with_attachments(content, files, shown)),
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            system=f"{built.system}\n\n{voice_chat.instruction(emotion_tags)}"
-            if voice
-            else f"{built.system}\n\n{voice_emotions.INSTRUCTION}"
-            if emotion_tags
-            else built.system,
+            system=chat_memory.chat_system(
+                built.system,
+                voice_chat.instruction(emotion_tags)
+                if voice
+                else voice_emotions.INSTRUCTION
+                if emotion_tags
+                else "",
+            ),
             tools=memory.tools() if memory else (),
             voice=voice,
             chat=True,

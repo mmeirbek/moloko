@@ -95,7 +95,8 @@ def summary_block(summary: str) -> str:
 
 
 def chat_system(instructions: str | None, *data: str) -> str | None:
-    """Instructions first, then data blocks (each one fenced and labelled). None = empty."""
+    """Instruction parts, in order, without the empty ones. None = empty. Never data: that
+    opens the message being answered (memory/prompt.py)."""
     parts = [p.strip() for p in (instructions or "", *data) if p and p.strip()]
     return "\n\n".join(parts) or None
 

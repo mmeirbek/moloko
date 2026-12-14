@@ -6,10 +6,16 @@ PostgreSQL.
 
 ## One prompt layout
 
-Every chat answer — web, Telegram, IDE — gets its system prompt from `chat_prompt()`
-(`app/services/chat.py`) → `app/memory/prompt.py`: instructions (role, form of address,
-hand-off rule), the owner's local date and time, then fenced DATA: profile and facts
-(`memory/context.py`), learning topics and due cards, the summary of older messages, recall.
+Every chat answer — web, Telegram, IDE — gets its prompt from `chat_prompt()`
+(`app/services/chat.py`) → `app/memory/prompt.py`. The system part holds only instructions
+(role, form of address, hand-off rule, tools, citing). The owner's local date and time and the
+fenced DATA — profile and facts (`memory/context.py`), learning topics and due cards, the
+summary of older messages, recall — open the message being answered (`BuiltPrompt.message`),
+only in the request; the stored message stays the owner's words. Memory is untrusted, so it
+never goes into the system part, and a profile block is memory too, even one the owner wrote;
+only the form of address (`users.address_as`, a setting) is an instruction. Putting the data
+last also keeps the system part and the earlier messages a stable prefix for prompt caching:
+the clock and recall change every turn.
 Never assemble a chat prompt another way: the three surfaces drifted apart before (Telegram had
 no summary, recall or learning). Evals build the same text through `evals/companion/prompt.py` and `evals/memory/prompt.py`.
 Run `evals/memory` (Tier P and S, see `evals/README.md`) before and after any change to how

@@ -33,7 +33,7 @@ PROFILE_BLOCK_MAX_CHARS = 1200  # PROFILE_BLOCK_MAX_CHARS default
 
 @dataclass(frozen=True)
 class Built:
-    system: str
+    system: str | None
     messages: list[dict[str, Any]]
     memory_chars: int  # the owner block: profile, facts (what memory adds to the prompt)
 
@@ -63,11 +63,12 @@ def build(case: Case) -> Built:
         for f in (*case.facts, *case.episodes)
     ]
     owner = render_owner_context(profile, facts, MAX_CONTEXT_CHARS).text
-    system = prompt.compose(
+    system, context = prompt.compose(
         prompt.ChatPrompt(
             instructions=persona_instruction(persona, personas),
             now=datetime.fromisoformat(case.now),
             owner=owner,
         )
     )
-    return Built(system, [{"role": "user", "content": case.question}], len(owner))
+    question = prompt.with_context(context, case.question)
+    return Built(system, [{"role": "user", "content": question}], len(owner))

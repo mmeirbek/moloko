@@ -37,7 +37,7 @@ def build(case: Case) -> tuple[str | None, list[dict[str, Any]]]:
         Memory(memory_type="user", title=f[:60], content=f, project=None, pinned=False)
         for f in case.facts
     ]
-    system = prompt.compose(
+    system, context = prompt.compose(
         prompt.ChatPrompt(
             instructions=persona_instruction(persona, personas),
             now=datetime.fromisoformat(case.now),
@@ -46,5 +46,5 @@ def build(case: Case) -> tuple[str | None, list[dict[str, Any]]]:
         )
     )
     messages = [{"role": r, "content": t} for r, t in case.history]
-    messages.append({"role": "user", "content": case.message})
+    messages.append({"role": "user", "content": prompt.with_context(context, case.message)})
     return system, messages

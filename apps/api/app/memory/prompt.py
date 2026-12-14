@@ -1,9 +1,12 @@
-"""How a chat answer's system prompt is laid out. Pure functions, so the chat, Telegram and
-evals build exactly the same text.
+"""How a chat answer's prompt is laid out. Pure functions, so the chat, Telegram and evals
+build exactly the same text.
 
-Order: instructions (role, address, hand-off rule), the clock, then DATA blocks: what moloko
-knows about the owner (profile, facts, episodes), the summary of older messages, and recall
-from other chats. Everything after the clock is fenced untrusted data."""
+The system part holds only moloko's instructions (role, the owner's form of address,
+hand-off rule…). Memory is untrusted, so it never goes there: the clock and the DATA blocks
+(what moloko knows about the owner: profile, facts, episodes; the summary of older
+messages; recall from other chats) open the message being answered instead. That also keeps
+the system part and the earlier messages a stable prefix for prompt caching: what changes
+from turn to turn (the clock, recall) sits at the end."""
 
 from __future__ import annotations
 
@@ -32,10 +35,22 @@ def clock_line(now: datetime) -> str:
     )
 
 
-def compose(prompt: ChatPrompt) -> str:
-    instructions = "\n\n".join(p for p in (prompt.instructions, clock_line(prompt.now)) if p)
-    parts = [instructions, prompt.owner, prompt.summary, prompt.recall]
-    return "\n\n".join(p.strip() for p in parts if p and p.strip())
+# Our text: where the data ends and the message being answered begins.
+MESSAGE_FOLLOWS = "The message to answer:"
+
+
+def compose(prompt: ChatPrompt) -> tuple[str | None, str]:
+    """``(system, context)``: the instructions (None when there are none), and the clock
+    with the fenced data, which opens the message being answered (``with_context``)."""
+    system = (prompt.instructions or "").strip() or None
+    parts = [clock_line(prompt.now), prompt.owner, prompt.summary, prompt.recall]
+    return system, "\n\n".join(p.strip() for p in parts if p and p.strip())
+
+
+def with_context(context: str, message: str) -> str:
+    """The message being answered, opened by the clock and the fenced data. Only in the
+    request: the stored message stays the owner's own words."""
+    return f"{context}\n\n{MESSAGE_FOLLOWS}\n{message}" if context else message
 
 
 async def owner_now(db: AsyncSession, user_id: uuid.UUID, now: datetime | None = None) -> datetime:
