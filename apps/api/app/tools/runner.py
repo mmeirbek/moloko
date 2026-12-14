@@ -228,12 +228,16 @@ class ToolRunner:
     # --- steps -----------------------------------------------------------------------------
 
     async def _row(self, call: ModelToolCall, step: int) -> ToolCall:
+        """The call's row: the step it was asked in (stable across a restart, it is saved with
+        the transcript) and the model's id for it."""
         args = call.arguments if isinstance(call.arguments, dict) else {}
         async with self.ctx.sessionmaker() as db:
             row = (
                 await db.execute(
                     select(ToolCall).where(
-                        ToolCall.run_id == self.ctx.run_id, ToolCall.call_id == call.id
+                        ToolCall.run_id == self.ctx.run_id,
+                        ToolCall.step == step,
+                        ToolCall.call_id == call.id[:128],
                     )
                 )
             ).scalar_one_or_none()

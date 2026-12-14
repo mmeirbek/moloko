@@ -128,7 +128,9 @@ class ToolCall(UUIDPrimaryKey, Timestamps, Base):
 
     __tablename__ = "tool_calls"
     __table_args__ = (
-        UniqueConstraint("run_id", "call_id"),
+        # The model's call id is unique only within one reply: OpenAI-compatible servers
+        # reuse ids (or send none, "call_0") from step to step.
+        UniqueConstraint("run_id", "step", "call_id"),
         Index("ix_tool_calls_task", "task_id", "created_at"),
     )
 
