@@ -151,7 +151,7 @@ async def events_socket(ws: WebSocket) -> None:
                     batch = await _events_after(ws, user_id, sent_seq, 200)
                 for event in batch:
                     seq = event.get("seq")
-                    if seq is None:  # ephemeral (e.g. chat.message_delta)
+                    if seq is None:  # ephemeral (e.g. chat.message_started)
                         await ws.send_json({"type": "event", "event": event})
                         continue
                     if seq <= sent_seq:

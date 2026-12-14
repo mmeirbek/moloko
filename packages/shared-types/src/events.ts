@@ -19,7 +19,7 @@ export type EventType =
   | "task.cancelled"
   | "approval.required"
   | "approval.resolved"
-  | "chat.message_delta"
+  | "chat.message_started"
   | "chat.message_completed"
   | "chat.summary_updated"
   | "memory.changed"
@@ -38,7 +38,7 @@ export type EventType =
 
 export interface EventEnvelope<P = Record<string, unknown>> {
   id: string;
-  /** null for stream-only events (chat.message_delta) */
+  /** null for stream-only events (chat.message_started) */
   seq: number | null;
   type: EventType;
   version: number;

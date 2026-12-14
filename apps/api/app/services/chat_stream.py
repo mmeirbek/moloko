@@ -349,20 +349,22 @@ class ChatStreamManager:
         if state.voice_started is not None and not state.parts:
             ms = round((time.monotonic() - state.voice_started) * 1000)
             logger.info("voice_first_text", extra={"ms": ms})
+        first = not state.parts
         state.parts.append(text)
         await self._emit(
             state, ("message.delta", {"message_id": str(state.message_id), "text": text})
         )
-        # Other devices see the answer grow live (stream-only, not stored).
-        await bus.publish_ephemeral(
-            state.user_id,
-            "chat.message_delta",
-            {
-                "conversation_id": str(state.conversation_id),
-                "message_id": str(state.message_id),
-                "text": text,
-            },
-        )
+        if first:
+            # Other devices learn once that an answer started and attach to its stream; its
+            # tokens are not sent to every tab over the WebSocket (stream-only, not stored).
+            await bus.publish_ephemeral(
+                state.user_id,
+                "chat.message_started",
+                {
+                    "conversation_id": str(state.conversation_id),
+                    "message_id": str(state.message_id),
+                },
+            )
 
     async def _step_done(
         self, state: StreamState, target: ModelTarget, result: ChatResult, nxt: ChatRequest

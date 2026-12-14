@@ -40,7 +40,7 @@ describe("realtime store", () => {
   it("stream-only events (no seq) never move lastSeq", () => {
     const s = useRealtimeStore.getState();
     s.applySnapshot({ type: "snapshot", seq: 3, agents: [], tasks: [], runs: [], approvals: [] } as SnapshotFrame);
-    expect(s.applyEvent(event(null, "chat.message_delta", { text: "x" }))).toBe(true);
+    expect(s.applyEvent(event(null, "chat.message_started", { text: "x" }))).toBe(true);
     expect(useRealtimeStore.getState().lastSeq).toBe(3);
   });
 
@@ -57,7 +57,7 @@ describe("realtime store", () => {
     s.applySnapshot({ type: "snapshot", seq: 3, agents: [], tasks: [], runs: [], approvals: [] } as SnapshotFrame);
     let calls = 0;
     const stop = useRealtimeStore.subscribe(() => calls++);
-    s.applyEvent(event(null, "chat.message_delta", { text: "x" }));
+    s.applyEvent(event(null, "chat.message_started", { text: "x" }));
     stop();
     expect(calls).toBe(0);
   });
