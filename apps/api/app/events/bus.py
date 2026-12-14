@@ -128,7 +128,8 @@ async def emit(
 ) -> AgentEvent:
     """Add an event to the caller's transaction; its row is written at commit."""
     ev = AgentEvent(
-        id=uuid.uuid4(),
+        id=uuid.uuid4(),  # known before the row is written (its outbox rows refer to it)
+        created_at=datetime.now(UTC),
         user_id=user_id,
         type=type,
         version=EVENT_VERSION,
