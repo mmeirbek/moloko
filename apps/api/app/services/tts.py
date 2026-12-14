@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.events import bus
 from app.providers.base import ProviderError
 from app.providers.gateway import ModelGateway
 from app.services.usage import BudgetExceeded, ModelUnpriced
@@ -165,5 +166,5 @@ async def speak(
         await client.aclose()
     # Speech is priced per character of text: the provider reports no tokens for it.
     await ai_services.record_call(db, settings, user_id, target, "voice", model, len(clean))
-    await db.commit()
+    await bus.commit(db)
     return Speech(audio, "audio/mpeg", "provider")

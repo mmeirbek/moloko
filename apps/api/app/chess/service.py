@@ -324,7 +324,7 @@ async def write_review(
             await ledger.record(
                 db, user_id=user_id, target=target, usage=answer.usage, source="chess"
             )
-            await db.commit()
+            await bus.commit(db)
     except (AppError, ProviderError) as exc:
         logger.info("chess_review_template", extra={"reason": type(exc).__name__})
         return template, "template", None

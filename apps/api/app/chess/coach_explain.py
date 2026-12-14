@@ -20,6 +20,7 @@ from app.chess.client import CoachEngine
 from app.chess.service import model_by_name, review_target
 from app.core.config import Settings
 from app.core.errors import AppError, NotFound
+from app.events import bus
 from app.memory.context import project_memory_context
 from app.models.chess_coach import ChessCoachSession
 from app.providers.base import ChatMessage, ChatRequest, ChatResult, ProviderError
@@ -280,7 +281,7 @@ async def stream(
             await ledger.record(
                 db, user_id=user_id, target=target, usage=result.usage, source="chess"
             )
-            await db.commit()
+            await bus.commit(db)
     if not kept:
         # Nothing trustworthy came back (the model failed or made up every move): the template.
         async for event in _template(prepared):

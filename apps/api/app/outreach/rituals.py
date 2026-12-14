@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
+from app.events import bus
 from app.models.system import SystemSetting
 from app.outreach.settings import OutreachSettings, get_settings, in_quiet_hours, local_now
 from app.providers.base import ChatMessage, ChatRequest
@@ -176,7 +177,7 @@ async def ritual(
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     text = (result.text or "").strip()
     if not text:
         return None

@@ -121,6 +121,33 @@ async def set_agent_status(
     )
 
 
+async def reserve_agent(
+    db: AsyncSession, agent: Agent, task: Task, *, run_id: uuid.UUID | None = None
+) -> None:
+    """The agent (row locked) takes ``task``: the clients see it busy from now on, also while
+    the run still waits for a worker — or a second "Start" in that window is refused as busy.
+    ``run_id``: an Orchestrator's root run of everything it delegates."""
+    changed = []
+    if agent.current_task_id != task.id:
+        agent.current_task_id = task.id
+        changed.append("current_task_id")
+    if run_id is not None and agent.run_id != run_id:
+        agent.run_id = run_id
+        changed.append("run_id")
+    if not changed:
+        return
+    agent.updated_at = utcnow()
+    await emit(
+        db,
+        user_id=agent.user_id,
+        type="agent.updated",
+        agent_id=agent.id,
+        task_id=task.id,
+        run_id=task.run_id,
+        payload={"changed": changed, "agent": agent_payload(agent)},
+    )
+
+
 async def release_agent(
     db: AsyncSession, agent: Agent, *, to: AgentStatus, reason: str | None = None
 ) -> None:
