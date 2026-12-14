@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from typing import Any
@@ -28,7 +29,7 @@ from app.services.approvals import expire_due
 from app.services.chat_stream import ChatStreamManager
 from app.services.schedules import run_due as run_due_schedules
 from app.services.workspaces import clean_task_workspaces
-from app.tasks.queue import TaskEnqueuer, TaskQueue
+from app.tasks.queue import TaskEnqueuer, TaskQueue, task_job_id
 from app.workers.recovery import recover, sweep_queued
 
 logger = logging.getLogger("moloko.worker")
@@ -83,6 +84,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     queue = TaskQueue(settings.redis_url)
     gateway = ModelGateway(settings)
     ctx.update(
+        run_slots=asyncio.Semaphore(settings.worker_max_runs),
         db=db,
         redis=redis,
         queue=queue,
@@ -108,7 +110,30 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 
 async def run_task(ctx: dict[str, Any], task_id: str) -> None:
-    await ctx["executor"].execute(uuid.UUID(task_id))
+    """One agent run. At most WORKER_MAX_RUNS at once, so long runs never take the slots of
+    the scheduled jobs; a task over the limit stays queued and is enqueued again when a run
+    ends (``after_job``)."""
+    slots: asyncio.Semaphore = ctx["run_slots"]
+    if slots.locked():
+        logger.info("run_slots_full", extra={"task_id": task_id})
+        return
+    async with slots:
+        await ctx["executor"].execute(uuid.UUID(task_id))
+
+
+async def after_job(ctx: dict[str, Any]) -> None:
+    """After a run's job has ended and its job id is free again: enqueue what is queued — a
+    task that found no free run slot, or one queued again while its job was still running."""
+    if not str(ctx.get("job_id", "")).startswith(task_job_id("")):
+        return
+    # A job that found no free slot ends with every slot still taken: enqueuing now would
+    # only bounce again, in a loop. The run that frees a slot sweeps when its job ends.
+    if ctx["run_slots"].locked():
+        return
+    try:
+        await sweep_queued(ctx["db"].sessionmaker, ctx["queue"], 0)
+    except Exception:  # noqa: BLE001 — the sweeper cron catches up
+        logger.warning("after_job_sweep_failed")
 
 
 async def render_video(ctx: dict[str, Any], render_id: str) -> None:
@@ -236,7 +261,7 @@ async def housekeeping(ctx: dict[str, Any]) -> None:
 
     async with ctx["db"].sessionmaker() as db:
         cleaned = await clean_task_workspaces(db, ctx["settings"])
-        await outbox.prune(db)
+        await outbox.prune(db, ctx["settings"])
         await AuthService(db, ctx["settings"]).delete_expired_sessions()
         await db.commit()
         media = await clean_old_media(db, ctx["settings"])

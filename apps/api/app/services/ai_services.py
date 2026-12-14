@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.events import bus
 from app.models.provider import Provider
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
@@ -370,5 +371,5 @@ async def transcribe(
     # Tokens as the provider reports them; a model billed by the minute reports none.
     input_units, output_units = (used.input_tokens, used.output_tokens) if used else (None, None)
     await record_call(db, settings, user_id, target, "voice", model, input_units, output_units)
-    await db.commit()
+    await bus.commit(db)
     return text.strip()

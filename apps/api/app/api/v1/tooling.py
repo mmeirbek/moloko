@@ -14,6 +14,7 @@ from app.models.task import Task
 from app.models.tooling import ToolCall
 from app.repositories.audit_logs import AuditLogRepository
 from app.schemas.tooling import (
+    ApprovalArgsOut,
     ApprovalDecision,
     ApprovalOut,
     ApproveAllIn,
@@ -102,6 +103,18 @@ async def list_approvals(
 
 async def _one(db: DbSession, approval: object) -> ApprovalOut:
     return ApprovalOut.model_validate((await payloads(db, [approval]))[0])  # type: ignore[list-item]
+
+
+@approvals_router.get(
+    "/{approval_id}/args",
+    response_model=ApprovalArgsOut,
+    summary="The whole arguments of a request (the card shortens long ones)",
+)
+async def approval_args(
+    approval_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, settings: SettingsDep, queue: QueueDep
+) -> ApprovalArgsOut:
+    args = await ApprovalService(db, settings, queue).full_args(ctx.user.id, approval_id)
+    return ApprovalArgsOut(args=args)
 
 
 @approvals_router.post(

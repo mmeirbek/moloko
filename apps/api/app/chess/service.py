@@ -317,14 +317,14 @@ async def write_review(
                         ),
                     ),
                 ),
-                max_tokens=700,
+                max_tokens=settings.chess_review_max_tokens,
             ),
         )
         async with sessionmaker() as db:
             await ledger.record(
                 db, user_id=user_id, target=target, usage=answer.usage, source="chess"
             )
-            await db.commit()
+            await bus.commit(db)
     except (AppError, ProviderError) as exc:
         logger.info("chess_review_template", extra={"reason": type(exc).__name__})
         return template, "template", None

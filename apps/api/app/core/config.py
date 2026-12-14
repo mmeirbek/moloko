@@ -214,6 +214,9 @@ class Settings(BaseSettings):
     max_retries_per_step: int = Field(2, ge=0, le=10)
     max_parallel_tool_calls: int = Field(3, ge=1, le=20)
     approval_ttl_minutes: int = Field(60, ge=1)
+    # A call whose arguments are longer than this (JSON characters) is refused instead of
+    # asking: nobody can review it, and the approval card would show only part of it.
+    approval_max_args_chars: int = Field(100_000, ge=10_000, le=1_000_000)
     # A coding plan unanswered this long is cancelled (it can be continued or started over).
     plan_approval_ttl_hours: int = Field(24, ge=1)
     max_subtasks_per_plan: int = Field(8, ge=1, le=50)
@@ -319,6 +322,11 @@ class Settings(BaseSettings):
     # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
     # else your default model.
     outreach_model: str = ""
+    # Longest morning or evening message (tokens).
+    outreach_ritual_max_tokens: int = Field(700, ge=100, le=8000)
+    # «Сделать навык из задачи»: how much of the task the model reads, and the longest draft.
+    skill_draft_input_max_chars: int = Field(30_000, ge=1000, le=200_000)
+    skill_draft_max_tokens: int = Field(2000, ge=200, le=16_000)
     # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
     # The owner switches it per account; full access for all agents also skips it.
     coding_spec_gate: bool = True
@@ -329,7 +337,10 @@ class Settings(BaseSettings):
     work_history_context_chars: int = Field(4000, ge=0, le=50_000)
 
     # --- Worker (ARQ) ------------------------------------------------------------
-    worker_max_jobs: int = Field(10, ge=1, le=100)
+    worker_max_jobs: int = Field(10, ge=2, le=100)
+    # Agent runs at once (each up to RUN_TIMEOUT_SECONDS); below WORKER_MAX_JOBS, so the
+    # worker's scheduled jobs always find a free slot. A task over it stays queued.
+    worker_max_runs: int = Field(7, ge=1, le=99)
     # Queued tasks older than this are re-enqueued by the sweeper (duplicates are harmless).
     worker_requeue_after_seconds: int = Field(30, ge=5)
     # How often a running agent re-checks the DB for cancel/pause requests.
@@ -524,6 +535,8 @@ class Settings(BaseSettings):
     chess_coach_nodes: int = Field(300_000, ge=10_000, le=5_000_000)
     chess_coach_ask_nodes: int = Field(1_000_000, ge=10_000, le=10_000_000)
     chess_coach_max_tokens: int = Field(450, ge=100, le=2000)
+    # Longest written review of a finished game (tokens).
+    chess_review_max_tokens: int = Field(700, ge=100, le=8000)
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
@@ -570,6 +583,7 @@ class Settings(BaseSettings):
     video_max_scenes: int = Field(12, ge=1, le=40)
     video_scene_max_chars: int = Field(600, ge=50, le=4000)
     video_script_model: str = ""  # empty = the owner's default model
+    video_script_max_tokens: int = Field(2000, ge=200, le=16_000)
     video_stock_max_bytes: int = Field(60_000_000, ge=1_000_000, le=1_000_000_000)
     video_stock_cache_seconds: int = Field(86_400, ge=0, le=604_800)  # Pixabay asks for 24 h
     video_cleanup_days: int = Field(30, ge=0, le=3650)  # 0 = keep stock clips forever
@@ -594,6 +608,11 @@ class Settings(BaseSettings):
     # refuses placeholder contacts.
     push_contact: str = "mailto:owner@moloko.invalid"
     push_ttl_seconds: int = Field(86_400, ge=60, le=2_419_200)
+    # The outbox (Web Push, Telegram): how long a relay holds a notice it is sending, how many
+    # tries before it gives up, and how many days settled notices are kept.
+    outbox_lease_seconds: int = Field(120, ge=10, le=3600)
+    outbox_max_attempts: int = Field(8, ge=1, le=50)
+    outbox_keep_days: int = Field(7, ge=1, le=365)
     # Subscriptions may only point to these push services (no requests to anything else).
     push_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
@@ -672,6 +691,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _runs_leave_worker_slots(self) -> Self:
+        if self.worker_max_runs >= self.worker_max_jobs:
+            raise ValueError("WORKER_MAX_RUNS must be below WORKER_MAX_JOBS")
+        return self
 
     @model_validator(mode="after")
     def _session_ttl_within_bounds(self) -> Self:

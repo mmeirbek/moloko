@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.events import bus
 from app.models.chat import Conversation, Message
 from app.models.memory import Memory
 from app.models.project import Project
@@ -390,5 +391,5 @@ async def _sort_one(
             item.project_id = project.id
             project.updated_at = datetime.now(UTC)
         logger.info("projects_sorted", extra={"kind": kind, "created_by": project.created_by})
-    await db.commit()
+    await bus.commit(db)
     return project is not None

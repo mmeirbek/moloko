@@ -65,6 +65,8 @@ export function TaskProcess({ task, subtasks, events }: { task: TaskOut; subtask
           <PartLine key={s.id} part={s} />
         ))}
         extraCount={subtasks.length}
+        // the plan's parts are working: live work stays open, it only folds once finished
+        unfolded={task.status === "waiting" && task.status_reason === "waiting_for_subtasks"}
       />
       <TaskApprovals taskIds={[task.id, ...subtasks.map((s) => s.id)]} />
       {task.status === "waiting" && task.status_reason === "plan_approval" && <PlanApproval taskId={task.id} />}

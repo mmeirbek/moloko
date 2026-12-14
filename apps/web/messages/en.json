@@ -1561,6 +1561,8 @@
     "consequences": "Consequences",
     "why": "Why approval is needed",
     "exactArgs": "Exact parameters",
+    "argsShortened": "Long values are shortened here. Read them whole before you approve.",
+    "showWholeArgs": "Show in full",
     "approve": "Approve",
     "reject": "Reject",
     "cancelTask": "Cancel task",

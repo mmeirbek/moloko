@@ -12,6 +12,7 @@ from arq import cron, func
 from app.core.config import get_settings
 from app.tasks.queue import RENDER_VIDEO_JOB, RUN_TASK_JOB, redis_settings
 from app.workers.jobs import (
+    after_job,
     chess_tick,
     github_login,
     housekeeping,
@@ -41,7 +42,16 @@ async def _startup(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions: ClassVar[list[Any]] = [
-        func(run_task, name=RUN_TASK_JOB, timeout=settings.run_timeout_seconds + 120, max_tries=1),
+        func(
+            run_task,
+            name=RUN_TASK_JOB,
+            timeout=settings.run_timeout_seconds + 120,
+            # A task's job id is free again as soon as its job ends (tasks/queue.py).
+            keep_result=0,
+            # A job cut off by a shutdown runs once more after the restart (the copy that
+            # recovery's enqueue then finds): it claims the task only if it is still queued.
+            max_tries=2,
+        ),
         func(
             render_video,
             name=RENDER_VIDEO_JOB,
@@ -69,6 +79,7 @@ class WorkerSettings:
     ]
     on_startup = _startup
     on_shutdown = shutdown
+    after_job_end = after_job
     redis_settings = redis_settings(settings.redis_url)
     max_jobs = settings.worker_max_jobs
     job_timeout = settings.run_timeout_seconds + 120

@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
+from app.events import bus
 from app.models.system import SystemSetting
 from app.outreach.settings import OutreachSettings, get_settings, in_quiet_hours, local_now
 from app.providers.base import ChatMessage, ChatRequest
@@ -169,14 +170,14 @@ async def ritual(
             model=target.model,
             system=system,
             messages=(ChatMessage(role="user", content="\n\n".join(p for p in parts if p)),),
-            max_tokens=700,
+            max_tokens=app.outreach_ritual_max_tokens,
         ),
     )
     async with sessionmaker() as db:
         await ledger.record(
             db, user_id=user_id, target=target, usage=result.usage, source="outreach"
         )
-        await db.commit()
+        await bus.commit(db)
     text = (result.text or "").strip()
     if not text:
         return None

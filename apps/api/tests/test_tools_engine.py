@@ -3,6 +3,7 @@ no double execution, honest outcomes, audit (spec 15, 16)."""
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -30,6 +31,7 @@ from tests.conftest import (
     RecordingQueue,
     csrf_headers,
     drain,
+    executor_for,
     logged_in_client,
     run_agent,
 )
@@ -144,6 +146,42 @@ async def test_supervised_write_waits_for_approval_of_that_exact_operation(
     rows = await approvals(tool_app, task_id)
     assert all(a.status == "approved" and a.used_at is not None for a in rows)
     assert len({a.args_hash for a in rows}) == 2
+
+
+async def test_the_owner_can_read_shortened_arguments_and_huge_ones_are_refused(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = await app_factory(workspace_root=str(tmp_path / "ws"), approval_max_args_chars=10_000)
+    async with app.state.db.sessionmaker() as db:
+        await UserService(db).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
+    app.state.queue = queue = RecordingQueue()
+    long = "safe text " * 300 + "the hidden end"
+    monkeypatch.setattr(
+        mock_provider,
+        "_handlers",
+        [
+            scripted(
+                ("fs_write", {"path": "a.txt", "content": long}),
+                ("fs_write", {"path": "b.txt", "content": "x" * 20_000}),
+                "ok",
+            )
+        ],
+    )
+    async with logged_in_client(app) as client:
+        agent = await tool_agent(client, autonomy="supervised", tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write")).json()["task"]["id"]
+        await drain(app, queue)
+        card = (await client.get("/api/v1/approvals?status=pending")).json()[0]
+        assert card["args_shortened"] and "hidden end" not in card["args"]["content"]
+        whole = (await client.get(f"/api/v1/approvals/{card['id']}/args")).json()
+        assert whole["args"]["content"] == long
+
+        assert (await decide(client, card["id"], "approve")).status_code == 200
+        await drain(app, queue)
+    calls = {c.args["path"]: c for c in await tool_calls(app, task_id)}
+    assert calls["a.txt"].status == "succeeded"
+    assert calls["b.txt"].status == "denied" and "too large" in (calls["b.txt"].result or "")
+    assert len(await approvals(app, task_id)) == 1  # the huge one never asked
 
 
 async def test_rejected_action_is_not_run_and_the_agent_is_told(
@@ -333,6 +371,50 @@ async def test_a_call_interrupted_by_a_crash_is_never_repeated(
     assert runs == ["x"]  # executed once, never again
     call = (await tool_calls(tool_app, task_id))[0]
     assert call.status == "unknown" and "unknown" in (call.result or "")
+    assert (await task_of(tool_app, task_id)).status == "completed"
+
+
+async def test_a_call_cut_off_by_a_worker_shutdown_is_never_repeated(
+    tool_app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker stops (deploy, restart) while a side-effecting tool runs: as after a crash,
+    the outcome is unknown and the owner decides — the task is not queued to run it again."""
+    runs: list[str] = []
+    started = asyncio.Event()
+    original = files_module.FsWrite.run
+
+    async def hanging(self: Any, ctx: Any, args: dict[str, Any]) -> Any:
+        runs.append(args["path"])
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(files_module.FsWrite, "run", hanging)
+    monkeypatch.setattr(
+        mock_provider,
+        "_handlers",
+        [scripted(("fs_write", {"path": "x", "content": "x"}), "checked")],
+    )
+    queue: RecordingQueue = tool_app.state.queue
+    async with logged_in_client(tool_app) as client:
+        agent = await tool_agent(client, tools=["fs_write"])
+        task_id = (await run_agent(client, agent["id"], "Write")).json()["task"]["id"]
+        job = asyncio.create_task(executor_for(tool_app).execute(queue.enqueued.pop(0)))
+        await started.wait()
+        job.cancel()  # what arq does to running jobs when the worker shuts down
+        with pytest.raises(asyncio.CancelledError):
+            await job
+        task = await task_of(tool_app, task_id)
+        assert (task.status, task.status_reason) == ("waiting", "unknown_outcome")
+        assert queue.enqueued == []
+        monkeypatch.setattr(files_module.FsWrite, "run", original)
+        resp = await client.post(
+            f"/api/v1/agents/{agent['id']}/resume", headers=await csrf_headers(client)
+        )
+        assert resp.status_code == 200, resp.text
+        await drain(tool_app, queue)
+    assert runs == ["x"]  # executed once, never again
+    call = (await tool_calls(tool_app, task_id))[0]
+    assert call.status == "unknown"
     assert (await task_of(tool_app, task_id)).status == "completed"
 
 

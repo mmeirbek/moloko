@@ -46,6 +46,8 @@ class ApprovalOut(BaseModel):
     resources: list[str]
     consequences: str
     reason: str
+    # Long strings in ``args`` are shortened; the whole arguments: GET /approvals/{id}/args.
+    args_shortened: bool = False
     # What «Одобрить и больше не спрашивать» would cover for this agent: programs of a
     # command, a repository, a site, a colleague, or "" = the whole tool. None: not offered.
     always: list[str] | None = None
@@ -53,6 +55,12 @@ class ApprovalOut(BaseModel):
     expires_at: datetime
     created_at: datetime | None
     resolved_at: datetime | None
+
+
+class ApprovalArgsOut(BaseModel):
+    """The exact arguments an approval is bound to (the card shows them shortened)."""
+
+    args: dict[str, Any]
 
 
 class ApprovalDecision(BaseModel):

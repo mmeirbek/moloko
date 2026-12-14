@@ -9,7 +9,14 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.control import RunControl
-from app.agents.engine import lock_agent, lock_run, lock_task, set_agent_status, set_task_status
+from app.agents.engine import (
+    lock_agent,
+    lock_run,
+    lock_task,
+    reserve_agent,
+    set_agent_status,
+    set_task_status,
+)
 from app.agents.state import AgentStatus, TaskStatus
 from app.core.config import Settings
 from app.core.errors import NotFound, new_error_id
@@ -82,7 +89,7 @@ class Executor:
             await set_task_status(
                 db, task, TaskStatus.RUNNING, reason="resumed" if not fresh else None, run=run
             )
-            agent.current_task_id = task.id
+            await reserve_agent(db, agent, task)
             status = AgentStatus(agent.status)
             if status in (AgentStatus.IDLE, AgentStatus.COMPLETED, AgentStatus.FAILED):
                 if status != AgentStatus.IDLE:

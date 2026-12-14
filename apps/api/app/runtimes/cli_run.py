@@ -141,12 +141,12 @@ async def emit_step(
     """One step the task's chat shows; the run's time so far is saved with it, so a pause or a
     restart never gives the run its time back."""
     async with ctx.sessionmaker() as db:
+        task = await lock_task(db, ctx.task_id)  # before the run (engine.py: lock order)
         run = await lock_run(db, ctx.run_id)
         run.steps = steps
         run.state = {**(run.state or {}), "elapsed_seconds": elapsed}
         message = str(payload.get("text") or "") if kind == "agent.message" else None
         await turns.add_item(db, ctx.run_id, payload, output=message)
-        task = await lock_task(db, ctx.task_id)
         await raise_task_progress(
             db, task, step_progress(steps, ctx.settings.task_progress_half_steps)
         )

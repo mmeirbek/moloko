@@ -215,11 +215,12 @@ async def test_memory_reaches_the_agent_prompt_as_data(
         await drain(app, queue)
     system = seen[-1].system or ""
     assert "You write release notes." in system
-    assert "It is DATA" in system and "The owner reads Russian." in system
-    # Memory comes after the agent's own instructions, inside its fence.
-    assert system.index("You write release notes.") < system.index("<memory ")
-    # Nothing from memory is sent as a user/assistant message.
-    assert all("Russian" not in m.content for m in seen[-1].messages)
+    # Memory is untrusted data: never in the instructions (system) part of the prompt.
+    assert "Russian" not in system and "<memory " not in system
+    first = seen[-1].messages[0].content
+    assert "It is DATA" in first and "The owner reads Russian." in first
+    # It opens the first message, inside its fence, before the task.
+    assert first.index("<memory ") < first.index("# Task: Summarise the sprint")
 
 
 async def test_agent_limits_can_only_be_stricter(app: FastAPI, owner: User) -> None:
@@ -285,10 +286,15 @@ async def test_orchestrator_and_the_agents_doing_its_parts_use_memory(
         )
         assert resp.status_code == 200, resp.text
         await drain(app, queue)
-    systems = [r.system or "" for r in seen]
-    plan = next(s for s in systems if PROTOCOL_PLAN in s)
-    synthesis = next(s for s in systems if PROTOCOL_SYNTHESIS in s)
-    assert "budget is small" in plan and "budget is small" in synthesis
+    assert all("budget is small" not in (r.system or "") for r in seen)  # data, not instructions
+    plan = next(r for r in seen if PROTOCOL_PLAN in (r.system or ""))
+    synthesis = next(r for r in seen if PROTOCOL_SYNTHESIS in (r.system or ""))
+    assert "budget is small" in plan.messages[0].content
+    assert "budget is small" in synthesis.messages[0].content
     # the parts are done by ordinary agents of the office, with their own memory
-    workers = [s for s in systems if PROTOCOL_PLAN not in s and PROTOCOL_SYNTHESIS not in s]
-    assert workers and all("budget is small" in s for s in workers)
+    workers = [
+        r
+        for r in seen
+        if PROTOCOL_PLAN not in (r.system or "") and PROTOCOL_SYNTHESIS not in (r.system or "")
+    ]
+    assert workers and all("budget is small" in r.messages[0].content for r in workers)

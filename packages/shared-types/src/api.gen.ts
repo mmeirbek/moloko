@@ -443,6 +443,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/{approval_id}/args": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The whole arguments of a request (the card shortens long ones) */
+        get: operations["approval_args_api_v1_approvals__approval_id__args_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/{approval_id}/cancel-task": {
         parameters: {
             query?: never;
@@ -4374,6 +4391,16 @@ export interface components {
              */
             undone: number;
         };
+        /**
+         * ApprovalArgsOut
+         * @description The exact arguments an approval is bound to (the card shows them shortened).
+         */
+        ApprovalArgsOut: {
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+        };
         /** ApprovalDecision */
         ApprovalDecision: {
             /**
@@ -4397,6 +4424,11 @@ export interface components {
             args: {
                 [key: string]: unknown;
             };
+            /**
+             * Args Shortened
+             * @default false
+             */
+            args_shortened?: boolean;
             /** Category */
             category: string;
             /** Consequences */
@@ -10228,6 +10260,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approval_args_api_v1_approvals__approval_id__args_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalArgsOut"];
                 };
             };
             /** @description Validation Error */

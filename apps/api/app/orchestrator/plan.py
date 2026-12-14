@@ -32,7 +32,8 @@ class NewAgentSpec(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     specialization: str = Field(default="generalist", max_length=64)
     description: str = Field(default="", max_length=500)
-    instructions: str = Field(default="", max_length=4000)  # its role: the system prompt
+    # its role: added to its parts' task text, never to its system prompt
+    instructions: str = Field(default="", max_length=4000)
     tools: list[str] = Field(default_factory=list)
     # its model (as for a subtask); empty = the Orchestrator's model
     model: str = Field(default="", max_length=200)

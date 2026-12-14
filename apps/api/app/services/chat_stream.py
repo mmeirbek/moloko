@@ -380,7 +380,7 @@ class ChatStreamManager:
                 source="chat",
                 conversation_id=state.conversation_id,
             )
-            await db.commit()
+            await bus.commit(db)
             state.earlier = add_usage(state.earlier, result.usage)
             state.prompt_chars = len(nxt.system or "") + sum(len(m.content) for m in nxt.messages)
             state.step_start = len(state.text)
@@ -511,7 +511,7 @@ class ChatStreamManager:
                     source="chat",
                     conversation_id=state.conversation_id,
                 )
-                await db.commit()
+                await bus.commit(db)
         await self._emit(
             state,
             (

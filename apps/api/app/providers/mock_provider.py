@@ -53,10 +53,19 @@ def register_scripted_handler(handler: ScriptedHandler) -> None:
         _handlers.append(handler)
 
 
+# Saved memory and recent work open an agent's first message as fenced data; their text
+# (an earlier task's [[mock:…]] markers too) must never script this request.
+_CONTEXT_RE = re.compile(r"<(memory|work)\b[^>]*>.*?</\1>", re.DOTALL)
+
+
+def own_text(text: str) -> str:
+    return _CONTEXT_RE.sub("", text)
+
+
 def last_user_text(req: ChatRequest) -> str:
     for m in reversed(req.messages):
         if m.role == "user":
-            return m.content
+            return own_text(m.content)
     return ""
 
 
@@ -65,7 +74,7 @@ def _count_words(text: str) -> int:
 
 
 def _scripted_tools(req: ChatRequest) -> ChatResult | None:
-    first = next((m.content for m in req.messages if m.role == "user"), "")
+    first = next((own_text(m.content) for m in req.messages if m.role == "user"), "")
     match = _TOOLS_RE.search(first)
     if not match:
         return None
@@ -190,7 +199,7 @@ class MockProvider:
         )
 
     async def complete(self, req: ChatRequest) -> ChatResult:
-        user_text = " ".join(m.content for m in req.messages if m.role == "user")
+        user_text = " ".join(own_text(m.content) for m in req.messages if m.role == "user")
         sleep = _SLEEP_RE.search(user_text)
         if sleep:
             await asyncio.sleep(min(float(sleep.group(1)), 60.0))
