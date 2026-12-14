@@ -145,6 +145,11 @@ async def test_runs_over_the_limit_wait_for_a_free_slot(
     await gateway.called.wait()
     await run_task(ctx, ids[1])  # no free slot: returns at once
     assert await _statuses(app, *ids) == ["running", "queued"]
+    # the job that found no slot ends while every slot is still taken: it is not enqueued
+    # again at once (that would bounce in a loop until a run ends)
+    queue.enqueued.clear()
+    await after_job({**ctx, "queue": queue, "job_id": f"task:{ids[1]}"})
+    assert queue.enqueued == []
     gateway.release.set()
     await first
     queue.enqueued.clear()

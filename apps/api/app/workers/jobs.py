@@ -126,6 +126,10 @@ async def after_job(ctx: dict[str, Any]) -> None:
     task that found no free run slot, or one queued again while its job was still running."""
     if not str(ctx.get("job_id", "")).startswith(task_job_id("")):
         return
+    # A job that found no free slot ends with every slot still taken: enqueuing now would
+    # only bounce again, in a loop. The run that frees a slot sweeps when its job ends.
+    if ctx["run_slots"].locked():
+        return
     try:
         await sweep_queued(ctx["db"].sessionmaker, ctx["queue"], 0)
     except Exception:  # noqa: BLE001 — the sweeper cron catches up
