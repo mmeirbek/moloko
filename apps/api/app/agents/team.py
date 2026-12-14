@@ -479,8 +479,8 @@ async def ask(ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
     assert ctx.tool_call_id is not None
     async with ctx.sessionmaker() as db:
         asker_task = await lock_task(db, ctx.task_id)
-        run = await lock_run(db, ctx.run_id)
         asker = await lock_agent(db, ctx.agent.id)
+        run = await lock_run(db, ctx.run_id)
         if TaskStatus(asker_task.status) != TaskStatus.RUNNING:
             raise ToolFailed("This task is no longer running.")
         receiver = await find_agent(db, asker, str(args["agent"]))
@@ -632,8 +632,8 @@ async def resume_call(sessionmaker: async_sessionmaker[AsyncSession], row: ToolC
             await bus.commit(db)
             return
         task = await lock_task(db, row.task_id)
-        run = await lock_run(db, row.run_id)
         agent = await lock_agent(db, row.agent_id)
+        run = await lock_run(db, row.run_id)
         if TaskStatus(task.status) == TaskStatus.RUNNING:
             await set_task_status(db, task, TaskStatus.WAITING, reason=WAITING_FOR_AGENT, run=run)
             if AgentStatus(agent.status) in (AgentStatus.WORKING, AgentStatus.PLANNING):
