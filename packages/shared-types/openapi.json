@@ -13568,6 +13568,20 @@
         "title": "TaskContinue",
         "type": "object"
       },
+      "TaskCostOut": {
+        "properties": {
+          "cost_usd": {
+            "description": "What the task's run cost so far (the usage ledger).",
+            "title": "Cost Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cost_usd"
+        ],
+        "title": "TaskCostOut",
+        "type": "object"
+      },
       "TaskCreate": {
         "additionalProperties": false,
         "properties": {
@@ -25477,6 +25491,49 @@
           }
         },
         "summary": "Continue a finished task from where it stopped, or reply to its result",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/v1/tasks/{task_id}/cost": {
+      "get": {
+        "operationId": "task_cost_api_v1_tasks__task_id__cost_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskCostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the task's run cost",
         "tags": [
           "tasks"
         ]

@@ -17,6 +17,7 @@ import type {
   StorageStatus,
   SystemLimits,
   SystemState,
+  TaskCostOut,
   TaskCreate,
   TaskDetail,
   TaskFileOut,
@@ -51,6 +52,7 @@ export const taskKeys = {
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
   turns: (id: string) => ["tasks", "turns", id] as const,
+  cost: (id: string) => ["tasks", "cost", id] as const,
   checkpoints: (id: string) => ["tasks", "checkpoints", id] as const,
   checkpointFiles: (id: string, checkpointId: string) => ["tasks", "checkpoints", id, checkpointId] as const,
   checkpointPatch: (id: string, checkpointId: string, path: string) =>
@@ -158,6 +160,9 @@ export const taskEvents = (id: string, signal?: AbortSignal) =>
 /** The turns of the task's run (sprint 22): one per model call or agent-CLI turn. */
 export const taskTurns = (id: string, signal?: AbortSignal) =>
   api.request<TurnOut[]>(`/tasks/${id}/turns`, { signal });
+/** What the task's run cost so far (the usage ledger, the same rows as Settings → Costs). */
+export const taskCost = (id: string, signal?: AbortSignal) =>
+  api.request<TaskCostOut>(`/tasks/${id}/cost`, { signal });
 /** Git checkpoints of the task's workspace (sprint 22), oldest first. */
 export const taskCheckpoints = (id: string, signal?: AbortSignal) =>
   api.request<CheckpointOut[]>(`/tasks/${id}/checkpoints`, { signal });

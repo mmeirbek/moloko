@@ -72,6 +72,7 @@ export type AgentRunRequest = Schemas["AgentRunRequest"];
 export type StartedRun = Schemas["StartedRun"];
 export type RunOut = Schemas["RunOut"];
 export type TurnOut = Schemas["TurnOut"];
+export type TaskCostOut = Schemas["TaskCostOut"];
 export type CheckpointOut = Schemas["CheckpointOut"];
 export type CheckpointFileOut = Schemas["CheckpointFileOut"];
 export type CheckpointPatchOut = Schemas["CheckpointPatchOut"];
