@@ -253,6 +253,13 @@ async def github_login(ctx: dict[str, Any]) -> None:
     await poll_due(ctx["db"].sessionmaker, ctx["settings"])
 
 
+async def github_renewal(ctx: dict[str, Any]) -> None:
+    """Every minute: renew expiring GitHub sign-ins that are due and tell the owner."""
+    from app.services.github_renewal import renew_due
+
+    await renew_due(ctx["db"].sessionmaker, ctx["settings"])
+
+
 async def housekeeping(ctx: dict[str, Any]) -> None:
     """Hourly: delete files of old finished task workspaces (spec 16), stock clips of
     long-posted videos (#68) and expired sign-in sessions."""

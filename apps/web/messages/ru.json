@@ -1821,6 +1821,8 @@
       "disconnect": "Отключить",
       "disconnectConfirm": "Удалить токен GitHub?",
       "connectedOAuth": "Подключено как @{login}.",
+      "autoRenew": "Продлевается автоматически, действует до {until}.",
+      "expiresAt": "Действует до {until}, не продлевается: войдите заново.",
       "logout": "Выйти",
       "logoutConfirm": "Выйти из GitHub?",
       "logoutHint": "moloko забудет токен. Чтобы отозвать доступ и на стороне GitHub, откройте github.com → Settings → Applications → Authorized OAuth Apps.",

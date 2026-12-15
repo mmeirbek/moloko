@@ -124,7 +124,7 @@ async def poll_one(db: AsyncSession, settings: Settings, row: Integration, now: 
         return
     interval = int(current["interval"])
     if answer.access_token:
-        await _signed_in(db, settings, locked, answer)
+        await _signed_in(db, settings, locked, answer, now)
         return
     if answer.error in ("authorization_pending", "slow_down"):
         if answer.error == "slow_down":
@@ -142,14 +142,48 @@ async def poll_one(db: AsyncSession, settings: Settings, row: Integration, now: 
     await bus.commit(db)
 
 
-async def _signed_in(
-    db: AsyncSession, settings: Settings, row: Integration, answer: oauth.TokenAnswer
+def store_token(
+    settings: Settings, row: Integration, answer: oauth.TokenAnswer, now: datetime
 ) -> None:
+    """Keep a token GitHub just issued. An expiring one also keeps when it expires and its
+    refresh token (encrypted like the token), which the worker uses to renew it
+    (services/github_renewal.py); a token without ``expires_in`` lives until revoked."""
+    box = secret_box(settings)
     token = answer.access_token or ""
-    row.secret_encrypted = secret_box(settings).encrypt(token)
+    row.secret_encrypted = box.encrypt(token)
     row.secret_hint = secret_hint(token)
+    expires_at = (now + timedelta(seconds=answer.expires_in)) if answer.expires_in else None
+    refresh = None
+    if expires_at and answer.refresh_token:
+        lives = answer.refresh_token_expires_in
+        refresh = {
+            "token": box.encrypt(answer.refresh_token),
+            "expires_at": (now + timedelta(seconds=lives)).isoformat() if lives else None,
+        }
+    row.config = {
+        **row.config,
+        "expires_at": expires_at.isoformat() if expires_at else None,
+        "refresh": refresh,
+    }
+
+
+async def _signed_in(
+    db: AsyncSession,
+    settings: Settings,
+    row: Integration,
+    answer: oauth.TokenAnswer,
+    now: datetime,
+) -> None:
+    store_token(settings, row, answer, now)
+    token = answer.access_token or ""
     row.enabled = True
-    row.config = {**row.config, "auth": "oauth", "scopes": answer.scope, "device": None}
+    row.config = {
+        **row.config,
+        "auth": "oauth",
+        "scopes": answer.scope,
+        "device": None,
+        "renewal_notice": None,
+    }
     await IntegrationService(db, settings).check(row, token)
     await AuditService(db).record(
         "integration.updated",

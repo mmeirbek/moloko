@@ -609,6 +609,13 @@ moloko forget the token. A token you create by hand still works («Альтер�
 first time, register your own OAuth App on GitHub and paste its Client ID
 ([deployment](deployment.md#5-инструменты-агентов-песочница-github-mcp)).
 
+**Вход продлевается сам.** GitHub выдаёт новым OAuth-приложениям токены на 8 часов. moloko
+продлевает такой вход сам, за час до конца, и каждый раз пишет вам в чат moloko: «Доступ к GitHub
+продлён, действует до …». В карточке GitHub видно «Продлевается автоматически, действует до …».
+Продление идёт, пока вы не нажмёте «Выйти». Если GitHub откажет (например, вы отозвали доступ или
+полгода не было продлений), moloko напишет один раз и попросит войти заново в «Настройки →
+Интеграции». Сообщать только об ошибках: `GITHUB_RENEWAL_NOTICES=failures`.
+
 ## 💸 Costs
 
 **Where:** Settings → *Costs*.

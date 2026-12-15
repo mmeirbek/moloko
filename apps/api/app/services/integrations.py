@@ -29,6 +29,8 @@ from app.services.audit import AuditService
 
 OAUTH_CLIENT_KEY = "github_oauth"  # system_settings: {"client_id": "..."}
 AVATAR_PREFIX = "https://avatars.githubusercontent.com/"  # the only host the CSP lets in
+# A pasted token, or none: nothing to renew (services/github_renewal.py).
+NO_EXPIRY: dict[str, Any] = {"expires_at": None, "refresh": None, "renewal_notice": None}
 
 
 async def oauth_client_id(
@@ -83,6 +85,7 @@ def github_out(
             oauth_client_id_source=source,
         )
     connected = bool(row.secret_encrypted)
+    expires_at = row.config.get("expires_at")
     return GitHubIntegrationOut(
         connected=connected,
         enabled=row.enabled,
@@ -97,6 +100,8 @@ def github_out(
         oauth_client_id=client_id,
         oauth_client_id_source=source,
         device=_device_out(row.config.get("device")),
+        expires_at=datetime.fromisoformat(expires_at) if connected and expires_at else None,
+        auto_renew=connected and bool((row.config.get("refresh") or {}).get("token")),
     )
 
 
@@ -150,13 +155,19 @@ class IntegrationService:
         changed: list[str] = []
         if data.clear_token and row.secret_encrypted:
             row.secret_encrypted = row.secret_hint = None
-            row.config = {**row.config, "login": None, "auth": None, "avatar_url": None}
+            row.config = {
+                **row.config,
+                "login": None,
+                "auth": None,
+                "avatar_url": None,
+                **NO_EXPIRY,
+            }
             row.status = "unknown"
             changed.append("token_cleared")
         if token is not None:
             row.secret_encrypted = secret_box(self.settings).encrypt(token)
             row.secret_hint = secret_hint(token)
-            row.config = {**row.config, "auth": "token", "device": None}
+            row.config = {**row.config, "auth": "token", "device": None, **NO_EXPIRY}
             changed.append("token")
         if data.enabled is not None and data.enabled != row.enabled:
             row.enabled = data.enabled

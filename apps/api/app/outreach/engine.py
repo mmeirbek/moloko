@@ -320,30 +320,46 @@ async def deliver(
     """Put moloko's message into its chat and queue its notices (push, Telegram) in the same
     transaction: the outbox relay delivers them (app/events/outbox.py)."""
     async with sessionmaker() as db:
-        s = await get_settings(db, user_id)
-        state = await get_state(db, user_id, lock=True)
-        conv = await moloko_chat(db, user_id, state)
-        msg = await add_message(db, conv, "assistant", text, result=result, target=target)
-        event = await bus.emit(
-            db,
-            user_id=user_id,
-            type="moloko.reached_out",
-            payload={
-                "kind": kind,
-                "conversation_id": str(conv.id),
-                "message_id": str(msg.id),
-                "text": _excerpt(text, 300),
-            },
-        )
-        if s.telegram:
-            await outbox.add(db, event, "telegram", f"moloko:{msg.id}")
-        if count:
-            today = local_now(s, datetime.now(UTC)).date()
-            state.sent_count = (state.sent_count if state.sent_date == today else 0) + 1
-            state.sent_date = today
-        await save_state(db, user_id, state)
+        msg_id = await post(db, user_id, text, kind=kind, result=result, target=target, count=count)
         await bus.commit(db)
-        return msg.id
+        return msg_id
+
+
+async def post(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    text: str,
+    *,
+    kind: str,
+    result: ChatResult | None = None,
+    target: ModelTarget | None = None,
+    count: bool = True,
+) -> uuid.UUID:
+    """``deliver`` inside the caller's transaction (not committed): for a message that must
+    be sent exactly once together with the change it reports."""
+    s = await get_settings(db, user_id)
+    state = await get_state(db, user_id, lock=True)
+    conv = await moloko_chat(db, user_id, state)
+    msg = await add_message(db, conv, "assistant", text, result=result, target=target)
+    event = await bus.emit(
+        db,
+        user_id=user_id,
+        type="moloko.reached_out",
+        payload={
+            "kind": kind,
+            "conversation_id": str(conv.id),
+            "message_id": str(msg.id),
+            "text": _excerpt(text, 300),
+        },
+    )
+    if s.telegram:
+        await outbox.add(db, event, "telegram", f"moloko:{msg.id}")
+    if count:
+        today = local_now(s, datetime.now(UTC)).date()
+        state.sent_count = (state.sent_count if state.sent_date == today else 0) + 1
+        state.sent_date = today
+    await save_state(db, user_id, state)
+    return msg.id
 
 
 async def telegram_sender(

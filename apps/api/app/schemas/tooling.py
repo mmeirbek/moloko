@@ -140,6 +140,9 @@ class GitHubIntegrationOut(BaseModel):
     oauth_client_id: str | None = None
     oauth_client_id_source: Literal["env", "saved"] | None = None
     device: GitHubDeviceLoginOut | None = None
+    # An expiring sign-in: when the token ends, and whether moloko renews it before then.
+    expires_at: datetime | None = None
+    auto_renew: bool = False
 
 
 class GitHubOAuthClientUpdate(BaseModel):

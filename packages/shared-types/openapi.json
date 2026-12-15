@@ -5582,6 +5582,11 @@
             ],
             "title": "Auth Method"
           },
+          "auto_renew": {
+            "default": false,
+            "title": "Auto Renew",
+            "type": "boolean"
+          },
           "avatar_url": {
             "anyOf": [
               {
@@ -5610,6 +5615,18 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
           },
           "last_checked_at": {
             "anyOf": [

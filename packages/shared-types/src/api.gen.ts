@@ -5831,6 +5831,11 @@ export interface components {
             allowed_repos: string[];
             /** Auth Method */
             auth_method?: ("oauth" | "token") | null;
+            /**
+             * Auto Renew
+             * @default false
+             */
+            auto_renew?: boolean;
             /** Avatar Url */
             avatar_url?: string | null;
             /** Connected */
@@ -5838,6 +5843,8 @@ export interface components {
             device?: components["schemas"]["GitHubDeviceLoginOut"] | null;
             /** Enabled */
             enabled: boolean;
+            /** Expires At */
+            expires_at?: string | null;
             /** Last Checked At */
             last_checked_at: string | null;
             /** Last Error */
