@@ -1674,7 +1674,7 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
   turn, `AGENT_GIT_KEY_TTL_SECONDS` = 7200. It is checked on every request together with the
   task: its run must be the task's current run and both must be `running` — a finished, paused,
   failed or cancelled task ends its key at once. The model can read the key; it is worth only
-  that task's GitHub through moloko's rules while the task runs.
+  that task's GitHub and the owner's work history through moloko's rules while the task runs.
 - **The proxy** (`api/v1/agent_git.py`, `/api/v1/git/github.com/OWNER/REPO/…`): git's smart HTTP
   only (`info/refs`, `git-upload-pack`, `git-receive-pack`), github.com pinned in code
   (`integrations/github_git.py`), the token added as Basic auth upstream, answers streamed back.
@@ -1712,6 +1712,8 @@ GitHub token never reaches the CLI — not its environment, prompt, files or log
   `api/v1/chat_mcp.py` for the task: the chat's GitHub read tools plus
   `github_create_pull_request` and `github_create_repository` (the agents' own tools, through
   `authorize()` → the same card/standing/wait gate → `tool.run`). gh stays signed out on purpose.
+  Every CLI task gets this MCP and a key, GitHub or not, for `work_search` / `work_read` (same
+  gate); the GitHub tools are listed only when GitHub is on.
 - **The prompt** (`agent_github.instruction`) says what is true: connected as @login, which
   repositories, clone with `git clone https://github.com/OWNER/REPO.git`, never gh auth, tokens,
   SSH keys or credentials in URLs; push to a new branch; approvals as above; PRs with

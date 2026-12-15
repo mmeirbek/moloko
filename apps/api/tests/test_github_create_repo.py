@@ -194,7 +194,6 @@ async def test_a_claude_code_task_creates_a_repository_over_mcp_through_the_gate
     created: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(gh, "TRANSPORT", github_mock(created))
     monkeypatch.setattr(mock_provider, "_handlers", [scripted("done")])
-    assert TOOL in {s.name for s in agent_github.mcp_specs()} and TOOL in agent_github.MCP_NAMES
     settings = repo_app.state.settings
     sessionmaker = repo_app.state.db.sessionmaker
     async with logged_in_client(repo_app) as client:
@@ -210,6 +209,8 @@ async def test_a_claude_code_task_creates_a_repository_over_mcp_through_the_gate
         grant = agent_github.Grant(
             agent_github.TaskKey(row.user_id, task.id, task.run_id), row, access
         )
+        assert TOOL in {s.name for s in agent_github.mcp_specs(grant)}
+        assert TOOL in agent_github.mcp_names(grant)
         args = {"name": "cc-app"}
         first = await agent_github.call_tool(sessionmaker, settings, grant, TOOL, args)
         assert first.is_error and "owner's approval" in first.content and created == []
