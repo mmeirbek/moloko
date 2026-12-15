@@ -655,6 +655,10 @@ class Settings(BaseSettings):
     # «Войти через GitHub» (OAuth device flow): the Client ID of the owner's own OAuth App.
     # Empty = the one saved in Settings → Integrations → GitHub; set here, it overrides that.
     github_oauth_client_id: str = Field("", max_length=64)
+    # Expiring sign-ins (8 h tokens): the worker renews one this many seconds before it ends.
+    github_refresh_before_seconds: int = Field(3600, ge=60, le=6 * 3600)
+    # A message in the moloko chat after every renewal (each) or only when one fails (failures).
+    github_renewal_notices: Literal["each", "failures"] = "each"
 
     @field_validator("secret_key")
     @classmethod

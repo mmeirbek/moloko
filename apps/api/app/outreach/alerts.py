@@ -42,7 +42,7 @@ TEXTS = {
 }
 
 
-async def _locale(db: AsyncSession, user_id: uuid.UUID) -> str:
+async def owner_locale(db: AsyncSession, user_id: uuid.UUID) -> str:
     """The language of the owner's newest device with notifications, else Russian."""
     row = await db.execute(
         select(PushSubscription.locale)
@@ -83,7 +83,7 @@ async def check_storage(
             async with sessionmaker() as db:
                 if await _told_recently(db, user_id, kind):
                     continue
-                locale = await _locale(db, user_id)
+                locale = await owner_locale(db, user_id)
             text = TEXTS[locale][warning].format(
                 hours=settings.backup_max_age_hours, percent=f"{settings.disk_warn_free_percent:g}"
             )

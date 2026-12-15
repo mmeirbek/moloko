@@ -8,6 +8,7 @@ import contextlib
 import re
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -56,6 +57,9 @@ async def access_for(
     row = await load_integration(db, user_id)
     if row is None or not row.enabled or not row.secret_encrypted:
         return None
+    expires_at = row.config.get("expires_at")
+    if expires_at and datetime.fromisoformat(expires_at) <= datetime.now(UTC):
+        return None  # an expiring sign-in that was not renewed: GitHub would answer 401
     try:
         token = secret_box(settings).decrypt(row.secret_encrypted)
     except (EncryptionUnavailable, DecryptionFailed):

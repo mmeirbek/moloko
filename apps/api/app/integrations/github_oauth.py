@@ -1,7 +1,9 @@
 """«Войти через GitHub»: the OAuth device flow (RFC 8628) against the owner's own OAuth App.
 
-Only a Client ID is needed (no secret). Exactly these two URLs are called; like the REST API
-host they are pinned here, so no setting can send a device code or token elsewhere."""
+Only a Client ID is needed (no secret), also to renew an expiring token: GitHub wants the client
+secret only for tokens that did not come from the device flow. Exactly these two URLs are
+called; like the REST API host they are pinned here, so no setting can send a device code or
+token elsewhere."""
 
 from __future__ import annotations
 
@@ -47,6 +49,11 @@ class TokenAnswer:
 
     access_token: str | None = None
     scope: str = ""
+    # Expiring tokens (GitHub's default for new OAuth Apps): seconds the access token and the
+    # refresh token live. A refresh returns a new pair; the old refresh token stops working.
+    expires_in: int | None = None
+    refresh_token: str | None = None
+    refresh_token_expires_in: int | None = None
     error: str | None = None
     interval: int | None = None  # the new interval GitHub sends with slow_down
 
@@ -99,12 +106,31 @@ async def poll_token(settings: Settings, client_id: str, device_code: str) -> To
         ACCESS_TOKEN_ENDPOINT,
         {"client_id": client_id, "device_code": device_code, "grant_type": GRANT_TYPE},
     )
+    return _answer(body)
+
+
+async def refresh_token(settings: Settings, client_id: str, refresh: str) -> TokenAnswer:
+    body = await _post(
+        settings,
+        ACCESS_TOKEN_ENDPOINT,
+        {"client_id": client_id, "grant_type": "refresh_token", "refresh_token": refresh},
+    )
+    return _answer(body)
+
+
+def _seconds(value: object) -> int | None:
+    return int(value) if isinstance(value, int | str) and str(value).isdigit() else None
+
+
+def _answer(body: dict[str, Any]) -> TokenAnswer:
     if body.get("access_token"):
-        return TokenAnswer(access_token=str(body["access_token"]), scope=str(body.get("scope", "")))
-    interval = body.get("interval")
+        return TokenAnswer(
+            access_token=str(body["access_token"]),
+            scope=str(body.get("scope", "")),
+            expires_in=_seconds(body.get("expires_in")),
+            refresh_token=str(body["refresh_token"]) if body.get("refresh_token") else None,
+            refresh_token_expires_in=_seconds(body.get("refresh_token_expires_in")),
+        )
     return TokenAnswer(
-        error=str(body.get("error") or "unknown"),
-        interval=int(interval)
-        if isinstance(interval, int | str) and str(interval).isdigit()
-        else None,
+        error=str(body.get("error") or "unknown"), interval=_seconds(body.get("interval"))
     )

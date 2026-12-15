@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ const POLL_MS = 3000; // while the owner types the code on GitHub; the worker do
 
 export function GitHubSection() {
   const t = useTranslations("integrations.github");
+  const format = useFormatter();
   const confirm = useConfirm();
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -92,6 +93,13 @@ export function GitHubSection() {
                   ? t("connectedOAuth", { login: data.login ?? "?" })
                   : t("connected", { login: data.login ?? "?", hint: data.token_hint ?? "" })}
             </p>
+            {data.expires_at && (
+              <p className="w-full text-xs text-muted-foreground">
+                {t(data.auto_renew ? "autoRenew" : "expiresAt", {
+                  until: format.dateTime(new Date(data.expires_at), { dateStyle: "medium", timeStyle: "short" }),
+                })}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => test.mutate()} disabled={test.isPending}>
                 {t("test")}
