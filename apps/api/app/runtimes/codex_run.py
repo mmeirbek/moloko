@@ -19,7 +19,7 @@ from contextlib import aclosing
 from typing import TYPE_CHECKING, Any
 
 from app.codex.client import CodexClient
-from app.providers.base import ProviderError, RemoteTools, Usage
+from app.providers.base import ProviderError, Usage
 from app.runtimes.cli_run import (
     EXCERPT,
     drop_notes,
@@ -134,14 +134,10 @@ async def run_with_codex(
             await runtime._ensure_working(ctx)
             images = await turn_pictures(ctx, workspace.id, pictures)
             await open_cli_turn(ctx, setup, text, images, cli="codex", session=thread_id)
-            git = mcp = None
-            if github.on:  # a fresh task key for each turn: GitHub through moloko
-                key = agent_github.mint_key(
-                    ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id)
-                )
-                git = RemoteTools(ctx.settings.agent_git_url.strip(), key)
-                if ctx.settings.chat_mcp_url.strip():
-                    mcp = RemoteTools(ctx.settings.chat_mcp_url.strip(), key)
+            # a fresh task key for each CLI turn: moloko's tools, and git when GitHub is on
+            git, mcp = agent_github.turn_remotes(
+                ctx.settings, agent_github.TaskKey(ctx.user_id, ctx.task_id, ctx.run_id), github
+            )
             completed = False
             exit_code: int | None = None
             stderr = ""
