@@ -17,6 +17,7 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useShowInConversation } from "@/features/chat/chat-frame";
 import { canContinue } from "@/features/tasks/task-control";
 import { TaskCheckpoints } from "@/features/tasks/task-checkpoints";
+import { checklistDone } from "@/features/tasks/task-checklist";
 import { TaskWorkspace, usePendingApprovals } from "@/features/tasks/tool-calls";
 import { agentKeys, retryTask, taskCost, taskKeys, taskTurns } from "@/lib/api/agents";
 import { taskToolCalls, toolingKeys } from "@/lib/api/tooling";
@@ -326,6 +327,8 @@ export function TaskPanel({
           </>
         ) : plan?.mode === "direct" ? (
           <p className="text-xs text-muted-foreground">{t("planDirect")}</p>
+        ) : task.checklist?.length ? (
+          <p className="text-xs">{t("planSteps", { done: checklistDone(task.checklist), total: task.checklist.length })}</p>
         ) : (
           <p className="text-xs text-muted-foreground">{isOrchestrator ? t("planPending") : t("planNone")}</p>
         )}

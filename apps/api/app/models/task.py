@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, Timestamps, UUIDPrimaryKey
@@ -39,6 +40,11 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
     )
     depends_on: Mapped[list[str]] = mapped_column(server_default=text("'[]'::jsonb"))
     progress: Mapped[int] = mapped_column(Integer, server_default="0")
+    # The agent's own short plan while it works ([{text, status}]; services/task_plan.py).
+    # Shown to the owner only: it never changes the task's status.
+    checklist: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     result: Mapped[str | None] = mapped_column(Text)
     status_reason: Mapped[str | None] = mapped_column(String(64))
     error_code: Mapped[str | None] = mapped_column(String(64))

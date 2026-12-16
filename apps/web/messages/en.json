@@ -1019,6 +1019,11 @@
       "planDirect": "The Orchestrator answered itself, no helpers.",
       "planPending": "The Orchestrator is making a plan…",
       "planNone": "No plan: the agent does the task itself, step by step.",
+      "checklist": "Plan · {done}/{total}",
+      "checklistDone": "done",
+      "checklistNow": "in progress",
+      "checklistTodo": "to do",
+      "planSteps": "The agent's plan: {done} of {total} done.",
       "agents": "Agents",
       "roleMain": "does the task",
       "roleOrchestrator": "Orchestrator: plan and result",
@@ -1769,7 +1774,8 @@
       "mcp": "MCP",
       "history": "Work history",
       "chess": "Chess",
-      "video": "Video"
+      "video": "Video",
+      "plan": "Plan"
     },
     "calls": {
       "title": "Agent actions ({count})",

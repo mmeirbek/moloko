@@ -327,12 +327,13 @@ async def test_model_cannot_call_tools_it_was_not_given(
         agent = await tool_agent(client, tools=["fs_read"])
         task_id = (await run_agent(client, agent["id"], "Try")).json()["task"]["id"]
         await drain(tool_app, tool_app.state.queue)
-    # only what it may use is offered (plus the read-only look-ups every agent has)
+    # only what it may use is offered (plus the look-ups and the plan every agent has)
     assert [t.name for t in seen[0].tools] == [
         "fs_read",
         "work_search",
         "work_read",
         "view_image",
+        "plan_update",
     ]
     call = (await tool_calls(tool_app, task_id))[0]
     assert call.status == "denied" and "not allowed" in (call.decision_reason or "")

@@ -12,6 +12,7 @@ import { taskHref } from "@/lib/routes";
 import { AgentSteps } from "./agent-steps";
 import { StepBox, StepLine } from "./step-line";
 import { PlanApproval } from "./plan-approval";
+import { TaskChecklist } from "./task-checklist";
 import { ACTIVE_TASK } from "./task-control";
 import { TaskApprovals } from "./tool-calls";
 
@@ -68,6 +69,7 @@ export function TaskProcess({ task, subtasks, events }: { task: TaskOut; subtask
         // the plan's parts are working: live work stays open, it only folds once finished
         unfolded={task.status === "waiting" && task.status_reason === "waiting_for_subtasks"}
       />
+      <TaskChecklist items={task.checklist} />
       <TaskApprovals taskIds={[task.id, ...subtasks.map((s) => s.id)]} />
       {task.status === "waiting" && task.status_reason === "plan_approval" && <PlanApproval taskId={task.id} />}
       {task.status === "waiting" && task.status_reason === "unknown_outcome" && (

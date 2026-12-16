@@ -4788,6 +4788,19 @@ export interface components {
             /** Cancelled */
             cancelled: boolean;
         };
+        /**
+         * ChecklistItem
+         * @description One line of the plan an agent keeps while it works (services/task_plan.py).
+         */
+        ChecklistItem: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "in_progress" | "done";
+            /** Text */
+            text: string;
+        };
         /** CheckpointFileOut */
         CheckpointFileOut: {
             /**
@@ -8719,6 +8732,8 @@ export interface components {
             agent_id: string | null;
             /** Attempt */
             attempt: number;
+            /** Checklist */
+            checklist?: components["schemas"]["ChecklistItem"][];
             /** Completed At */
             completed_at: string | null;
             /**
