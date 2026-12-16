@@ -8,7 +8,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
-| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Pixel office](#-pixel-office) · [Videos](#-videos-tiktok--youtube-shorts) |
+| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Pixel office](#-pixel-office) · [Videos](#-videos-tiktok--youtube-shorts) |
 | **Connect** | [Desktop window](#-desktop-window) · [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
@@ -512,6 +512,26 @@ edit one (then it is yours); a built-in skill can be switched off but not delete
 on Codex or Claude Code get the enabled skills as files in their workspace (`.moloko/skills/`) when
 they are allowed `skill_read`. An agent made from a template earlier gets *List skills* and *Read a
 skill* when you take the template's update on its page (see Agents and tasks).
+
+## 🖼️ Artifacts
+
+**Where:** under the chat answer or task that made it, and in **Artifacts** in the sidebar (on the
+phone: the «Работа» sheet).
+
+Ask an agent or the chat for a page — "сделай отчёт страницей", "нарисуй график расходов",
+"небольшое приложение-таймер" — and it makes an **artifact**: a report, chart, dashboard, small
+interactive app (HTML), a document (Markdown) or a picture (SVG). A card appears under the answer;
+tap **Open** for the full-screen view, on the phone too. Ask for a change ("сделай график синим")
+and you get a new version; older ones stay — pick one in the version menu. **Archive** hides an
+artifact from the list (the **Archived** tab brings it back with **Restore**).
+
+Artifacts are only visible inside moloko to you, signed in; there are no public links. A page runs
+in a locked box: it cannot reach the internet, your moloko session or anything else in moloko, so
+an agent's page must be self-contained (charts drawn by its own code, no libraries from the web).
+Making or changing one needs no approval — it only changes moloko's own pages — but you can block
+the tools for an agent on its page. Every agent can use them, Claude Code and Codex tasks too; the
+chat can when its tools are on (not in a spoken answer, and not with Codex). The size of one
+version is capped by `ARTIFACT_MAX_BYTES` (1 MB by default).
 
 ## ⏰ Schedules
 

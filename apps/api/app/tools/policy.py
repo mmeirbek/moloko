@@ -20,6 +20,8 @@
    («Одобрить и больше не спрашивать», ``app/tools/standing.py``) turns "approval" into
    "allow" for what it covers — never "deny", never past an "approve" override.
 4. ``sensitive`` always needs approval (or is denied) — except under full access.
+   A ``write`` tool marked ``no_approval`` (artifacts: it only changes moloko's own pages,
+   owner decision) is allowed at every level; an "approve" or "deny" override still applies.
 5. The decision and its reason are written to ``audit_logs``.
 
 Full access («Полный доступ», the owner's decision — it deliberately changes spec 14.2 for
@@ -76,11 +78,20 @@ class CatalogEntry:
 
 # Read-only look-ups of the office's own history (owner request: agents can always check
 # what was done), a look at a picture in the agent's own folder (the owner asked that agents
-# see pictures; agents made before view_image existed do not list it) and the task's
-# checklist, which only changes what the owner sees. Every agent may use them without listing
-# them in ``allowed_tools``; the owner can still switch them off for everyone, or block them
-# for one agent ("deny").
-ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read", "view_image", "plan_update")
+# see pictures; agents made before view_image existed do not list it), the task's checklist,
+# which only changes what the owner sees, and artifacts (pages the owner views inside
+# moloko). Every agent may use them without listing them in ``allowed_tools``; the owner can
+# still switch them off for everyone, or block them for one agent ("deny").
+ALWAYS_ALLOWED: tuple[str, ...] = (
+    "work_search",
+    "work_read",
+    "view_image",
+    "plan_update",
+    "artifact_create",
+    "artifact_update",
+    "artifact_read",
+    "artifact_list",
+)
 
 OVERRIDE_REASON = "The owner wants to approve every use of this tool."
 FULL_ACCESS_ASKS_REASON = "The owner approves this action even under full access."
@@ -171,6 +182,10 @@ async def authorize(
     elif agent.full_access:
         decision = Decision(
             Verdict.ALLOW, f"Full access: {category.value} action allowed by the owner.", category
+        )
+    elif entry.tool.no_approval and category == ToolCategory.WRITE:
+        decision = Decision(
+            Verdict.ALLOW, "Only changes moloko's own pages: allowed without approval.", category
         )
     else:
         decision = _by_autonomy(agent.autonomy_level, category)

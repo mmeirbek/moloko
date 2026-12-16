@@ -3,6 +3,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
+import { artifactKeys } from "@/lib/api/artifacts";
 import { feedKeys } from "@/lib/api/projects";
 import { runKeys } from "@/lib/api/runs";
 import { toolingKeys } from "@/lib/api/tooling";
@@ -88,5 +89,14 @@ describe("staleFilter", () => {
 
   it("unrelated events refresh nothing", () => {
     expect(staleFilter(event("moloko.reached_out", {}))).toBeNull();
+  });
+});
+
+describe("artifact events", () => {
+  it("refresh the artifact lists, cards and viewer, not the task lists", () => {
+    const stale = staleFilter(event("artifact.updated", { artifact_id: "x1", version: 2 }));
+    expect(stale?.(artifactKeys.list({ taskId: "t1" }))).toBe(true);
+    expect(stale?.(artifactKeys.detail("x1"))).toBe(true);
+    expect(stale?.(taskKeys.list("all", ""))).toBe(false);
   });
 });

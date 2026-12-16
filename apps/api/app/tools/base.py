@@ -93,8 +93,13 @@ class BaseTool(ABC):
     name: str
     title: str
     description: str
-    group: str  # files | terminal | web | github | memory | team | mcp | history | chess
+    group: (
+        str  # files | terminal | web | github | memory | team | mcp | history | chess | artifacts
+    )
     category: ToolCategory
+    # A write that only changes moloko's own pages (artifacts): allowed without approval at
+    # every autonomy level (tools/policy.py). Never for anything that leaves moloko.
+    no_approval: bool = False
     input_schema: dict[str, Any]
     timeout_seconds: float | None = None  # None = TOOL_TIMEOUT_SECONDS
     # Its sensitive calls wait for the owner even under full access (owner's decision,

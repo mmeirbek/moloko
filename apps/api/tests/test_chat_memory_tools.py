@@ -26,13 +26,14 @@ from app.outreach import telegram_chat
 from app.planner import chat_tools as planner_tools
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ToolCall, Usage
+from app.services import chat_artifacts
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
 from tests.prompt_helpers import data_of
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 from tests.test_memory import remember
 
-PLANNER = [t.name for t in planner_tools.SPECS]
+PLANNER = [t.name for t in planner_tools.SPECS] + [t.name for t in chat_artifacts.SPECS]
 TOOLS = {
     "chat_memory_tools": True,
     "memory_learn_enabled": True,

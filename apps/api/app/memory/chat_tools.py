@@ -45,7 +45,7 @@ from app.models.memory import Memory, MemoryOp, MemoryRevision
 from app.planner import chat_tools as planner_tools
 from app.providers.base import ToolCall, ToolSpec
 from app.providers.gateway import ModelGateway
-from app.services import owner_settings
+from app.services import chat_artifacts, owner_settings
 from app.services.audit import AuditService
 
 logger = logging.getLogger("moloko.memory.chat_tools")
@@ -76,9 +76,10 @@ INSTRUCTION_WRITE = (
 # must never claim it saved, forgot or planned something.
 INSTRUCTION_NONE = (
     "In this answer you have no tools to save, change or forget anything in moloko's memory, "
-    "and none to change the owner's day plan. Never say that you saved, remembered, forgot, "
-    "scheduled or moved something. When the owner asks for that, say plainly that it cannot "
-    "be done from this answer and that they can do it in moloko (Память, Планер)."
+    "none to change the owner's day plan and none to make artifacts (pages in moloko). Never "
+    "say that you saved, remembered, forgot, scheduled, moved or made something there. When "
+    "the owner asks for that, say plainly that it cannot be done from this answer and that "
+    "they can do it in moloko (Память, Планер)."
 )
 
 _QUOTE = {"type": "string", "description": "The owner's exact words in this chat"}
@@ -147,6 +148,8 @@ def instruction(writes: bool) -> str:
         + (INSTRUCTION_WRITE if writes else "")
         + "\n\n"
         + planner_tools.INSTRUCTION
+        + "\n\n"
+        + chat_artifacts.INSTRUCTION
     )
 
 
@@ -201,12 +204,14 @@ class ChatMemory:
     op_ids: list[uuid.UUID] = field(default_factory=list)  # memory_ops rows
 
     def tools(self) -> tuple[ToolSpec, ...]:
-        """Memory tools, and the day planner's (planner/chat_tools.py) and GitHub's reads
-        (services/chat_github.py) riding along."""
+        """Memory tools, and the day planner's (planner/chat_tools.py), artifacts'
+        (services/chat_artifacts.py) and GitHub's reads (services/chat_github.py) riding
+        along."""
         from app.services import chat_github
 
         memory = (SPECS[SEARCH],) if not self.writes_offered else tuple(SPECS.values())
-        return memory + planner_tools.SPECS + (chat_github.SPECS if self.github else ())
+        github = chat_github.SPECS if self.github else ()
+        return memory + planner_tools.SPECS + chat_artifacts.SPECS + github
 
 
 @dataclass(frozen=True)
@@ -291,6 +296,11 @@ async def run(
             return await _write(sessionmaker, settings, mem, WRITE_OPS[call.name], call.arguments)
         if call.name in planner_tools.NAMES:
             return await _planner(sessionmaker, mem, call)
+        if call.name in chat_artifacts.NAMES:
+            done = await chat_artifacts.run(
+                sessionmaker, settings, mem.user_id, mem.conversation_id, mem.message_id, call
+            )
+            return Outcome(done.content, is_error=done.is_error)
         if mem.github and call.name.startswith("github_"):
             return await _github(sessionmaker, settings, mem, call)
         raise Refused(f"Unknown tool {call.name[:60]!r}.")

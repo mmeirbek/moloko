@@ -2,6 +2,7 @@
 
 from app.models.agent import Agent, AgentRun, AgentTurn, SavedAgentTemplate
 from app.models.agent_message import AgentMessage
+from app.models.artifact import Artifact, ArtifactVersion
 from app.models.audit_log import AuditLog
 from app.models.base import Base
 from app.models.chat import Attachment, Conversation, Message
@@ -47,6 +48,8 @@ __all__ = [
     "AgentRun",
     "AgentTurn",
     "Approval",
+    "Artifact",
+    "ArtifactVersion",
     "Attachment",
     "AuditLog",
     "Base",

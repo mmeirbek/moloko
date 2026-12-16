@@ -6,6 +6,9 @@ import type { LucideIcon, LucideProps } from "lucide-react";
 import {
   AlertTriangle as LucideAlertTriangle,
   Annoyed as LucideAnnoyed,
+  AppWindow as LucideAppWindow,
+  Archive as LucideArchive,
+  ArchiveRestore as LucideArchiveRestore,
   ArrowDown as LucideArrowDown,
   ArrowLeft as LucideArrowLeft,
   ArrowRight as LucideArrowRight,
@@ -139,6 +142,9 @@ function icon(Lucide: LucideIcon, name: string): IconComponent {
 
 export const AlertTriangle = icon(LucideAlertTriangle, "AlertTriangle");
 export const Annoyed = icon(LucideAnnoyed, "Annoyed");
+export const AppWindow = icon(LucideAppWindow, "AppWindow");
+export const Archive = icon(LucideArchive, "Archive");
+export const ArchiveRestore = icon(LucideArchiveRestore, "ArchiveRestore");
 export const ArrowDown = icon(LucideArrowDown, "ArrowDown");
 export const ArrowLeft = icon(LucideArrowLeft, "ArrowLeft");
 export const ArrowRight = icon(LucideArrowRight, "ArrowRight");

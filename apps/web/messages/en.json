@@ -38,7 +38,8 @@
       "integrations": "GitHub, MCP servers and agent tools",
       "settings": "AI providers, integrations, theme and language, backups",
       "chess": "Your lichess and chess.com games, analysed by the engine",
-      "videos": "Short vertical videos for TikTok and YouTube Shorts"
+      "videos": "Short vertical videos for TikTok and YouTube Shorts",
+      "artifacts": "Pages, charts and small apps that agents and the chat made for you"
     },
     "sidebar": "Sidebar",
     "resize": "Sidebar width",
@@ -49,7 +50,8 @@
     "expand": "Unfold the sidebar",
     "chess": "Chess",
     "videos": "Videos",
-    "officeShort": "Office"
+    "officeShort": "Office",
+    "artifacts": "Artifacts"
   },
   "auth": {
     "title": "Sign in",
@@ -346,6 +348,10 @@
     "videos": {
       "title": "Videos",
       "description": "Idea → a script in your style → your voice → captions → a finished 1080×1920 video."
+    },
+    "artifacts": {
+      "title": "Artifacts",
+      "description": "Pages that agents and the chat made for you: reports, charts, dashboards, small apps and documents. Every version is kept."
     }
   },
   "system": {
@@ -1775,7 +1781,8 @@
       "history": "Work history",
       "chess": "Chess",
       "video": "Video",
-      "plan": "Plan"
+      "plan": "Plan",
+      "artifacts": "Artifacts"
     },
     "calls": {
       "title": "Agent actions ({count})",
@@ -1846,7 +1853,11 @@
       "github_job_log": "CI job log",
       "github_rerun_workflow": "Re-run CI",
       "github_api": "GitHub API",
-      "view_image": "Look at a picture"
+      "view_image": "Look at a picture",
+      "artifact_create": "Create an artifact",
+      "artifact_update": "Change an artifact",
+      "artifact_read": "Read an artifact",
+      "artifact_list": "List artifacts"
     },
     "hints": {
       "fs_list": "Sees which files are in the task's work folder.",
@@ -1900,7 +1911,11 @@
       "github_job_log": "Reads the end of a CI job's log.",
       "github_rerun_workflow": "Re-runs a CI run or only its failed jobs.",
       "github_api": "Any other GitHub request: reading runs at once, changes always with your approval.",
-      "view_image": "Lets an agent see a picture in its work folder (a screenshot, a chart, your photo)."
+      "view_image": "Lets an agent see a picture in its work folder (a screenshot, a chart, your photo).",
+      "artifact_create": "Makes a page you open inside moloko: a report, chart, dashboard, small app or document. No approval needed: it changes only moloko's own pages.",
+      "artifact_update": "Saves a new version of a page; older versions stay.",
+      "artifact_read": "Reads a page's content, also an older version.",
+      "artifact_list": "Lists your artifacts."
     }
   },
   "integrations": {
@@ -3732,6 +3747,29 @@
       "memoryLearn": "Learning facts (server)",
       "allowed": "allowed",
       "forbidden": "off"
+    }
+  },
+  "artifacts": {
+    "open": "Open",
+    "close": "Close",
+    "version": "v{n}",
+    "newer": "newest v{n}",
+    "versions": "Version",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedMark": "archived",
+    "viewLabel": "Which artifacts",
+    "views": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "empty": "No artifacts yet",
+    "emptyHint": "Ask an agent or the chat for a page, a chart or a small app: it appears here and under the answer.",
+    "emptyArchived": "Nothing archived",
+    "kinds": {
+      "html": "Page",
+      "markdown": "Document",
+      "svg": "Picture"
     }
   }
 }
