@@ -18,7 +18,7 @@ export function workspacePicture(src: string | undefined): string | null {
   )
     return null;
   path = path.replace(/^\/workspace\//, "").replace(/^(\.\/)+/, "");
-  if (path.startsWith("/") || !PICTURE.test(path.split(/[?#]/)[0])) return null;
+  if (path.startsWith("/") || /[?#]/.test(path) || !PICTURE.test(path)) return null;
   const parts = path.split("/");
   if (parts.some((p) => p === ".." || p === "")) return null;
   try {

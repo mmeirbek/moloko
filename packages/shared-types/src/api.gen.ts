@@ -3803,7 +3803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A screenshot or PDF from the workspace */
+        /** A picture or PDF from the workspace */
         get: operations["workspace_raw_api_v1_workspaces__workspace_id__raw_get"];
         put?: never;
         post?: never;
@@ -17530,7 +17530,10 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                    "image/gif": unknown;
+                    "image/jpeg": unknown;
                     "image/png": unknown;
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */
