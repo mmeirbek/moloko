@@ -865,7 +865,21 @@
         "cmd_git": "Working with git",
         "cmd_look": "Looking at files in the sandbox",
         "cmd_script": "Script {program}",
-        "cmd_other": "Command {program}"
+        "cmd_other": "Command {program}",
+        "github_create_issue": "Creates an issue in {repo}",
+        "github_update_issue": "Updates #{number} in {repo}",
+        "github_add_comment": "Comments on #{number} in {repo}",
+        "github_list_pull_files": "Reads the changes of pull request #{number} in {repo}",
+        "github_list_pull_comments": "Reads the reviews of pull request #{number} in {repo}",
+        "github_review_pull": "Reviews pull request #{number} in {repo}",
+        "github_update_pull": "Updates pull request #{number} in {repo}",
+        "github_request_reviewers": "Asks for a review of #{number} in {repo}",
+        "github_merge_pull": "Merges pull request #{number} in {repo}",
+        "github_list_workflow_runs": "Looks at the CI runs of {repo}",
+        "github_get_checks": "Looks at the CI checks in {repo}",
+        "github_job_log": "Reads a CI log in {repo}",
+        "github_rerun_workflow": "Re-runs CI in {repo}",
+        "github_api": "GitHub API: {method} {path}"
       },
       "plan": "Plan: {summary} — {count} parts",
       "planDirect": "Decided to answer itself, no helpers",
@@ -911,7 +925,21 @@
         "cmd_git": "Working with git",
         "cmd_look": "Looking at files in the sandbox",
         "cmd_script": "Script {program}",
-        "cmd_other": "Command {program}"
+        "cmd_other": "Command {program}",
+        "github_create_issue": "Created an issue in {repo}",
+        "github_update_issue": "Updated #{number} in {repo}",
+        "github_add_comment": "Commented on #{number} in {repo}",
+        "github_list_pull_files": "Read the changes of pull request #{number} in {repo}",
+        "github_list_pull_comments": "Read the reviews of pull request #{number} in {repo}",
+        "github_review_pull": "Reviewed pull request #{number} in {repo}",
+        "github_update_pull": "Updated pull request #{number} in {repo}",
+        "github_request_reviewers": "Asked for a review of #{number} in {repo}",
+        "github_merge_pull": "Merged pull request #{number} in {repo}",
+        "github_list_workflow_runs": "Looked at the CI runs of {repo}",
+        "github_get_checks": "Looked at the CI checks in {repo}",
+        "github_job_log": "Read a CI log in {repo}",
+        "github_rerun_workflow": "Re-ran CI in {repo}",
+        "github_api": "GitHub API: {method} {path}"
       },
       "cmd": {
         "cmd_tests": "Tests",
@@ -1657,6 +1685,14 @@
       "github_push": {
         "summary": "git push to {repo}: {branch}",
         "consequences": "The agent's commits are pushed to this branch on GitHub (created if it does not exist) and are visible to everyone with access to the repository."
+      },
+      "github_merge_pull": {
+        "summary": "Merge pull request #{number} in {repo} ({method})",
+        "consequences": "The pull request's changes land on its target branch (often the default branch). That may start deploys or releases set up on that branch."
+      },
+      "github_api": {
+        "summary": "GitHub API: {method} {path}",
+        "consequences": "moloko sends this request to GitHub with your sign-in; it can create, change or delete things there. The request body is under «exact arguments»."
       }
     },
     "reasons": {
@@ -1687,7 +1723,8 @@
         "terminal_run_packages": "run {scope} with package downloads",
         "github_checkout": "download {scope} into its folder",
         "github_commit_files": "commit files to {scope}",
-        "github_push": "git push to {scope}"
+        "github_push": "git push to {scope}",
+        "github_merge_pull": "merge pull requests in {scope}"
       }
     }
   },
@@ -1766,7 +1803,21 @@
       "video_list": "List videos",
       "video_project_save": "Save a video project",
       "stock_search": "Search stock clips",
-      "video_render": "Render a video"
+      "video_render": "Render a video",
+      "github_create_issue": "Create an issue",
+      "github_update_issue": "Update an issue",
+      "github_add_comment": "Comment",
+      "github_list_pull_files": "Pull request files",
+      "github_list_pull_comments": "Pull request reviews",
+      "github_review_pull": "Review a pull request",
+      "github_update_pull": "Update a pull request",
+      "github_request_reviewers": "Request reviewers",
+      "github_merge_pull": "Merge a pull request",
+      "github_list_workflow_runs": "CI runs",
+      "github_get_checks": "CI checks",
+      "github_job_log": "CI job log",
+      "github_rerun_workflow": "Re-run CI",
+      "github_api": "GitHub API"
     },
     "hints": {
       "fs_list": "Sees which files are in the task's work folder.",
@@ -1802,7 +1853,21 @@
       "video_list": "The owner's video projects: status, date, last render.",
       "video_project_save": "Create or change a video: idea, hook, scenes, publishing date.",
       "stock_search": "Free Pexels and Pixabay clips (when keys are set).",
-      "video_render": "Queue a video render (a few minutes)."
+      "video_render": "Queue a video render (a few minutes).",
+      "github_create_issue": "Opens a new issue.",
+      "github_update_issue": "Changes an issue's title, text, state, labels or assignees.",
+      "github_add_comment": "Comments on an issue or a pull request.",
+      "github_list_pull_files": "Reads the files and diff of a pull request.",
+      "github_list_pull_comments": "Reads a pull request's reviews and inline comments.",
+      "github_review_pull": "Submits a review: comment, approve or request changes.",
+      "github_update_pull": "Changes a pull request's title or text, closes or reopens it.",
+      "github_request_reviewers": "Asks people or teams to review a pull request.",
+      "github_merge_pull": "Merges a pull request into its target branch — always with your approval.",
+      "github_list_workflow_runs": "Reads the GitHub Actions runs of a branch, commit or pull request.",
+      "github_get_checks": "Reads the CI checks of a commit or pull request.",
+      "github_job_log": "Reads the end of a CI job's log.",
+      "github_rerun_workflow": "Re-runs a CI run or only its failed jobs.",
+      "github_api": "Any other GitHub request: reading runs at once, changes always with your approval."
     }
   },
   "integrations": {
@@ -2033,7 +2098,9 @@
       "terminal_run_packages_plain": "Run a command with package downloads",
       "github_checkout": "Download {repo} into the work folder",
       "github_commit_files": "Commit files to GitHub ({repo}, {branch})",
-      "github_push": "Push commits to GitHub ({repo}, {branch})"
+      "github_push": "Push commits to GitHub ({repo}, {branch})",
+      "github_merge_pull": "Merge pull request #{number} in {repo}",
+      "github_api": "GitHub API request: {method} {path}"
     },
     "taskQuestion": {
       "title": "An agent is waiting for your answer",

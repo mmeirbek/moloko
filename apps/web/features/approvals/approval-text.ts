@@ -41,6 +41,10 @@ export function opParams(approval: Pick<ApprovalOut, "tool_name" | "args">): Rec
       return { repo: s("repo"), head: s("head"), base: s("base"), title: s("title") };
     case "github_push":
       return { repo: s("repo"), branch: pushedBranches(a) };
+    case "github_merge_pull":
+      return { repo: s("repo"), number: s("number"), method: s("method") || "merge" };
+    case "github_api":
+      return { method: s("method"), path: short(s("path")) };
     case "github_create_repository":
       return { repo: [s("owner"), s("name")].filter(Boolean).join("/"), visibility: a.private === false ? "public" : "private" };
     case "memory_save":

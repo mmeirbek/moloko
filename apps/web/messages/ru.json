@@ -865,7 +865,21 @@
         "cmd_git": "Работа с git",
         "cmd_look": "Просмотр файлов в песочнице",
         "cmd_script": "Скрипт {program}",
-        "cmd_other": "Команда {program}"
+        "cmd_other": "Команда {program}",
+        "github_create_issue": "Создаёт issue в {repo}",
+        "github_update_issue": "Меняет #{number} в {repo}",
+        "github_add_comment": "Комментирует #{number} в {repo}",
+        "github_list_pull_files": "Читает изменения pull request #{number} в {repo}",
+        "github_list_pull_comments": "Читает ревью pull request #{number} в {repo}",
+        "github_review_pull": "Делает ревью pull request #{number} в {repo}",
+        "github_update_pull": "Меняет pull request #{number} в {repo}",
+        "github_request_reviewers": "Зовёт ревьюеров в #{number} в {repo}",
+        "github_merge_pull": "Сливает pull request #{number} в {repo}",
+        "github_list_workflow_runs": "Смотрит запуски CI в {repo}",
+        "github_get_checks": "Смотрит проверки CI в {repo}",
+        "github_job_log": "Читает лог CI в {repo}",
+        "github_rerun_workflow": "Перезапускает CI в {repo}",
+        "github_api": "GitHub API: {method} {path}"
       },
       "plan": "План: {summary} — частей: {count}",
       "planDirect": "Решил ответить сам, без помощников",
@@ -911,7 +925,21 @@
         "cmd_git": "Работа с git",
         "cmd_look": "Просмотр файлов в песочнице",
         "cmd_script": "Скрипт {program}",
-        "cmd_other": "Команда {program}"
+        "cmd_other": "Команда {program}",
+        "github_create_issue": "Создал issue в {repo}",
+        "github_update_issue": "Изменил #{number} в {repo}",
+        "github_add_comment": "Прокомментировал #{number} в {repo}",
+        "github_list_pull_files": "Прочитал изменения pull request #{number} в {repo}",
+        "github_list_pull_comments": "Прочитал ревью pull request #{number} в {repo}",
+        "github_review_pull": "Сделал ревью pull request #{number} в {repo}",
+        "github_update_pull": "Изменил pull request #{number} в {repo}",
+        "github_request_reviewers": "Позвал ревьюеров в #{number} в {repo}",
+        "github_merge_pull": "Слил pull request #{number} в {repo}",
+        "github_list_workflow_runs": "Посмотрел запуски CI в {repo}",
+        "github_get_checks": "Посмотрел проверки CI в {repo}",
+        "github_job_log": "Прочитал лог CI в {repo}",
+        "github_rerun_workflow": "Перезапустил CI в {repo}",
+        "github_api": "GitHub API: {method} {path}"
       },
       "cmd": {
         "cmd_tests": "Тесты",
@@ -1657,6 +1685,14 @@
       "github_push": {
         "summary": "git push в {repo}: {branch}",
         "consequences": "Коммиты агента будут отправлены на GitHub в эту ветку (её создадут, если её нет) и видны всем, у кого есть доступ к репозиторию."
+      },
+      "github_merge_pull": {
+        "summary": "Слить pull request #{number} в {repo} ({method})",
+        "consequences": "Изменения pull request попадут в его целевую ветку (часто основную). Это может запустить деплой или релиз, настроенные на эту ветку."
+      },
+      "github_api": {
+        "summary": "GitHub API: {method} {path}",
+        "consequences": "moloko отправит этот запрос в GitHub от вашего имени; он может создать, изменить или удалить что-то там. Тело запроса — в «точных аргументах»."
       }
     },
     "reasons": {
@@ -1687,7 +1723,8 @@
         "terminal_run_packages": "запускать {scope} со скачиванием пакетов",
         "github_checkout": "скачивать {scope} в свою папку",
         "github_commit_files": "коммитить файлы в {scope}",
-        "github_push": "делать git push в {scope}"
+        "github_push": "делать git push в {scope}",
+        "github_merge_pull": "сливать pull request в {scope}"
       }
     }
   },
@@ -1766,7 +1803,21 @@
       "video_list": "Список видео",
       "video_project_save": "Сохранить видеопроект",
       "stock_search": "Поиск стоковых клипов",
-      "video_render": "Собрать видео"
+      "video_render": "Собрать видео",
+      "github_create_issue": "Создать issue",
+      "github_update_issue": "Изменить issue",
+      "github_add_comment": "Комментарий",
+      "github_list_pull_files": "Файлы pull request",
+      "github_list_pull_comments": "Ревью pull request",
+      "github_review_pull": "Ревью pull request",
+      "github_update_pull": "Изменить pull request",
+      "github_request_reviewers": "Позвать ревьюеров",
+      "github_merge_pull": "Слить pull request",
+      "github_list_workflow_runs": "Запуски CI",
+      "github_get_checks": "Проверки CI",
+      "github_job_log": "Лог задачи CI",
+      "github_rerun_workflow": "Перезапустить CI",
+      "github_api": "GitHub API"
     },
     "hints": {
       "fs_list": "Видит, какие файлы лежат в рабочей папке задачи.",
@@ -1802,7 +1853,21 @@
       "video_list": "Видеопроекты владельца: статус, дата, последняя сборка.",
       "video_project_save": "Создать или изменить видео: идея, хук, сцены, дата публикации.",
       "stock_search": "Бесплатные клипы Pexels и Pixabay (если есть ключи).",
-      "video_render": "Поставить видео в очередь на сборку (несколько минут)."
+      "video_render": "Поставить видео в очередь на сборку (несколько минут).",
+      "github_create_issue": "Открывает новый issue.",
+      "github_update_issue": "Меняет заголовок, текст, состояние, метки или исполнителей issue.",
+      "github_add_comment": "Комментирует issue или pull request.",
+      "github_list_pull_files": "Читает файлы и дифф pull request.",
+      "github_list_pull_comments": "Читает ревью и комментарии к строкам pull request.",
+      "github_review_pull": "Оставляет ревью: комментарий, одобрение или просьбу исправить.",
+      "github_update_pull": "Меняет заголовок или текст pull request, закрывает или открывает его снова.",
+      "github_request_reviewers": "Просит людей или команды посмотреть pull request.",
+      "github_merge_pull": "Сливает pull request в целевую ветку — всегда с вашего одобрения.",
+      "github_list_workflow_runs": "Читает запуски GitHub Actions для ветки, коммита или pull request.",
+      "github_get_checks": "Читает проверки CI коммита или pull request.",
+      "github_job_log": "Читает конец лога задачи CI.",
+      "github_rerun_workflow": "Перезапускает CI целиком или только упавшие задачи.",
+      "github_api": "Любой другой запрос к GitHub: чтение сразу, изменения всегда с вашего одобрения."
     }
   },
   "integrations": {
@@ -2033,7 +2098,9 @@
       "terminal_run_packages_plain": "Выполнить команду и скачать пакеты",
       "github_checkout": "Скачать {repo} в рабочую папку",
       "github_commit_files": "Сохранить файлы в GitHub ({repo}, {branch})",
-      "github_push": "Отправить коммиты в GitHub ({repo}, {branch})"
+      "github_push": "Отправить коммиты в GitHub ({repo}, {branch})",
+      "github_merge_pull": "Слить pull request #{number} в {repo}",
+      "github_api": "Запрос к GitHub API: {method} {path}"
     },
     "taskQuestion": {
       "title": "Агент ждёт вашего ответа",

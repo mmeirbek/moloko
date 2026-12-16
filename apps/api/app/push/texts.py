@@ -32,6 +32,8 @@ OPS: dict[str, dict[str, str]] = {
         "github_create_pull_request": "Открыть pull request в {repo}",
         "github_create_repository": "Создать приватный репозиторий {repo}",
         "github_create_repository_public": "Создать публичный репозиторий {repo}",
+        "github_merge_pull": "Слить pull request #{number} в {repo}",
+        "github_api": "Запрос к GitHub API: {method} {path}",
         "memory_save": "Сохранить в память: {title}",
         "browser_screenshot": "Открыть страницу {host}",
         "agent_ask": "Спросить агента {agent}",
@@ -55,6 +57,8 @@ OPS: dict[str, dict[str, str]] = {
         "github_create_pull_request": "Open a pull request in {repo}",
         "github_create_repository": "Create the private repository {repo}",
         "github_create_repository_public": "Create the public repository {repo}",
+        "github_merge_pull": "Merge pull request #{number} in {repo}",
+        "github_api": "GitHub API request: {method} {path}",
         "memory_save": "Save to memory: {title}",
         "browser_screenshot": "Open the page {host}",
         "agent_ask": "Ask the agent {agent}",
@@ -188,6 +192,16 @@ def approval_text(locale: str, tool_name: str, args: dict[str, Any] | None) -> s
         )
     if tool_name == "github_create_pull_request":
         return ops[tool_name].format(repo=short_text(str(a.get("repo", "")), 60))
+    if tool_name == "github_merge_pull":
+        return ops[tool_name].format(
+            number=short_text(str(a.get("number", "")), 10),
+            repo=short_text(str(a.get("repo", "")), 60),
+        )
+    if tool_name == "github_api":
+        return ops[tool_name].format(
+            method=short_text(str(a.get("method", "")), 10),
+            path=short_text(str(a.get("path", "")), 60),
+        )
     if tool_name == "github_create_repository":
         name = "/".join(str(a[k]) for k in ("owner", "name") if a.get(k))
         key = tool_name if a.get("private", True) is not False else f"{tool_name}_public"

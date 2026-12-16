@@ -23,6 +23,8 @@ from app.models.tooling import Integration
 
 API = "https://api.github.com"
 ARCHIVE_HOSTS = frozenset({"codeload.github.com"})  # where /tarball redirects to
+# Where a job's log download redirects to (a short-lived signed URL).
+LOG_HOST_SUFFIXES = (".actions.githubusercontent.com", ".blob.core.windows.net")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 CREATE_REPO_PATH = re.compile(r"^/(user|orgs/[A-Za-z0-9-]+)/repos$")
 BRANCH_RE = re.compile(r"^(?!/)(?!.*\.\.)(?!.*//)[A-Za-z0-9._/-]{1,200}(?<!/)(?<!\.lock)$")
@@ -143,6 +145,12 @@ def _refused(resp: httpx2.Response) -> GitHubError:
             'A classic token needs the "repo" scope; a fine-grained token needs '
             f'"Contents: Read and write" (and "Pull requests: Read and write").{said}'
         )
+    for part, permission in (("/issues", "Issues"), ("/actions/", "Actions")):
+        if part in request.url.path:
+            return GitHubError(
+                f'GitHub refused: give the fine-grained token "{permission}: Read and write" in '
+                f"{WHERE_PERMISSIONS}, then try again.{said}"
+            )
     if request.url.path.endswith("/pulls"):
         return GitHubError(
             "GitHub refused to open the pull request: the token may read this repository "
@@ -175,7 +183,53 @@ def raise_for(resp: httpx2.Response) -> None:
             details = [str(e.get("message", "")) for e in resp.json().get("errors") or []]
             message = "; ".join(m for m in [message, *details] if m)[:300]
         raise GitHubError(f"GitHub refused the request: {message or 'validation failed'}.")
-    raise GitHubError(f"GitHub answered HTTP {resp.status_code}.")
+    message = _message(resp)  # e.g. 405 "Pull Request is not mergeable"
+    raise GitHubError(
+        f"GitHub answered HTTP {resp.status_code}" + (f": {message}." if message else ".")
+    )
+
+
+async def job_log_tail(
+    settings: Settings, token: str, repo: str, job_id: int, max_chars: int
+) -> tuple[str, bool]:
+    """The end of a GitHub Actions job's log (at most ``max_chars``) and whether it was cut.
+
+    Like ``download_archive``: GitHub redirects to a signed URL on its log storage; it is
+    followed only to those hosts, without our token, and never logged or shown. The log is
+    streamed and only its tail is kept."""
+    try:
+        async with httpx2.AsyncClient(
+            base_url=API, transport=TRANSPORT, timeout=settings.integration_timeout_seconds
+        ) as client:
+            resp = await client.get(
+                f"/repos/{repo}/actions/jobs/{job_id}/logs", headers=_headers(token)
+            )
+            raise_for(resp)
+            parts = urlsplit(resp.headers.get("location", ""))
+            host = parts.hostname or ""
+            if resp.status_code not in (301, 302, 303, 307, 308) or not (
+                parts.scheme == "https" and host.endswith(LOG_HOST_SUFFIXES)
+            ):
+                raise GitHubError("GitHub did not offer this job's log.")
+            tail = b""
+            cut = False
+            keep = max_chars * 4  # bytes: UTF-8 is at most 4 per character
+            async with client.stream(
+                "GET", parts.geturl(), headers={"User-Agent": "moloko"}, follow_redirects=False
+            ) as log:
+                raise_for(log)
+                if log.status_code != 200:
+                    raise GitHubError(f"GitHub answered HTTP {log.status_code}.")
+                async for chunk in log.aiter_bytes():
+                    tail += chunk
+                    if len(tail) > keep:
+                        tail, cut = tail[-keep:], True
+    except httpx2.HTTPError:
+        raise GitHubError("GitHub cannot be reached right now.") from None
+    text = tail.decode("utf-8", "replace")
+    if len(text) > max_chars:
+        text, cut = text[-max_chars:], True
+    return text, cut
 
 
 async def download_archive(

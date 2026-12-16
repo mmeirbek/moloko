@@ -90,6 +90,10 @@ export function approvalOp(tool: string, args: Record<string, unknown> | undefin
       return { key: tool, params: { repo: s("repo"), branch: shortText(pushedBranches(a), 40) } };
     case "github_create_pull_request":
       return { key: tool, params: { repo: s("repo") } };
+    case "github_merge_pull":
+      return { key: tool, params: { number: s("number", 10), repo: s("repo") } };
+    case "github_api":
+      return { key: tool, params: { method: s("method", 10), path: s("path") } };
     case "github_create_repository":
       return {
         key: a.private === false ? `${tool}_public` : tool,
