@@ -29,7 +29,9 @@ allowed without approval. Everything else above still applies: a missing, switch
 unavailable tool (MCP tools stay off until the owner enables them), the schema and scope
 checks, and the owner's per-tool overrides for that agent ("deny" blocks, "approve" asks).
 Only ``Agent.full_access`` grants it — it is never inherited by subagents or by agents
-that are asked for help (they act under their own settings).
+that are asked for help (they act under their own settings). A tool marked
+``asks_under_full_access`` (merging a pull request, ``github_api`` changes) still needs
+approval for its sensitive calls under full access; a standing approval covers them as usual.
 
 Model output never changes this result: the model only proposes calls.
 """
@@ -78,6 +80,7 @@ class CatalogEntry:
 ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read")
 
 OVERRIDE_REASON = "The owner wants to approve every use of this tool."
+FULL_ACCESS_ASKS_REASON = "The owner approves this action even under full access."
 
 
 def may_use(agent: Agent, name: str) -> bool:
@@ -156,7 +159,13 @@ async def authorize(
     override = tool_override(agent, allowed_as)
     if override == "deny":
         return Decision(Verdict.DENY, "The owner blocked this tool for this agent.", category)
-    if agent.full_access:
+    if (
+        agent.full_access
+        and category == ToolCategory.SENSITIVE
+        and entry.tool.asks_under_full_access
+    ):
+        decision = Decision(Verdict.REQUIRE_APPROVAL, FULL_ACCESS_ASKS_REASON, category)
+    elif agent.full_access:
         decision = Decision(
             Verdict.ALLOW, f"Full access: {category.value} action allowed by the owner.", category
         )

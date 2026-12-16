@@ -609,8 +609,10 @@ files, opening a pull request, creating a repository, **merging a pull request**
 land on its target branch and may start a deploy), and any change through «GitHub API»
 (`github_api`: any other GitHub request — reading runs at once, POST/PUT/PATCH/DELETE wait for
 you, and «больше не спрашивать» is never offered for it). Agents with «Полный доступ» (Claude
-Code, Codex) do all of this without asking unless you set «спрашивать» for a tool. Everything
-stays within your allowed repositories.
+Code, Codex) do the rest without asking unless you set «спрашивать» for a tool, but a merge and
+a «GitHub API» change wait for you even then (for merges, «Одобрить и больше не спрашивать»
+lets that agent merge in that repository on its own). Everything stays within your allowed
+repositories.
 An MCP server's card says «Токен сохранён» (never the token itself), with *Заменить* and *Удалить
 токен*; a server without one offers *Добавить токен*.
 

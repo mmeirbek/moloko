@@ -34,6 +34,7 @@ from tests.conftest import (
     logged_in_client,
     run_agent,
 )
+from tests.test_full_access import trusted_agent
 from tests.tools_helpers import approvals, decide, scripted, tool_agent, tool_calls
 
 NEW = [t.name for t in (*ISSUE_TOOLS, *PULL_TOOLS, *ACTIONS_TOOLS, *API_TOOLS)]
@@ -189,6 +190,43 @@ async def test_merging_and_api_changes_wait_for_the_owner(
         await drain(gh_app, gh_app.state.queue)
     assert [(m, p) for m, p, _ in sent] == [request_]
     assert (await tool_calls(gh_app, task_id))[0].status == "succeeded"
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "allowed"),
+    [
+        ("github_merge_pull", {"repo": "me/app", "number": 3}, False),
+        (
+            "github_api",
+            {"method": "POST", "path": "/repos/me/app/labels", "body": {"name": "a"}},
+            False,
+        ),
+        ("github_api", {"method": "GET", "path": "/repos/me/app/labels"}, True),
+        ("github_create_issue", {"repo": "me/app", "title": "x"}, True),
+    ],
+)
+async def test_full_access_still_waits_for_merges_and_api_changes(
+    gh_app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    tool: str,
+    args: dict[str, Any],
+    allowed: bool,
+) -> None:
+    sent: Sent = []
+    monkeypatch.setattr(gh, "TRANSPORT", fake_github(sent))
+    monkeypatch.setattr(mock_provider, "_handlers", [scripted((tool, args), "done")])
+    async with logged_in_client(gh_app) as client:
+        await connect(client, ["me/app"])
+        agent = await trusted_agent(client)
+        task_id = (await run_agent(client, agent["id"], "Go")).json()["task"]["id"]
+        await drain(gh_app, gh_app.state.queue)
+    cards = await approvals(gh_app, task_id)
+    if allowed:
+        assert cards == [] and len(sent) == 1
+    else:
+        [card] = cards
+        assert card.tool_name == tool and card.category == "sensitive"
+        assert sent == []  # nothing reaches GitHub before the owner says yes
 
 
 async def test_a_merge_card_says_where_the_changes_land(gh_app: FastAPI) -> None:

@@ -59,10 +59,10 @@ class GitHubApi(GitHubTool):
         "Call any GitHub REST API endpoint on api.github.com when no other github_ tool does "
         "the job (labels, milestones, releases, workflow dispatch, …). path is the API path "
         "(e.g. /repos/OWNER/REPO/labels), query the URL parameters, body the JSON body. GET "
-        "runs at once; POST, PUT, PATCH and DELETE need the owner's approval (unless the owner "
-        "gave this agent full access)."
+        "runs at once; POST, PUT, PATCH and DELETE always need the owner's approval."
     )
     category = ToolCategory.SENSITIVE  # narrowed to read for GET (category_for)
+    asks_under_full_access = True
     input_schema = object_schema(
         {
             "method": {"type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]},

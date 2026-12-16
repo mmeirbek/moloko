@@ -223,10 +223,11 @@ class MergePull(GitHubTool):
     title = "Merge a pull request"
     description = (
         "Merge a pull request into its target branch (method merge, squash or rebase; "
-        "expected_head_sha refuses the merge if the branch moved). Needs the owner's "
-        "approval (unless the owner gave this agent full access)."
+        "expected_head_sha refuses the merge if the branch moved). Always needs the "
+        "owner's approval."
     )
     category = ToolCategory.SENSITIVE
+    asks_under_full_access = True
     input_schema = object_schema(
         {
             "repo": REPO,
