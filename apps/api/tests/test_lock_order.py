@@ -15,7 +15,9 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import event, select
 
-from app.models import AgentRun, Task, User
+from app.agents.engine import lock_agent, lock_run, lock_task, set_task_status
+from app.agents.state import InvalidTransition, TaskStatus
+from app.models import Agent, AgentRun, Task, User
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.providers.base import ToolCall as ModelToolCall
@@ -217,3 +219,34 @@ async def test_a_tool_call_locks_task_before_agent_before_run(
         task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
     assert task["status"] == "completed"
     assert await locks.violations(app) == []
+
+
+async def test_a_lock_reads_the_row_as_committed_not_as_the_session_remembers_it(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    """A session that already holds the rows (sessions keep objects across commits) must see,
+    once it has the lock, what another transaction committed — or it revives a cancelled
+    task or books an agent another run just took."""
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        agent = await create_agent(client)
+        task_id = uuid.UUID((await run_agent(client, agent["id"], "Stale")).json()["task"]["id"])
+        async with app.state.db.sessionmaker() as db:
+            task = await db.get(Task, task_id)
+            assert task is not None and task.status == "queued" and task.run_id is not None
+            run_id = task.run_id
+            assert (await db.get(Agent, uuid.UUID(agent["id"]))).current_task_id == task_id
+            assert (await db.get(AgentRun, run_id)).status == "queued"
+            await db.commit()
+
+            cancel = await client.post(
+                f"/api/v1/tasks/{task_id}/cancel", headers=await csrf_headers(client)
+            )
+            assert cancel.is_success, cancel.text
+
+            locked = await lock_task(db, task_id)
+            assert locked.status == "cancelled"
+            with pytest.raises(InvalidTransition):
+                await set_task_status(db, locked, TaskStatus.RUNNING)
+            assert (await lock_agent(db, uuid.UUID(agent["id"]))).current_task_id is None
+            assert (await lock_run(db, run_id)).status == "cancelled"

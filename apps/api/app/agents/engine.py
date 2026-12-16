@@ -61,28 +61,31 @@ def run_payload(run: AgentRun) -> dict[str, Any]:
 # Code that starts from an agent looks its task up first (services/agents.py).
 
 
+async def _lock[T](db: AsyncSession, model: type[T], row_id: uuid.UUID) -> T | None:
+    # populate_existing: a session keeps the objects it loaded (also across commits), and a
+    # plain select hands back the remembered values — a decision taken under the lock would
+    # then rest on a status another transaction has already changed.
+    query = select(model).where(model.id == row_id).with_for_update()  # type: ignore[attr-defined]
+    row = await db.execute(query.execution_options(populate_existing=True))
+    return row.scalar_one_or_none()
+
+
 async def lock_task(db: AsyncSession, task_id: uuid.UUID) -> Task:
-    task = (
-        await db.execute(select(Task).where(Task.id == task_id).with_for_update())
-    ).scalar_one_or_none()
+    task = await _lock(db, Task, task_id)
     if task is None:
         raise NotFound("Task not found.")
     return task
 
 
 async def lock_agent(db: AsyncSession, agent_id: uuid.UUID) -> Agent:
-    agent = (
-        await db.execute(select(Agent).where(Agent.id == agent_id).with_for_update())
-    ).scalar_one_or_none()
+    agent = await _lock(db, Agent, agent_id)
     if agent is None:
         raise NotFound("Agent not found.")
     return agent
 
 
 async def lock_run(db: AsyncSession, run_id: uuid.UUID) -> AgentRun:
-    run = (
-        await db.execute(select(AgentRun).where(AgentRun.id == run_id).with_for_update())
-    ).scalar_one_or_none()
+    run = await _lock(db, AgentRun, run_id)
     if run is None:
         raise NotFound("Run not found.")
     return run
