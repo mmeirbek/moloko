@@ -72,6 +72,16 @@ class DockerApi:
     async def inspect(self, cid: str) -> dict[str, Any]:
         return dict(await self._json("GET", f"/containers/{cid}/json"))
 
+    async def path_exists(self, cid: str, path: str) -> bool:
+        """Whether a file or folder exists in a container (also in its volumes)."""
+        async with self._client() as c:
+            resp = await c.head(f"{API}/containers/{cid}/archive", params={"path": path})
+        if resp.status_code == 404:
+            return False
+        if resp.status_code >= 400:
+            raise DockerError(f"HEAD archive: HTTP {resp.status_code}")
+        return True
+
     async def containers(self, filters: dict[str, list[str]]) -> list[dict[str, Any]]:
         params = {"filters": json.dumps(filters)}
         return list(await self._json("GET", "/containers/json", params=params))

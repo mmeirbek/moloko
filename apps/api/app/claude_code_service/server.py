@@ -91,7 +91,8 @@ QUEUE_WAIT = int(os.environ.get("CLAUDE_CODE_QUEUE_WAIT_SECONDS", "1800"))
 # How long a process started ahead for a fast run waits for its prompt before it is ended.
 SPARE_SECONDS = int(os.environ.get("CLAUDE_CODE_SPARE_SECONDS", "600"))
 CHECK_MODEL = os.environ.get("CLAUDE_CODE_CHECK_MODEL", "haiku")
-STATE_FILE = Path(os.environ.get("HOME", "/claude-home")) / "moloko-state.json"
+HOME = Path(os.environ.get("HOME", "/claude-home"))
+STATE_FILE = HOME / "moloko-state.json"
 MAX_BODY = 32_000_000  # a prompt with its pictures (base64)
 IMAGE_TYPES = ("image/png", "image/jpeg", "image/gif", "image/webp")
 MAX_IMAGES = 100  # Anthropic's limit for one request
@@ -191,8 +192,53 @@ class Idle:
             return 0.0 if self._busy else time.monotonic() - self._since
 
 
-_one_at_a_time = SignInLine(STATE_FILE.parent / "moloko-run.lock")  # agents' tasks
+class SignInCopy:
+    """The sign-in in a task's own container (app/sandbox/cli_runs.py): its home is an empty
+    tmpfs, so the CLI reads and refreshes a copy there, and only the service's sign-in file is
+    mounted (at ``shared``). A refresh spends the old refresh token, so it must reach the
+    service's file: whichever side changed since the last look is copied to the other, this
+    side first. Never a half-written file (it must parse)."""
+
+    def __init__(self, shared: Path, local: Path) -> None:
+        self.shared, self.local = shared, local
+        self.seen: bytes | None = None
+
+    def sync(self) -> None:
+        for source, target in ((self.local, self.shared), (self.shared, self.local)):
+            data = self._read(source)
+            if data is not None and data != self.seen:
+                self._put(target, data)
+                self.seen = data
+                return
+
+    def keep(self, every: float = 1.0) -> None:
+        while True:
+            with contextlib.suppress(OSError):
+                self.sync()
+            time.sleep(every)
+
+    @staticmethod
+    def _read(path: Path) -> bytes | None:
+        try:
+            data = path.read_bytes()
+            json.loads(data)
+        except (FileNotFoundError, ValueError):
+            return None
+        return data
+
+    @staticmethod
+    def _put(path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # in place: the service's file is a single-file mount, it cannot be replaced
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            f.write(data)
+
+
+_one_at_a_time = SignInLine(HOME / "moloko-run.lock")  # agents' tasks
 IDLE = Idle()
+# In a task's own container: the service's sign-in file, and the task's sessions folder.
+SIGN_IN = SignInCopy(Path("/sign-in/.credentials.json"), HOME / ".claude" / ".credentials.json")
+SESSIONS = Path("/sessions")
 _one_reply_at_a_time = threading.Lock()  # provider calls: chat answers, plans, summaries
 _one_fast_at_a_time = threading.Lock()  # spoken answers
 _state_lock = threading.Lock()
@@ -755,6 +801,15 @@ def main() -> None:
     # Without a token it still starts (healthy), but refuses every request but /v1/health.
     with contextlib.suppress(OSError):  # read-only in a per-task container: no chat there
         (WORKSPACES / CHAT_FOLDER).mkdir(parents=True, exist_ok=True)
+    with contextlib.suppress(OSError):  # the task containers mount it (cli_runs.py)
+        _one_at_a_time.path.touch()
+    if IDLE_EXIT > 0:  # a task's own container: transcripts in the task's sessions folder
+        with contextlib.suppress(OSError):
+            (HOME / ".claude").mkdir(exist_ok=True)
+            (HOME / ".claude" / "projects").symlink_to(SESSIONS, target_is_directory=True)
+        if SIGN_IN.shared.exists():  # not with CLAUDE_CODE_OAUTH_TOKEN
+            SIGN_IN.sync()
+            threading.Thread(target=SIGN_IN.keep, daemon=True).start()
     port = int(os.environ.get("CLAUDE_CODE_SERVICE_PORT", "8096"))
     httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)  # noqa: S104 — own network
     if IDLE_EXIT > 0:

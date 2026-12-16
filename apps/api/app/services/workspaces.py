@@ -24,12 +24,18 @@ from app.core.errors import NotFound
 from app.models.agent import Agent
 from app.models.task import Task
 from app.models.tooling import Workspace, WorkspaceFile
+from app.sandbox.cli_runs import SESSIONS
 from app.services.audit import AuditService
 from app.workspaces import checkpoints
 
 
 def workspace_dir(settings: Settings, workspace_id: uuid.UUID) -> Path:
     return Path(settings.workspace_root) / str(workspace_id)
+
+
+def cli_sessions_dir(settings: Settings, workspace_id: uuid.UUID) -> Path:
+    """A Codex / Claude Code task's CLI sessions, next to (not in) its folder."""
+    return Path(settings.workspace_root) / SESSIONS / str(workspace_id)
 
 
 async def root_task(db: AsyncSession, task: Task) -> Task:
@@ -246,6 +252,7 @@ async def clean_task_workspaces(db: AsyncSession, settings: Settings) -> int:
     for ws, task in rows:
         shutil.rmtree(workspace_dir(settings, ws.id), ignore_errors=True)
         checkpoints.forget(settings.workspace_root, ws.id)
+        shutil.rmtree(cli_sessions_dir(settings, ws.id), ignore_errors=True)
         ws.cleaned_at = datetime.now(UTC)
         await AuditService(db).record(
             "workspace.cleaned",
