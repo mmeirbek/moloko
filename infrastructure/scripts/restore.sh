@@ -3,6 +3,8 @@
 #   restore.sh backups/daily/moloko-YYYYmmdd-HHMMSS.dump [backups/daily/workspaces-….tar.gz [backups/daily/media-….tar]]
 # A copy made before an update is in backups/predeploy/ (database and workspaces, no media).
 # (For a copy from the off-site repository: offsite-restore.sh <ID> --replace.)
+# NO_START=1: leave moloko stopped afterwards (to start an older version on the restored data:
+# started now, the current backend would apply its newer migrations to it again).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # MOLOKO_ENV_FILE: another env file than ./.env (optional).
@@ -44,7 +46,8 @@ read -r -p "Type RESTORE to continue: " answer
 
 compose stop backend worker frontend
 swapped=0
-trap '[[ "$swapped" == 1 ]] || { echo "Restore failed: the current data is unchanged. Starting moloko again." >&2; compose up -d; }' EXIT
+start() { if [[ "${NO_START:-0}" == 1 ]]; then echo "moloko is left stopped (NO_START=1)."; else compose up -d; fi; }
+trap '[[ "$swapped" == 1 ]] || { echo "Restore failed: the current data is unchanged." >&2; start; }' EXIT
 psql_admin() { # SQL on stdin, run against the maintenance database; :db = the app's database
   compose exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -v db="$POSTGRES_DB"'
 }
@@ -82,5 +85,5 @@ if [[ -n "$MEDIA" ]]; then
   docker run --rm --network none -v "$MEDIA_VOLUME:/data/media" -v "$MEDIA:/restore.tar:ro" "$HELPER" \
     tar -xf /restore.tar -C /data
 fi
-compose up -d
+start
 echo "Restored. Check the app, then the audit log."
