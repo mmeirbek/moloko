@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Check } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-type Item = TaskOut["checklist"][number];
+type Item = NonNullable<TaskOut["checklist"]>[number];
 
 export function checklistDone(items: Item[]): number {
   return items.filter((i) => i.status === "done").length;
