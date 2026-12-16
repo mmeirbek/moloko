@@ -131,7 +131,7 @@ class AddComment(GitHubTool):
             f"/repos/{args['repo']}/issues/{args['number']}/comments",
             json={"body": args["body"]},
         )
-        return ToolOutput(f"Commented on #{args['number']}: {data['html_url']}")
+        return ToolOutput(f"Commented on #{args['number']}: {(data or {}).get('html_url', '')}")
 
 
 ISSUE_TOOLS = (CreateIssue(), UpdateIssue(), AddComment())
