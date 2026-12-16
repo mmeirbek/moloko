@@ -447,7 +447,8 @@ Coming next: view stats and a learning loop, automatic posting, music.
 - **Private repositories in Claude Code and Codex tasks.** With GitHub connected, such an agent
   clones your repositories (private ones too) with plain `git clone https://github.com/…`, works
   on them with git as usual and pushes a branch; moloko's server adds the credentials, so the
-  token never reaches the agent. Clone and fetch work for the repositories you allowed. These
+  token never reaches the agent. Clone and fetch work for the repositories you allowed. They
+  also get moloko's other GitHub tools (issues, comments, reviews, CI, merge, «GitHub API»). These
   agents have full access, so a push, a pull request («Открыть pull request») and a new
   repository («Создать репозиторий»: private unless you ask for a public one; added to your
   allowed repositories if you keep a list) go through without asking — unless you set
@@ -594,8 +595,24 @@ learning off, «remember» and the session note are refused. What it saved shows
 
 **Where:** Settings → *Integrations* (`/settings/integrations`; the old `/integrations` still opens it).
 
-GitHub (read, pull requests with their CI checks, branch, commit, open pull requests, create repositories), MCP servers, a sandboxed terminal (Python, Node.js,
+GitHub (read, pull requests with their CI checks, branch, commit, open pull requests, create repositories, issues, reviews, CI, merge), MCP servers, a sandboxed terminal (Python, Node.js,
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
+
+**What agents can do on GitHub.** Read repositories, files, issues, pull requests (with their
+files, diff and reviews), commits, CI runs, checks and the end of a failed job's log. Without
+asking you (at the «balanced» level; «supervised» asks for every change): create and update
+issues (title, text, open/closed, labels, assignees), comment on issues and pull requests,
+review a pull request (comment, approve, request changes), change a pull request's title or
+text or close/reopen it, request reviewers, re-run CI (all of it or only the failed jobs).
+Always with your approval: creating a branch commit on the default branch, committing several
+files, opening a pull request, creating a repository, **merging a pull request** (the changes
+land on its target branch and may start a deploy), and any change through «GitHub API»
+(`github_api`: any other GitHub request — reading runs at once, POST/PUT/PATCH/DELETE wait for
+you, and «больше не спрашивать» is never offered for it). Agents with «Полный доступ» (Claude
+Code, Codex) do the rest without asking unless you set «спрашивать» for a tool, but a merge and
+a «GitHub API» change wait for you even then (for merges, «Одобрить и больше не спрашивать»
+lets that agent merge in that repository on its own). Everything stays within your allowed
+repositories.
 An MCP server's card says «Токен сохранён» (never the token itself), with *Заменить* and *Удалить
 токен*; a server without one offers *Добавить токен*.
 

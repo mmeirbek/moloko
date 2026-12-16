@@ -97,6 +97,9 @@ class BaseTool(ABC):
     category: ToolCategory
     input_schema: dict[str, Any]
     timeout_seconds: float | None = None  # None = TOOL_TIMEOUT_SECONDS
+    # Its sensitive calls wait for the owner even under full access (owner's decision,
+    # 2026-12-16: merging and github_api changes). A standing approval still covers them.
+    asks_under_full_access: bool = False
 
     async def available(self, db: AsyncSession, user_id: uuid.UUID, settings: Settings) -> bool:
         """False when the tool cannot work right now (integration not configured, …)."""

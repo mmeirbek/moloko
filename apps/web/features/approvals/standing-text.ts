@@ -15,6 +15,7 @@ const BY_TOOL = new Set([
   "github_commit_files",
   "github_push",
   "github_create_pull_request",
+  "github_merge_pull",
   "memory_save",
   "browser_screenshot",
   "agent_ask",

@@ -19,6 +19,10 @@ from app.tools.builtin.chess import CHESS_TOOLS
 from app.tools.builtin.files import FILE_TOOLS
 from app.tools.builtin.files_search import FILE_SEARCH_TOOLS
 from app.tools.builtin.github import GITHUB_TOOLS
+from app.tools.builtin.github_actions import ACTIONS_TOOLS
+from app.tools.builtin.github_api import API_TOOLS
+from app.tools.builtin.github_issues import ISSUE_TOOLS
+from app.tools.builtin.github_pulls import PULL_TOOLS
 from app.tools.builtin.memory import MEMORY_TOOLS
 from app.tools.builtin.search import SEARCH_TOOLS
 from app.tools.builtin.team import TEAM_TOOLS
@@ -38,6 +42,10 @@ BUILTIN: dict[str, BaseTool] = {
         *WEB_TOOLS,
         *BROWSER_TOOLS,
         *GITHUB_TOOLS,
+        *ISSUE_TOOLS,
+        *PULL_TOOLS,
+        *ACTIONS_TOOLS,
+        *API_TOOLS,
         *MEMORY_TOOLS,
         *SEARCH_TOOLS,
         *WORK_TOOLS,

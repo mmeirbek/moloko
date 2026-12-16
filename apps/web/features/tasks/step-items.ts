@@ -95,7 +95,23 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
       return { key: tool, params: { repo: s("repo", 50) } };
     case "github_get_issue":
     case "github_get_pull":
+    case "github_update_issue":
+    case "github_add_comment":
+    case "github_list_pull_files":
+    case "github_list_pull_comments":
+    case "github_review_pull":
+    case "github_update_pull":
+    case "github_request_reviewers":
+    case "github_merge_pull":
       return { key: tool, params: { number: s("number", 10), repo: s("repo", 50) } };
+    case "github_create_issue":
+    case "github_list_workflow_runs":
+    case "github_get_checks":
+    case "github_job_log":
+    case "github_rerun_workflow":
+      return { key: tool, params: { repo: s("repo", 50) } };
+    case "github_api":
+      return { key: tool, params: { method: s("method", 10), path: s("path", 60) } };
     case "web_search":
     case "knowledge_search":
     case "work_search":
