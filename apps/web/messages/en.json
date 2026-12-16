@@ -827,6 +827,9 @@
         "fs_read": "Reads the file {file}",
         "fs_write": "Writes the file {file}",
         "fs_append": "Appends to the file {file}",
+        "fs_edit": "Edits the file {file}",
+        "fs_grep": "Searches the files for {query}",
+        "fs_glob": "Looks for files {pattern}",
         "fs_list": "Looks at the folder {path}",
         "fs_move": "Moves {file} → {to}",
         "fs_delete": "Deletes the file {file}",
@@ -873,6 +876,9 @@
         "fs_read": "Read the file {file}",
         "fs_write": "Wrote the file {file}",
         "fs_append": "Added to the file {file}",
+        "fs_edit": "Edited the file {file}",
+        "fs_grep": "Searched the files for {query}",
+        "fs_glob": "Looked for files {pattern}",
         "fs_list": "Looked at the folder {path}",
         "fs_move": "Moved {file} → {to}",
         "fs_delete": "Deleted the file {file}",
@@ -1105,6 +1111,9 @@
         "terminal_run": "Terminal",
         "fs_read": "Read",
         "fs_write": "Write",
+        "fs_edit": "Edit",
+        "fs_grep": "Search",
+        "fs_glob": "Find",
         "fs_list": "List",
         "fs_move": "Move",
         "fs_delete": "Delete",
@@ -1590,6 +1599,10 @@
         "summary": "Append to file {path} ({chars} characters)",
         "consequences": "Text is added to the end of the file."
       },
+      "fs_edit": {
+        "summary": "Edit file {path}",
+        "consequences": "A piece of the file's text is replaced (every occurrence, if “replace all” is on); the rest of the file stays as it is."
+      },
       "fs_move": {
         "summary": "Move {source} → {destination}",
         "consequences": "If the destination exists and replacing is allowed, its old content is lost."
@@ -1673,6 +1686,7 @@
       "scope": {
         "terminal_run": "run {scope}",
         "fs_write": "write files in its folder",
+        "fs_edit": "edit files in its folder",
         "fs_move": "move files in its folder",
         "fs_delete": "delete files in its folder",
         "github_create_branch": "create branches in {scope}",
@@ -1736,6 +1750,9 @@
       "fs_list": "List files",
       "fs_read": "Read a file",
       "fs_write": "Write a file",
+      "fs_edit": "Edit a file",
+      "fs_grep": "Search in files",
+      "fs_glob": "Find files",
       "fs_move": "Move or rename",
       "fs_delete": "Delete a file",
       "terminal_run": "Run a command",
@@ -1772,6 +1789,9 @@
       "fs_list": "Sees which files are in the task's work folder.",
       "fs_read": "Reads a text file from the work folder.",
       "fs_write": "Creates or changes a text file in the work folder.",
+      "fs_edit": "Changes one exact piece of a text file in the work folder, without rewriting the whole file.",
+      "fs_grep": "Searches the text of the files in the work folder.",
+      "fs_glob": "Finds files in the work folder by name.",
       "fs_move": "Moves or renames a file in the work folder.",
       "fs_delete": "Deletes a file or folder — only with your approval.",
       "terminal_run": "Runs one command (python, node, npm, git…) in a locked sandbox without internet; package downloads (npm, PyPI) only with your approval.",
@@ -2015,6 +2035,7 @@
     "ops": {
       "fs_write": "Write the file {file}",
       "fs_append": "Append to the file {file}",
+      "fs_edit": "Edit the file {file}",
       "fs_move": "Move the file {file}",
       "fs_delete": "Delete the file {file}",
       "terminal_run": "Run a {program} command",

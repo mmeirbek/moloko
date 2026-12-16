@@ -30,6 +30,8 @@ export { groupReads, outputPreview, stepLabel } from "./step-items";
 const QUIET = new Set([
   "fs_read",
   "fs_list",
+  "fs_grep",
+  "fs_glob",
   "github_read_file",
   "github_list_dir",
   "github_list_issues",
@@ -47,10 +49,17 @@ const QUIET = new Set([
   "browser_screenshot",
 ]);
 
+/** An fs_edit as a small diff: the removed text, then the new text. */
+function editDiff(oldText: string, newText: string): string {
+  const mark = (text: string, sign: string) => text.split("\n").map((line) => `${sign} ${line}`);
+  return [...mark(oldText, "-"), ...mark(newText, "+")].join("\n");
+}
+
 function callInput(call: ToolCallOut): string {
   const a = call.args as Record<string, unknown>;
   if (call.tool_name === "terminal_run" && typeof a.command === "string") return a.command;
   if ((call.tool_name === "fs_write" || call.tool_name === "github_write_file") && typeof a.content === "string") return a.content;
+  if (call.tool_name === "fs_edit" && typeof a.old_text === "string" && typeof a.new_text === "string") return editDiff(a.old_text, a.new_text);
   if ((call.tool_name === "agent_ask" || call.tool_name === "agent_tell") && typeof a.message === "string") return a.message;
   return JSON.stringify(a, null, 2);
 }

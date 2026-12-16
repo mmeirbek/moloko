@@ -1,6 +1,6 @@
 """File tools inside the task's workspace (spec 15.6 File system).
 
-read/list are ``read``; write/move are ``write`` (a move that replaces an existing file is
+read/list are ``read``; write/edit/move are ``write`` (a move that replaces an existing file is
 ``sensitive``); delete is always ``sensitive`` (needs approval).
 """
 
@@ -28,6 +28,8 @@ from app.tools.base import (
 from app.workspaces.paths import relative, resolve
 
 MAX_LIST = 500
+MAX_READ_LINES = 2000
+SNIPPET_LINES = 3  # lines of context around an edit in fs_edit's answer
 
 
 async def _root(ctx: ToolContext) -> Path:
@@ -105,11 +107,19 @@ def _one(base: Path) -> tuple[list[str], list[str]]:
 class FsRead(BaseTool):
     name = "fs_read"
     title = "Read a file"
-    description = "Read a text file from the task workspace."
+    description = (
+        "Read a text file from the task workspace. For a big file give offset (first line, "
+        f"from 1) and limit (number of lines, at most {MAX_READ_LINES}) to read it in slices."
+    )
     group = "files"
     category = ToolCategory.READ
     input_schema = object_schema(
-        {"path": string_prop("File relative to the workspace root")}, ["path"]
+        {
+            "path": string_prop("File relative to the workspace root"),
+            "offset": {"type": "integer", "minimum": 1, "description": "First line (from 1)"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_READ_LINES},
+        },
+        ["path"],
     )
 
     async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
@@ -118,18 +128,54 @@ class FsRead(BaseTool):
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
         path = resolve(await _root(ctx), args["path"], must_exist=True)
         limit = ctx.settings.workspace_max_file_bytes
+        if "offset" in args or "limit" in args:
+            first, count = args.get("offset", 1), args.get("limit", MAX_READ_LINES)
+            return ToolOutput(await asyncio.to_thread(_read_lines, path, first, count, limit))
 
         def read() -> str:
             if not path.is_file():
                 raise ToolFailed("Not a file.")
             if path.stat().st_size > limit:
-                raise ToolFailed(f"The file is larger than {limit} bytes.")
-            data = path.read_bytes()
-            if b"\x00" in data[:8192]:
-                raise ToolFailed("This looks like a binary file.")
-            return data.decode("utf-8", errors="replace")
+                raise ToolFailed(
+                    f"The file is larger than {limit} bytes: read it in slices with offset "
+                    "and limit, or search it with fs_grep."
+                )
+            return _text(path.read_bytes())
 
         return ToolOutput(await asyncio.to_thread(read))
+
+
+def _text(data: bytes) -> str:
+    if b"\x00" in data[:8192]:
+        raise ToolFailed("This looks like a binary file.")
+    return data.decode("utf-8", errors="replace")
+
+
+def _read_lines(path: Path, first: int, count: int, max_bytes: int) -> str:
+    """Lines ``first``..``first + count - 1`` of a file of any size, at most ``max_bytes``."""
+    if not path.is_file():
+        raise ToolFailed("Not a file.")
+    lines: list[str] = []
+    size = 0
+    more = False
+    with path.open("rb") as fh:
+        _text(fh.read(8192))
+        fh.seek(0)
+        for number, raw in enumerate(fh, 1):
+            if number < first:
+                continue
+            if len(lines) >= count or size + len(raw) > max_bytes:
+                more = True
+                break
+            lines.append(raw.decode("utf-8", errors="replace"))
+            size += len(raw)
+    if not lines:
+        if more:
+            raise ToolFailed(f"Line {first} alone is longer than {max_bytes} bytes.")
+        return f"[the file has fewer than {first} lines]"
+    last = first + len(lines) - 1
+    tail = f"more follow: offset={last + 1}" if more else "end of file"
+    return "".join(lines).rstrip("\n") + f"\n[lines {first}-{last}; {tail}]"
 
 
 class FsWrite(BaseTool):
@@ -137,7 +183,8 @@ class FsWrite(BaseTool):
     title = "Write a file"
     description = (
         "Create or change a text file in the task workspace. mode: overwrite (default), "
-        "append, or create (fails if the file exists)."
+        "append, or create (fails if the file exists). To change part of an existing file, "
+        "use fs_edit instead of writing the whole file again."
     )
     group = "files"
     category = ToolCategory.WRITE
@@ -195,6 +242,105 @@ class FsWrite(BaseTool):
         rel = await asyncio.to_thread(write)
         await _record(ctx, [rel], [])
         return ToolOutput(f"Wrote {rel} ({path.stat().st_size} bytes).")
+
+
+class FsEdit(BaseTool):
+    name = "fs_edit"
+    title = "Edit a file"
+    description = (
+        "Change part of a text file in the task workspace: replace old_text with new_text. "
+        "old_text must match the file exactly (spaces and line breaks too) and occur exactly "
+        "once; include a few surrounding lines to make it unique, or set replace_all to "
+        "change every occurrence. Prefer this to rewriting the whole file with fs_write."
+    )
+    group = "files"
+    category = ToolCategory.WRITE
+    input_schema = object_schema(
+        {
+            "path": string_prop("File relative to the workspace root"),
+            "old_text": {"type": "string", "minLength": 1},
+            "new_text": {"type": "string"},
+            "replace_all": {"type": "boolean", "default": False},
+        },
+        ["path", "old_text", "new_text"],
+    )
+
+    async def check_scope(self, ctx: ToolContext, args: dict[str, Any]) -> None:
+        resolve(await _root(ctx), args["path"])
+        limit = ctx.settings.workspace_max_file_bytes
+        if len(args["old_text"].encode()) > limit or len(args["new_text"].encode()) > limit:
+            raise ScopeError(f"the text is larger than {limit} bytes")
+
+    def describe(self, args: dict[str, Any]) -> OperationInfo:
+        return OperationInfo(
+            summary=f"Edit file {args['path']} (replace {len(args['old_text'])} characters "
+            f"with {len(args['new_text'])})",
+            resources=[f"workspace:{args['path']}"],
+            consequences="Every occurrence of the text is replaced."
+            if args.get("replace_all")
+            else "One exact piece of the file is replaced; the rest stays as it is.",
+        )
+
+    async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
+        root = await _root(ctx)
+        path = resolve(root, args["path"], must_exist=True)
+        old: str = args["old_text"]
+        new: str = args["new_text"]
+        limit = ctx.settings.workspace_max_file_bytes
+
+        def edit() -> str:
+            if not path.is_file():
+                raise ToolFailed("Not a file.")
+            if path.stat().st_size > limit:
+                raise ToolFailed(f"The file is larger than {limit} bytes.")
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as fh:
+                data = fh.read()
+            if b"\x00" in data[:8192]:
+                raise ToolFailed("This looks like a binary file.")
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise ToolFailed("The file is not UTF-8 text; it cannot be edited.") from None
+            found = text.count(old)
+            if found == 0:
+                raise ToolFailed(
+                    "old_text was not found in the file. Read the file again and copy the "
+                    "text exactly, with its spaces and line breaks."
+                )
+            if found > 1 and not args.get("replace_all"):
+                raise ToolFailed(
+                    f"old_text occurs {found} times. Add surrounding lines to make it unique, "
+                    "or set replace_all to change every occurrence."
+                )
+            if old == new:
+                raise ToolFailed("old_text and new_text are the same: nothing to change.")
+            start = text.index(old)
+            result = text.replace(old, new)
+            encoded = result.encode()
+            if len(encoded) > limit:
+                raise ToolFailed(f"The edited file would be larger than {limit} bytes.")
+            fd = os.open(path, os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(encoded)
+            done = f"Edited {relative(root, path)}: {found} replacement(s)."
+            return done + "\n" + _snippet(result, start, len(new.rstrip("\n")))
+
+        out = await asyncio.to_thread(edit)
+        await _record(ctx, [relative(root, path)], [])
+        return ToolOutput(out)
+
+
+def _snippet(text: str, start: int, length: int) -> str:
+    """The first changed piece with a few lines around it, numbered, for the agent to check."""
+    first = text.count("\n", 0, start) + 1
+    last = first + text.count("\n", start, start + length)
+    lines = text.split("\n")
+    lo, hi = max(first - SNIPPET_LINES, 1), min(last + SNIPPET_LINES, len(lines))
+    if hi - lo > 4 * SNIPPET_LINES:  # a long new_text: show its start only
+        hi = lo + 4 * SNIPPET_LINES
+    shown = [f"{n:>5}  {lines[n - 1][:200]}" for n in range(lo, hi + 1)]
+    return "\n".join(shown)
 
 
 class FsMove(BaseTool):
@@ -294,4 +440,11 @@ class FsDelete(BaseTool):
         return ToolOutput(f"Deleted {args['path']} ({len(removed)} file(s)).")
 
 
-FILE_TOOLS: tuple[BaseTool, ...] = (FsList(), FsRead(), FsWrite(), FsMove(), FsDelete())
+FILE_TOOLS: tuple[BaseTool, ...] = (
+    FsList(),
+    FsRead(),
+    FsWrite(),
+    FsEdit(),
+    FsMove(),
+    FsDelete(),
+)

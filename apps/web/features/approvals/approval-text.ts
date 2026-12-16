@@ -11,6 +11,8 @@ export function opParams(approval: Pick<ApprovalOut, "tool_name" | "args">): Rec
   switch (approval.tool_name) {
     case "fs_write":
       return { path: s("path"), chars: String(s("content").length), mode: s("mode") || "overwrite" };
+    case "fs_edit":
+      return { path: s("path") };
     case "fs_move":
       return { source: s("source"), destination: s("destination") };
     case "fs_delete":

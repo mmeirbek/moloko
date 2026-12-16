@@ -17,6 +17,7 @@ from app.tools.base import BaseTool
 from app.tools.builtin.browser import BROWSER_TOOLS
 from app.tools.builtin.chess import CHESS_TOOLS
 from app.tools.builtin.files import FILE_TOOLS
+from app.tools.builtin.files_search import FILE_SEARCH_TOOLS
 from app.tools.builtin.github import GITHUB_TOOLS
 from app.tools.builtin.memory import MEMORY_TOOLS
 from app.tools.builtin.search import SEARCH_TOOLS
@@ -32,6 +33,7 @@ BUILTIN: dict[str, BaseTool] = {
     t.name: t
     for t in (
         *FILE_TOOLS,
+        *FILE_SEARCH_TOOLS,
         *TERMINAL_TOOLS,
         *WEB_TOOLS,
         *BROWSER_TOOLS,
