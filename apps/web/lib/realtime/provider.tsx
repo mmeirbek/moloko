@@ -1,18 +1,12 @@
 "use client";
 
 import type { EventEnvelope, MessagePage } from "@moloko/shared-types";
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
 import { chatKeys } from "@/lib/api/chat";
-import { chessKeys } from "@/lib/api/chess";
-import { costKeys } from "@/lib/api/costs";
-import { memoryKeys } from "@/lib/api/memories";
-import { scheduleKeys } from "@/lib/api/schedules";
-import { toolingKeys } from "@/lib/api/tooling";
-import { videoKeys } from "@/lib/api/videos";
 
+import { staleFilter, stalePrefix, type StaleFilter } from "./invalidation";
 import { RealtimeClient, type SnapshotSignal } from "./socket";
 import { useRealtimeStore } from "./store";
 
@@ -37,17 +31,19 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    // A busy run sends an event per step and a chat answer one per token: refetch each key at
-    // most once per burst, and never abort a refetch that is already on its way.
-    const due = new Map<string, QueryKey>();
+    // A busy run sends an event per step and a chat answer one per token: refetch at most once
+    // per burst, and never abort a refetch that is already on its way.
+    const due: StaleFilter[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const refresh = (queryKey: QueryKey) => {
-      due.set(JSON.stringify(queryKey), queryKey);
+    const refresh = (stale: StaleFilter) => {
+      due.push(stale);
       timer ??= setTimeout(() => {
         timer = null;
-        const keys = [...due.values()];
-        due.clear();
-        for (const key of keys) void queryClient.invalidateQueries({ queryKey: key }, { cancelRefetch: false });
+        const filters = due.splice(0);
+        void queryClient.invalidateQueries(
+          { predicate: (query) => filters.some((stale) => stale(query.queryKey)) },
+          { cancelRefetch: false },
+        );
       }, 250);
     };
 
@@ -59,55 +55,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         return;
       }
       const e = event as EventEnvelope;
-      if (e.type.startsWith("task.") || e.type.startsWith("turn.") || e.type.startsWith("workspace.") || e.type.startsWith("agent.task_") || e.type === "agent.message") {
-        refresh(taskKeys.all);
-        refresh(systemStateKey);
-      }
-      if (e.type.startsWith("agent.") && e.type !== "agent.message") {
-        refresh(agentKeys.all);
-      }
-      if (e.type.startsWith("schedule.")) {
-        refresh(scheduleKeys.all);
-      }
-      if (e.type.startsWith("video.")) {
-        // Render progress and project changes (also from the video agent and other devices).
-        refresh(videoKeys.projects);
-        refresh(videoKeys.lists);
-      }
-      if (e.type.startsWith("chess.")) {
-        refresh(chessKeys.all);
-      }
-      if (e.type.startsWith("approval.")) {
-        // The approvals page's REST list (answered requests) and the task's tool calls.
-        refresh(toolingKeys.approvalsAll);
-        refresh(taskKeys.all);
-      }
-      if (e.type.startsWith("plan.")) {
-        refresh(taskKeys.all);
-        refresh(systemStateKey);
-      }
-      if (e.type === "budget.warning") {
-        refresh(costKeys.all);
-      }
-      if (e.type === "chat.message_completed") {
-        const conversationId = String(e.payload.conversation_id ?? "");
-        refresh(chatKeys.messages(conversationId));
-        refresh(chatKeys.list);
-      }
-      if (e.type === "chat.summary_updated") {
-        // Older messages were condensed: the chat's notice and its summary dialog.
-        refresh(chatKeys.detail(String(e.payload.conversation_id ?? "")));
-      }
-      if (e.type === "memory.changed") {
-        // Changed on another device or tab: Settings → Memory and the panels under answers.
-        refresh(memoryKeys.all);
-      }
+      const stale = staleFilter(e);
+      if (stale) refresh(stale);
       if (e.type === "chat.message_started") {
         // Another device started an answer we don't know yet: load it (we then re-attach).
         const conversationId = String(e.payload.conversation_id ?? "");
         const page = queryClient.getQueryData<MessagePage>(chatKeys.messages(conversationId));
         if (page && !page.items.some((m) => m.id === e.payload.message_id)) {
-          refresh(chatKeys.messages(conversationId));
+          refresh(stalePrefix(chatKeys.messages(conversationId)));
         }
       }
     });
