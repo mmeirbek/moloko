@@ -21,6 +21,8 @@ gen() { openssl rand -hex 32; }
 # The sandbox needs the Docker socket's group. Docker Desktop / colima on a Mac: the group
 # inside the VM differs from the host's — pass it, e.g. DOCKER_GID=991 infrastructure/scripts/e2e.sh
 DOCKER_GID="${DOCKER_GID:-$(stat -c %g /var/run/docker.sock 2>/dev/null || echo 999)}"
+# The render service asks for 6 CPUs (the server's share); Docker refuses more than it has (CI: 4).
+NCPU="$(docker info --format '{{.NCPU}}')"
 cat > "$ENV_FILE" <<ENV
 POSTGRES_PASSWORD=$(gen)
 SECRET_KEY=$(gen)
@@ -42,6 +44,7 @@ STT_MODEL=${STT_MODEL:-large-v3-turbo}
 BACKUP_DIR=$WORK/backups
 COMPOSE_PROFILES=video
 RENDER_URL=http://render:8100
+RENDER_CPUS=$(( NCPU < 6 ? NCPU : 6 ))
 MEDIA_VOLUME=moloko_e2e_media
 ENV
 mkdir -p "$WORK/backups"
