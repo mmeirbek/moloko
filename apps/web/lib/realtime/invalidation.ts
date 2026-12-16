@@ -27,9 +27,10 @@ const STEP_EVENTS = new Set(["turn.updated", "agent.codex_step", "agent.message"
 function isStep(e: EventEnvelope): boolean {
   if (!e.task_id) return false;
   if (STEP_EVENTS.has(e.type)) return true;
-  // A progress tick (engine.raise_task_progress); the live store already shows the new number.
+  // A progress tick (engine.raise_task_progress) or a new checklist (services/task_plan.py); the
+  // live store already shows them.
   const p = e.payload;
-  return e.type === "task.updated" && "progress" in p && !("new_status" in p) && !("reason" in p);
+  return e.type === "task.updated" && ("progress" in p || "checklist" in p) && !("new_status" in p) && !("reason" in p);
 }
 
 /**

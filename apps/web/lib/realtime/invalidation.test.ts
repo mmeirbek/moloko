@@ -58,6 +58,7 @@ describe("staleFilter", () => {
     ["agent.codex_step", { text: "ls" }],
     ["workspace.files_changed", {}],
     ["task.updated", { progress: 40, task: { id: "t1", progress: 40 } }],
+    ["task.updated", { checklist: [{ text: "Fix", status: "in_progress" }], task: { id: "t1" } }],
   ])("a step of a busy run (%s) refreshes only its own task and run", (type, payload) => {
     expect(refreshed(event(type, payload))).toEqual(OWN);
   });

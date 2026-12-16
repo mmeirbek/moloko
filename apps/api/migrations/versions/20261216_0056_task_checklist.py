@@ -1,8 +1,8 @@
 """A task's checklist: the short plan its agent keeps while it works (plan_update, Claude
 Code's TodoWrite, Codex's plan), shown live on the task page.
 
-Revision ID: 0055_task_checklist
-Revises: 0054_message_generator
+Revision ID: 0056_task_checklist
+Revises: 0055_file_edit_tools
 Create Date: 2026-12-16 12:00:00+00:00
 """
 
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0055_task_checklist"
-down_revision: str | Sequence[str] | None = "0054_message_generator"
+revision: str = "0056_task_checklist"
+down_revision: str | Sequence[str] | None = "0055_file_edit_tools"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
