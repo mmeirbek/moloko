@@ -228,3 +228,66 @@ async def test_migration_remembers_the_template_of_older_agents(scratch_database
         ("hand", None, None),
         ("own", None, None),
     ]
+
+
+async def test_migration_gives_file_writers_fs_edit_with_the_owners_rule(
+    scratch_database_url: str,
+) -> None:
+    # 0055: fs_edit joins fs_write, fs_grep/fs_glob join fs_read — with the owner's rule
+    # for the older tool, so a blocked tool does not come back under a new name.
+    await run_alembic(scratch_database_url, command.upgrade, "0054_message_generator")
+    engine = create_async_engine(scratch_database_url)
+    agents = {
+        "writer": ('["fs_read", "fs_write"]', '{"tools": {"fs_write": "deny"}}'),
+        "trusted": (
+            '["fs_write"]',
+            '{"always": [{"id": "1", "tool": "fs_write", "scope": ""}, '
+            '{"id": "2", "tool": "terminal_run", "scope": "pytest"}]}',
+        ),
+        "reader": ('["fs_read"]', "{}"),
+        "web": ('["web_search"]', "{}"),
+    }
+    try:
+        async with engine.begin() as conn:
+            user_id = (
+                await conn.execute(
+                    text(
+                        "INSERT INTO users (id, username, password_hash, display_name) "
+                        "VALUES (gen_random_uuid(), 'o', 'x', 'O') RETURNING id"
+                    )
+                )
+            ).scalar_one()
+            for name, (tools, permissions) in agents.items():
+                await conn.execute(
+                    text(
+                        "INSERT INTO agents (id, user_id, name, agent_type, allowed_tools, "
+                        "permissions) VALUES (gen_random_uuid(), :u, :n, 'autonomous', "
+                        "CAST(:t AS jsonb), CAST(:p AS jsonb))"
+                    ).bindparams(u=user_id, n=name, t=tools, p=permissions)
+                )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            found = {
+                r.name: (r.allowed_tools, r.permissions)
+                for r in await conn.execute(
+                    text("SELECT name, allowed_tools, permissions FROM agents")
+                )
+            }
+    finally:
+        await engine.dispose()
+    assert found == {
+        "writer": (
+            ["fs_read", "fs_write", "fs_edit", "fs_grep", "fs_glob"],
+            {"tools": {"fs_write": "deny", "fs_edit": "deny"}},
+        ),
+        "reader": (["fs_read", "fs_grep", "fs_glob"], {}),
+        "web": (["web_search"], {}),
+        "trusted": (["fs_write", "fs_edit"], found["trusted"][1]),
+    }
+    always = found["trusted"][1]["always"]
+    assert [(r["tool"], r["scope"]) for r in always] == [
+        ("fs_write", ""),
+        ("terminal_run", "pytest"),
+        ("fs_edit", ""),
+    ]
+    assert always[2]["id"] not in ("1", "2")

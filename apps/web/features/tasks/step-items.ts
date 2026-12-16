@@ -55,12 +55,17 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
   };
   switch (tool) {
     case "fs_read":
+    case "fs_edit":
     case "fs_delete":
       return { key: tool, params: { file: file("path") } };
     case "fs_write":
       return { key: args.mode === "append" ? "fs_append" : "fs_write", params: { file: file("path") } };
     case "fs_list":
       return { key: tool, params: { path: s("path", 60) || "." } };
+    case "fs_grep":
+      return { key: tool, params: { query: s("pattern", 60) } };
+    case "fs_glob":
+      return { key: tool, params: { pattern: s("pattern", 60) } };
     case "fs_move":
       return { key: tool, params: { file: file("source"), to: s("destination", 60) } };
     case "terminal_run": {

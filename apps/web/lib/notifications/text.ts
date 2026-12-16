@@ -69,6 +69,7 @@ export function approvalOp(tool: string, args: Record<string, unknown> | undefin
     case "fs_write":
       return { key: a.mode === "append" ? "fs_append" : "fs_write", params: { file: fileName(a.path) } };
     case "fs_append":
+    case "fs_edit":
     case "fs_delete":
       return { key: tool, params: { file: fileName(a.path) } };
     case "fs_move":

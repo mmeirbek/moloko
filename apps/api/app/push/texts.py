@@ -18,6 +18,7 @@ OPS: dict[str, dict[str, str]] = {
     "ru": {
         "fs_write": "Записать файл {file}",
         "fs_append": "Дописать файл {file}",
+        "fs_edit": "Изменить файл {file}",
         "fs_move": "Переместить файл {file}",
         "fs_delete": "Удалить файл {file}",
         "terminal_run": "Выполнить команду {program}",
@@ -41,6 +42,7 @@ OPS: dict[str, dict[str, str]] = {
     "en": {
         "fs_write": "Write the file {file}",
         "fs_append": "Append to the file {file}",
+        "fs_edit": "Edit the file {file}",
         "fs_move": "Move the file {file}",
         "fs_delete": "Delete the file {file}",
         "terminal_run": "Run a {program} command",
@@ -154,7 +156,7 @@ def approval_text(locale: str, tool_name: str, args: dict[str, Any] | None) -> s
     """«Записать файл layout.tsx» — what the agent wants to do, without code or contents."""
     ops = OPS[lang(locale)]
     a = args or {}
-    if tool_name in ("fs_write", "fs_append", "fs_delete"):
+    if tool_name in ("fs_write", "fs_append", "fs_edit", "fs_delete"):
         if tool_name == "fs_write" and a.get("mode") == "append":
             tool_name = "fs_append"
         return ops[tool_name].format(file=_file(a.get("path")))

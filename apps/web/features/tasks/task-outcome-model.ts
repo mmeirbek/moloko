@@ -44,7 +44,7 @@ export function outcomeOf(calls: ToolCallOut[]): Outcome {
       }
     } else if (c.tool_name === "github_create_branch" && repo && str(a.branch)) {
       out.branches.push({ url: `https://github.com/${repo}/tree/${str(a.branch)}`, repo, branch: str(a.branch) });
-    } else if (c.tool_name === "fs_write" || c.tool_name === "fs_append") {
+    } else if (c.tool_name === "fs_write" || c.tool_name === "fs_append" || c.tool_name === "fs_edit") {
       if (str(a.path)) files.set(str(a.path), order++);
     } else if (c.tool_name === "fs_move") {
       files.delete(str(a.source));

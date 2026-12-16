@@ -6,6 +6,7 @@ type Translate = (key: string, values?: Record<string, string>) => string;
 const BY_TOOL = new Set([
   "terminal_run",
   "fs_write",
+  "fs_edit",
   "fs_move",
   "fs_delete",
   "github_checkout",
