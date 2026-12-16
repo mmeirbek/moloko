@@ -57,6 +57,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
     case "fs_read":
     case "fs_edit":
     case "fs_delete":
+    case "view_image":
       return { key: tool, params: { file: file("path") } };
     case "fs_write":
       return { key: args.mode === "append" ? "fs_append" : "fs_write", params: { file: file("path") } };
@@ -137,7 +138,7 @@ export function stepLabel(tool: string, args: Record<string, unknown>): { key: s
 export function toolName(tool: string): string {
   if (tool.startsWith("github_")) return "github";
   if (tool.startsWith("fs_")) return tool;
-  return ["terminal_run", "web_search", "web_fetch", "browser_screenshot", "knowledge_search", "work_search", "work_read", "memory_save", "agent_ask", "agent_tell", "agents_list"].includes(tool)
+  return ["terminal_run", "web_search", "web_fetch", "browser_screenshot", "knowledge_search", "work_search", "work_read", "memory_save", "agent_ask", "agent_tell", "agents_list", "view_image"].includes(tool)
     ? tool
     : "other";
 }

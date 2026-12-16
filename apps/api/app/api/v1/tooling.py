@@ -356,8 +356,18 @@ async def workspace_file(
 @workspaces_router.get(
     "/{workspace_id}/raw",
     response_class=Response,
-    responses={200: {"content": {"image/png": {}, "application/pdf": {}}}},
-    summary="A screenshot or PDF from the workspace",
+    responses={
+        200: {
+            "content": {
+                "image/png": {},
+                "image/jpeg": {},
+                "image/webp": {},
+                "image/gif": {},
+                "application/pdf": {},
+            }
+        }
+    },
+    summary="A picture or PDF from the workspace",
 )
 async def workspace_raw(
     workspace_id: uuid.UUID,

@@ -49,21 +49,18 @@ def _content(m: ChatMessage) -> list[dict[str, Any]] | str:
         ]
         return blocks
     if m.role == "user" and m.images:
-        return [
-            *(
-                {
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": img.media_type,
-                        "data": img.data_b64,
-                    },
-                }
-                for img in m.images
-            ),
-            {"type": "text", "text": m.content},
-        ]
+        return [*_images(m), {"type": "text", "text": m.content}]
     return m.content
+
+
+def _images(m: ChatMessage) -> list[dict[str, Any]]:
+    return [
+        {
+            "type": "image",
+            "source": {"type": "base64", "media_type": img.media_type, "data": img.data_b64},
+        }
+        for img in m.images
+    ]
 
 
 def _messages(req: ChatRequest) -> list[dict[str, Any]]:
@@ -73,7 +70,10 @@ def _messages(req: ChatRequest) -> list[dict[str, Any]]:
             block = {
                 "type": "tool_result",
                 "tool_use_id": m.tool_call_id,
-                "content": m.content,
+                # A picture the tool showed (a screenshot) goes inside its result.
+                "content": [{"type": "text", "text": m.content}, *_images(m)]
+                if m.images
+                else m.content,
                 "is_error": m.is_error,
             }
             # Consecutive tool results must share one user turn.

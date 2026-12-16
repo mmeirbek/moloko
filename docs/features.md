@@ -418,6 +418,13 @@ Coming next: view stats and a learning loop, automatic posting, music.
   Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
   part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
   paths, and the office's «Поручить» box (a title) takes no files.
+- **Agents see and show pictures.** A screenshot from the agents' browser goes to the agent's
+  model as a picture, and any agent can look at a picture in its folder (a chart it drew, your
+  photo) with *Посмотреть картинку* — billed like the rest of the call (only the latest few go
+  with each step: `AGENT_TOOL_IMAGES`, 4). A model that cannot see pictures is told so instead.
+  Codex and Claude Code open pictures in the folder with their own tools. To show you a picture,
+  the agent puts it in its answer: it appears in the task's chat, tap to see it full screen.
+  Only pictures from the task's folder are drawn; a picture link to a website stays a link.
 - **The panel on the right** (desktop: the button in the header; phone: a sheet): the task's goal,
   state, model, tokens and cost, its turns in one line, what waits for you, plan, agents,
   workspace — no steps.

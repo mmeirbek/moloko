@@ -28,6 +28,7 @@ import { EDITABLE_TASK, TaskEditForm } from "./task-edit";
 import { useTaskError } from "./task-error";
 import { TaskOutcome } from "./task-outcome";
 import { TaskProcess } from "./task-process";
+import { TaskPictures } from "./task-pictures";
 import { TaskPanel } from "./task-sidebar";
 import { usePendingApprovals } from "./tool-calls";
 
@@ -188,7 +189,8 @@ function EarlierTurns({ taskId, depth }: { taskId: string; depth: number }) {
           at={format.dateTime(new Date(prev.created_at), { dateStyle: "short", timeStyle: "short" })}
         />
       )}
-      <AgentAnswer task={prev} label={t("earlier")} testId="earlier-turn">
+      <TaskPictures taskId={prev.id} status={prev.status}>
+        <AgentAnswer task={prev} label={t("earlier")} testId="earlier-turn">
         <button
           type="button"
           className="relative hit-area self-start text-xs text-muted-foreground hover:text-foreground"
@@ -205,7 +207,8 @@ function EarlierTurns({ taskId, depth }: { taskId: string; depth: number }) {
         ) : prev.status === "failed" ? (
           <p className="text-sm text-destructive">{taskError(prev)}</p>
         ) : null}
-      </AgentAnswer>
+        </AgentAnswer>
+      </TaskPictures>
     </>
   );
 }
@@ -275,6 +278,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
             </div>
           )}
 
+          <TaskPictures taskId={task.id} status={task.status}>
           <AgentAnswer task={task} label={mainIsOrchestrator ? tChat("orchestratorLabel") : undefined} testId="task-main-turn">
             <TaskProcess task={task} subtasks={subtasks} events={events.data} />
             {task.result && <AnswerText task={task} />}
@@ -297,6 +301,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
               </section>
             )}
           </AgentAnswer>
+          </TaskPictures>
         </div>
       </div>
 

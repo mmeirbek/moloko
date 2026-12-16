@@ -573,7 +573,9 @@
     "providerTurnOn": "Включить {name}",
     "providerSettings": "Настройки ИИ",
     "mentionTip": "Спросите или поручите работу. «@Кодер …» — задача агенту.",
-    "initiative": "moloko начал сам"
+    "initiative": "moloko начал сам",
+    "openPicture": "Открыть картинку {name}",
+    "closePicture": "Закрыть картинку"
   },
   "settings": {
     "providers": {
@@ -882,7 +884,8 @@
         "github_get_checks": "Смотрит проверки CI в {repo}",
         "github_job_log": "Читает лог CI в {repo}",
         "github_rerun_workflow": "Перезапускает CI в {repo}",
-        "github_api": "GitHub API: {method} {path}"
+        "github_api": "GitHub API: {method} {path}",
+        "view_image": "Смотрит картинку {file}"
       },
       "plan": "План: {summary} — частей: {count}",
       "planDirect": "Решил ответить сам, без помощников",
@@ -945,7 +948,8 @@
         "github_get_checks": "Посмотрел проверки CI в {repo}",
         "github_job_log": "Прочитал лог CI в {repo}",
         "github_rerun_workflow": "Перезапустил CI в {repo}",
-        "github_api": "GitHub API: {method} {path}"
+        "github_api": "GitHub API: {method} {path}",
+        "view_image": "Посмотрел картинку {file}"
       },
       "cmd": {
         "cmd_tests": "Тесты",
@@ -1156,7 +1160,8 @@
         "agent_ask": "Агент",
         "agent_tell": "Агент",
         "agents_list": "Офис",
-        "other": "Инструмент"
+        "other": "Инструмент",
+        "view_image": "Картинка"
       },
       "parts": "{count, plural, one {# часть} few {# части} many {# частей} other {# части}}",
       "times": "{count, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
@@ -1834,7 +1839,8 @@
       "github_get_checks": "Проверки CI",
       "github_job_log": "Лог задачи CI",
       "github_rerun_workflow": "Перезапустить CI",
-      "github_api": "GitHub API"
+      "github_api": "GitHub API",
+      "view_image": "Посмотреть картинку"
     },
     "hints": {
       "fs_list": "Видит, какие файлы лежат в рабочей папке задачи.",
@@ -1887,7 +1893,8 @@
       "github_get_checks": "Читает проверки CI коммита или pull request.",
       "github_job_log": "Читает конец лога задачи CI.",
       "github_rerun_workflow": "Перезапускает CI целиком или только упавшие задачи.",
-      "github_api": "Любой другой запрос к GitHub: чтение сразу, изменения всегда с вашего одобрения."
+      "github_api": "Любой другой запрос к GitHub: чтение сразу, изменения всегда с вашего одобрения.",
+      "view_image": "Агент видит картинку из рабочей папки (скриншот, график, ваше фото)."
     }
   },
   "integrations": {

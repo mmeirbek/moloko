@@ -373,33 +373,34 @@ class WorkspaceService:
             text, truncated = data.decode("utf-8", "replace"), size > VIEW_LIMIT
         return {"path": relative(root, path), "size": size, "content": text, "truncated": truncated}
 
-    RAW_TYPES: ClassVar[dict[str, str]] = {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".pdf": "application/pdf",
+    # What the owner's browser may show: the type comes from the bytes, and the name must
+    # agree (a .png that is not a PNG is refused). No SVG: it can carry script.
+    RAW_SUFFIXES: ClassVar[dict[str, tuple[str, ...]]] = {
+        "image/png": (".png",),
+        "image/jpeg": (".jpg", ".jpeg"),
+        "image/webp": (".webp",),
+        "image/gif": (".gif",),
+        "application/pdf": (".pdf",),
     }
     RAW_LIMIT = 30_000_000
 
     def raw(self, ws: Workspace, rel: str) -> tuple[str, bytes, str]:
-        """(name, bytes, media type) of a screenshot or PDF — other files are only shown as
-        text. The type comes from the name *and* the bytes (a .png must start like a PNG)."""
+        """(name, bytes, media type) of a picture or PDF — other files are only shown as
+        text."""
+        from app.services.attachments import sniff
         from app.tools.base import ScopeError
         from app.workspaces.paths import resolve
 
         root = workspace_dir(self.settings, ws.id)
         path = resolve(root, rel, must_exist=True)
-        media = self.RAW_TYPES.get(path.suffix.lower())
-        if media is None or not path.is_file():
+        suffix = path.suffix.lower()
+        if not path.is_file() or not any(suffix in s for s in self.RAW_SUFFIXES.values()):
             raise ScopeError("only pictures and PDFs can be downloaded")
         if path.stat().st_size > self.RAW_LIMIT:
             raise ScopeError("file too large")
         data = path.read_bytes()
-        magic = {
-            "image/png": b"\x89PNG",
-            "image/jpeg": b"\xff\xd8\xff",
-            "application/pdf": b"%PDF-",
-        }
-        if not data.startswith(magic[media]):
+        sniffed = sniff(data[:64])
+        media = sniffed[1] if sniffed else ""
+        if suffix not in self.RAW_SUFFIXES.get(media, ()):
             raise ScopeError("the file content does not match its type")
         return path.name, data, media

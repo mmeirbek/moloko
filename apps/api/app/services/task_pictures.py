@@ -71,10 +71,23 @@ def picture_paths(root: Path, paths: Sequence[str], limit: int) -> list[str]:
     return out
 
 
+def _in_workspace(root: Path, path: str) -> Path | None:
+    """The file ``path`` names anywhere in the workspace (no ``..``, no symbolic links)."""
+    from app.tools.base import ScopeError
+    from app.workspaces.paths import resolve
+
+    try:
+        full = resolve(root, path, must_exist=True)
+    except ScopeError:
+        return None
+    return full if full.is_file() else None
+
+
 async def _image(settings: Settings, root: Path, path: str) -> ImagePart | None:
     """One picture as the model sees it: the file if it fits, else a smaller JPEG copy made
-    in a sandboxed child process (services/images.py)."""
-    full = _in_inbox(root, path)
+    in a sandboxed child process (services/images.py). Any picture in the workspace: the
+    owner's (inbox/) and those a tool showed the agent (a screenshot, ``view_image``)."""
+    full = _in_workspace(root, path)
     if full is None:
         return None
     try:
@@ -119,15 +132,18 @@ async def with_pictures(
     cache: dict[str, ImagePart | None] | None = None,
 ) -> tuple[ChatMessage, ...]:
     """The conversation with its pictures read: the newest first, within the request's
-    limits (CHAT_IMAGES_PER_REQUEST, IMAGE_BUDGET); older ones and those that cannot be read
-    are left out of this request. ``cache`` keeps what was read for the next request."""
+    limits (CHAT_IMAGES_PER_REQUEST, IMAGE_BUDGET, and AGENT_TOOL_IMAGES for those tools
+    showed); older ones and those that cannot be read are left out of this request (their
+    message still names the path). ``cache`` keeps what was read for the next request."""
     cache = {} if cache is None else cache
     keep: set[tuple[int, int]] = set()
     room, count = IMAGE_BUDGET, settings.chat_images_per_request
+    from_tools = settings.agent_tool_images
     for mi in range(len(messages) - 1, -1, -1):
         images = messages[mi].images
+        by_tool = messages[mi].role == "tool"
         for ii in range(len(images) - 1, -1, -1):
-            if count <= 0:
+            if count <= 0 or (by_tool and from_tools <= 0):
                 break
             ref = images[ii].ref
             if not ref:  # already read
@@ -141,6 +157,7 @@ async def with_pictures(
             keep.add((mi, ii))
             room -= len(part.data_b64)
             count -= 1
+            from_tools -= by_tool
     out: list[ChatMessage] = []
     for mi, m in enumerate(messages):
         if not m.images:

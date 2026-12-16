@@ -144,6 +144,9 @@ class Settings(BaseSettings):
     # most pictures sent in one request (the rest are listed by name).
     chat_context_images: int = Field(4, ge=0, le=20)
     chat_images_per_request: int = Field(20, ge=1, le=100)
+    # Pictures an agent's tools showed it (screenshots, view_image): only the latest this many
+    # are sent again with each step; older ones stay named by their path in the workspace.
+    agent_tool_images: int = Field(4, ge=0, le=20)
     # A long chat never forgets: messages that no longer fit into CHAT_CONTEXT_MAX_MESSAGES
     # are condensed into a rolling summary (stored on the conversation, made in the
     # background after an answer). CHAT_SUMMARY_MODEL = the name of one of your models

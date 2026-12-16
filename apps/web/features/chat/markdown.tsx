@@ -6,6 +6,8 @@ import ReactMarkdown, { type Components, type ExtraProps, type Options } from "r
 import remarkGfm from "remark-gfm";
 
 import { remarkCitations } from "./citations";
+import { webLink, workspacePicture } from "./markdown-image";
+import { ZoomImage } from "./zoom-image";
 
 // Loaded on first use: chess.js and react-chessboard only when an answer has a ```fen / ```pgn
 // block, highlight.js only when it has a fenced code block.
@@ -43,6 +45,25 @@ export interface Citations {
 
 /** Set by the answer around its text; none = [n] stays text. */
 export const CitationContext = createContext<Citations | null>(null);
+
+/** The URL of a picture in the task's folder (set around an agent's answer); none = no
+ *  workspace, so `![](path)` stays its alt text. */
+export const WorkspacePictureContext = createContext<((path: string) => string) | null>(null);
+
+function Img({ src, alt }: ComponentProps<"img"> & ExtraProps) {
+  const pictureUrl = useContext(WorkspacePictureContext);
+  const raw = typeof src === "string" ? src : undefined;
+  const path = workspacePicture(raw);
+  if (path && pictureUrl) return <ZoomImage src={pictureUrl(path)} alt={alt ?? ""} />;
+  const link = webLink(raw);
+  if (link)
+    return (
+      <a href={link} target="_blank" rel="noopener noreferrer nofollow">
+        {alt || link}
+      </a>
+    );
+  return <>{alt}</>;
+}
 
 interface HastNode {
   type?: string;
@@ -106,13 +127,14 @@ const COMPONENTS: Components = {
   ),
   sup: Cite,
   pre: Pre,
+  img: Img,
 };
 
 /**
  * Model output rendered as Markdown. Raw HTML in the output is NOT rendered
  * (react-markdown escapes it by default), so a model cannot inject markup. A ```fen or ```pgn
  * block is drawn as a chess board when chess.js accepts it, otherwise shown as code. [n] are
- * citations when a CitationContext around it knows them.
+ * citations when a CitationContext around it knows them. Images: see markdown-image.ts.
  */
 export const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
   const known = useContext(CitationContext)?.known;

@@ -573,7 +573,9 @@
     "providerTurnOn": "Turn on {name}",
     "providerSettings": "AI settings",
     "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent.",
-    "initiative": "moloko spoke first"
+    "initiative": "moloko spoke first",
+    "openPicture": "Open the picture {name}",
+    "closePicture": "Close the picture"
   },
   "settings": {
     "providers": {
@@ -882,7 +884,8 @@
         "github_get_checks": "Looks at the CI checks in {repo}",
         "github_job_log": "Reads a CI log in {repo}",
         "github_rerun_workflow": "Re-runs CI in {repo}",
-        "github_api": "GitHub API: {method} {path}"
+        "github_api": "GitHub API: {method} {path}",
+        "view_image": "Looks at the picture {file}"
       },
       "plan": "Plan: {summary} — {count} parts",
       "planDirect": "Decided to answer itself, no helpers",
@@ -945,7 +948,8 @@
         "github_get_checks": "Looked at the CI checks in {repo}",
         "github_job_log": "Read a CI log in {repo}",
         "github_rerun_workflow": "Re-ran CI in {repo}",
-        "github_api": "GitHub API: {method} {path}"
+        "github_api": "GitHub API: {method} {path}",
+        "view_image": "Looked at the picture {file}"
       },
       "cmd": {
         "cmd_tests": "Tests",
@@ -1156,7 +1160,8 @@
         "agent_ask": "Agent",
         "agent_tell": "Agent",
         "agents_list": "Office",
-        "other": "Tool"
+        "other": "Tool",
+        "view_image": "Picture"
       },
       "parts": "{count, plural, one {# part} other {# parts}}",
       "times": "{count, plural, one {# time} other {# times}}",
@@ -1834,7 +1839,8 @@
       "github_get_checks": "CI checks",
       "github_job_log": "CI job log",
       "github_rerun_workflow": "Re-run CI",
-      "github_api": "GitHub API"
+      "github_api": "GitHub API",
+      "view_image": "Look at a picture"
     },
     "hints": {
       "fs_list": "Sees which files are in the task's work folder.",
@@ -1887,7 +1893,8 @@
       "github_get_checks": "Reads the CI checks of a commit or pull request.",
       "github_job_log": "Reads the end of a CI job's log.",
       "github_rerun_workflow": "Re-runs a CI run or only its failed jobs.",
-      "github_api": "Any other GitHub request: reading runs at once, changes always with your approval."
+      "github_api": "Any other GitHub request: reading runs at once, changes always with your approval.",
+      "view_image": "Lets an agent see a picture in its work folder (a screenshot, a chart, your photo)."
     }
   },
   "integrations": {

@@ -47,6 +47,7 @@ const QUIET = new Set([
   "work_read",
   "agents_list",
   "browser_screenshot",
+  "view_image",
 ]);
 
 /** An fs_edit as a small diff: the removed text, then the new text. */

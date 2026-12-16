@@ -44,6 +44,7 @@ from app.providers.base import ToolCall as ModelToolCall
 from app.runtimes.base import RunContext
 from app.services import owner_settings
 from app.services.audit import AuditService
+from app.services.task_pictures import refs
 from app.services.workspaces import workspace_for_task
 from app.tools import standing
 from app.tools.base import (
@@ -64,7 +65,7 @@ from app.tools.policy import (
     authorize,
     full_access_mark,
 )
-from app.tools.registry import catalog
+from app.tools.registry import BUILTIN, catalog
 
 logger = logging.getLogger("moloko.tools")
 
@@ -125,11 +126,14 @@ class ToolResult(ChatMessage):
 
 
 def tool_result(row: ToolCall, call_id: str | None, limit: int) -> ToolResult:
+    tool = BUILTIN.get(row.tool_name)
+    shown = tool.pictures(row.args, row.result or "") if tool and row.status == "succeeded" else []
     return ToolResult(
         role="tool",
         tool_call_id=call_id,
         content=fence(row.tool_name, row.result or "", limit),
         is_error=row.is_error,
+        images=refs(shown),
         row_id=row.id,
     )
 

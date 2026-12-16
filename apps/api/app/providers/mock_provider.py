@@ -10,6 +10,9 @@ message, so tests can steer it:
   as arguments (once: after the tool's result it answers with the echo alone)
 * anything else              "Echo: <message>"
 
+Pictures in the request are described in a last line ("[saw 2 pictures: image/png 10x10,
+…]") and billed like a real vision model (``image_tokens``), so tests can check both.
+
 Agent-related behaviours (planning, tool calls) are added by ``scripted_reply``
 handlers registered from the agent modules, so the mock never hardcodes their prompts.
 """
@@ -17,9 +20,11 @@ handlers registered from the agent modules, so the mock never hardcodes their pr
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import re
 from collections.abc import AsyncIterator, Callable
+from dataclasses import replace
 from typing import cast
 
 from app.providers.base import (
@@ -32,6 +37,7 @@ from app.providers.base import (
     ProviderError,
     ToolCall,
     Usage,
+    image_tokens,
 )
 
 MOCK_MODELS = (ModelInfo("mock-fast", "Mock Fast"), ModelInfo("mock-smart", "Mock Smart"))
@@ -77,6 +83,25 @@ def _count_words(text: str) -> int:
     return len(text.split())
 
 
+def _usage(req: ChatRequest, reply: str) -> Usage:
+    return Usage(
+        input_tokens=sum(_count_words(m.content) for m in req.messages)
+        + sum(image_tokens(i) for m in req.messages for i in m.images),
+        output_tokens=_count_words(reply),
+    )
+
+
+def seen_pictures(req: ChatRequest) -> str:
+    """The pictures this request carries, described (empty when there are none)."""
+    from app.services.images import image_size
+
+    seen = []
+    for img in (i for m in req.messages for i in m.images):
+        size = image_size(base64.b64decode(img.data_b64[:87_384] or ""), img.media_type)
+        seen.append(f"{img.media_type} {size[0]}x{size[1]}" if size else img.media_type)
+    return f"\n[saw {len(seen)} pictures: {', '.join(seen)}]" if seen else ""
+
+
 def _scripted_tools(req: ChatRequest) -> ChatResult | None:
     first = next((own_text(m.content) for m in req.messages if m.role == "user"), "")
     match = _TOOLS_RE.search(first)
@@ -92,7 +117,9 @@ def _scripted_tools(req: ChatRequest) -> ChatResult | None:
         return ChatResult(text="", tool_calls=(ToolCall(f"mock_{turn}", name, args),))
     results = [m.content for m in req.messages if m.role == "tool"]
     return ChatResult(
-        text="Mock done. Last tool result:\n" + (results[-1] if results else "(none)")
+        text="Mock done. Last tool result:\n"
+        + (results[-1] if results else "(none)")
+        + seen_pictures(req)
     )
 
 
@@ -163,17 +190,14 @@ class MockProvider:
                 return scripted
         tools = _scripted_tools(req)
         if tools is not None:
-            return tools
+            return replace(tools, usage=_usage(req, tools.text))
         call = _directed_tool_call(req, text)
         reply = f"Echo: {_TOOL_RE.sub('', text).replace('[[mock:slow]]', '').strip()}"
-        usage = Usage(
-            input_tokens=sum(_count_words(m.content) for m in req.messages),
-            output_tokens=_count_words(reply),
-        )
+        reply += seen_pictures(req)
         return ChatResult(
             text=reply,
             tool_calls=(call,) if call else (),
-            usage=usage,
+            usage=_usage(req, reply),
             stop_reason="tool_use" if call else "end_turn",
             model=req.model,
         )

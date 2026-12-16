@@ -27292,7 +27292,10 @@
           "200": {
             "content": {
               "application/pdf": {},
-              "image/png": {}
+              "image/gif": {},
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
             },
             "description": "Successful Response"
           },
@@ -27307,7 +27310,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "A screenshot or PDF from the workspace",
+        "summary": "A picture or PDF from the workspace",
         "tags": [
           "workspaces"
         ]
