@@ -371,3 +371,19 @@ Realtime: `video.render_updated` `{render_id, project_id, status, step}` on ever
 The `render` service (internal only, port 8100, no auth: only the backend and worker can reach
 it) has `POST /v1/probe`, `/v1/voice` (trim silence at both ends) and `/v1/render` (EDL JSON →
 MP4 + poster), all with paths relative to `MEDIA_ROOT`.
+
+## Endpoints — artifacts (2026-12-16)
+
+Pages agents and the chat make for the owner, every version kept. All under `/api/v1/artifacts`;
+POST needs CSRF.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `?archived&task_id&conversation_id` | `ArtifactOut[]` with their versions (no content), newest change first; with `task_id` (and its subtasks) or `conversation_id` archived ones are included |
+| GET | `/{id}` | `ArtifactOut` |
+| GET | `/{id}/versions/{n}` | `ArtifactVersionOut` with the content (untrusted: never put html or svg into the page's DOM) |
+| GET | `/{id}/versions/{n}/view` | The version as a document for `<iframe sandbox="allow-scripts">`: strict CSP (no network, `sandbox allow-scripts`, `frame-ancestors 'self'`) |
+| POST | `/{id}/archive`, `/{id}/restore` | `ArtifactOut` |
+
+Realtime: `artifact.created`, `artifact.updated`, `artifact.archived`, `artifact.restored`
+`{artifact_id, version, archived, conversation_id, message_id}`.

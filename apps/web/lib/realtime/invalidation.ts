@@ -2,6 +2,7 @@ import type { EventEnvelope } from "@moloko/shared-types";
 import type { QueryKey } from "@tanstack/react-query";
 
 import { agentKeys, systemStateKey, taskKeys } from "@/lib/api/agents";
+import { artifactKeys } from "@/lib/api/artifacts";
 import { chatKeys } from "@/lib/api/chat";
 import { chessKeys } from "@/lib/api/chess";
 import { costKeys } from "@/lib/api/costs";
@@ -60,6 +61,8 @@ export function staleFilter(e: EventEnvelope): StaleFilter | null {
     // Render progress and project changes (also from the video agent and other devices).
     prefixes.push(videoKeys.projects, videoKeys.lists);
   }
+  // A page made or changed by an agent or the chat: the lists, the cards and the viewer.
+  if (type.startsWith("artifact.")) prefixes.push(artifactKeys.all);
   if (type.startsWith("chess.")) prefixes.push(chessKeys.all);
   if (type.startsWith("approval.")) {
     // The approvals page's REST list (answered requests) and the task's tool calls.

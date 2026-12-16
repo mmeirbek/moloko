@@ -215,6 +215,11 @@ export type PlannerHabitIcon = Schemas["HabitOut"]["icon"];
 export type RecurrenceIn = Schemas["RecurrenceIn"];
 export type RecurrenceOut = Schemas["RecurrenceOut"];
 
+// Artifacts: pages agents and the chat make for the owner
+export type ArtifactOut = Schemas["ArtifactOut"];
+export type ArtifactVersionInfo = Schemas["ArtifactVersionInfo"];
+export type ArtifactVersionOut = Schemas["ArtifactVersionOut"];
+
 // Video studio (#68)
 export type VideoScene = Schemas["Scene"];
 export type VideoProjectCreate = Schemas["ProjectCreate"];

@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
+import { AppWindow, Building2, CalendarDays, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
 
 type LabelKey =
   | "chat"
@@ -6,6 +6,7 @@ type LabelKey =
   | "tasks"
   | "schedules"
   | "videos"
+  | "artifacts"
   | "chess"
   | "approvals"
   | "search"
@@ -35,6 +36,7 @@ const AGENT_OFFICE: NavItem = {
   match: "/office",
   icon: Building2,
 };
+const ARTIFACTS: NavItem = { href: "/artifacts", labelKey: "artifacts", icon: AppWindow };
 const SCHEDULES: NavItem = { href: "/schedules", labelKey: "schedules", icon: CalendarDays };
 const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Settings };
 
@@ -48,6 +50,6 @@ export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Sear
 // the owner's chats and tasks fill the rest (features/work). On the phone: tiles of the
 // «Работа» sheet. The schedule is its own section again (#128, owner: «надо отделить его от
 // офиса для агентов»); integrations, theme and language are sections of the settings.
-export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, CHESS, VIDEOS, SETTINGS];
+export const SECTIONS: NavItem[] = [AGENT_OFFICE, SCHEDULES, ARTIFACTS, CHESS, VIDEOS, SETTINGS];
 /** The desktop sidebar has the settings once, as the gear next to the owner's name. */
 export const SIDEBAR_SECTIONS: NavItem[] = SECTIONS.filter((s) => s !== SETTINGS);

@@ -31,6 +31,7 @@ import { handOff } from "@/lib/api/runs";
 import { useDocumentTitle } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
+import { MadeHere } from "@/features/artifacts/artifact-card";
 import { RunProcess } from "@/features/tasks/task-process";
 
 import { useAnswerFeedback } from "./answer-feedback";
@@ -202,6 +203,7 @@ function AssistantMessage() {
           </div>
         )}
         {cancelled && <p className="text-xs text-muted-foreground">{t("stopped")}</p>}
+        {message && !failed && <MadeHere filter={{ conversationId: message.conversation_id }} messageId={message.id} />}
         {message?.status === "completed" && <AnswerActions message={message} />}
         {message && !failed && <MemoryUsedPanel message={message} open={usedOpen} onOpenChange={setUsedOpen} focus={focus} />}
       </div>

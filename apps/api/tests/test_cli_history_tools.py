@@ -38,7 +38,11 @@ async def test_a_claude_code_task_reads_an_earlier_task_without_github(
         assert "git" not in body  # GitHub is not connected: no git proxy
         key = body["mcp"]["key"]
         listed = (await mcp(app, key, "tools/list")).json()["result"]["tools"]
-        assert {t["name"] for t in listed} == {"work_search", "work_read"}
+        assert {t["name"] for t in listed} == set(agent_github.HISTORY)
+        # An artifact made over the task MCP belongs to this task.
+        page = {"title": "Отчёт", "kind": "markdown", "content": "# Отчёт"}
+        made = await mcp(app, key, "tools/call", {"name": "artifact_create", "arguments": page})
+        assert not made.json()["result"]["isError"], made.json()
         args = {"task_id": state["first"]}
         read = await mcp(app, key, "tools/call", {"name": "work_read", "arguments": args})
         result = read.json()["result"]
@@ -80,7 +84,9 @@ async def test_a_claude_code_task_reads_an_earlier_task_without_github(
         second = (await run_agent(client, agent["id"], f"Прочти задачу {first}")).json()
         await drain(app, app.state.queue)
         task = (await client.get(f"/api/v1/tasks/{second['task']['id']}")).json()["task"]
+        made_here = await client.get("/api/v1/artifacts", params={"task_id": task["id"]})
     assert task["status"] == "completed", task
+    assert [a["title"] for a in made_here.json()] == ["Отчёт"]
     assert "work_read" in runs[1]["prompt"]
     async with app.state.db.sessionmaker() as db:
         calls = (
@@ -89,6 +95,7 @@ async def test_a_claude_code_task_reads_an_earlier_task_without_github(
             )
         ).scalars()
         assert sorted((c.tool_name, c.status) for c in calls) == [
+            ("artifact_create", "succeeded"),
             ("work_read", "failed"),  # the record that is not there
             ("work_read", "succeeded"),
         ]

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Paperclip, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
+import { MadeHere } from "@/features/artifacts/artifact-card";
 import { ChatActions } from "@/features/chat/chat-actions";
 import { ChatFrame } from "@/features/chat/chat-frame";
 import { MarkdownBody } from "@/features/chat/markdown";
@@ -282,6 +283,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
           <AgentAnswer task={task} label={mainIsOrchestrator ? tChat("orchestratorLabel") : undefined} testId="task-main-turn">
             <TaskProcess task={task} subtasks={subtasks} events={events.data} />
             {task.result && <AnswerText task={task} />}
+            <MadeHere filter={{ taskId: task.id }} />
             {!ACTIVE_TASK.has(task.status) && <TaskOutcome task={task} parts={subtasks} />}
             {task.status === "failed" && (
               <section role="alert" className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">

@@ -26,13 +26,14 @@ from app.outreach import telegram_chat
 from app.planner import chat_tools as planner_tools
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, ToolCall, Usage
+from app.services import chat_artifacts
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
 from tests.prompt_helpers import data_of
 from tests.test_chat_api import new_chat, send
 from tests.test_chat_memory import make_owner
 from tests.test_memory import remember
 
-PLANNER = [t.name for t in planner_tools.SPECS]
+PLANNER = [t.name for t in planner_tools.SPECS] + [t.name for t in chat_artifacts.SPECS]
 TOOLS = {
     "chat_memory_tools": True,
     "memory_learn_enabled": True,
@@ -125,7 +126,9 @@ async def test_correct_in_the_stream_then_undo(app_factory: AppFactory, model: M
 
         # The step after the call saw the call and its result; both steps form one answer.
         first, second = model.chat
-        assert {t.name for t in first.tools} == set(chat_tools.SPECS) | planner_tools.NAMES
+        assert {t.name for t in first.tools} == set(
+            chat_tools.SPECS
+        ) | planner_tools.NAMES | chat_artifacts.NAMES
         assert 'n="1"' in data_of(first) and "memory_correct" in (first.system or "")
         assert second.messages[-2].tool_calls[0].name == "memory_correct"
         assert tool_results(second)[0].startswith("Corrected")
@@ -295,7 +298,9 @@ async def test_learning_off_means_search_only_and_no_old_quotes(
             calls(("memory_remember", save)) if req.messages[-1].role == "user" else None
         )
         await say(app, client, chat, "so what do you think?")
-        assert {t.name for t in model.chat[-2].tools} == set(chat_tools.SPECS) | planner_tools.NAMES
+        assert {t.name for t in model.chat[-2].tools} == set(
+            chat_tools.SPECS
+        ) | planner_tools.NAMES | chat_artifacts.NAMES
         assert "not the owner's words" in tool_results(model.chat[-1])[0]
         assert await facts(client) == []
 

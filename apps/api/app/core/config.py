@@ -416,6 +416,8 @@ class Settings(BaseSettings):
     # --- Tools (spec 15) ----------------------------------------------------------
     tool_timeout_seconds: float = Field(60.0, gt=0, le=3600)
     tool_output_max_chars: int = Field(20_000, ge=500, le=500_000)
+    # The largest artifact version (its UTF-8 bytes) an agent or the chat may save.
+    artifact_max_bytes: int = Field(1_000_000, ge=1_000, le=20_000_000)
 
     # --- Sandbox (spec 16). The worker talks to the sandbox runner; only the runner
     # talks to Docker. Unset SANDBOX_URL = the terminal tool is unavailable.
