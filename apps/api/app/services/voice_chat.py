@@ -160,6 +160,7 @@ async def speak_first(
         provider_kind=chosen.provider_kind,
         model=chosen.model,
         initiative=kind,
+        generator=streams.process,
         created_at=now,
         memory_used=built.used(),
     )

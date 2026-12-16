@@ -91,9 +91,12 @@ async def startup(ctx: dict[str, Any]) -> None:
         gateway=gateway,
         executor=build_executor(db, gateway, settings, queue),
         # Telegram answers are chat answers written here (outreach/telegram_chat.py).
-        chat_streams=ChatStreamManager(db.sessionmaker, gateway),
+        chat_streams=ChatStreamManager(db.sessionmaker, gateway, process="worker"),
     )
     await recover(db.sessionmaker, queue)
+    failed = await ctx["chat_streams"].recover_after_restart()
+    if failed:
+        logger.warning("interrupted_generations_marked_failed", extra={"count": failed})
     from app.videos.pipeline import recover_renders
 
     await recover_renders(db.sessionmaker, queue)

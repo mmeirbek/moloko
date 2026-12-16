@@ -95,6 +95,10 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
     # Voice mode: moloko spoke first, not in answer to a question — "greet" when the
     # conversation opened, "nudge" after the owner stayed silent; NULL = an ordinary message.
     initiative: Mapped[str | None] = mapped_column(String(16))
+    # Which process writes a streaming answer ("api" or "worker" — Telegram answers): each
+    # one's startup marks only its own leftovers interrupted, never the other's live answer.
+    # NULL = rows from before 0054 (the API's).
+    generator: Mapped[str | None] = mapped_column(String(16))
     completed_at: Mapped[datetime | None]
 
 
