@@ -120,9 +120,11 @@ bk -- -c "[ \$(stat -c %i /backups/daily/$media) = \$(stat -c %i /backups/daily/
 ok "media: $media2 (a link to $media)"
 
 step "Pre-deploy copies go to predeploy/ with their own rotation; the dailies and status stay"
+# shellcheck disable=SC2012  # our own file names (moloko-<date>.dump …)
 daily_before="$(ls "$WORK/backups/daily" | sort)"
 status_before="$(cat "$WORK/backups/status.json")"
 for _ in 1 2 3; do sleep 1; bk -e BACKUP_KEEP_PREDEPLOY=2 -- -c 'sh /scripts/backup.sh predeploy' > /dev/null; done
+# shellcheck disable=SC2012  # as above
 [[ "$(ls "$WORK/backups/daily" | sort)" == "$daily_before" ]] || fail "a pre-deploy copy changed daily/"
 [[ "$(cat "$WORK/backups/status.json")" == "$status_before" ]] || fail "a pre-deploy copy changed status.json"
 kept=("$WORK"/backups/predeploy/moloko-*.dump)
@@ -138,7 +140,7 @@ ok "no_repository reported"
 step "Init (twice: the second run keeps the repository)"
 bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh init'
 [[ -f "$WORK/disk/config" ]] || fail "no repository created on the disk"
-bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh init' | grep -q "already exists" || fail "second init should keep it"
+grep -q "already exists" < <(bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh init') || fail "second init should keep it"
 ok "repository created; init is idempotent"
 
 step "Off-site backup → status, then nothing pending"
@@ -169,6 +171,7 @@ second="$(json offsite-last.json 'd["snapshot"]')"
 # fewer than OFFSITE_KEEP_DAILY days exist — the middle one must be gone.
 [[ "$(json offsite-last.json 'd["snapshots"]')" == "2" ]] || fail "retention: $(cat "$WORK/backups/offsite-last.json")"
 bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh snapshots' > "$WORK/snapshots.txt"
+# shellcheck disable=SC2015  # any of the three false → fail, as meant
 grep -q "$first" "$WORK/snapshots.txt" && grep -q "$second" "$WORK/snapshots.txt" \
   && ! grep -q "$middle" "$WORK/snapshots.txt" || fail "retention kept the wrong copies: $(cat "$WORK/snapshots.txt")"
 ok "kept $first (oldest) and $second (newest), pruned $middle"
@@ -182,9 +185,9 @@ step "Restore drill from the off-site copy into a scratch database"
 bk "${DISK[@]}" -- -c 'sh /scripts/offsite.sh drill'
 [[ "$(json offsite-drill.json 'd["ok"], d["snapshot"], d["same_as_local"]')" == "(True, '$second', True)" ]] \
   || fail "drill: $(cat "$WORK/backups/offsite-drill.json")"
-json offsite-drill.json 'd["detail"]' | grep -q "users=1" || fail "drill did not count the owner"
-docker exec "$PG" psql -At -U moloko -d postgres -c "SELECT count(*) FROM pg_database WHERE datname = 'moloko_offsite_check'" \
-  | grep -qx 0 || fail "the scratch database was not dropped"
+grep -q "users=1" <<<"$(json offsite-drill.json 'd["detail"]')" || fail "drill did not count the owner"
+[[ "$(docker exec "$PG" psql -At -U moloko -d postgres -c "SELECT count(*) FROM pg_database WHERE datname = 'moloko_offsite_check'")" == 0 ]] \
+  || fail "the scratch database was not dropped"
 bk "${DISK[@]}" -- -c '[ ! -e /cache/drill ]' || fail "the restored files were left in the cache"
 ok "drill ok: $(json offsite-drill.json 'd["detail"]')"
 
@@ -197,7 +200,7 @@ media="$(json status.json 'd["media"]')"
 for f in "$db" "$files" "$media"; do  # the local copies are root's, owner-only: compare in a container
   bk -v "$WORK/restore:/restore:ro" -- -c "cmp -s /restore/backups/daily/$f /backups/daily/$f" || fail "the restored $f differs"
 done
-tar -tzf "$WORK/restore/backups/daily/$files" | grep -q "workspaces/task-1/notes.txt" || fail "workspace file missing"
+grep -q "workspaces/task-1/notes.txt" < <(tar -tzf "$WORK/restore/backups/daily/$files") || fail "workspace file missing"
 ok "restored files are byte-identical to the local backup"
 
 step "Due: fresh check/drill are not repeated; an old one is"
@@ -213,6 +216,7 @@ ok "due logic ok"
 step "loop.sh: one round on a fresh server = local backup, off-site copy, check, drill"
 # A stand-in `sleep` first on PATH: skips the start delay, ends the loop at its hourly sleep.
 # (In /cache: the /tmp tmpfs is noexec. `; true` keeps loop.sh a child: PID 1 ignores kills.)
+# shellcheck disable=SC2016  # expanded inside the backup container
 LOOP='mkdir -p /cache/bin && printf "#!/bin/sh\n[ \"\$1\" = 60 ] && exit 0\nkill -9 \$PPID\n" > /cache/bin/sleep && chmod +x /cache/bin/sleep && PATH=/cache/bin:$PATH sh /scripts/loop.sh; rm -rf /cache/bin; true'
 loop_round() { # one round of loop.sh; fails the test if it does not end within 5 minutes
   BK_BACKUPS="$WORK/loop" bk -d --name "$ID-loop" "${DISK[@]}" "$@" -- -c "$LOOP" > /dev/null
@@ -232,6 +236,7 @@ done
 at="$(lj status.json 'd["at"]')"
 loop_round -e BACKUP_HOUR=0
 [[ "$(lj status.json 'd["at"]')" == "$at" ]] || fail "loop: a second backup on the same day"
+# shellcheck disable=SC2016  # expanded inside the backup container
 BK_BACKUPS="$WORK/loop" bk -- -c 'touch -d "$(date -u -d @$(( $(date -u +%s) - 86400 )) "+%Y-%m-%d %H:%M:%S")" /backups/status.json'
 sleep 1
 loop_round -e BACKUP_HOUR=0
@@ -264,6 +269,7 @@ for f in "$WORK"/backups/*.json; do
   python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$f" || fail "invalid JSON: $f"
   if grep -q -e "$PASSWORD" -e pg-test-secret "$f"; then fail "secret leaked into $f"; fi
 done
-ok "$(ls "$WORK"/backups/*.json | wc -l | tr -d ' ') status files clean"
+status_files=("$WORK"/backups/*.json)
+ok "${#status_files[@]} status files clean"
 
 printf '\n\033[32mAll off-site tests passed.\033[0m\n'

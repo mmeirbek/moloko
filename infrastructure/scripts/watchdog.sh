@@ -60,7 +60,7 @@ for svc in $unhealthy; do
     docker compose restart "$svc" >/dev/null 2>&1 || log "$svc: restart failed"
   fi
 done
-printf '%s\n' $unhealthy >"$seen"
+printf '%s\n' "$unhealthy" >"$seen"
 
 # --- the site as a whole ---------------------------------------------------------------------
 port="$(grep -E '^HTTP_PORT=' .env 2>/dev/null | cut -d= -f2-)"; port="${port:-8080}"

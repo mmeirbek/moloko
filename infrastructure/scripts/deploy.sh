@@ -70,7 +70,7 @@ fi
 
 # --- 3. backup before an update -------------------------------------------------------------
 predeploy_backup=""
-if [[ "$first_install" == "0" && "${NO_BACKUP:-0}" != "1" ]] && docker compose ps --status running -q backup 2>/dev/null | grep -q .; then
+if [[ "$first_install" == "0" && "${NO_BACKUP:-0}" != "1" ]] && grep -q . < <(docker compose ps --status running -q backup 2>/dev/null); then
   say "Резервная копия перед обновлением"
   out="$(infrastructure/scripts/backup-now.sh --predeploy)" || fail "Копия не удалась — обновление остановлено (данные не тронуты)."
   echo "$out"
@@ -219,7 +219,7 @@ if [[ "$owner" == *no* ]]; then
   echo "    docker compose exec backend python -m app.cli create-owner --username <имя> --display-name \"<Ваше имя>\""
 fi
 if command -v tailscale >/dev/null; then
-  if ! tailscale serve status 2>/dev/null | grep -q "127.0.0.1:$port"; then
+  if ! grep -q "127.0.0.1:$port" < <(tailscale serve status 2>/dev/null); then
     todo=1
     echo "• Откройте доступ через Tailscale (только в вашей сети):"
     echo "    sudo tailscale serve --bg $port"

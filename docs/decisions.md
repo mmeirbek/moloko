@@ -1933,3 +1933,4 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | caddy | 2.11.7-alpine | Apache-2.0 | Reverse proxy | 1 | 2026-10-31 |
 | python | 3.12.16-slim | PSF-2.0 | Backend runtime | 1 | 2026-10-31 |
 | node | 22.23.4-alpine | MIT | Frontend runtime | 1 | 2026-10-31 |
+| koalaman/shellcheck (CI only, run as a program) | v0.12.0 (image digest pinned in ci.yml) | GPL-3.0 (tool, not linked or shipped) | Lints infrastructure/scripts/*.sh in CI | — | 2026-12-16 |

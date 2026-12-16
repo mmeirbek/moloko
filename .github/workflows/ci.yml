@@ -24,6 +24,30 @@ jobs:
       - name: deploy.sh rolls back after new migrations (fake Docker)
         run: infrastructure/scripts/test-deploy.sh
 
+  shellcheck:
+    name: Shell scripts (shellcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: shellcheck infrastructure/scripts
+        run: >-
+          docker run --rm --network none -v "$PWD:/mnt:ro" -w /mnt
+          koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+          infrastructure/scripts/*.sh
+
+  # The images build in the jobs below, but nothing else starts them together: a missing
+  # setting in docker-compose.yml or a service that never gets healthy only showed up on deploy.
+  stack:
+    name: Stack boots (docker compose, offline mock provider)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build, start, wait until every service is healthy, create the owner
+        # The throwaway stack of e2e.sh (own .env, no keys, mock provider), without Playwright.
+        run: NO_TESTS=1 infrastructure/scripts/e2e.sh
+
   api:
     name: Backend (lint, types, tests)
     runs-on: ubuntu-24.04
