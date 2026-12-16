@@ -81,9 +81,12 @@ export type StreamHandlers = {
   onEmotion?: (mark: { at: number; emotion: string }) => void;
 };
 
+/** The chat's streams send a heartbeat every 15 s (app/api/sse.py); silence this long = a dead link. */
+const CHAT_STREAM_IDLE_MS = 40_000;
+
 async function consume(response: Response, handlers: StreamHandlers): Promise<void> {
   if (!response.body) return;
-  for await (const { event, data } of readSse(response.body)) {
+  for await (const { event, data } of readSse(response.body, { idleMs: CHAT_STREAM_IDLE_MS })) {
     const d = data as Record<string, unknown>;
     if (event === "message.created" && !d.user_message) {
       handlers.onInitiated?.(d.assistant_message as MessageOut);

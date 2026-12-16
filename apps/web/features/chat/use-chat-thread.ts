@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { taskKeys } from "@/lib/api/agents";
 import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, speakFirst as postSpeakFirst, type StreamHandlers } from "@/lib/api/chat";
 
+import { deltaBatch } from "./delta-batch";
 import { withOp } from "./memory-ops";
 import { streamEnd } from "./stream-end";
 
@@ -58,34 +59,42 @@ export function useChatThread(chatId: string) {
     [queryClient, chatId],
   );
 
+  /** Handlers for one stream of an answer; `stop()` when it ends (its waiting tokens go). */
   const handlers = useCallback(
-    (assistantId: () => string | null) => ({
-      onSnapshot: (text: string) =>
-        patch((ms) => ms.map((m) => (m.id === assistantId() ? { ...m, content: text } : m))),
-      onDelta: (text: string) =>
-        patch((ms) =>
-          ms.map((m) => (m.id === assistantId() ? { ...m, content: m.content + text } : m)),
-        ),
-      onMemoryOp: (op: MemoryOpOut) =>
-        patch((ms) => ms.map((m) => (m.id === assistantId() ? withOp(m, op) : m))),
-      onFinished: (message: MessageOut) => {
-        patch((ms) => ms.map((m) => (m.id === message.id ? message : m)));
-        void queryClient.invalidateQueries({ queryKey: chatKeys.list });
-      },
-      // Work for the agents: the chat's answer goes away, the question links to their run.
-      onHandedOff: ({ message_id, run_id }: { message_id: string; run_id: string | null }) => {
-        patch((ms) => {
-          const at = ms.findIndex((m) => m.id === message_id);
-          const question = [...ms.slice(0, Math.max(at, 0))].reverse().find((m) => m.role === "user");
-          return ms
-            .filter((m) => m.id !== message_id)
-            .map((m) => (m.id === question?.id && run_id ? { ...m, agent_run_id: run_id } : m));
-        });
-        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-        void queryClient.invalidateQueries({ queryKey: chatKeys.list });
-        void queryClient.invalidateQueries({ queryKey: taskKeys.all });
-      },
-    }),
+    (assistantId: () => string | null): StreamHandlers & { stop: () => void } => {
+      const tokens = deltaBatch((text) =>
+        patch((ms) => ms.map((m) => (m.id === assistantId() ? { ...m, content: m.content + text } : m))),
+      );
+      return {
+        stop: tokens.drop,
+        onSnapshot: (text: string) => {
+          tokens.drop();
+          patch((ms) => ms.map((m) => (m.id === assistantId() ? { ...m, content: text } : m)));
+        },
+        onDelta: tokens.push,
+        onMemoryOp: (op: MemoryOpOut) =>
+          patch((ms) => ms.map((m) => (m.id === assistantId() ? withOp(m, op) : m))),
+        onFinished: (message: MessageOut) => {
+          tokens.drop();
+          patch((ms) => ms.map((m) => (m.id === message.id ? message : m)));
+          void queryClient.invalidateQueries({ queryKey: chatKeys.list });
+        },
+        // Work for the agents: the chat's answer goes away, the question links to their run.
+        onHandedOff: ({ message_id, run_id }: { message_id: string; run_id: string | null }) => {
+          tokens.drop();
+          patch((ms) => {
+            const at = ms.findIndex((m) => m.id === message_id);
+            const question = [...ms.slice(0, Math.max(at, 0))].reverse().find((m) => m.role === "user");
+            return ms
+              .filter((m) => m.id !== message_id)
+              .map((m) => (m.id === question?.id && run_id ? { ...m, agent_run_id: run_id } : m));
+          });
+          void queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+          void queryClient.invalidateQueries({ queryKey: chatKeys.list });
+          void queryClient.invalidateQueries({ queryKey: taskKeys.all });
+        },
+      };
+    },
     [patch, queryClient, chatId],
   );
 
@@ -119,9 +128,13 @@ export function useChatThread(chatId: string) {
     controllers.current.add(controller);
     const id = running.id;
     let open = true;
-    attachStream(chatId, id, noticeEnd(handlers(() => id), () => (open = false)), controller.signal)
+    const answer = handlers(() => id);
+    attachStream(chatId, id, noticeEnd(answer, () => (open = false)), controller.signal)
       .then(() => null, (error: unknown) => error)
-      .then((error) => streamEnd(error, true, open) === "dropped" && detach(id))
+      .then((error) => {
+        answer.stop();
+        if (streamEnd(error, true, open) === "dropped") detach(id);
+      })
       .finally(() => controllers.current.delete(controller));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running?.id, chatId, query.dataUpdatedAt]);
@@ -145,6 +158,7 @@ export function useChatThread(chatId: string) {
       let failure: unknown = null;
       const controller = new AbortController();
       controllers.current.add(controller);
+      const answer = handlers(() => assistantId);
       try {
         await sendMessage(
           chatId,
@@ -170,7 +184,7 @@ export function useChatThread(chatId: string) {
               attached.current = assistant.id; // we are already streaming it
               patch((ms) => [...ms, user, assistant]);
             },
-            ...noticeEnd(handlers(() => assistantId), () => (open = false)),
+            ...noticeEnd(answer, () => (open = false)),
             onEmotion: voice?.onEmotion,
           },
           controller.signal,
@@ -178,6 +192,7 @@ export function useChatThread(chatId: string) {
       } catch (error) {
         failure = error;
       } finally {
+        answer.stop();
         controllers.current.delete(controller);
       }
       const end = streamEnd(failure, accepted, open);
@@ -204,6 +219,7 @@ export function useChatThread(chatId: string) {
       let failure: unknown = null;
       const controller = new AbortController();
       controllers.current.add(controller);
+      const answer = handlers(() => assistantId);
       try {
         await postSpeakFirst(
           chatId,
@@ -217,7 +233,7 @@ export function useChatThread(chatId: string) {
               attached.current = assistant.id;
               patch((ms) => [...ms, assistant]);
             },
-            ...noticeEnd(handlers(() => assistantId), () => (open = false)),
+            ...noticeEnd(answer, () => (open = false)),
             onEmotion: voice.onEmotion,
           },
           controller.signal,
@@ -225,6 +241,7 @@ export function useChatThread(chatId: string) {
       } catch (error) {
         failure = error;
       } finally {
+        answer.stop();
         controllers.current.delete(controller);
       }
       const end = streamEnd(failure, accepted, open);
