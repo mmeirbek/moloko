@@ -126,7 +126,9 @@ async def test_correct_in_the_stream_then_undo(app_factory: AppFactory, model: M
 
         # The step after the call saw the call and its result; both steps form one answer.
         first, second = model.chat
-        assert {t.name for t in first.tools} == set(chat_tools.SPECS) | planner_tools.NAMES
+        assert {t.name for t in first.tools} == set(
+            chat_tools.SPECS
+        ) | planner_tools.NAMES | chat_artifacts.NAMES
         assert 'n="1"' in data_of(first) and "memory_correct" in (first.system or "")
         assert second.messages[-2].tool_calls[0].name == "memory_correct"
         assert tool_results(second)[0].startswith("Corrected")
@@ -296,7 +298,9 @@ async def test_learning_off_means_search_only_and_no_old_quotes(
             calls(("memory_remember", save)) if req.messages[-1].role == "user" else None
         )
         await say(app, client, chat, "so what do you think?")
-        assert {t.name for t in model.chat[-2].tools} == set(chat_tools.SPECS) | planner_tools.NAMES
+        assert {t.name for t in model.chat[-2].tools} == set(
+            chat_tools.SPECS
+        ) | planner_tools.NAMES | chat_artifacts.NAMES
         assert "not the owner's words" in tool_results(model.chat[-1])[0]
         assert await facts(client) == []
 
