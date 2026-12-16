@@ -49,6 +49,7 @@ swapped=0
 start() { if [[ "${NO_START:-0}" == 1 ]]; then echo "moloko is left stopped (NO_START=1)."; else compose up -d; fi; }
 trap '[[ "$swapped" == 1 ]] || { echo "Restore failed: the current data is unchanged." >&2; start; }' EXIT
 psql_admin() { # SQL on stdin, run against the maintenance database; :db = the app's database
+  # shellcheck disable=SC2016  # expanded by the shell inside the postgres container
   compose exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -v db="$POSTGRES_DB"'
 }
 # Restore into a fresh database first, so the result is exactly the backup (no tables left
@@ -60,6 +61,7 @@ SET client_min_messages TO warning;
 DROP DATABASE IF EXISTS :"restoring";
 CREATE DATABASE :"restoring";
 SQL
+# shellcheck disable=SC2016  # expanded by the shell inside the postgres container
 as_root -v "$DUMP:/restore.dump:ro" "$HELPER" cat /restore.dump \
   | compose exec -T postgres sh -c 'pg_restore --no-owner -U "$POSTGRES_USER" -d "${POSTGRES_DB}_restoring"'
 psql_admin <<'SQL'

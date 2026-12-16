@@ -9,6 +9,11 @@ echo "=== repository rules ==="
 python3 infrastructure/scripts/check-file-size.py
 infrastructure/scripts/test-deploy.sh
 
+echo "=== shell scripts ==="
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$ROOT:/mnt:ro" -w /mnt \
+  koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 \
+  infrastructure/scripts/*.sh
+
 echo "=== backend ==="
 infrastructure/scripts/test-api.sh
 

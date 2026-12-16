@@ -136,6 +136,8 @@ Each rule exists because breaking it broke something, or would break an invarian
   imports the routers; `models` and `repositories` import nothing above them; `core` depends on
   nothing above it. If you need a lower layer to call a higher one, move the shared logic down.
 - **Web** (`eslint`): no import cycles; `fetch` only inside `lib/api`.
+- **Shell scripts** (`shellcheck`, pinned in `ci.yml`) over `infrastructure/scripts/*.sh`. Fix the
+  finding; disable one only inline, with the reason on the same line.
 
 ## Read before changing an area
 

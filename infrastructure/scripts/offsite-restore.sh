@@ -17,6 +17,7 @@ ENV_ARGS=()
 [[ -n "${MOLOKO_ENV_FILE:-}" ]] && ENV_ARGS=(--env-file "$MOLOKO_ENV_FILE")
 compose() { docker compose ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} "$@"; }
 fail() { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
+first() { local f; for f in "$@"; do [[ -e "$f" ]] && { echo "$f"; return 0; }; done; return 0; }  # the first existing file of a glob, or nothing
 # A one-off backup container (built if needed); works whether or not moloko is running.
 # stdin from /dev/null: it must not swallow what you type for restore.sh's question.
 offsite() { compose run --rm --no-deps -T "$@" < /dev/null; }
@@ -47,9 +48,9 @@ if [[ "$target" == "--replace" ]]; then
   trap 'rm -rf "$staging"' EXIT
   echo "Скачиваю и расшифровываю копию ${id}…"
   restore_into "$staging"
-  dump="$(ls -1 "$staging"/backups/daily/moloko-*.dump 2> /dev/null | head -n 1 || true)"
-  files="$(ls -1 "$staging"/backups/daily/workspaces-*.tar.gz 2> /dev/null | head -n 1 || true)"
-  media="$(ls -1 "$staging"/backups/daily/media-*.tar 2> /dev/null | head -n 1 || true)"
+  dump="$(first "$staging"/backups/daily/moloko-*.dump)"
+  files="$(first "$staging"/backups/daily/workspaces-*.tar.gz)"
+  media="$(first "$staging"/backups/daily/media-*.tar)"
   [[ -n "$dump" ]] || fail "В копии нет дампа базы."
   # restore.sh takes the media archive third: without a workspace archive it has none.
   infrastructure/scripts/restore.sh "$dump" ${files:+"$files"} ${files:+${media:+"$media"}}
