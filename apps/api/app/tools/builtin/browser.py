@@ -29,6 +29,7 @@ from app.tools.builtin.web import check_url, html_to_text
 
 REFUSED_MARK = "moloko egress:"
 TEXT_LIMIT = 12_000
+_SAVED = re.compile(r"^Screenshot saved: (screenshots/[\w.-]{1,120}\.png)$", re.M)
 
 
 def screenshot_name(url: str, now: datetime | None = None) -> str:
@@ -42,8 +43,9 @@ class BrowserScreenshot(BaseTool):
     title = "Open a web page (browser)"
     description = (
         "Open a public web page in a real (headless) browser, including pages that need "
-        "JavaScript. Saves a screenshot to screenshots/ in your workspace and returns the "
-        "page's title and text."
+        "JavaScript. Saves a screenshot to screenshots/ in your workspace, attaches it as an "
+        "image and returns the page's title and text. To show it to the owner, put "
+        "![what it shows](screenshots/...png) in your answer."
     )
     group = "web"
     category = ToolCategory.SENSITIVE
@@ -69,6 +71,11 @@ class BrowserScreenshot(BaseTool):
                 "site's scripts); a screenshot is saved in the workspace."
             ),
         )
+
+    def pictures(self, args: dict[str, Any], output: str) -> list[str]:
+        # The tool's own first lines (the page text comes after them).
+        shot = _SAVED.search(output.split("\n\n", 1)[0])
+        return [shot.group(1)] if shot else []
 
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput:
         assert ctx.sandbox is not None

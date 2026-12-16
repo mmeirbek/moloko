@@ -14,6 +14,7 @@ from app.providers.base import (
     ChatChunk,
     ChatRequest,
     ChatResult,
+    ImagePart,
     ModelInfo,
     ProviderError,
     ToolCall,
@@ -37,9 +38,16 @@ def _messages(req: ChatRequest) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if req.system:
         out.append({"role": "system", "content": req.system})
+    shown: list[ImagePart] = []  # pictures from the tool results just above
     for m in req.messages:
+        if m.role != "tool" and shown:
+            out.append(_user(_SHOWN_BY_TOOLS, tuple(shown)))
+            shown = []
         if m.role == "tool":
+            # A tool message takes text only: its pictures follow all the results of the
+            # turn (the results must stay together) as one user message.
             out.append({"role": "tool", "tool_call_id": m.tool_call_id, "content": m.content})
+            shown += m.images
         elif m.role == "assistant" and m.tool_calls:
             out.append(
                 {
@@ -56,26 +64,31 @@ def _messages(req: ChatRequest) -> list[dict[str, Any]]:
                 }
             )
         elif m.role == "user" and m.images:
-            out.append(
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": m.content},
-                        *(
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:{img.media_type};base64,{img.data_b64}"
-                                },
-                            }
-                            for img in m.images
-                        ),
-                    ],
-                }
-            )
+            out.append(_user(m.content, m.images))
         else:
             out.append({"role": m.role, "content": m.content})
+    if shown:
+        out.append(_user(_SHOWN_BY_TOOLS, tuple(shown)))
     return out
+
+
+_SHOWN_BY_TOOLS = "[The pictures the tool calls above showed]"
+
+
+def _user(text: str, images: tuple[ImagePart, ...]) -> dict[str, Any]:
+    return {
+        "role": "user",
+        "content": [
+            {"type": "text", "text": text},
+            *(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{img.media_type};base64,{img.data_b64}"},
+                }
+                for img in images
+            ),
+        ],
+    }
 
 
 def without_images(req: ChatRequest) -> ChatRequest:

@@ -75,9 +75,11 @@ class CatalogEntry:
 
 
 # Read-only look-ups of the office's own history (owner request: agents can always check
-# what was done). Every agent may use them without listing them in ``allowed_tools``; the
-# owner can still switch them off for everyone, or block them for one agent ("deny").
-ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read")
+# what was done), and a look at a picture in the agent's own folder (the owner asked that
+# agents see pictures; agents made before view_image existed do not list it). Every agent
+# may use them without listing them in ``allowed_tools``; the owner can still switch them
+# off for everyone, or block them for one agent ("deny").
+ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read", "view_image")
 
 OVERRIDE_REASON = "The owner wants to approve every use of this tool."
 FULL_ACCESS_ASKS_REASON = "The owner approves this action even under full access."

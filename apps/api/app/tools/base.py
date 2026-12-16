@@ -123,6 +123,12 @@ class BaseTool(ABC):
         (allowed hosts, limits). Defaults to ``describe``."""
         return self.describe(args)
 
+    def pictures(self, args: dict[str, Any], output: str) -> list[str]:
+        """Workspace pictures a successful call shows the model as images (read for each
+        request, like the owner's photos). Derived from the saved call, so a resumed run
+        sees them too."""
+        return []
+
     @abstractmethod
     async def run(self, ctx: ToolContext, args: dict[str, Any]) -> ToolOutput: ...
 

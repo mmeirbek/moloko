@@ -97,6 +97,7 @@ x-backend-env: &backend-env
   WORK_HISTORY_ITEMS: ${WORK_HISTORY_ITEMS:-10}
   WORK_HISTORY_CONTEXT_CHARS: ${WORK_HISTORY_CONTEXT_CHARS:-4000}
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
+  AGENT_TOOL_IMAGES: ${AGENT_TOOL_IMAGES:-4}
   # Voice: the local Whisper service (`stt`), else the OpenAI provider.
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
   # Search by meaning: the local embedding model (`embed`, profile "embed"), else the OpenAI

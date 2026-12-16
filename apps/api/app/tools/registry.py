@@ -24,6 +24,7 @@ from app.tools.builtin.github_api import API_TOOLS
 from app.tools.builtin.github_issues import ISSUE_TOOLS
 from app.tools.builtin.github_pulls import PULL_TOOLS
 from app.tools.builtin.memory import MEMORY_TOOLS
+from app.tools.builtin.pictures import PICTURE_TOOLS
 from app.tools.builtin.search import SEARCH_TOOLS
 from app.tools.builtin.team import TEAM_TOOLS
 from app.tools.builtin.terminal import TERMINAL_TOOLS
@@ -38,6 +39,7 @@ BUILTIN: dict[str, BaseTool] = {
     for t in (
         *FILE_TOOLS,
         *FILE_SEARCH_TOOLS,
+        *PICTURE_TOOLS,
         *TERMINAL_TOOLS,
         *WEB_TOOLS,
         *BROWSER_TOOLS,

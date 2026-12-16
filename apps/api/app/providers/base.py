@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -56,7 +57,7 @@ class ImagePart:
 class ChatMessage:
     role: Role
     content: str = ""
-    images: tuple[ImagePart, ...] = ()  # role="user": attached pictures
+    images: tuple[ImagePart, ...] = ()  # role="user": attached pictures; "tool": shown by it
     tool_calls: tuple[ToolCall, ...] = ()  # assistant asking to call tools
     tool_call_id: str | None = None  # role="tool": result for this call
     is_error: bool = False  # role="tool": the tool failed
@@ -109,16 +110,37 @@ class ChatResult:
 CHARS_PER_TOKEN = 4  # a conservative average for estimates (most models: 3.5 to 4.5)
 
 
+PIXELS_PER_IMAGE_TOKEN = 750  # Anthropic's published estimate; OpenAI's tiles cost less
+UNKNOWN_IMAGE_TOKENS = 1600  # a picture whose size cannot be read from its header
+
+
+def image_tokens(img: ImagePart) -> int:
+    """About what a picture costs as input tokens, from its size in its header."""
+    from app.services.images import image_size
+
+    try:
+        head = base64.b64decode(img.data_b64[:87_384])  # the first 64 KB
+    except ValueError:
+        return UNKNOWN_IMAGE_TOKENS
+    size = image_size(head, img.media_type)
+    if not size:
+        return UNKNOWN_IMAGE_TOKENS
+    return -(-size[0] * size[1] // PIXELS_PER_IMAGE_TOKEN)
+
+
 def worst_case_usage(req: ChatRequest) -> Usage:
     """The most a request is billed when its answer never arrives (stopped, timed out): its
-    text at about 4 characters a token (pictures not counted) and a whole ``max_tokens``
-    answer."""
+    text at about 4 characters a token, its pictures by their size, and a whole
+    ``max_tokens`` answer."""
     chars = len(req.system or "") + sum(
         len(m.content) + sum(len(json.dumps(c.arguments)) for c in m.tool_calls)
         for m in req.messages
     )
     chars += sum(len(t.description) + len(json.dumps(t.input_schema)) for t in req.tools)
-    return Usage(input_tokens=-(-chars // CHARS_PER_TOKEN), output_tokens=req.max_tokens or 0)
+    pictures = sum(image_tokens(i) for m in req.messages for i in m.images)
+    return Usage(
+        input_tokens=-(-chars // CHARS_PER_TOKEN) + pictures, output_tokens=req.max_tokens or 0
+    )
 
 
 @dataclass(frozen=True)
