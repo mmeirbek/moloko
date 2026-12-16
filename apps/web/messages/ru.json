@@ -1019,6 +1019,11 @@
       "planDirect": "Оркестратор ответил сам, без помощников.",
       "planPending": "Оркестратор составляет план…",
       "planNone": "Без плана: агент делает задачу сам, шаг за шагом.",
+      "checklist": "План · {done}/{total}",
+      "checklistDone": "готово",
+      "checklistNow": "сейчас",
+      "checklistTodo": "впереди",
+      "planSteps": "План агента: готово {done} из {total}.",
       "agents": "Агенты",
       "roleMain": "делает задачу",
       "roleOrchestrator": "Оркестратор: план и итог",
@@ -1769,7 +1774,8 @@
       "mcp": "MCP",
       "history": "История работы",
       "chess": "Шахматы",
-      "video": "Видео"
+      "video": "Видео",
+      "plan": "План"
     },
     "calls": {
       "title": "Действия агента ({count})",

@@ -469,6 +469,8 @@ class NativeRuntime:
         if driver is not None:  # the CLI's own tools: only for an agent with full access
             check_cli_model(setup.agent, setup.target.provider_kind)
         system = system_prompt(setup.agent, setup.extra_system, setup.address)
+        if driver is None and any(t.name == "plan_update" for t in setup.tools):
+            system += "\n\nFor work with several steps, keep a short plan with plan_update."
         transcript = load_messages(setup.run.state.get("messages")) or [
             await self._first_prompt(ctx, setup)
         ]

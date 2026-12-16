@@ -685,6 +685,8 @@ def run_turn(
                 item = exec_item(params_in.get("item") or {})
                 if item is not None:
                     emit({"type": "item.completed", "item": item})
+            elif method == "turn/plan/updated":  # Codex's update_plan: the task's checklist
+                emit({"type": "moloko.plan", "plan": params_in.get("plan") or []})
             elif method == "thread/tokenUsage/updated":
                 usage = params_in.get("tokenUsage") or {}
                 total = dict(usage.get("total") or {})

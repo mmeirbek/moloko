@@ -2762,6 +2762,30 @@
         "title": "CancelResult",
         "type": "object"
       },
+      "ChecklistItem": {
+        "description": "One line of the plan an agent keeps while it works (services/task_plan.py).",
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "status"
+        ],
+        "title": "ChecklistItem",
+        "type": "object"
+      },
       "CheckpointFileOut": {
         "properties": {
           "additions": {
@@ -13742,6 +13766,13 @@
           "attempt": {
             "title": "Attempt",
             "type": "integer"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "title": "Checklist",
+            "type": "array"
           },
           "completed_at": {
             "anyOf": [

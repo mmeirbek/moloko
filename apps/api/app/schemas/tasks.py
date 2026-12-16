@@ -90,6 +90,13 @@ class CheckpointPatchOut(BaseModel):
     truncated: bool
 
 
+class ChecklistItem(BaseModel):
+    """One line of the plan an agent keeps while it works (services/task_plan.py)."""
+
+    text: str
+    status: Literal["pending", "in_progress", "done"]
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -107,6 +114,7 @@ class TaskOut(BaseModel):
     retry_of_id: uuid.UUID | None
     depends_on: list[str]
     progress: int
+    checklist: list[ChecklistItem] = Field(default_factory=list)
     result: str | None
     status_reason: str | None
     error_code: str | None

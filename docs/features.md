@@ -408,6 +408,11 @@ Coming next: view stats and a learning loop, automatic posting, music.
   into one line, «12 шагов · 1 мин»; tap to open. Approvals wait right there. The message box is
   the chat's own: write to the agent while it works, stop it, continue or reply after; export the
   answer as Markdown or PDF.
+- **The agent's plan.** For work with several steps the agent keeps a short checklist in the task
+  — «План · 2/5», each item done, in progress or ahead — and ticks it off as it goes, live, also
+  on the phone and after a reload. Every agent can do it, Claude Code and Codex too (their own
+  todo lists show up here). It is only the agent's view of its work: the task's state still says
+  whether it is really done.
 - **Change a task** before the agent starts or while it waits: *Изменить* under your request edits
   the title and the description, and — before it starts — the agent.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the

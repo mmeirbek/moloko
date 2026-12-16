@@ -36,7 +36,7 @@ from app.runtimes.cli_run import (
     take_notes,
     turn_pictures,
 )
-from app.services import agent_github
+from app.services import agent_github, task_plan
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -87,6 +87,38 @@ def step_of(item: dict[str, Any]) -> dict[str, Any] | None:
         }
     if kind == "error":
         return {"kind": "error", "title": str(item.get("message", ""))[:300], "ok": False}
+    return None
+
+
+# Codex's plan (its update_plan tool) becomes the task's checklist (services/task_plan.py):
+# from the app-server as ``moloko.plan`` (codex_service), from `codex exec --json` as a
+# ``todo_list`` item, which knows only done or not.
+_PLAN_STATUS = {
+    "pending": "pending",
+    "inProgress": "in_progress",
+    "in_progress": "in_progress",
+    "completed": "done",
+}
+
+
+def checklist_of(event: dict[str, Any]) -> list[dict[str, str]] | None:
+    """The checklist one Codex event carries (None: it carries none)."""
+    if event.get("type") == "moloko.plan" and isinstance(event.get("plan"), list):
+        steps = [s for s in event["plan"] if isinstance(s, dict)]
+        return task_plan.clamp(
+            (str(s.get("step", "")), _PLAN_STATUS.get(str(s.get("status")), "")) for s in steps
+        )
+    item = event.get("item")
+    if (
+        event.get("type") in ("item.started", "item.updated", "item.completed")
+        and isinstance(item, dict)
+        and item.get("type") == "todo_list"
+        and isinstance(item.get("items"), list)
+    ):
+        todos = [t for t in item["items"] if isinstance(t, dict)]
+        return task_plan.clamp(
+            (str(t.get("text", "")), "done" if t.get("completed") else "pending") for t in todos
+        )
     return None
 
 
@@ -163,7 +195,9 @@ async def run_with_codex(
                         count, note = await peek_notes(ctx)
                         if count and await client.steer(thread_id, note):
                             await drop_notes(ctx, count)
-                    if kind == "thread.started" and event.get("thread_id"):
+                    if (checklist := checklist_of(event)) is not None:
+                        await task_plan.save_checklist(ctx.sessionmaker, ctx.task_id, checklist)
+                    elif kind == "thread.started" and event.get("thread_id"):
                         thread_id = str(event["thread_id"])
                         await session_started(ctx, "codex_thread_id", thread_id)
                     elif kind == "item.completed" and isinstance(event.get("item"), dict):

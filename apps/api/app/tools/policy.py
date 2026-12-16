@@ -3,7 +3,7 @@
     authorize(agent, tool, args, context) -> ALLOW | REQUIRE_APPROVAL | DENY (+ reason)
 
 1. The tool exists, is enabled and available, and is in ``agent.allowed_tools`` (or is
-   one of the read-only ``ALWAYS_ALLOWED`` history tools, or the agent has full access).
+   one of the ``ALWAYS_ALLOWED`` history and checklist tools, or the agent has full access).
 2. The arguments match the tool's schema and stay inside the allowed scope.
 3. Category (possibly narrowed by the arguments) + autonomy level (spec 14.2):
 
@@ -75,11 +75,12 @@ class CatalogEntry:
 
 
 # Read-only look-ups of the office's own history (owner request: agents can always check
-# what was done), and a look at a picture in the agent's own folder (the owner asked that
-# agents see pictures; agents made before view_image existed do not list it). Every agent
-# may use them without listing them in ``allowed_tools``; the owner can still switch them
-# off for everyone, or block them for one agent ("deny").
-ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read", "view_image")
+# what was done), a look at a picture in the agent's own folder (the owner asked that agents
+# see pictures; agents made before view_image existed do not list it) and the task's
+# checklist, which only changes what the owner sees. Every agent may use them without listing
+# them in ``allowed_tools``; the owner can still switch them off for everyone, or block them
+# for one agent ("deny").
+ALWAYS_ALLOWED: tuple[str, ...] = ("work_search", "work_read", "view_image", "plan_update")
 
 OVERRIDE_REASON = "The owner wants to approve every use of this tool."
 FULL_ACCESS_ASKS_REASON = "The owner approves this action even under full access."

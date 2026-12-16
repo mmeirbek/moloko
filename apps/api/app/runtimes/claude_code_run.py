@@ -32,7 +32,7 @@ from app.runtimes.cli_run import (
     take_notes,
     turn_pictures,
 )
-from app.services import agent_github
+from app.services import agent_github, task_plan
 from app.services.workspaces import workspace_for_task
 
 if TYPE_CHECKING:
@@ -41,6 +41,9 @@ if TYPE_CHECKING:
 
 _FILES = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
 _SEARCH = {"WebSearch": "query", "WebFetch": "url"}
+# Claude Code's own todo list becomes the task's checklist (services/task_plan.py), not a step.
+_TODO = "TodoWrite"
+_TODO_STATUS = {"pending": "pending", "in_progress": "in_progress", "completed": "done"}
 # What names a tool's call best, for the tools whose input has no command, path or query.
 _TITLE_KEYS = ("command", "file_path", "notebook_path", "path", "pattern", "description", "url")
 
@@ -63,6 +66,18 @@ def _text(content: Any) -> str:
             str(b.get("text", "")) for b in content if isinstance(b, dict) and b.get("text")
         )
     return ""
+
+
+def checklist_of(args: dict[str, Any]) -> list[dict[str, str]]:
+    """TodoWrite's ``todos`` ([{content, status, activeForm}]) as the task's checklist."""
+    todos = args.get("todos")
+    if not isinstance(todos, list):
+        return []
+    return task_plan.clamp(
+        (str(t.get("content", "")), _TODO_STATUS.get(str(t.get("status")), ""))
+        for t in todos
+        if isinstance(t, dict)
+    )
 
 
 def step_of(name: str, args: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
@@ -105,7 +120,8 @@ def step_of(name: str, args: dict[str, Any], result: dict[str, Any]) -> dict[str
 
 class StreamReader:
     """Claude Code's stream-json, read event by event: each ``tool_use`` waits for its
-    ``tool_result`` and then becomes one step; the assistant's text becomes a message."""
+    ``tool_result`` and then becomes one step; the assistant's text becomes a message; a
+    TodoWrite becomes the task's checklist at once."""
 
     def __init__(self) -> None:
         self.calls: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -114,7 +130,8 @@ class StreamReader:
         self.last_text = ""
 
     def feed(self, event: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-        """What to show for one event: ("message", {"text"}) and ("step", {...}) items."""
+        """What to show for one event: ("message", {"text"}), ("step", {...}) and
+        ("checklist", {"items"}) items."""
         kind = event.get("type")
         if kind == "system" and event.get("subtype") == "init" and event.get("session_id"):
             self.session_id = str(event["session_id"])
@@ -135,10 +152,11 @@ class StreamReader:
                 shown.append(("message", {"text": self.last_text}))
             elif kind == "assistant" and block.get("type") == "tool_use" and block.get("id"):
                 args = block.get("input")
-                self.calls[str(block["id"])] = (
-                    str(block.get("name", "")),
-                    args if isinstance(args, dict) else {},
-                )
+                args = args if isinstance(args, dict) else {}
+                if block.get("name") == _TODO:
+                    shown.append(("checklist", {"items": checklist_of(args)}))
+                    continue
+                self.calls[str(block["id"])] = (str(block.get("name", "")), args)
             elif kind == "user" and block.get("type") == "tool_result":
                 call = self.calls.pop(str(block.get("tool_use_id", "")), None)
                 if call is not None:
@@ -230,6 +248,11 @@ async def run_with_claude_code(
                         stderr = str(event.get("stderr") or "")
                         continue
                     for what, payload in reader.feed(event):
+                        if what == "checklist":
+                            await task_plan.save_checklist(
+                                ctx.sessionmaker, ctx.task_id, payload["items"]
+                            )
+                            continue
                         steps += 1
                         if what == "message":
                             message = {"step": steps, "text": payload["text"][:EXCERPT]}
