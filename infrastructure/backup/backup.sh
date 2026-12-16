@@ -49,8 +49,10 @@ FILES="$DIR/workspaces-$TS.tar.gz"
 DIRS=""
 for dir in workspaces files; do [ -d "/data/$dir" ] && DIRS="$DIRS $dir"; done
 if [ -n "$DIRS" ]; then
+  # Codex / Claude Code task transcripts stay out, as when they lived in the CLIs' homes.
   # shellcheck disable=SC2086  # DIRS is a list of plain directory names
-  tar -czf "$FILES.tmp" -C /data $DIRS || fail "workspace archive failed"
+  tar -czf "$FILES.tmp" -C /data --exclude 'workspaces/.cli-sessions' $DIRS \
+    || fail "workspace archive failed"
   gzip -t "$FILES.tmp" || fail "the workspace archive is corrupt"
   mv "$FILES.tmp" "$FILES"
   checksum "$FILES"

@@ -1,6 +1,6 @@
 """An agent's task with Codex or Claude Code runs in its own copy of the CLI service, which
-sees only that task's folder (app/sandbox/cli_runs.py); the long-lived services no longer
-mount the agents' workspaces at all."""
+sees only that task's folder and never the service's home (app/sandbox/cli_runs.py); the
+long-lived services no longer mount the agents' workspaces at all."""
 
 from __future__ import annotations
 
@@ -64,10 +64,14 @@ def service_inspect(kind: str = "codex", home: str = "/codex-home") -> dict[str,
 
 
 class Docker:
-    """The runner's Docker API: one running service, records what is created and removed."""
+    """The runner's Docker API: one running service, records what is created and removed.
+    ``files``: what exists in the service container (a signed-in service by default)."""
 
-    def __init__(self, service: dict[str, Any]) -> None:
+    def __init__(self, service: dict[str, Any], files: set[str] | None = None) -> None:
         self.service = service
+        self.files = (
+            {"/codex-home/moloko-run.lock", "/codex-home/auth.json"} if files is None else files
+        )
         self.created: list[tuple[str, dict[str, Any]]] = []
         self.removed: list[str] = []
         self.labels: dict[str, dict[str, str]] = {}
@@ -78,6 +82,8 @@ class Docker:
             filters = json.loads(request.url.params["filters"])
             assert "com.docker.compose.service=codex" in filters["label"]
             return httpx2.Response(200, json=[{"Id": "svc"}])
+        if method == "HEAD" and path == "/containers/svc/archive":
+            return httpx2.Response(200 if request.url.params["path"] in self.files else 404)
         if method == "GET" and path == "/containers/svc/json":
             return httpx2.Response(200, json=self.service)
         if method == "GET" and path.endswith("/json"):  # the runner itself, or a task's copy
@@ -110,25 +116,31 @@ def sandbox(docker: Docker, token: str = "t" * 32) -> RunnerSandbox:
 
 
 async def test_a_tasks_container_sees_only_its_own_folder_and_the_sign_in() -> None:
+    """Never the CLI's home volume itself: a prompt-injected task could plant hooks, MCP
+    servers or instructions there that every later task and chat would load. Its home is its
+    own tmpfs; of the home volume only the sign-in file (refreshed tokens go back) and the
+    run lock; its CLI sessions are in a folder of its own next to its task folder."""
     docker = Docker(service_inspect())
     name, token = await sandbox(docker).start_cli("codex", TASK)
     [(created, spec)] = docker.created
     assert created == name and name.startswith("moloko-cli-codex-")
     mounts = spec["HostConfig"]["Mounts"]
+
+    def subpath(volume: str, sub: str, target: str) -> dict[str, Any]:
+        return {
+            "Type": "volume",
+            "Source": volume,
+            "Target": target,
+            "VolumeOptions": {"Subpath": sub, "NoCopy": True},
+        }
+
     assert mounts == [
-        {
-            "Type": "volume",
-            "Source": "moloko_codex-home",
-            "Target": "/codex-home",
-            "ReadOnly": False,
-        },
-        {
-            "Type": "volume",
-            "Source": "moloko_workspaces",
-            "Target": f"/data/workspaces/{TASK}",
-            "VolumeOptions": {"Subpath": str(TASK), "NoCopy": True},
-        },
+        subpath("moloko_codex-home", "moloko-run.lock", "/codex-home/moloko-run.lock"),
+        subpath("moloko_codex-home", "auth.json", "/sign-in/auth.json"),
+        subpath("moloko_workspaces", str(TASK), f"/data/workspaces/{TASK}"),
+        subpath("moloko_workspaces", f".cli-sessions/{TASK}", "/sessions"),
     ]
+    assert spec["HostConfig"]["Tmpfs"]["/codex-home"].startswith("rw,")
     env = spec["Env"]
     assert f"CODEX_SERVICE_TOKEN={token}" in env and "the-service-token" not in str(env)
     assert "CODEX_WORKSPACES=/data/workspaces" in env
@@ -142,6 +154,38 @@ async def test_a_tasks_container_sees_only_its_own_folder_and_the_sign_in() -> N
         "moloko_codex-egress",
     }
     assert spec["Image"] == "sha256:cli"
+
+
+async def test_without_a_sign_in_file_the_task_gets_none_and_waits_for_a_starting_service() -> None:
+    docker = Docker(service_inspect(), files={"/codex-home/moloko-run.lock"})
+    await sandbox(docker).start_cli("codex", TASK)  # e.g. CLAUDE_CODE_OAUTH_TOKEN in .env
+    [(_, spec)] = docker.created
+    targets = [m["Target"] for m in spec["HostConfig"]["Mounts"]]
+    assert targets == ["/codex-home/moloko-run.lock", f"/data/workspaces/{TASK}", "/sessions"]
+    with pytest.raises(SandboxUnavailable):  # its lock is made when the service starts
+        await sandbox(Docker(service_inspect(), files=set())).start_cli("codex", TASK)
+
+
+@pytest.mark.parametrize("server", [codex_server, claude_server])
+def test_a_tokens_refresh_in_a_task_reaches_the_service_and_back(
+    server: Any, tmp_path: Path
+) -> None:
+    """A refresh spends the old refresh token: losing the new one would sign the owner out."""
+    shared, local = tmp_path / "service" / "auth.json", tmp_path / "task" / "auth.json"
+    shared.parent.mkdir()
+    shared.write_text('{"refresh": "r0"}')
+    copy = server.SignInCopy(shared, local)
+    copy.sync()
+    assert local.read_text() == '{"refresh": "r0"}'  # the CLI starts with the service's
+    local.write_text('{"refresh": "r1"}')  # the task's CLI refreshed
+    copy.sync()
+    assert shared.read_text() == '{"refresh": "r1"}'
+    shared.write_text('{"refresh": "r2"}')  # then the service (a chat) refreshed
+    copy.sync()
+    assert local.read_text() == '{"refresh": "r2"}'
+    local.write_text('{"refresh": "r')  # caught mid-write: never copied
+    copy.sync()
+    assert shared.read_text() == '{"refresh": "r2"}'
 
 
 async def test_only_a_tasks_container_can_be_stopped_and_only_with_the_token() -> None:

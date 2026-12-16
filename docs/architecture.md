@@ -35,7 +35,7 @@ flowchart TB
 - `browser` Docker network (`internal: true`, name `BROWSER_NETWORK`): the `egress` proxy and the short-lived browser containers the sandbox runner starts. The proxy (also on `edge`) is the browser's only way out: public addresses, ports 80/443.
 - `edge` network: Caddy, frontend, backend (backend needs egress for AI providers from Sprint 2).
 - `codex-rpc` / `claude-code-rpc` and `codex-egress` / `claude-code-egress` (all `internal: true`, no host address on them): the backend and worker reach each CLI service on its `*-rpc`; the service's only way out is the `egress-cli` proxy on its `*-egress` (public addresses, ports 80/443, `CLI_EGRESS_HOSTS` when set).
-- An agent's Codex / Claude Code task runs in a per-task copy of the service container that the sandbox runner starts (`app/sandbox/cli_runs.py`): only that task's workspace folder and the sign-in volume are mounted; the long-lived services hold only chat calls and never mount `workspaces`.
+- An agent's Codex / Claude Code task runs in a per-task copy of the service container that the sandbox runner starts (`app/sandbox/cli_runs.py`): only that task's workspace folder, its own CLI sessions folder and the sign-in file are mounted, never the CLI's home (its home is a tmpfs, so a task cannot plant config that later runs load); the long-lived services hold only chat calls and never mount `workspaces`.
 - One origin: the browser never talks cross-origin, so cookies are first-party and CORS stays off.
 - The ARQ **worker** (same image, `arq app.workers.main.WorkerSettings`) executes agent runs; it is on `internal` + `edge`.
 

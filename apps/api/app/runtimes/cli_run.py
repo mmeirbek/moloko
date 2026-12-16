@@ -26,6 +26,7 @@ from app.providers.base import ImagePart, ProviderError, Usage
 from app.runtimes import turns
 from app.sandbox.base import SandboxUnavailable
 from app.sandbox.client import RunnerSandbox
+from app.services.workspaces import cli_sessions_dir
 
 if TYPE_CHECKING:
     from app.runtimes.base import RunContext
@@ -70,6 +71,7 @@ async def start_task_service[C: CliClient](
     waits until it answers. ``client`` is the service's client; the result talks to the copy."""
     if client.url is None:
         raise ProviderError("unavailable", f"{kind} is not set up", provider=provider)
+    cli_sessions_dir(ctx.settings, workspace_id).mkdir(parents=True, exist_ok=True)
     try:
         sandbox = RunnerSandbox(ctx.settings)
         name, token = await sandbox.start_cli(kind, workspace_id)
