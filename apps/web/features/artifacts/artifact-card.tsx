@@ -45,7 +45,7 @@ export function MadeHere({ filter, messageId }: { filter: ArtifactFilter; messag
   const list = useQuery({ queryKey: artifactKeys.list(filter), queryFn: ({ signal }) => listArtifacts(filter, signal) });
   const made = (list.data ?? []).flatMap((a) => {
     if (!messageId) return [{ artifact: a, version: a.version }]; // a task and its parts
-    const last = a.versions.filter((v) => v.message_id === messageId).at(-1);
+    const last = (a.versions ?? []).filter((v) => v.message_id === messageId).at(-1);
     return last ? [{ artifact: a, version: last.version }] : [];
   });
   if (!made.length) return null;

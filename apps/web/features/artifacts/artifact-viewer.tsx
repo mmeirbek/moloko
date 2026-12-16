@@ -69,7 +69,8 @@ export function ArtifactViewer({ id, initialVersion }: { id: string; initialVers
   });
 
   const data = artifact.data;
-  const known = data?.versions.some((v) => v.version === picked);
+  const versions = data?.versions ?? [];
+  const known = versions.some((v) => v.version === picked);
   const version = data ? (picked && known ? picked : data.version) : 0;
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-background pt-[env(safe-area-inset-top)]" data-testid="artifact-viewer" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`}>
@@ -81,7 +82,7 @@ export function ArtifactViewer({ id, initialVersion }: { id: string; initialVers
           {data?.title ?? ""}
           {archived && <span className="ml-2 font-normal text-muted-foreground">{t("archivedMark")}</span>}
         </h1>
-        {data && data.versions.length > 1 && (
+        {versions.length > 1 && (
           <select
             aria-label={t("versions")}
             value={version}
@@ -89,7 +90,7 @@ export function ArtifactViewer({ id, initialVersion }: { id: string; initialVers
             className="max-w-[45vw] truncate bg-background px-2 py-1 text-base md:text-sm pixel-frame"
             data-testid="artifact-version"
           >
-            {[...data.versions].reverse().map((v) => (
+            {[...versions].reverse().map((v) => (
               <option key={v.version} value={v.version}>
                 {t("version", { n: v.version })} · {format.dateTime(new Date(v.created_at), { dateStyle: "short", timeStyle: "short" })}
                 {v.note ? ` · ${v.note}` : ""}

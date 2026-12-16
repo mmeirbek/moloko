@@ -241,7 +241,9 @@
     "provider_unavailable": "Провайдер сейчас недоступен. Попробуйте позже.",
     "provider_bad_request": "Провайдер отклонил запрос.",
     "provider_model_not_found": "Провайдер не знает такую модель.",
-    "provider_unknown": "Запрос к провайдеру не удался."
+    "provider_unknown": "Запрос к провайдеру не удался.",
+    "artifact_invalid": "Артефакт некорректен.",
+    "artifact_too_large": "Артефакт слишком большой."
   },
   "preferences": {
     "theme": "Тема",

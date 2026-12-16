@@ -241,7 +241,9 @@
     "provider_unavailable": "The provider is unavailable right now. Try again later.",
     "provider_bad_request": "The provider rejected the request.",
     "provider_model_not_found": "The provider does not know this model.",
-    "provider_unknown": "The request to the provider failed."
+    "provider_unknown": "The request to the provider failed.",
+    "artifact_invalid": "The artifact is not valid.",
+    "artifact_too_large": "The artifact is too large."
   },
   "preferences": {
     "theme": "Theme",

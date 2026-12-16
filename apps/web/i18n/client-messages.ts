@@ -14,7 +14,7 @@ export const SHELL_NAMESPACES: readonly Namespace[] = [
 
 export const ROUTE_NAMESPACES = {
   approvals: ["approvals", "tools"],
-  artifacts: ["artifacts", "pages"],
+  artifacts: ["artifacts", "chess", "pages"],
   chat: [
     "agents", "approvals", "artifacts", "chess", "ownerProfile", "pages", "personas", "schedules", "settings",
     "start", "tasks", "tools", "voice", "voiceMode", "workspaces",
