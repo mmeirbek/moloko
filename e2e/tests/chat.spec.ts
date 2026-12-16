@@ -43,7 +43,8 @@ test("chat: streaming, markdown, history, attachments, stop, errors, second devi
   await expect(page.getByText("Echo: Что на картинке?")).toBeVisible();
   const thumb = page.getByRole("list", { name: "Прикреплённые файлы" }).getByRole("img", { name: "cow.png" }).first();
   await expect(thumb).toBeVisible();
-  expect(await thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+  // The message's thumbnail is a new request: wait for it to load (decode() rejects if it fails).
+  expect(await thumb.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBe(1);
 
   // A slow answer started here is visible live on a phone that opens the chat mid-stream.
   await say("[[mock:slow]] раз два три четыре пять шесть семь восемь");
