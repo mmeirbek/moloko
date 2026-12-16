@@ -55,8 +55,6 @@ import { useChatThread } from "./use-chat-thread";
 import { ChatWelcome } from "./welcome";
 import { HandoffLine } from "./handoff-line";
 
-/** Our own message records, so message components can show server-side details. */
-const MessagesById = createContext<Map<string, MessageOut>>(new Map());
 const RetryContext = createContext<(messageId: string) => void>(() => {});
 
 function toThreadMessage(m: MessageOut): ThreadMessageLike {
@@ -65,6 +63,9 @@ function toThreadMessage(m: MessageOut): ThreadMessageLike {
     role: m.role === "user" ? ("user" as const) : ("assistant" as const),
     content: [{ type: "text" as const, text: m.content }],
     createdAt: new Date(m.created_at),
+    // Our own record, for the server-side details. Converted messages are cached per record, so
+    // while an answer streams only its own row sees a change and re-renders.
+    metadata: { custom: { record: m } },
   };
   if (m.role === "user") return base;
   const status: ThreadMessageLike["status"] =
@@ -80,8 +81,7 @@ function toThreadMessage(m: MessageOut): ThreadMessageLike {
 
 
 function useCurrentMessage(): MessageOut | undefined {
-  const id = useAuiState((s) => s.message.id);
-  return useContext(MessagesById).get(id);
+  return useAuiState((s) => (s.message.metadata.custom as { record?: MessageOut }).record);
 }
 
 function UserMessage() {
@@ -260,7 +260,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
   // Sprint 21: the hands-free voice conversation over this chat (its role and model).
   const voice = useVoiceMode({ chatId, thread, model: selectedModel, title: voiceTitle });
 
-  const byId = useMemo(() => new Map(thread.messages.map((m) => [m.id, m])), [thread.messages]);
   const lastUser = [...thread.messages].reverse().find((m) => m.role === "user");
   // Spec 14.3: propose handing complex multi-step requests to the agents.
   const looksComplex =
@@ -331,6 +330,13 @@ export function ChatThread({ chatId }: { chatId: string }) {
       void thread.send(question.content, selectedModel, ids);
     }
   }
+
+  // One function for the whole life of the chat: a new one per token would re-render every row.
+  const retryRef = useRef(retry);
+  useEffect(() => {
+    retryRef.current = retry;
+  });
+  const stableRetry = useCallback((id: string) => retryRef.current(id), []);
 
   function submit(message: AppendMessage) {
     const text = message.content
@@ -425,199 +431,197 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const disabled = noModels || loadFailed;
 
   return (
-    <MessagesById.Provider value={byId}>
-        <RetryContext.Provider value={retry}>
-          <AssistantRuntimeProvider runtime={runtime}>
-            {/* Files dropped anywhere on the chat are attached. */}
-            <ChatFrame
-              kind="chat"
-              title={chat.data ? chatTitle(chat.data.title) : ""}
-              actions={chat.data && <ChatActions item={{ kind: "chat", id: chat.data.id }} title={chatTitle(chat.data.title)} starredAt={chat.data.starred_at} projectId={chat.data.project_id} />}
-              panel={
-                <ChatPanel
-                  chat={chat.data}
-                  messages={thread.messages}
-                  persona={persona}
-                  model={answeringModel}
-                  project={chat.data?.project_id ? <ChatProject projectId={chat.data.project_id} /> : undefined}
-                />
-              }
-            >
-            <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...files.dropProps}>
-              {files.dropOverlay}
-              {/* Older messages no longer fit the model's context: they live on as a summary. */}
-              {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
+    <RetryContext.Provider value={stableRetry}>
+      <AssistantRuntimeProvider runtime={runtime}>
+        {/* Files dropped anywhere on the chat are attached. */}
+        <ChatFrame
+          kind="chat"
+          title={chat.data ? chatTitle(chat.data.title) : ""}
+          actions={chat.data && <ChatActions item={{ kind: "chat", id: chat.data.id }} title={chatTitle(chat.data.title)} starredAt={chat.data.starred_at} projectId={chat.data.project_id} />}
+          panel={
+            <ChatPanel
+              chat={chat.data}
+              messages={thread.messages}
+              persona={persona}
+              model={answeringModel}
+              project={chat.data?.project_id ? <ChatProject projectId={chat.data.project_id} /> : undefined}
+            />
+          }
+        >
+        <ThreadPrimitive.Root className="relative flex min-h-0 flex-1 flex-col" {...files.dropProps}>
+          {files.dropOverlay}
+          {/* Older messages no longer fit the model's context: they live on as a summary. */}
+          {chat.data?.summary_updated_at && <SummaryNotice chatId={chatId} count={chat.data.summary_messages ?? 0} />}
 
-              {/* A log: screen readers read new messages; aria-busy holds them while an answer streams. */}
-              <ThreadPrimitive.Viewport
-                role="log"
-                aria-live="polite"
-                aria-relevant="additions"
-                aria-busy={thread.isRunning}
-                aria-label={t("messages")}
-                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-              >
-                <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-1 py-6">
-                  {thread.isLoading && (
-                    <div role="status" className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-6">
-                      <span className="sr-only">{tc("loading")}</span>
-                      <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
-                      <div className="flex flex-col gap-2">
-                        <Skeleton className="h-3.5 w-full" />
-                        <Skeleton className="h-3.5 w-11/12" />
-                        <Skeleton className="h-3.5 w-3/5" />
-                      </div>
-                    </div>
-                  )}
-                  {loadFailed && (
-                    <div role="alert" className="m-auto flex max-w-sm flex-col items-center gap-2 text-center text-sm">
-                      <p>{toMessage(thread.loadError).message}</p>
-                      <Button variant="outline" size="sm" onClick={thread.reload}>
-                        <RotateCcw /> {tc("retry")}
-                      </Button>
-                    </div>
-                  )}
-                  {!thread.isLoading && !loadFailed && (
-                    <ThreadPrimitive.Empty>
-                      <div className="m-auto flex w-full flex-col gap-6">
-                        <ChatWelcome noModels={noModels} />
-                      </div>
-                    </ThreadPrimitive.Empty>
-                  )}
-                  <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
+          {/* A log: screen readers read new messages; aria-busy holds them while an answer streams. */}
+          <ThreadPrimitive.Viewport
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+            aria-busy={thread.isRunning}
+            aria-label={t("messages")}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          >
+            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-1 py-6">
+              {thread.isLoading && (
+                <div role="status" className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-6">
+                  <span className="sr-only">{tc("loading")}</span>
+                  <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-3.5 w-full" />
+                    <Skeleton className="h-3.5 w-11/12" />
+                    <Skeleton className="h-3.5 w-3/5" />
+                  </div>
                 </div>
-              </ThreadPrimitive.Viewport>
-
-              <div className="relative mx-auto flex w-full max-w-3xl flex-col gap-2 pt-2">
-                <ThreadPrimitive.ScrollToBottom asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={t("scrollDown")}
-                    className="absolute -top-11 left-1/2 -translate-x-1/2 shadow-md disabled:invisible"
-                  >
-                    <ArrowDown />
+              )}
+              {loadFailed && (
+                <div role="alert" className="m-auto flex max-w-sm flex-col items-center gap-2 text-center text-sm">
+                  <p>{toMessage(thread.loadError).message}</p>
+                  <Button variant="outline" size="sm" onClick={thread.reload}>
+                    <RotateCcw /> {tc("retry")}
                   </Button>
-                </ThreadPrimitive.ScrollToBottom>
-                {sendError && (
-                  <div
-                    role="alert"
-                    className="flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
-                  >
-                    <span>{sendError.message}</span>
-                    {offProvider && (
-                      <TurnOnProvider
-                        size="sm"
-                        provider={offProvider}
-                        onDone={() => {
-                          thread.clearSendError();
-                          setModelError(null);
-                        }}
+                </div>
+              )}
+              {!thread.isLoading && !loadFailed && (
+                <ThreadPrimitive.Empty>
+                  <div className="m-auto flex w-full flex-col gap-6">
+                    <ChatWelcome noModels={noModels} />
+                  </div>
+                </ThreadPrimitive.Empty>
+              )}
+              <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
+            </div>
+          </ThreadPrimitive.Viewport>
+
+          <div className="relative mx-auto flex w-full max-w-3xl flex-col gap-2 pt-2">
+            <ThreadPrimitive.ScrollToBottom asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t("scrollDown")}
+                className="absolute -top-11 left-1/2 -translate-x-1/2 shadow-md disabled:invisible"
+              >
+                <ArrowDown />
+              </Button>
+            </ThreadPrimitive.ScrollToBottom>
+            {sendError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+              >
+                <span>{sendError.message}</span>
+                {offProvider && (
+                  <TurnOnProvider
+                    size="sm"
+                    provider={offProvider}
+                    onDone={() => {
+                      thread.clearSendError();
+                      setModelError(null);
+                    }}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="text-xs underline"
+                  onClick={() => {
+                    thread.clearSendError();
+                    setHandoffError(null);
+                    setModelError(null);
+                  }}
+                >
+                  {t("dismiss")}
+                </button>
+              </div>
+            )}
+            {looksComplex && lastUser && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border bg-accent/50 px-3 py-2 text-sm">
+                <span>{t("suggestAgents")}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={handingOff}
+                  onClick={() => void sendToAgents(lastUser.content, (lastUser.attachments ?? []).map((a) => a.id))}
+                >
+                  <Network /> {t("handOff")}
+                </Button>
+              </div>
+            )}
+            {files.notice}
+            <Composer
+              disabled={disabled}
+              attach={files.button({ disabled })}
+              onAttach={files.pick}
+              chips={files.chips}
+              onPaste={files.onPaste}
+              onVoice={sendVoice}
+              onVoiceMode={voice.available ? voice.open : undefined}
+              menu={
+                models.data && models.data.length > 0 ? (
+                  // Phones: the same three, each with its name, in the «+» sheet.
+                  <>
+                    {personas.data && personas.data.length > 0 && chat.data && (
+                      <MenuRow label={tPersonas("role")}>
+                        <PersonaPicker wide personas={personas.data} value={chat.data.persona_id ?? null} onChange={(id) => void choosePersona(id)} />
+                      </MenuRow>
+                    )}
+                    <MenuRow label={t("model")}>
+                      <ModelPicker wide models={models.data} value={selectedModel} onChange={chooseModel} />
+                    </MenuRow>
+                    {chat.data && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={chat.data.learn_memory !== false}
+                        onClick={() => void toggleLearning()}
+                        className="flex min-h-11 items-center gap-3 rounded-lg text-left text-sm"
+                        data-testid="chat-learn-memory-menu"
+                      >
+                        <Sparkles className={cn("size-5", chat.data.learn_memory === false && "opacity-40")} aria-hidden />
+                        <span className="flex-1">
+                          {chat.data.learn_memory !== false ? tMemory("learnSwitchOn") : tMemory("learnSwitchOff")}
+                        </span>
+                      </button>
+                    )}
+                  </>
+                ) : undefined
+              }
+              model={
+                models.data && models.data.length > 0 ? (
+                  // Role, model and memory on a wide screen.
+                  <>
+                    {personas.data && personas.data.length > 0 && chat.data && (
+                      <PersonaPicker
+                        personas={personas.data}
+                        value={chat.data.persona_id ?? null}
+                        onChange={(id) => void choosePersona(id)}
                       />
                     )}
-                    <button
-                      type="button"
-                      className="text-xs underline"
-                      onClick={() => {
-                        thread.clearSendError();
-                        setHandoffError(null);
-                        setModelError(null);
-                      }}
-                    >
-                      {t("dismiss")}
-                    </button>
-                  </div>
-                )}
-                {looksComplex && lastUser && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border bg-accent/50 px-3 py-2 text-sm">
-                    <span>{t("suggestAgents")}</span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={handingOff}
-                      onClick={() => void sendToAgents(lastUser.content, (lastUser.attachments ?? []).map((a) => a.id))}
-                    >
-                      <Network /> {t("handOff")}
-                    </Button>
-                  </div>
-                )}
-                {files.notice}
-                <Composer
-                  disabled={disabled}
-                  attach={files.button({ disabled })}
-                  onAttach={files.pick}
-                  chips={files.chips}
-                  onPaste={files.onPaste}
-                  onVoice={sendVoice}
-                  onVoiceMode={voice.available ? voice.open : undefined}
-                  menu={
-                    models.data && models.data.length > 0 ? (
-                      // Phones: the same three, each with its name, in the «+» sheet.
-                      <>
-                        {personas.data && personas.data.length > 0 && chat.data && (
-                          <MenuRow label={tPersonas("role")}>
-                            <PersonaPicker wide personas={personas.data} value={chat.data.persona_id ?? null} onChange={(id) => void choosePersona(id)} />
-                          </MenuRow>
-                        )}
-                        <MenuRow label={t("model")}>
-                          <ModelPicker wide models={models.data} value={selectedModel} onChange={chooseModel} />
-                        </MenuRow>
-                        {chat.data && (
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={chat.data.learn_memory !== false}
-                            onClick={() => void toggleLearning()}
-                            className="flex min-h-11 items-center gap-3 rounded-lg text-left text-sm"
-                            data-testid="chat-learn-memory-menu"
-                          >
-                            <Sparkles className={cn("size-5", chat.data.learn_memory === false && "opacity-40")} aria-hidden />
-                            <span className="flex-1">
-                              {chat.data.learn_memory !== false ? tMemory("learnSwitchOn") : tMemory("learnSwitchOff")}
-                            </span>
-                          </button>
-                        )}
-                      </>
-                    ) : undefined
-                  }
-                  model={
-                    models.data && models.data.length > 0 ? (
-                      // Role, model and memory on a wide screen.
-                      <>
-                        {personas.data && personas.data.length > 0 && chat.data && (
-                          <PersonaPicker
-                            personas={personas.data}
-                            value={chat.data.persona_id ?? null}
-                            onChange={(id) => void choosePersona(id)}
-                          />
-                        )}
-                        <ModelPicker models={models.data} value={selectedModel} onChange={chooseModel} />
-                        {chat.data && (
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            aria-pressed={chat.data.learn_memory !== false}
-                            aria-label={tMemory("chatLearn")}
-                            title={chat.data.learn_memory !== false ? tMemory("chatLearn") : tMemory("chatLearnOff")}
-                            onClick={() => void toggleLearning()}
-                            className={cn(chat.data.learn_memory === false && "opacity-40")}
-                            data-testid="chat-learn-memory"
-                          >
-                            <Sparkles />
-                          </Button>
-                        )}
-                      </>
-                    ) : undefined
-                  }
-                />
-                <DraftRestorer draft={draft} onRestored={clearDraft} />
-                {voice.screen}
-              </div>
-            </ThreadPrimitive.Root>
-            </ChatFrame>
-          </AssistantRuntimeProvider>
-        </RetryContext.Provider>
-    </MessagesById.Provider>
+                    <ModelPicker models={models.data} value={selectedModel} onChange={chooseModel} />
+                    {chat.data && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        aria-pressed={chat.data.learn_memory !== false}
+                        aria-label={tMemory("chatLearn")}
+                        title={chat.data.learn_memory !== false ? tMemory("chatLearn") : tMemory("chatLearnOff")}
+                        onClick={() => void toggleLearning()}
+                        className={cn(chat.data.learn_memory === false && "opacity-40")}
+                        data-testid="chat-learn-memory"
+                      >
+                        <Sparkles />
+                      </Button>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
+            <DraftRestorer draft={draft} onRestored={clearDraft} />
+            {voice.screen}
+          </div>
+        </ThreadPrimitive.Root>
+        </ChatFrame>
+      </AssistantRuntimeProvider>
+    </RetryContext.Provider>
   );
 }
