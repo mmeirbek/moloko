@@ -7,7 +7,8 @@
 # images (including PostgreSQL+pgvector, the agents' sandbox and browser), apply database
 # migrations, start everything, wait until every service is healthy, then say what (if
 # anything) is left to do. If the build, the migrations or the health checks fail, the
-# images (and code) that ran before are put back and started again.
+# images (and code) that ran before are put back and started again — after new migrations,
+# on the database restored from the copy made before the update.
 # Options (environment): NO_PULL=1 (keep the current code), NO_BROWSER=1 (skip the
 # browser image), NO_BACKUP=1 (skip the backup before an update — not recommended),
 # BUILD_CACHE_GB=10 (Docker build cache kept after a deploy; also read from .env),
@@ -125,12 +126,17 @@ rollback() {  # rollback REASON — put back what ran before, start it, and fail
   if (( ${#saved[@]} == 0 )); then
     fail "$1. Возвращать нечего (первая установка). $backup_note"
   fi
-  # Applied migrations stay applied: the old code does not know the new schema and would not
-  # start (alembic cannot find the revision). Going back then needs the backup.
+  # Applied migrations stay applied, and the old code does not know the new schema (alembic
+  # cannot find the revision): the database goes back to the copy made before this deploy.
+  # It is restored before the old images are put back and without starting anything: the new
+  # backend runs `alembic upgrade head` at start (RUN_MIGRATIONS) and would migrate it again.
   if [[ "$migrated" == 1 && -n "$old_sha" ]] && ! git diff --quiet "$old_sha" HEAD -- apps/api/migrations/versions; then
-    fail "$1. Новые миграции базы уже применены, поэтому сам я не откатываю: старый код не знает новую схему. $backup_note
-  Исправьте и выкатите снова, или верните прежнюю версию вручную:
-    git checkout -B main ${old_sha:0:7} && infrastructure/scripts/restore.sh ${predeploy_backup:-<копия>.dump} && NO_PULL=1 infrastructure/scripts/deploy.sh"
+    [[ -n "$predeploy_backup" ]] || fail "$1. Новые миграции базы уже применены, а копии перед обновлением нет — сам я не откатываю: старый код не знает новую схему.
+  Исправьте и выкатите снова: infrastructure/scripts/deploy.sh"
+    say "Откат базы: возвращаю копию перед обновлением ($predeploy_backup)"
+    NO_START=1 infrastructure/scripts/restore.sh "$predeploy_backup" <<<RESTORE \
+      || fail "$1. Новые миграции базы уже применены, а вернуть копию $predeploy_backup не удалось — нужна ручная помощь (docs/deployment.md, раздел 6)."
+    backup_note="База возвращена к копии перед обновлением ($predeploy_backup); данные с новой схемой — в базе …_before_restore."
   fi
   say "Откат: возвращаю прежние образы${old_sha:+ и код ${old_sha:0:7}}"
   for image in "${saved[@]}"; do docker image tag "${image%:local}:prev" "$image"; done

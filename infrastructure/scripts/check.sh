@@ -7,6 +7,7 @@ cd "$ROOT"
 
 echo "=== repository rules ==="
 python3 infrastructure/scripts/check-file-size.py
+infrastructure/scripts/test-deploy.sh
 
 echo "=== backend ==="
 infrastructure/scripts/test-api.sh
