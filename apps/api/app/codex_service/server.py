@@ -682,8 +682,7 @@ def run_turn(
                 continue
             method = msg.get("method")
             if method == "item/completed":
-                item = exec_item(params_in.get("item") or {})
-                if item is not None:
+                if (item := exec_item(params_in.get("item") or {})) is not None:
                     emit({"type": "item.completed", "item": item})
             elif method == "turn/plan/updated":  # Codex's update_plan: the task's checklist
                 emit({"type": "moloko.plan", "plan": params_in.get("plan") or []})
