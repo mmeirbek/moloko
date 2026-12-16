@@ -906,6 +906,7 @@ class ChatService:
             created_at=user_msg.created_at + timedelta(microseconds=1),
             recalled_sources=built.recall or None,
             memory_used=built.used(),
+            generator=streams.process,
         )
         await built.owner.touch(self.db, now)
         if user_msg.id is None:

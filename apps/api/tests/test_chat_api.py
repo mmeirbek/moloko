@@ -416,7 +416,16 @@ async def test_startup_marks_orphaned_streaming_messages_failed(
             content="half",
             status="streaming",
         )
-        db.add(msg)
+        # A Telegram answer the worker is writing: the API's restart is not its end.
+        telegram = Message(
+            conversation_id=conv.id,
+            user_id=owner.id,
+            role="assistant",
+            content="still going",
+            status="streaming",
+            generator="worker",
+        )
+        db.add_all([msg, telegram])
         await db.commit()
         msg_id = msg.id
     await app_factory()  # a fresh process start runs recovery
@@ -424,6 +433,7 @@ async def test_startup_marks_orphaned_streaming_messages_failed(
     assert row.status == "failed"
     assert row.error_code == "interrupted"
     assert row.content == "half"
+    assert (await message_row(app, telegram.id)).status == "streaming"
 
 
 async def test_other_devices_hear_once_that_an_answer_started(

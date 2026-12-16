@@ -18,7 +18,7 @@ async def test_shutdown_gives_up_on_a_task_that_ignores_cancellation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(chat_stream, "_SHUTDOWN_WAIT_SECONDS", 0.2)
-    manager = ChatStreamManager(cast(Any, None), cast(Any, None))
+    manager = ChatStreamManager(cast(Any, None), cast(Any, None), process="api")
     release = asyncio.Event()
 
     async def stubborn() -> None:
@@ -38,5 +38,5 @@ async def test_shutdown_gives_up_on_a_task_that_ignores_cancellation(
 
 
 async def test_shutdown_returns_at_once_when_nothing_runs() -> None:
-    manager = ChatStreamManager(cast(Any, None), cast(Any, None))
+    manager = ChatStreamManager(cast(Any, None), cast(Any, None), process="api")
     await asyncio.wait_for(manager.shutdown(), timeout=1)

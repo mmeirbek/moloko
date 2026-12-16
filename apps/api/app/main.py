@@ -25,7 +25,7 @@ from app.core.redis import create_redis
 from app.events.bus import EventPublisher, set_publisher
 from app.events.ws import router as ws_router
 from app.providers.gateway import ModelGateway
-from app.services.chat_stream import ChatStreamManager, fail_orphaned_generations
+from app.services.chat_stream import ChatStreamManager
 from app.services.stt import LocalStt
 from app.tasks.queue import TaskQueue
 
@@ -33,14 +33,11 @@ logger = logging.getLogger("moloko.app")
 
 
 async def _recover(app: FastAPI) -> None:
-    """Startup recovery (spec 9.1): nothing can be generating yet, so leftovers were interrupted."""
+    """Startup recovery (spec 9.1): the API's own answers left streaming were interrupted."""
     try:
-        async with app.state.db.sessionmaker() as db:
-            failed = await fail_orphaned_generations(db)
+        failed = await app.state.chat_streams.recover_after_restart()
         if failed:
             logger.warning("interrupted_generations_marked_failed", extra={"count": failed})
-        # Messages the owner sent in a row before the restart: their answers go on.
-        await app.state.chat_streams.resume_waiting()
     except Exception:  # noqa: BLE001 — the DB may still be starting; health shows it
         logger.warning("startup_recovery_skipped")
 
@@ -64,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.gateway,
             task_queue=lambda: getattr(app.state, "queue", None),
             redis=app.state.redis,
+            process="api",
         )
         await _recover(app)
         logger.info("startup", extra={"environment": settings.environment})

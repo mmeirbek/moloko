@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from redis.asyncio import Redis
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, new_error_id
@@ -113,7 +113,10 @@ class ChatStreamManager:
         hook: EventHook | None = None,
         task_queue: Callable[[], TaskEnqueuer | None] | None = None,
         redis: Redis | None = None,
+        process: Literal["api", "worker"],
     ) -> None:
+        # Written on the answers this process streams (Message.generator).
+        self.process = process
         self.sessionmaker = sessionmaker
         self.gateway = gateway
         # Where a Claude Code answer's memory tools are bound to its key (chat_mcp_memory).
@@ -650,33 +653,43 @@ class ChatStreamManager:
                 "chat_next_in_line_failed", extra={"conversation_id": str(conversation_id)}
             )
 
-    async def resume_waiting(self) -> int:
-        """After a restart: chats with messages in line and no answer running go on."""
+    async def recover_after_restart(self) -> int:
+        """At startup nothing of this process can be generating: its leftover answers were
+        interrupted (failed, never completed — and open chats are told), and chats with
+        messages in line go on. Returns how many answers were marked interrupted."""
+        mine = Message.generator == self.process
+        if self.process == "api":
+            mine = or_(mine, Message.generator.is_(None))
         async with self.sessionmaker() as db:
-            rows = (
+            rows = list(
+                (
+                    await db.execute(
+                        select(Message).where(Message.status == "streaming", mine).with_for_update()
+                    )
+                ).scalars()
+            )
+            for row in rows:
+                row.status, row.completed_at = "failed", datetime.now(UTC)
+                row.error_code, row.error_message = INTERRUPTED_CODE, INTERRUPTED_MESSAGE
+                row.error_id = new_error_id()
+                await db.flush()
+                await bus.emit(
+                    db,
+                    user_id=row.user_id,
+                    type="chat.message_completed",
+                    payload={
+                        "conversation_id": str(row.conversation_id),
+                        "message": MessageOut.model_validate(row).model_dump(mode="json"),
+                    },
+                )
+            await bus.commit(db)
+            waiting = (
                 await db.execute(
                     select(Message.user_id, Message.conversation_id)
                     .where(Message.status == "queued", Message.role == "user")
                     .distinct()
                 )
             ).all()
-        for user_id, conversation_id in rows:
+        for user_id, conversation_id in waiting:  # messages sent in a row: answers go on
             self.next_in_line(user_id, conversation_id)
         return len(rows)
-
-
-async def fail_orphaned_generations(db: AsyncSession) -> int:
-    """At startup no generation can be running: mark leftovers as interrupted (not completed)."""
-    result = await db.execute(
-        update(Message)
-        .where(Message.status == "streaming")
-        .values(
-            status="failed",
-            error_code=INTERRUPTED_CODE,
-            error_message=INTERRUPTED_MESSAGE,
-            error_id=new_error_id(),
-            completed_at=datetime.now(UTC),
-        )
-    )
-    await db.commit()
-    return int(getattr(result, "rowcount", 0) or 0)

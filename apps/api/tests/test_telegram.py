@@ -1,9 +1,12 @@
 """Telegram replies are chat answers: failures are stored and told, a busy chat is not answered
-twice, learning runs, voice is heard, photos get an honest answer, and a second program
-reading the same bot shows up in Settings."""
+twice, a worker that died mid-answer does not keep the chat busy, learning runs, voice is
+heard, photos get an honest answer, and a second program reading the same bot shows up in
+Settings."""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -16,6 +19,7 @@ from sqlalchemy import select
 from app.memory.learn import LEARN_INSTRUCTIONS
 from app.models import User
 from app.models.chat import Message
+from app.models.event import AgentEvent
 from app.outreach import telegram, telegram_chat
 from app.outreach.settings import (
     OutreachState,
@@ -25,6 +29,8 @@ from app.outreach.settings import (
 )
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult, Usage
+from app.services.chat_stream import ChatStreamManager
+from app.workers import jobs
 from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
 from tests.test_chat_memory import make_owner
 
@@ -159,6 +165,64 @@ async def test_telegram_waits_while_the_web_answers_the_same_chat(
 
     assert await poll(app) == 2
     assert bot.texts()[-2:] == ["Echo: second", "Echo: third"]
+
+
+async def test_a_worker_that_died_mid_answer_does_not_keep_the_chat_busy(
+    app: FastAPI, owner: User, bot: Bot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await linked(app, bot)
+    worker: dict[str, Any] = {"settings": app.state.settings}
+    await jobs.startup(worker)
+    streams: ChatStreamManager = worker["chat_streams"]
+    started, never = asyncio.Event(), asyncio.Event()
+
+    async def hang(*_: Any) -> ChatResult | None:
+        started.set()
+        await never.wait()
+        return None
+
+    monkeypatch.setattr(streams, "_answer", hang)
+    bot.inbox.append(telegram.Update(2, CHAT, "are you there?"))
+    polling = asyncio.create_task(
+        telegram_chat.poll_telegram(
+            app.state.db.sessionmaker, app.state.gateway, app.state.settings, streams
+        )
+    )
+    await started.wait()
+
+    # The worker process dies: nothing it would have written on the way out is written.
+    async def gone(*_: Any, **__: Any) -> None:
+        return None
+
+    monkeypatch.setattr(streams, "_finish", gone)
+    polling.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await polling
+    await jobs.shutdown(worker)
+    cut = (await messages(app))[-1]
+    assert (cut.role, cut.status) == ("assistant", "streaming")
+
+    await jobs.startup(worker)  # Docker starts the worker again; the API keeps running
+    try:
+        row = (await messages(app))[-1]
+        assert (row.id, row.status, row.error_code) == (cut.id, "failed", "interrupted")
+        async with app.state.db.sessionmaker() as db:  # an open web chat is told
+            told = (
+                await db.execute(
+                    select(AgentEvent).where(AgentEvent.type == "chat.message_completed")
+                )
+            ).scalars()
+            assert any(e.payload["message"]["id"] == str(cut.id) for e in told)
+        bot.inbox.append(telegram.Update(3, CHAT, "now?"))
+        await telegram_chat.poll_telegram(
+            app.state.db.sessionmaker,
+            app.state.gateway,
+            app.state.settings,
+            worker["chat_streams"],
+        )
+        assert bot.texts()[-1] == "Echo: now?"
+    finally:
+        await jobs.shutdown(worker)
 
 
 async def test_voice_is_heard_and_photos_get_an_honest_answer(
