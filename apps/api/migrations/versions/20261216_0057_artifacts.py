@@ -1,7 +1,7 @@
 """Artifacts: pages agents and the chat make for the owner, with every version kept.
 
-Revision ID: 0055_artifacts
-Revises: 0054_message_generator
+Revision ID: 0057_artifacts
+Revises: 0056_task_checklist
 Create Date: 2026-12-16 12:00:00+00:00
 """
 
@@ -10,8 +10,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0055_artifacts"
-down_revision: str | Sequence[str] | None = "0054_message_generator"
+revision: str = "0057_artifacts"
+down_revision: str | Sequence[str] | None = "0056_task_checklist"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
