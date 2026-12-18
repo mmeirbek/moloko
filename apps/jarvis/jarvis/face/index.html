@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="glass">
+  <header>
+    <span class="name">Jarvis</span>
+    <nav>
+      <button data-tab="face" class="on">Лицо</button>
+      <button data-tab="diary">Дневник</button>
+      <button data-tab="graph">Память</button>
+    </nav>
+  </header>
+
+  <section id="face" class="tab on">
+    <div class="orb" id="orb" data-state="idle">
+      <div class="eyes"><i></i><i></i></div>
+      <div class="mouth"></div>
+    </div>
+    <p class="status" id="status">Скажи «Джарвис…»</p>
+    <p class="line" id="line"></p>
+  </section>
+
+  <section id="diary" class="tab">
+    <select id="days"></select>
+    <ol id="entries"></ol>
+  </section>
+
+  <section id="graph" class="tab">
+    <svg id="map" viewBox="-200 -200 400 400" role="img" aria-label="Что moloko о тебе помнит"></svg>
+    <p class="hint" id="fact">Нажми на точку, чтобы прочитать.</p>
+  </section>
+</main>
+<script src="face.js"></script>
+</body>
+</html>

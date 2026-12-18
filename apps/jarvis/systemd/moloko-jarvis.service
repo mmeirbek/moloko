@@ -1,0 +1,17 @@
+[Unit]
+Description=Jarvis (moloko's voice on this laptop): listens for «Джарвис», speaks first
+PartOf=graphical-session.target
+After=graphical-session.target moloko-jarvis-voice.service ydotool.service
+Wants=moloko-jarvis-voice.service ydotool.service
+
+[Service]
+WorkingDirectory=@APP@
+EnvironmentFile=-%h/.config/moloko-jarvis/env
+# Apps expose their accessibility tree (for desktop control) only while AT-SPI is on.
+ExecStartPre=-/usr/bin/busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true
+ExecStart=@APP@/.venv/bin/python -m jarvis.main
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target
