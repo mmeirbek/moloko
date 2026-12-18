@@ -54,8 +54,14 @@ The language is chosen in Settings → Appearance.
   says so under your message: «Передаю агентам: <task>» — tap it to open the task, or *Отменить*
   to stop it right there (agents' work costs money). Their work shows under the line on the same
   timeline as in a task, and their answer comes into the chat. To give work to one particular
-  agent, start the message with «@Кодер …». A long, multi-step message that the chat answered
-  itself gets a *Передать агентам* button.
+  agent, start the message with «@Кодер …»: it works right in this chat too («Кодер работает:
+  <task>»), like Claude Code — a short note before each step, every command as a small
+  terminal (tap to see all its output), file edits as a red/green diff, then its answer. A long,
+  multi-step message that the chat answered itself gets a *Передать агентам* button.
+- **Answers like ChatGPT:** headings, lists, tables (a wide one scrolls sideways on the phone),
+  code with its language and a *Копировать* button, and **charts**: when numbers help, the model
+  draws a bar, line or pie chart right in the answer (hover or tap for values, *Таблица* for the
+  numbers). Charts are drawn only in the web chat; Telegram and voice get plain text.
 - **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
   of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest

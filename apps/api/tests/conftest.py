@@ -67,6 +67,8 @@ def make_settings(**overrides: Any) -> Settings:
         # Off unless a test turns it on (tests/test_chat_memory_tools.py): it adds tools and
         # an instruction other tests' prompt and request checks don't expect.
         "chat_memory_tools": False,
+        # Off unless a test turns it on: an instruction other tests' prompt checks don't expect.
+        "chat_rich_answers": False,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
