@@ -30,7 +30,7 @@ test("approve and don't ask again: the agent goes on without asking, until the o
   await expect.poll(statusOf, { timeout: 60_000 }).toBe("completed");
 
   // The agent page lists it; «Убрать» makes it ask again.
-  await page.goto(`/office/agents/${agent.id}`);
+  await page.goto(`/agents/${agent.id}`);
   const box = page.getByTestId("standing-approvals");
   await expect(box).toContainText("Разрешено без вопросов");
   await expect(box).toContainText("записывать файлы в своей папке");

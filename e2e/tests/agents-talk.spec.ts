@@ -16,7 +16,7 @@ test("agents talk directly: A asks B without the Orchestrator, waits, and finish
   });
 
   // The asker's settings show who it may talk to (everyone by default).
-  await page.goto(`/office/agents/${asker.id}`);
+  await page.goto(`/agents/${asker.id}`);
   const contacts = page.getByTestId("agent-contacts");
   await expect(contacts.getByRole("radio", { name: /Со всеми/ })).toBeChecked();
 
@@ -63,7 +63,7 @@ test("agents talk directly: «ни с кем» blocks it, and the refusal is sho
   await expect
     .poll(async () => (await api<{ items: Task[] }>(request, "GET", `/tasks?agent_id=${asker.id}&status=all`)).items[0]?.status, { timeout: 60_000 })
     .toMatch(/completed|failed/);
-  await page.goto(`/office/agents/${asker.id}`);
+  await page.goto(`/agents/${asker.id}`);
   await page.getByRole("tab", { name: "Переписка" }).click();
   await expect(page.getByTestId("agent-messages").getByText(/Не доставлено/)).toBeVisible();
   expect(errors).toEqual([]);

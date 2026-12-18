@@ -9,11 +9,11 @@ async function researchers(request: APIRequestContext): Promise<Agent[]> {
   return agents.filter((a) => a.name.startsWith("Исследователь")).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-test("island page (Mac notch app): an agent removed from the office is dragged back in", async ({ page, request }) => {
+test("island page (Mac notch app): what the agents do, and an agent removed earlier is brought back", async ({ page, request }) => {
   const errors = watchErrors(page);
   await page.goto("/island");
-  await expect(page.getByTestId("pixel-office")).toBeVisible();
-  // a fresh agent from a template, then removed from the office
+  await expect(page.getByTestId("activity-tree")).toBeVisible();
+  // a fresh agent from a template, then removed
   await page.getByTestId("template-researcher").click();
   await expect.poll(async () => (await researchers(request)).length).toBeGreaterThan(0);
   const agent = (await researchers(request))[0]!;
@@ -22,7 +22,7 @@ test("island page (Mac notch app): an agent removed from the office is dragged b
   await page.reload();
   const card = page.getByTestId(`restore-${agent.id}`);
   await expect(card).toBeVisible();
-  await card.dragTo(page.getByTestId("pixel-office"));
+  await card.click();
   await expect.poll(async () => (await researchers(request)).some((a) => a.id === agent.id)).toBe(true);
   await expect(card).toHaveCount(0); // no longer among the removed ones
   expect(errors).toEqual([]);

@@ -1,6 +1,6 @@
 /**
  * The moloko cow — original pixel art (cow-art.json, listed in assets/MANIFEST.md).
- * `face` = front view for the UI (20×20), `side` = the office character (24×16).
+ * `face` = front view for the UI (20×20), `side` = the walking side view (24×16, loading screens).
  */
 import raw from "./cow-art.json";
 

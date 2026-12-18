@@ -20,7 +20,7 @@ test("tools: every action is approved once, runs in the sandbox, is visible and 
     autonomy_level: "supervised",
     allowed_tools: ["fs_write", "terminal_run", "fs_read"],
   });
-  await page.goto(`/office/agents/${agent.id}`);
+  await page.goto(`/agents/${agent.id}`);
   await expect(page.locator("[data-agent-tool=terminal_run] input[type=checkbox]")).toBeChecked();
   const script =
     `Sandbox test [[mock:tools]][["fs_write",{"path":"hello.py","content":"print('hi from sandbox')"}],` +

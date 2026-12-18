@@ -126,7 +126,7 @@ function AgentAnswer({
         <p className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm">
           <AgentAvatar agentId={task.agent_id} size={22} status={task.status} animated className="sm:hidden" />
           {task.agent_id ? (
-            <Link href={`/office/agents/${task.agent_id}`} className="font-medium hover:underline">
+            <Link href={`/agents/${task.agent_id}`} className="font-medium hover:underline">
               {name ?? "—"}
             </Link>
           ) : (
@@ -291,7 +291,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
                   // A readable reason in the owner's language, and where to raise the budget.
                   <p className="mb-1">
                     {t("agentBudgetExceeded")}{" "}
-                    <Link href={`/office/agents/${task.agent_id}`} className="underline underline-offset-2">
+                    <Link href={`/agents/${task.agent_id}`} className="underline underline-offset-2">
                       {t("openAgent")}
                     </Link>
                   </p>

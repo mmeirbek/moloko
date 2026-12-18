@@ -79,7 +79,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
         {runnable.length === 0 && (
           <p className="text-xs text-muted-foreground">
             {t("noAgentsYet")}{" "}
-            <Link href="/office/agents" className="underline">
+            <Link href="/agents" className="underline">
               {t("createAgent")}
             </Link>
           </p>

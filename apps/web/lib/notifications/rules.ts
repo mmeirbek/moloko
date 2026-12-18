@@ -132,7 +132,7 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       key: `budget:${String(p.month)}:${agentId}:${percent}`,
       title: "budget",
       subject: `«${String(p.agent_name ?? "")}»: ${percent}% · $${String(p.spent_usd)} / $${String(p.limit_usd)}`,
-      url: `/office/agents/${agentId}`,
+      url: `/agents/${agentId}`,
     };
   }
   if (event.type === "budget.warning") {

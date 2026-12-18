@@ -4,7 +4,7 @@ import { unique, watchErrors } from "./helpers";
 
 test("agents: create with limits, edit, memory with history, run/pause/resume, delete", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("/office/agents/new");
+  await page.goto("/agents/new");
   const name = unique("Writer");
   await page.getByLabel("Имя", { exact: true }).fill(name);
   const model = page.getByLabel("Модель", { exact: true });
@@ -24,7 +24,7 @@ test("agents: create with limits, edit, memory with history, run/pause/resume, d
   await expect(page.getByText("Не больше 50 (общий лимит).")).toBeVisible(); // stricter only
   await page.getByLabel("Максимум шагов").fill("10");
   await page.getByRole("button", { name: "Создать агента" }).click();
-  await page.waitForURL(/\/office\/agents\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/agents\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.locator("main svg[data-avatar^='axolotl-']").first()).toBeVisible(); // its face
 
@@ -56,8 +56,8 @@ test("agents: create with limits, edit, memory with history, run/pause/resume, d
 
   await page.getByRole("button", { name: "Удалить", exact: true }).click(); // not the chats' delete buttons in the sidebar
   await page.getByTestId("confirm-dialog").getByRole("button", { name: "Удалить" }).click(); // in-app confirm
-  await page.waitForURL(/\/office\/agents$/);
-  // Gone from the office (its finished tasks stay in the work list, under its name).
+  await page.waitForURL(/\/agents$/);
+  // Gone from the agents (its finished tasks stay in the work list, under its name).
   await expect(page.getByRole("main").getByRole("link", { name })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

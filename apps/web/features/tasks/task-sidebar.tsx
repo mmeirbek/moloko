@@ -342,7 +342,7 @@ export function TaskPanel({
               <li key={id} className="flex items-start justify-between gap-2">
                 <AgentAvatar agentId={id} size={28} />
                 <span className="min-w-0 flex-1">
-                  <Link href={`/office/agents/${id}`} className="block truncate font-medium hover:underline">
+                  <Link href={`/agents/${id}`} className="block truncate font-medium hover:underline">
                     {agent?.name ?? "—"}
                   </Link>
                   <span className="block text-xs text-muted-foreground break-words">{role}</span>

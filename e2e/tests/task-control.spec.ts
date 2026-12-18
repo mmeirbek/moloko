@@ -52,7 +52,7 @@ test("full control: write to a working agent, stop it, continue from where it st
   expect(errors).toEqual([]);
 });
 
-test("full control: the office inspector offers to continue the agent's stopped task", async ({ page, request }) => {
+test("full control: the agent page offers to continue the agent's stopped task", async ({ page, request }) => {
   const errors = watchErrors(page);
   const models = await api<{ id: string }[]>(request, "GET", "/models");
   const agent = await newAgent(request, { name: unique("Stopper"), model_config_id: models[0]!.id });
@@ -62,7 +62,7 @@ test("full control: the office inspector offers to continue the agent's stopped 
   });
   await api(request, "POST", `/tasks/${started.task.id}/cancel`);
 
-  await page.goto(`/office/agents/${agent.id}`);
+  await page.goto(`/agents/${agent.id}`);
   const stopped = page.getByTestId("stopped-task");
   await expect(stopped).toContainText("Последняя задача остановилась");
   await expect(stopped.getByRole("link", { name: "Long one" })).toBeVisible();

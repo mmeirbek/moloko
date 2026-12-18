@@ -43,7 +43,7 @@ export function TeamLine({ task, className }: { task: TaskLike; className?: stri
       {waiting && (
         <>
           <span>{t("waitingFor")}</span>{" "}
-          <Link href={`/office/agents/${waiting.agentId}`} className="underline-offset-2 hover:underline">
+          <Link href={`/agents/${waiting.agentId}`} className="underline-offset-2 hover:underline">
             {waiting.agentName}
           </Link>{" "}
           {waiting.taskId && (
@@ -56,7 +56,7 @@ export function TeamLine({ task, className }: { task: TaskLike; className?: stri
       {asker && (
         <>
           <span>{t("askedBy")}</span>{" "}
-          <Link href={`/office/agents/${asker.agentId}`} className="underline-offset-2 hover:underline">
+          <Link href={`/agents/${asker.agentId}`} className="underline-offset-2 hover:underline">
             {asker.agentName}
           </Link>{" "}
           {asker.taskId && (

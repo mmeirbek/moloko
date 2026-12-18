@@ -11,6 +11,7 @@ import { Folders, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings,
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
+import { AgentsChip } from "@/features/agent-activity/agents-chip";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { PixelCow } from "@/features/mascot/pixel-cow";
 import { Notifier } from "@/features/notifications/notifier";
@@ -26,7 +27,7 @@ import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
-import { OFFICE, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
+import { AGENTS, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
 import { shortcutTarget } from "./shortcuts";
@@ -197,7 +198,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phone top bar: brand, what needs you, search. Everything else lives under "More". */}
+        {/* Phone top bar: brand, (the agents chip, below), search. Everything else lives under «Работа». */}
         <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b bg-card pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:hidden">
           <Link href="/chat" aria-label="moloko">
             <Logo size="sm" />
@@ -211,6 +212,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        {/* The agents chip, one for every width: on a phone in the top bar left of search, on a
+            desktop in the top right corner, over the page's top padding. */}
+        <div className="fixed top-[calc(env(safe-area-inset-top)+0.625rem)] right-[calc(max(1rem,env(safe-area-inset-right))+2.5rem)] z-20 md:top-3 md:right-6">
+          <AgentsChip />
+        </div>
+
         <ConnectionBanner />
 
         <main
@@ -221,7 +228,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        {/* Phone bar, one-handed: the work list, «Новое» (the cow) in the middle, the office. */}
+        {/* Phone bar, one-handed: the work list, «Новое» (the cow) in the middle, the agents. */}
         <nav
           aria-label={t("nav.label")}
           className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden keyboard-open:hidden"
@@ -238,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <span>{t("work.new")}</span>
           </Link>
-          <TabLink item={OFFICE} active={isActive(pathname, OFFICE.match ?? OFFICE.href)} />
+          <TabLink item={AGENTS} active={isActive(pathname, AGENTS.match ?? AGENTS.href)} />
         </nav>
       </div>
     </div>
@@ -369,7 +376,7 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
     >
       <Icon className="size-5" />
       <span className="line-clamp-1 text-center" aria-hidden="true">
-        {t(item.shortLabelKey ?? item.labelKey)}
+        {t(item.labelKey)}
       </span>
     </Link>
   );
@@ -416,7 +423,7 @@ function SheetTile({ item, active, onNavigate }: { item: NavItem; active: boolea
       )}
     >
       <Icon className={cn("size-5 shrink-0", active ? "" : "text-muted-foreground")} aria-hidden />
-      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.tileLabelKey ?? item.labelKey)}</span>
+      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.labelKey)}</span>
     </Link>
   );
 }

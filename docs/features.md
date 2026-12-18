@@ -8,7 +8,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
-| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Pixel office](#-pixel-office) · [Videos](#-videos-tiktok--youtube-shorts) |
+| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Agents chip](#-agents-chip) · [Videos](#-videos-tiktok--youtube-shorts) |
 | **Connect** | [Desktop window](#-desktop-window) · [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
@@ -18,10 +18,11 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 **Where:** the sidebar → *New*, or any chat in the list.
 
-The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Офис агентов, Schedule,
+The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Агенты, Schedule,
 Chess, Videos), then your chats and tasks in one list (below). At the bottom, one line: a dot
 for the live connection and your name, then a gear (Settings — the only way in on a computer),
-the theme switch and sign-out. The interface speaks to you as «вы».
+the theme switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
+The interface speaks to you as «вы».
 The language is chosen in Settings → Appearance.
 
 - The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
@@ -73,7 +74,7 @@ The language is chosen in Settings → Appearance.
   30 дней / Раньше*); more loads as you scroll. A row's **⋯** menu: star, move to a project,
   delete.
 - **«Работа» on the phone** (the left button of the bottom bar) is the same in a sheet: *New* and
-  *Search* in its header, the places as five tiles (*Офис*, Schedule, Chess, Videos, Settings),
+  *Search* in its header, the places as five tiles (*Агенты*, Schedule, Chess, Videos, Settings),
   *Projects*, then the same list.
 - **Projects**: moloko gathers your chats into projects by itself — a chat about a project it
   already knows goes into it; when two or more chats are about the same new thing, it makes a new
@@ -387,7 +388,7 @@ Coming next: view stats and a learning loop, automatic posting, music.
 
 ## 🤖 Agents and tasks
 
-**Where:** the sidebar (your work list), *Agent Office*; a task opens like a chat.
+**Where:** the sidebar (your work list), *Агенты*, the agents chip at the top; a task opens like a chat.
 
 - The **Orchestrator** decides: answer directly, or split the task into parts for your agents and
   merge the results.
@@ -416,13 +417,12 @@ Coming next: view stats and a learning loop, automatic posting, music.
 - **Change a task** before the agent starts or while it waits: *Изменить* under your request edits
   the title and the description, and — before it starts — the agent.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the
-  clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» in the office
-  and on the agent's page, and the chat when it hands work to the agents or with «@Кодер …» (the
+  clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» on the agent's page, and the chat when it hands work to the agents or with «@Кодер …» (the
   chat's files go with the task). The files land in the task's folder (`inbox/`), your message names them, and the
   photos go to the agent's model itself — whatever model it has (Claude, OpenAI-type, Codex, Claude
   Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
   part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
-  paths, and the office's «Поручить» box (a title) takes no files.
+  paths.
 - **Agents see and show pictures.** A screenshot from the agents' browser goes to the agent's
   model as a picture, and any agent can look at a picture in its folder (a chart it drew, your
   photo) with *Посмотреть картинку* — billed like the rest of the call (only the latest few go
@@ -556,36 +556,25 @@ and set the time on the *Day* tab; they follow *moloko writes first* (off, pause
 In any chat you can say «перенеси спортзал на 7 вечера» or tell it how the day went: moloko
 changes the plan only on your own words in that message.
 
-## 🏢 Pixel office
+## 🟢 Agents chip
 
-**Where:** *Agent Office*.
+**Where:** the top right corner of every page (on a phone: the top bar, next to search).
 
-A pixel office in the style of [Pixel Agents](https://github.com/pixel-agents-hq/pixel-agents): a
-work room with desks and old computers, a lounge with sofas. Every character is one of your real
-agents, and each one always looks the same.
+Like the agents indicator in Claude Code: a dot and a few words that always say what your agents
+are doing.
 
-- **Working** — picks a free desk at random, sits and types, its screen is on (reviewing: reads a
-  sheet of paper). It keeps that desk until it has nothing to do.
-- **Needs you** (an approval or a question) — walks to *your desk*, gets in line, raises a hand,
-  a «!» bubble over its head. The line is the first thing to look at.
-- **Done** — confetti, then a rest on a lounge sofa with a ✓ (a red ✕ if the task failed).
-- **Free** — strolls around the office. **Paused** — sits still at its desk with its screen off.
-
-**The roster** lists your agents, who needs you first: beside the map on a computer, one row above
-it on a phone (scroll it sideways).
-
-- **Drag an agent onto the map** (on the phone: hold it for a moment, then drag) to give it work:
-  a small prompt asks what to do. *Поручить* creates the task, and the agent walks to a free desk
-  and starts; *Без задачи* leaves it strolling in the office.
-- **Tap an agent** in the roster to open its settings.
-- **+** at the end of the roster (*Новый агент*) opens the templates and agents removed earlier;
-  drag one onto the map or press its button. *Свой агент* creates one from scratch.
-- With no agents yet, a card above the map says so, with *Нанять агента*.
-
-Tap a character on the map: its task, what it is doing now, approve or decline right there, open
-the task, give it a new one, pause or stop. On a phone this is a sheet from the bottom (swipe down
-to close); on a computer a panel over the map. Light and dark themes; on a phone the lounge sits
-under the work room so characters stay big.
+- **Green** — agents are working («2 работают»). **Amber** — something waits for your answer
+  (an approval or a question). **Red** — a task failed and you have not looked yet. **Grey** — all
+  quiet. Amber wins over red, red over green.
+- **Tap it** for the panel (a sheet from the bottom on a phone): every piece of work now — its
+  agent, its state, what it is doing this minute, for how long. The Orchestrator's task has its
+  parts under it, finished ones too («2 из 3 частей»), and a part that needs another one's result
+  says «Ждёт: …». Tap a row to open the task. Above them: what waits for you, a tap away from
+  *Одобрения*; below: failures from the last day you have not seen, and the free agents.
+- Opening the panel counts as having seen the failures on that device: the dot stops being red,
+  the tasks themselves stay failed in the work list.
+- Everything comes from the server live; after a reload or a lost connection the chip shows the
+  right state again.
 
 ## 📱 Phone app
 

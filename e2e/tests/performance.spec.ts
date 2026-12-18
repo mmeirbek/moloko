@@ -19,8 +19,8 @@ test("performance targets", async ({ page, request }) => {
   await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
   results.savedChatMs = Date.now() - started;
 
-  await page.goto("/office/agents");
-  await expect(page.getByRole("button", { name: "Новый агент" })).toBeVisible();
+  await page.goto("/agents");
+  await expect(page.getByTestId("agent-templates")).toBeVisible();
   await page.waitForTimeout(1000); // the realtime socket is connected
   const name = unique("Realtime");
   started = Date.now();

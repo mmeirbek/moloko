@@ -68,8 +68,8 @@ before breaking it.
 From the original MVP specification (removed on 2026-12-02; `git show 2e70ddd:shvluup-spec.md`).
 Never break these; if a task seems to need it, stop and ask the owner.
 
-1. The backend is the single source of truth for agent and task state; the web app, the office and
-   the island only render it.
+1. The backend is the single source of truth for agent and task state; the web app (its agents
+   chip too) and the island only render it.
 2. PostgreSQL holds all durable state. Valkey (Redis-compatible; code and settings say "redis") is for
    queues, caches and pub/sub only.
 3. Agent execution does not depend on any browser session.
@@ -92,7 +92,7 @@ Each rule exists because breaking it broke something, or would break an invarian
 
 - **Status changes only through `apps/api/app/agents/engine.py`**, committed with
   `app.events.bus.commit`. *Why:* the engine validates the state machine and writes the event in the
-  same transaction; any other writer desyncs the office, the island and the task list.
+  same transaction; any other writer desyncs the agents chip, the island and the task list.
 - **Tools run only through `apps/api/app/tools/runner.py`.** New tools subclass `BaseTool`, declare a
   category and scope check, and are registered in `app/tools/registry.py`. *Why:* `authorize()` runs
   before every call, approvals are bound to the arguments' hash, and the `tool_calls` row is the
@@ -122,9 +122,6 @@ Each rule exists because breaking it broke something, or would break an invarian
 - **New dependencies** follow `docs/external-repositories.md`: check the licence and activity, pin a
   version, add a row to the dependency register in `docs/decisions.md`. Read external repos as data;
   never run their setup scripts blindly.
-- **Pixel Office** renders only what the store says (`apps/web/features/office/engine/`);
-  status → animation lives only in `behavior.ts`. All art is original and drawn in code; list any new
-  asset in `apps/web/assets/MANIFEST.md`.
 
 ## Rules CI enforces
 
@@ -156,7 +153,7 @@ else. Before calling work done, walk this list and say in your final message whi
 - **Clients.** Web on a desktop *and* on a phone-sized screen, the macOS island
   (`apps/mac-island`, `apps/web/features/island`), Telegram (`apps/api/app/outreach/`), the MCP/IDE
   bridge (`apps/mcp`, `apps/api/app/ide/`).
-- **Entry points.** Chat, Settings, the agents and tasks pages, the office. Fixing one is not fixing
+- **Entry points.** Chat, Settings, the agents and tasks pages, the agents chip. Fixing one is not fixing
   the feature.
 - **Providers.** Anthropic, OpenAI, the free OpenAI-compatible platforms, Codex with the ChatGPT
   sign-in, Claude Code with the Claude subscription, the offline mock. Each needs a decision, even if it is "not supported here". Paid keys may
@@ -255,4 +252,4 @@ Most code changes need no doc change: agents can read the code.
 - Default to no comment. Write one only for a constraint, an external quirk or an invariant the code
   cannot show.
 - Errors are never masked as success. Show the owner what failed and what to do.
-- No continuously repainting animations outside the Pixel Office canvas; they drain phone batteries.
+- No continuously repainting animations; they drain phone batteries.
