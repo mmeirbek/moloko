@@ -38,6 +38,22 @@ def runs_app_tools(kind: str) -> bool:
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "host.docker.internal", "ollama")
 
 
+def on_this_network(base_url: str) -> bool:
+    """A model served on this machine or the owner's private network (e.g. Ollama): free, and
+    the only kind of address that may use plain http://."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(base_url).hostname or "").lower()
+    if host in _LOCAL_HOSTS or host.endswith(".local"):
+        return True
+    try:
+        import ipaddress
+
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
 def is_paid(kind: str, base_url: str | None, model: str | None = None) -> bool:
     """A provider billed per token through an API key: Anthropic, and the OpenAI-type
     API unless it is one of the free platforms or a model running on this network. With
@@ -48,21 +64,11 @@ def is_paid(kind: str, base_url: str | None, model: str | None = None) -> bool:
         return False  # codex, claude_code (subscription sign-ins), mock
     if not base_url:
         return True  # the official OpenAI API
-    from urllib.parse import urlparse
-
     from app.providers.free_catalog import is_free_model, preset_for
 
     if preset_for(base_url) is not None:
         return model is not None and not is_free_model(base_url, model)
-    host = (urlparse(base_url).hostname or "").lower()
-    if host in _LOCAL_HOSTS or host.endswith(".local"):
-        return False
-    try:
-        import ipaddress
-
-        return not ipaddress.ip_address(host).is_private
-    except ValueError:
-        return True  # any other public endpoint may bill
+    return not on_this_network(base_url)  # any public endpoint may bill
 
 
 def paid_blocked(

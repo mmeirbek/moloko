@@ -90,6 +90,26 @@ async def test_base_url_must_be_https(app: FastAPI, owner: User) -> None:
     assert resp.status_code == 422
 
 
+async def test_plain_http_is_allowed_only_for_a_model_on_this_network(
+    app: FastAPI, owner: User
+) -> None:
+    async with logged_in_client(app) as client:
+        for url, expected in (
+            ("http://172.25.0.1:11434/v1", 201),  # Ollama on the laptop, via the docker bridge
+            ("http://localhost:11434/v1", 201),
+            ("http://host.docker.internal:11434/v1", 201),
+            ("http://192.168.1.10:8000/v1", 201),
+            ("http://8.8.8.8/v1", 422),
+            ("http://ollama.example.com/v1", 422),
+        ):
+            resp = await client.post(
+                "/api/v1/providers",
+                json={"kind": "openai", "name": f"Local {url}", "base_url": url},
+                headers=await csrf_headers(client),
+            )
+            assert resp.status_code == expected, (url, resp.text)
+
+
 async def test_duplicate_provider_name_conflicts(app: FastAPI, owner: User) -> None:
     async with logged_in_client(app) as client:
         for expected in (201, 409):
