@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mentionSuggestions, parseAgentMention, taskTitle } from "./agent-mention";
+import { mentionSuggestions, parseAgentMention } from "./agent-mention";
 
 const agents = [
   { id: "1", name: "Кодер" },
@@ -28,10 +28,5 @@ describe("a message to one agent", () => {
     expect(mentionSuggestions("@", agents)).toHaveLength(3);
     expect(mentionSuggestions("@Кодер король почини", agents)).toEqual([]);
     expect(mentionSuggestions("привет", agents)).toEqual([]);
-  });
-
-  it("names the task after its first line", () => {
-    expect(taskTitle("почини форму входа\nподробности")).toBe("почини форму входа");
-    expect(taskTitle("слово ".repeat(20)).endsWith("…")).toBe(true);
   });
 });

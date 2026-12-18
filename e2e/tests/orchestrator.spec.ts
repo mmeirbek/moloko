@@ -5,7 +5,8 @@ import { api, unique, watchErrors } from "./helpers";
 test("orchestrator: gives the parts to agents (creating them when none fits), merges, answers simple requests directly, chat hand-off", async ({ page, request }) => {
   const errors = watchErrors(page);
   await page.goto("/office/agents");
-  /** «Новое» → «@Оркестратор …» in the message box → the task's own page. */
+  /** «Новое» → «@Оркестратор …» in the message box → the work runs in that chat; its line
+   *  under the message opens the task's own page. */
   const startTask = async (text: string) => {
     const title = `${text} ${unique("run")}`;
     await page.getByTestId("new-chat-sidebar").click();
@@ -14,6 +15,8 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
     await input.fill(`@Оркестратор ${title}`);
     await expect(page.getByTestId("mention-target")).toContainText("Оркестратор");
     await input.press("Enter");
+    await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+    await page.getByTestId("handoff-line").getByRole("link").click();
     await page.waitForURL(/\/tasks\/[0-9a-f-]{36}$/);
     await expect(page.getByTestId("task-request")).toContainText(title);
   };

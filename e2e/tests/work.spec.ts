@@ -7,7 +7,7 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   const models = await api<{ id: string }[]>(request, "GET", "/models");
   const writer = await newAgent(request, { name: unique("Writer"), model_config_id: models[0]!.id });
 
-  // «@Wri…» suggests the agent; the message becomes its task and the task opens.
+  // «@Wri…» suggests the agent; the message becomes its task, worked on and answered in the chat.
   await page.goto("/chat/new");
   const input = page.getByPlaceholder("Спросить moloko");
   await input.fill("@Wri");
@@ -16,9 +16,9 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   await input.pressSequentially("Какой сайт нужен?");
   await expect(page.getByTestId("mention-target")).toContainText(writer.name);
   await input.press("Enter");
-  await page.waitForURL(/\/tasks\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("task-request")).toContainText("Какой сайт нужен?");
-  await expect(page.getByTestId("task-result")).toContainText("Echo:", { timeout: 60_000 });
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("handoff-line")).toContainText(`${writer.name} работает: Какой сайт нужен?`);
+  await expect(page.getByText(/^Echo:.*Какой сайт нужен\?/).first()).toBeVisible({ timeout: 60_000 });
   // Its answer ends with a question: the task waits for the owner, at the top of the list.
   const waiting = page.getByTestId("work-waiting");
   await expect(waiting.getByTestId("work-task").filter({ hasText: "Какой сайт нужен?" })).toBeVisible();

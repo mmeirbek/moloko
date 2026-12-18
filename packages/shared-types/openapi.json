@@ -6304,6 +6304,18 @@
       "HandoffRequest": {
         "additionalProperties": false,
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
           "attachment_ids": {
             "items": {
               "format": "uuid",

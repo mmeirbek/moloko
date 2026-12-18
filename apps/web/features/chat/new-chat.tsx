@@ -128,12 +128,15 @@ export function NewChat() {
     const mention = agentTask.match(text);
     const kept = await files.take(); // waits for files still uploading
     if (mention) {
-      // «@Кодер почини…»: that agent's task with the files, no chat.
+      // «@Кодер почини…»: that agent works on it in this new chat (files go with it).
       try {
+        const id = await ensureChat();
         await agentTask.start(
+          id,
           mention,
           kept.map((a) => a.id),
         );
+        router.push(`/chat/${id}`);
       } catch (e) {
         setError(e);
         setDraft(text);

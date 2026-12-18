@@ -29,6 +29,8 @@ export function HandoffLine({ runId, since }: { runId: string; since?: string })
   const tree = useQuery({ queryKey: runKeys.tree(runId), queryFn: ({ signal }) => getRunTree(runId, signal) });
   const live = useRealtimeStore((s) => (tree.data ? s.tasks[tree.data.task.id] : undefined));
   const task = live ?? tree.data?.task;
+  // «@Кодер …»: one agent works on it (not the Orchestrator's team) — said by its name.
+  const agent = useRealtimeStore((s) => (task?.agent_id ? s.agents[task.agent_id] : undefined));
   const cancel = useMutation({
     mutationFn: (id: string) => cancelTask(id),
     onSuccess: () => {
@@ -44,7 +46,9 @@ export function HandoffLine({ runId, since }: { runId: string; since?: string })
       <p className="flex max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1">
         <Link href={taskHref(task)} className="inline-flex min-w-0 items-center gap-1 hover:underline">
           <Network className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{t("handingOff", { title: task.title })}</span>
+          <span className="truncate">
+            {agent && agent.agent_type !== "orchestrator" ? t("handingOffTo", { agent: agent.name, title: task.title }) : t("handingOff", { title: task.title })}
+          </span>
         </Link>
         {active ? (
           <Thinking label={t("agentsWorking")} since={since} className="text-xs" testId="agents-working" />

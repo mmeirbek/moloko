@@ -351,9 +351,9 @@ export function ChatThread({ chatId }: { chatId: string }) {
       const kept = await files.take(); // waits for files still uploading
       const ids = kept.map((a) => a.id);
       if (mention) {
-        // «@Кодер почини…»: that agent's task with the files (its page opens); the chat stays as it was.
+        // «@Кодер почини…»: that agent works on it here, under the message (files go with it).
         setHandoffError(null);
-        await agentTask.start(mention, ids).catch((e: unknown) => {
+        await agentTask.start(chatId, mention, ids).catch((e: unknown) => {
           setHandoffError(e);
           setDraft(text);
           files.restore(kept);

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { boxOutput, buildItems, CHECKS, FAILED, firstLine, outputPreview, RUNNING, segmentItems, stepLabel, toolName, turnSeconds, type StepItem, type StepSegment } from "./step-items";
 import { Dot, StatusLine, StepBox, StepLine } from "./step-line";
 import { commandOutcome } from "./step-words";
+import { DiffBox, isDiff, TerminalBox } from "./terminal-box";
 
 export { groupReads, outputPreview, stepLabel } from "./step-items";
 
@@ -177,7 +178,15 @@ function useLine(now: number) {
             label={item.cli === "claudeCode" ? "Claude Code" : "Codex"}
             title={title}
             suffix={item.what === "command" && item.exitCode !== null && item.exitCode !== 0 ? t("failedCode", { code: item.exitCode }) : undefined}
-            box={<StepBox input={item.title.trim() !== title ? item.title : null} output={item.detail} failed={!item.ok} />}
+            box={
+              item.what === "command" ? (
+                <TerminalBox command={item.title} output={item.detail} failed={!item.ok} />
+              ) : item.what === "files" && isDiff(item.detail) ? (
+                <DiffBox diff={item.detail} />
+              ) : (
+                <StepBox input={item.title.trim() !== title ? item.title : null} output={item.detail} failed={!item.ok} />
+              )
+            }
             testId="step-codex"
           />
         );
@@ -222,7 +231,16 @@ function useLine(now: number) {
                   : tl("error")
                 : "";
         const quiet = QUIET.has(c.tool_name) && !failed && !waiting;
-        const box = <StepBox input={quiet ? null : callInput(c)} output={boxOutput(c.tool_name, c.result)} failed={failed} />;
+        const args = c.args as Record<string, unknown>;
+        // A command as a small terminal, a file edit as a diff; the rest as IN / OUT.
+        const box =
+          command && typeof args.command === "string" ? (
+            <TerminalBox command={args.command} output={boxOutput(c.tool_name, c.result)} failed={failed} />
+          ) : c.tool_name === "fs_edit" && !failed && isDiff(callInput(c)) ? (
+            <DiffBox diff={callInput(c)} />
+          ) : (
+            <StepBox input={quiet ? null : callInput(c)} output={boxOutput(c.tool_name, c.result)} failed={failed} />
+          );
         return (
           <StepLine
             key={item.id}

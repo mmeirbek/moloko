@@ -6174,6 +6174,8 @@ export interface components {
         };
         /** HandoffRequest */
         HandoffRequest: {
+            /** Agent Id */
+            agent_id?: string | null;
             /** Attachment Ids */
             attachment_ids?: string[];
             /** Content */
