@@ -27,7 +27,9 @@ The language is chosen in Settings → Appearance.
 - The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
-  Claude subscription).
+  Claude subscription, or a model on your own computer through Ollama: add an OpenAI-compatible
+  provider with its address, e.g. `http://172.25.0.1:11434/v1` — it is free and never hits the
+  monthly limit).
 - Attach files and pictures (drop them on the chat), or hold the microphone to speak. Every model
   that can see pictures sees them — the Anthropic and OpenAI APIs, and also **Claude Code and
   Codex on your subscriptions**: the photo goes to the model itself, you never have to put it in a
