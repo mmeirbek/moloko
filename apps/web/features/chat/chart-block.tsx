@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -44,8 +44,23 @@ const BG = [
   "bg-[#ec4647] dark:bg-[#eb6263]",
 ];
 
-const W = 640;
 const H = 260;
+
+/** The plot's width in CSS pixels, so its 11 px labels stay 11 px on a phone. */
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(640);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(Math.max(240, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
+}
 const PAD = { top: 12, right: 12, bottom: 28, left: 44 };
 
 function useNames() {
@@ -67,9 +82,9 @@ function Legend({ items }: { items: { name: string; color: number; value?: strin
   );
 }
 
-function Tooltip({ x, children }: { x: number; children: ReactNode }) {
+function Tooltip({ x, width, children }: { x: number; width: number; children: ReactNode }) {
   // x in viewBox units → percent, kept inside the box
-  const left = Math.min(85, Math.max(15, (x / W) * 100));
+  const left = Math.min(85, Math.max(15, (x / width) * 100));
   return (
     <div
       role="status"
@@ -85,6 +100,7 @@ function Tooltip({ x, children }: { x: number; children: ReactNode }) {
 function XYChart({ spec, value }: { spec: ChartSpec; value: (n: number) => string }) {
   const name = useNames();
   const [hover, setHover] = useState<number | null>(null);
+  const { ref, width: W } = useWidth();
   const all = spec.series.flatMap((s) => s.data);
   const scale = niceScale(all);
   const plotW = W - PAD.left - PAD.right;
@@ -101,7 +117,7 @@ function XYChart({ spec, value }: { spec: ChartSpec; value: (n: number) => strin
   const barW = Math.max(2, Math.min(36, (band * 0.72) / groups - 2));
 
   return (
-    <div className="relative">
+    <div className="relative" ref={ref}>
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full overflow-visible" role="img" aria-label={spec.title || undefined} onPointerLeave={() => setHover(null)}>
         {ticks.map((v) => (
           <g key={v}>
@@ -142,7 +158,7 @@ function XYChart({ spec, value }: { spec: ChartSpec; value: (n: number) => strin
         ))}
       </svg>
       {hover !== null && (
-        <Tooltip x={cx(hover)}>
+        <Tooltip x={cx(hover)} width={W}>
           <p className="font-medium">{spec.labels[hover]}</p>
           {spec.series.map((s, si) => (
             <p key={si} className="flex items-center gap-1.5">
@@ -209,7 +225,7 @@ function PieChart({ spec, value }: { spec: ChartSpec; value: (n: number) => stri
             <span aria-hidden className={cn("size-2.5 shrink-0 rounded-sm", BG[i])} />
             <span className="min-w-0 truncate">{name(label)}</span>
             <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
-              {value(data[i]!)} · {share(data[i]!)}
+              {spec.unit === "%" ? value(data[i]!) : `${value(data[i]!)} · ${share(data[i]!)}`}
             </span>
           </li>
         ))}
