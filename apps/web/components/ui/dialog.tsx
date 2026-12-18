@@ -45,7 +45,7 @@ export function Dialog({
       className={cn(
         // A glass window over the dimmed page (dimmed only: a second full-screen blur costs a phone
         // too much); on phones a sheet from the bottom.
-        "glass-strong p-0 text-card-foreground backdrop:bg-black/30",
+        "glass-strong p-0 text-card-foreground backdrop:bg-black/30 dark:backdrop:bg-black/55",
         // Phones: every dialog is a sheet from the bottom, within the thumb's reach and never
         // taller than the screen (a long one scrolls inside).
         variant === "sheet"
