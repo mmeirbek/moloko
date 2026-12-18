@@ -115,12 +115,12 @@ export default async function SettingsSectionPage({ params }: Params) {
   const t = await getTranslations("pages.settings");
   return (
     <Page className="max-w-3xl">
-      <Link href="/settings" className="mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/settings" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky hover:opacity-80">
         <ArrowLeft className="size-4" /> {t("title")}
       </Link>
       <section aria-labelledby="section-title" className="flex flex-col gap-4" data-testid={`settings-${section}`}>
         <div className="flex flex-col gap-1">
-          <h1 id="section-title" className="text-2xl font-semibold tracking-tight">
+          <h1 id="section-title" className="text-[1.75rem] leading-tight font-bold tracking-tight md:text-3xl">
             {t(`sections.${section}.title`)}
           </h1>
           <p className="text-sm text-muted-foreground">{t(`sections.${section}.hint`)}</p>

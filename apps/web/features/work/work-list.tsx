@@ -205,7 +205,7 @@ function TaskRow({
   const status = reason ? t(`reason.${reason}`) : tStatus.has(statusKey) ? tStatus(statusKey) : task.status;
   const meta = agent ? `${agent.name} · ${status}` : status;
   return (
-    <li className={cn("group relative flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+    <li className={cn("group relative flex items-center rounded-xl", current ? "bg-accent font-medium text-foreground" : "hover:bg-accent")}>
       <Link
         href={href}
         onClick={onNavigate}
@@ -226,7 +226,7 @@ function TaskRow({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm">{task.title}</span>
           {!state && (
-            <span className={cn("truncate text-xs", current ? "text-primary-foreground/80" : "text-muted-foreground")}>{meta}</span>
+            <span className={cn("truncate text-xs", "text-muted-foreground")}>{meta}</span>
           )}
         </span>
         {state && (
@@ -270,7 +270,7 @@ function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () 
   const current = pathname === href;
   const title = chatTitle(chat.title);
   return (
-    <li className={cn("group relative flex items-center rounded-lg", current ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+    <li className={cn("group relative flex items-center rounded-xl", current ? "bg-accent font-medium text-foreground" : "hover:bg-accent")}>
       <Link
         href={href}
         onClick={onNavigate}

@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     // The light page's background (app/layout.tsx viewport): no band of another colour at the top.
-    background_color: "#faf9f7",
-    theme_color: "#faf9f7",
+    background_color: "#f2f2f5",
+    theme_color: "#f2f2f5",
     lang: "ru",
     // Android: "Share" → moloko opens a new chat with the shared text (features/chat/shared-draft.ts).
     share_target: {
