@@ -76,6 +76,9 @@ Never break these; if a task seems to need it, stop and ask the owner.
 4. Every significant state change writes an event in the same database transaction.
 5. Every tool call is checked by the backend permission system before it runs.
 6. Agents have no unrestricted access to the host; code and terminals run in isolated containers.
+   The one exception, the owner's decision of 2026-12-19: Jarvis (`apps/jarvis`) may control the
+   owner's desktop when he has installed it, through the computer-use-linux MCP server, with no
+   shell tool and nothing irreversible (passwords, payments, messages, deleting) without him.
 7. Each AI provider sits behind its own adapter; no provider-specific code outside adapters.
 8. The UI does not depend on a specific agent runtime.
 9. After a lost connection a client recovers the correct state (resume by sequence number or a fresh
@@ -227,6 +230,7 @@ Most code changes need no doc change: agents can read the code.
   data). `app/` routes, `features/` feature components and hooks, `components/ui` primitives,
   `lib/api` is the only place that calls `fetch`, `messages/` UI text.
 - `apps/stt` — speech-to-text service. `apps/mcp` — MCP bridge and Claude Code hook.
+  `apps/jarvis` — Jarvis, the voice on the owner's laptop (host app, systemd user services).
   `apps/mac-island` — native macOS app.
 - `packages/shared-types` — TS types generated from the API's OpenAPI schema (committed; CI checks
   drift).
