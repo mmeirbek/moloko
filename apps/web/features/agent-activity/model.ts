@@ -155,7 +155,9 @@ export function workTree(src: ActivitySource): WorkNode[] {
     list.push(t);
     children.set(t.parent_task_id, list);
   }
-  for (const list of children.values()) list.sort((a, b) => at(a.created_at) - at(b.created_at));
+  // Parts of one plan are created in one transaction (same time): then by title, «Part 2» before «Part 10».
+  const byTitle = (a: ActivityTask, b: ActivityTask) => a.title.localeCompare(b.title, undefined, { numeric: true });
+  for (const list of children.values()) list.sort((a, b) => at(a.created_at) - at(b.created_at) || byTitle(a, b));
 
   const build = (t: ActivityTask, depth: number, seen: Set<string>): WorkNode => {
     seen.add(t.id);
