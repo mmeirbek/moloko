@@ -60,3 +60,10 @@ on the screen; then Claude looks at the screen to do it.
 ## Tests
 
 `cd apps/jarvis && uv run pytest && uv run ruff check .`
+
+## Ollama for moloko itself
+
+`systemd/moloko-ollama-bridge.service` forwards `172.25.0.1:11434` (moloko's `edge` Docker network
+only) to Ollama on `127.0.0.1`, without root and without opening Ollama to the Wi-Fi. In moloko:
+Settings → AI models → add an OpenAI-compatible provider with the address
+`http://172.25.0.1:11434/v1` and the model `qwen3.5:4b`; a private address counts as free.
