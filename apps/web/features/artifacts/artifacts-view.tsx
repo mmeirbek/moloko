@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { artifactKeys, listArtifacts } from "@/lib/api/artifacts";
 

@@ -6,7 +6,8 @@
     "errorId": "Error ID: {id}",
     "cancel": "Cancel",
     "yes": "Yes",
-    "delete": "Delete"
+    "delete": "Delete",
+    "progress": "{percent}% done"
   },
   "nav": {
     "label": "Main navigation",
@@ -328,7 +329,7 @@
         },
         "appearance": {
           "title": "Appearance",
-          "hint": "Theme, language and the cow mascot."
+          "hint": "Theme, language and style."
         },
         "system": {
           "title": "System and data",
@@ -2230,18 +2231,6 @@
       }
     }
   },
-  "mascot": {
-    "moo": "Moo!",
-    "bottle": "{percent}% done",
-    "bottleDone": "Done!",
-    "settings": {
-      "title": "Mascot",
-      "description": "The moloko pixel cow lives in the interface. These settings are for this device.",
-      "seasonal": "Seasonal outfits (New Year, Halloween, spring)",
-      "sound": "Sounds (\"Moo!\")",
-      "hint": "Sound is only turned on here, and only on this device."
-    }
-  },
   "newTask": {
     "button": "Task",
     "title": "New task",
@@ -2340,7 +2329,7 @@
     "bySense": "Found by meaning",
     "byWords": "Found by words (search by meaning is off or not ready yet)",
     "start": "What shall we look for?",
-    "startHint": "Ask in your own words: the cow finds related things even when the words differ.",
+    "startHint": "Ask in your own words: search finds related things even when the words differ.",
     "from": "{from} → {to}",
     "role": {
       "user": "you",
@@ -2629,8 +2618,7 @@
     "barn_owl": "Barn owl",
     "saiga": "Saiga",
     "mandrill": "Mandrill",
-    "emperor_tamarin": "Emperor tamarin",
-    "cow": "The moloko cow"
+    "emperor_tamarin": "Emperor tamarin"
   },
   "ownerProfile": {
     "title": "Your profile",

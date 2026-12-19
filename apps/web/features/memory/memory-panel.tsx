@@ -26,7 +26,7 @@ import {
   type MemoryScope,
 } from "@/lib/api/memories";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 
 const textareaClass = "bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
@@ -416,7 +416,7 @@ export function MemoryPanel({ scope }: { scope: MemoryScope }) {
         ))}
       </ul>
       {memories.data?.length === 0 && !adding && (
-        <EmptyState title={t("empty")} mood="sleep" className="rounded-2xl border border-dashed" />
+        <EmptyState title={t("empty")} className="rounded-2xl border border-dashed" />
       )}
     </div>
   );

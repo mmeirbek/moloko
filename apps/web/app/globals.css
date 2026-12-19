@@ -192,7 +192,7 @@
   --ring: #ffffff;
 }
 /* Black and white for real: pictures, faces and the office too. */
-:root[data-style="mono"] :is(img, canvas, svg[data-avatar], .pixelated) {
+:root[data-style="mono"] :is(img, canvas, svg[data-avatar]) {
   filter: grayscale(1);
 }
 
@@ -433,10 +433,6 @@
     /* Long words, links and ids wrap instead of widening the page on phones. */
     overflow-wrap: break-word;
   }
-  /* Pixel art must never be smoothed. */
-  .pixelated {
-    image-rendering: pixelated;
-  }
   /* The logo's own "moloko" lettering (public/brand/wordmark-mask.png, 458×96), in the text colour. */
   .wordmark {
     display: inline-block;
@@ -534,17 +530,6 @@
   60%, 100% { transform: translateY(14px); opacity: 0; }
 }
 
-/* Milk bottles clink when a task is done (MilkBottle). */
-@keyframes clink-left {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(14deg) translateX(2px); }
-  60% { transform: rotate(10deg) translateX(1px); }
-}
-@keyframes clink-right {
-  0%, 100% { transform: scaleX(-1) rotate(0deg); }
-  45% { transform: scaleX(-1) rotate(14deg) translateX(2px); }
-  60% { transform: scaleX(-1) rotate(10deg) translateX(1px); }
-}
 @keyframes sparkle {
   0%, 30%, 100% { opacity: 0; transform: scale(0.5); }
   50% { opacity: 1; transform: scale(1.2); }

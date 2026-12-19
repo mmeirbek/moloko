@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/features/agents/status-badge";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { searchAll, searchKeys } from "@/lib/api/search";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/features/system/query-state";
@@ -137,7 +137,7 @@ export function SearchView() {
         <ErrorState error={results.error} onRetry={() => results.refetch()} />
       )}
       {query && results.isSuccess && hits.length === 0 && (
-        <EmptyState title={t("nothing")} hint={t("nothingHint")} mood="sad" className="rounded-2xl border border-dashed" />
+        <EmptyState title={t("nothing")} hint={t("nothingHint")} className="rounded-2xl border border-dashed" />
       )}
       {hits.length > 0 && (
         <>
@@ -181,7 +181,7 @@ export function SearchView() {
           </ol>
         </>
       )}
-      {!query && <EmptyState title={t("start")} hint={t("startHint")} mood="happy" />}
+      {!query && <EmptyState title={t("start")} hint={t("startHint")} />}
     </div>
   );
 }

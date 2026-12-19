@@ -17,7 +17,7 @@ import { agentKeys, createTask, listAgents, listTasks, taskKeys } from "@/lib/ap
 import { useDebounced } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn, notAfter } from "@/lib/utils";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { waitingFor } from "@/features/agents/team-links";
 
 const FILTERS = ["all", "active", "completed", "failed", "cancelled"] as const;
@@ -208,7 +208,7 @@ export function TasksView() {
               <EmptyState
                 title={query || filter !== "all" ? t("emptyFiltered") : t("empty")}
                 hint={query || filter !== "all" ? undefined : t("emptyHint")}
-                mood="sleep"
+               
               />
             </li>
           )}

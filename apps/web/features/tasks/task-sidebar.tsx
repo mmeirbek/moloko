@@ -9,10 +9,10 @@ import { useState, type ReactNode } from "react";
 
 import { CalendarDays, Check, Folder, Link2, Loader2, MessageSquare, Network, RotateCcw, ShieldAlert, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { StatusBadge, taskBadge } from "@/features/agents/status-badge";
 import { TeamLine } from "@/features/agents/team-links";
-import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useShowInConversation } from "@/features/chat/chat-frame";
 import { canContinue } from "@/features/tasks/task-control";
@@ -218,8 +218,8 @@ export function TaskPanel({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={taskBadge(task)} />
           {!inTask && (task.progress > 0 || task.status === "completed") && (
-            <span className="inline-flex items-center gap-1 text-xs">
-              <MilkBottle percent={task.progress} done={task.status === "completed"} size={16} /> {task.progress}%
+            <span className="inline-flex items-center gap-1.5 text-xs tabular-nums">
+              <ProgressBar percent={task.status === "completed" ? 100 : task.progress} /> {task.status === "completed" ? 100 : task.progress}%
             </span>
           )}
         </div>

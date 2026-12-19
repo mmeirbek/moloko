@@ -8,12 +8,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { Check, Copy, Paperclip, Pencil } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { MadeHere } from "@/features/artifacts/artifact-card";
 import { ChatActions } from "@/features/chat/chat-actions";
 import { ChatFrame } from "@/features/chat/chat-frame";
 import { MarkdownBody } from "@/features/chat/markdown";
-import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { getTask, taskEvents, taskKeys } from "@/lib/api/agents";
 import { useDocumentTitle } from "@/lib/hooks";
@@ -90,13 +90,13 @@ function latestReply(task: TaskOut): string | null {
   return typeof last.reply === "string" && last.reply.trim() ? last.reply : null;
 }
 
-/** How far a task got: a bottle filling with milk and the percent (in the header). */
+/** How far a task got: a bar and the percent (in the header). */
 function Progress({ status, progress }: { status: string; progress: number }) {
   const done = status === "completed";
   const value = done ? 100 : Math.max(0, Math.min(99, Math.round(progress)));
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums" data-testid="turn-progress">
-      <MilkBottle percent={value} done={done} size={16} />
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums" data-testid="turn-progress">
+      <ProgressBar percent={value} />
       {value}%
     </span>
   );

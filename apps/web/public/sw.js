@@ -4,14 +4,14 @@
  *   single source of truth, a stale copy of state must not be shown as current.
  * - Opens the right page when a notification is clicked.
  */
-const VERSION = "moloko-v5"; // v5: build files moved to STATIC (drops v4's unbounded copy)
+const VERSION = "moloko-v6"; // v6: the offline page shows the logo tile instead of the cow
 // Hashed build files, cached as they are requested. Every build adds new names, so only the
 // newest STATIC_LIMIT are kept (an evicted one is simply fetched again). Separate from
 // VERSION so pruning can never touch the offline page.
 const STATIC = "moloko-static";
 const STATIC_LIMIT = 300;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png", "/icons/cow-sleep.png"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png", "/icons/badge-96.png", "/brand/logo-tile.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -42,7 +42,7 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   await expect(page).toHaveURL(/\/schedules$/);
   await page.getByRole("navigation", { name: "Основная навигация" }).last().getByRole("link", { name: "Агенты" }).click();
   await expect(page).toHaveURL(/\/agents$/);
-  await page.getByTestId("new-cow").click(); // «Новое»
+  await page.getByTestId("new-work").click(); // «Новое»
   await expect(page).toHaveURL(/\/chat\/new$/);
   expect(errors).toEqual([]);
 });

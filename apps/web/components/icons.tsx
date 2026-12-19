@@ -1,7 +1,6 @@
 // Interface icons: lucide-react (ISC — THIRD_PARTY_NOTICES.md), one thin line style for the
-// whole app (owner's decision 2026-11-03: a clean, calm look; pixel art only in the office, the
-// cow and the logo). Features import from here, never from lucide-react directly, so the set and
-// the stroke stay in one place.
+// whole app (owner's decision 2026-11-03: a clean, calm look). Features import from here, never
+// from lucide-react directly, so the set and the stroke stay in one place.
 import type { LucideIcon, LucideProps } from "lucide-react";
 import {
   AlertTriangle as LucideAlertTriangle,

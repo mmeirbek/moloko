@@ -6,16 +6,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Logo } from "@/components/brand/logo";
+import { Logo, LogoMark } from "@/components/brand/logo";
 import { Folders, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, SquarePen, WifiOff, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { AgentsChip } from "@/features/agent-activity/agents-chip";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { PixelCow } from "@/features/mascot/pixel-cow";
 import { Notifier } from "@/features/notifications/notifier";
-import { MilkGlass } from "@/features/mascot/milk-glass";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
 import { ThemeToggle } from "@/features/preferences/theme-toggle";
 import { ProjectsDialog } from "@/features/projects/projects-dialog";
@@ -27,6 +25,7 @@ import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
+import { MilkGlass } from "./milk-glass";
 import { AGENTS, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
@@ -230,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
 
         {/* Phone bar, one-handed, a glass capsule floating over the page: the work list, «Новое»
-            (the cow) in the middle, the agents. */}
+            (the logo) in the middle, the agents. */}
         <nav
           aria-label={t("nav.label")}
           className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-10 mx-auto grid max-w-md grid-cols-3 rounded-full glass md:hidden keyboard-open:hidden"
@@ -238,13 +237,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <WorkTab open={work} onOpen={() => setWork(true)} />
           <Link
             href="/chat/new"
-            data-testid="new-cow"
+            data-testid="new-work"
             aria-current={pathname === "/chat/new" ? "page" : undefined}
             className="relative flex min-h-14 flex-col items-center justify-end gap-0.5 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium"
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#10142b] ring-1 ring-white/15 active:scale-95">
-              <PixelCow mood="happy" size={26} />
-            </span>
+            <LogoMark className="size-9 active:scale-95" />
             <span>{t("work.new")}</span>
           </Link>
           <TabLink item={AGENTS} active={isActive(pathname, AGENTS.match ?? AGENTS.href)} />
