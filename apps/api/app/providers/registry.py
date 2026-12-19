@@ -106,7 +106,15 @@ def build_provider(
 
         raise ProviderError("auth_failed", "no API key configured", provider=kind)
     if kind == "openai":
-        return OpenAIProvider(api_key, base_url=base_url, timeout=timeout, http_client=http_client)
+        # A model on the owner's own hardware is small and slow: thinking first would cost him
+        # 10-15 s before every answer (gemma4:12b on his Mac), so it is asked not to.
+        return OpenAIProvider(
+            api_key,
+            base_url=base_url,
+            timeout=timeout,
+            http_client=http_client,
+            thinking=not (base_url and on_this_network(base_url)),
+        )
     if kind == "anthropic":
         return AnthropicProvider(
             api_key,

@@ -404,3 +404,41 @@ def test_pictures_become_image_blocks_for_both_providers() -> None:
         "data": "AAAA",
     }
     assert anthropic_msg["content"][-1] == {"type": "text", "text": "What is this?"}
+
+
+@pytest.mark.parametrize(
+    ("base_url", "thinks"),
+    [
+        ("http://100.77.167.2:11434/v1", False),  # Ollama on the owner's Mac, over Tailscale
+        ("http://172.25.0.1:11434/v1", False),  # Ollama on this laptop
+        (None, True),  # the OpenAI API decides for its own models
+        ("https://openrouter.ai/api/v1", True),
+    ],
+)
+async def test_a_model_on_the_owners_network_answers_without_thinking(
+    base_url: str | None, thinks: bool
+) -> None:
+    """A 12B model thinking out loud first takes 10-15 s before the first word of a chat answer
+    on the owner's Mac; asked not to, about a second."""
+    from app.providers.registry import build_provider
+    from tests.conftest import make_settings
+
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx2.Response(200, json=openai_completion(content="Привет"))
+
+    provider = build_provider(
+        "openai",
+        api_key="ollama",
+        base_url=base_url,
+        settings=make_settings(),
+        http_client=mock_client(handler),
+    )
+    await provider.complete(
+        ChatRequest(model="gemma4:12b", messages=(ChatMessage(role="user", content="Привет"),))
+    )
+    assert ("reasoning_effort" not in seen["body"]) is thinks
+    if not thinks:
+        assert seen["body"]["reasoning_effort"] == "none"
