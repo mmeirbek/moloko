@@ -49,3 +49,9 @@ def test_site_for_a_desktop_task() -> None:
     assert site_in("зайди на lichess.org и посмотри задачу дня") == "https://lichess.org"
     assert site_in("открой гитхаб и найди мой репозиторий moloko") == "https://github.com"
     assert site_in("закрой все окна кроме терминала") is None
+
+
+def test_voice_commands() -> None:
+    now = datetime(2026, 12, 19, 12, 0)
+    assert parse("запомни мой голос", now) == Action("enroll")
+    assert parse("забудь мой голос", now) == Action("forget_voice")

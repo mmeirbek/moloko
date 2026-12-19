@@ -70,7 +70,10 @@ class Segmenter:
 
 class Ears:
     def __init__(
-        self, cfg: Config, speaking: threading.Event, on_text: Callable[[str, bool], None]
+        self,
+        cfg: Config,
+        speaking: threading.Event,
+        on_text: Callable[[str, bool, np.ndarray], None],
     ) -> None:
         import onnx_asr
         import onnxruntime as rt
@@ -121,7 +124,7 @@ class Ears:
                 text = str(self.model.recognize(phrase)).strip()
                 log.info("phrase %.1f s → %d chars", len(phrase) / RATE, len(text))
                 if text:
-                    self.on_text(text, over_voice)
+                    self.on_text(text, over_voice, phrase)
                 over_voice = self.speaking.is_set()
         finally:
             proc.terminate()

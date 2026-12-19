@@ -29,6 +29,10 @@ class Config:
     moloko_token: str = os.environ.get("MOLOKO_TOKEN", "")
     claude_bin: str = os.environ.get("JARVIS_CLAUDE", str(Path.home() / ".local/bin/claude"))
     desktop_mcp: Path = _path("JARVIS_DESKTOP_MCP", DATA / "desktop-mcp.json")
+    speaker_model: Path = _path(
+        "JARVIS_SPEAKER_MODEL", DATA / "models/speaker/voxceleb_CAM++_LM.onnx"
+    )
+    voice_match: float = float(os.environ.get("JARVIS_VOICE_MATCH", "0.45"))
     face_port: int = int(os.environ.get("JARVIS_FACE_PORT", "8792"))
     day_volume: float = float(os.environ.get("JARVIS_DAY_VOLUME", "0.70"))
     night_volume: float = float(os.environ.get("JARVIS_NIGHT_VOLUME", "0.45"))

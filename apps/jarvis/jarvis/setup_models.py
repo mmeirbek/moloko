@@ -16,6 +16,9 @@ MODELS = [
      "moss/MOSS-TTS-Nano-100M-ONNX", None),
     ("OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
      "moss/MOSS-Audio-Tokenizer-Nano-ONNX", None),
+    # CAM++ speaker embeddings from WeSpeaker (Apache-2.0): tells the owner's voice from others.
+    ("Wespeaker/wespeaker-voxceleb-campplus-LM", "c5e01c6fcffcce160861e7e79782828320192b5c",
+     "speaker", ["voxceleb_CAM++_LM.onnx"]),
 ]
 
 

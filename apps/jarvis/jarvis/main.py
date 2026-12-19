@@ -8,6 +8,8 @@ import threading
 import time
 from datetime import datetime
 
+import numpy as np
+
 from jarvis import claude, desktop
 from jarvis.brain import Brain, Decision
 from jarvis.commands import Action, parse, site_in
@@ -17,6 +19,7 @@ from jarvis.face import Face
 from jarvis.memory import Alarms, Diary, Moloko, context_text
 from jarvis.mouth import Mouth
 from jarvis.rules import Observation, State, evaluate
+from jarvis.voice_id import ENROLL_PHRASES, VoiceId
 from jarvis.wake import addressed
 
 log = logging.getLogger("jarvis")
@@ -38,6 +41,9 @@ class Jarvis:
         self.window = ""
         self.awaiting_until = 0.0
         self.busy = threading.Lock()
+        self.voice = VoiceId(cfg.speaker_model, cfg.state_dir / "voiceprint.npy", cfg.voice_match)
+        self.enrolling: list[np.ndarray] | None = None  # phrases for «запомни мой голос»
+        self.enroll_until = 0.0
 
     # --- speaking -------------------------------------------------------------------------
     def say(self, text: str, volume: float | None = None) -> None:
@@ -56,16 +62,20 @@ class Jarvis:
         )
 
     # --- hearing --------------------------------------------------------------------------
-    def heard(self, text: str, over_voice: bool = False) -> None:
+    def heard(self, text: str, over_voice: bool = False, audio: np.ndarray | None = None) -> None:
+        if self.enrolling is not None and not over_voice and audio is not None:
+            self.learn_voice(audio)
+            return
         command = addressed(text, over_voice, self.mouth.saying)
-        if over_voice:
-            if command is None:
-                return  # its own voice, or the room, while it spoke
-            self.mouth.stop()  # «Джарвис…» cuts it off
         if command is None:
-            if time.monotonic() > self.awaiting_until:
-                return  # not for Jarvis
+            if over_voice or time.monotonic() > self.awaiting_until:
+                return  # not for Jarvis (or its own voice, or the room, while it spoke)
             command = text
+        if audio is not None and not self.voice.is_owner(audio):
+            log.info("another voice; ignored")
+            return
+        if over_voice:
+            self.mouth.stop()  # «Джарвис…» cuts it off
         self.awaiting_until = 0.0
         self.face.show()
         if not command:
@@ -76,6 +86,18 @@ class Jarvis:
         self.diary.add("owner", command)
         self.face.set(state="thinking", line=command)
         threading.Thread(target=self.handle, args=(command,), daemon=True).start()
+
+    def learn_voice(self, audio: np.ndarray) -> None:
+        assert self.enrolling is not None
+        if time.monotonic() > self.enroll_until:
+            self.enrolling = None
+            return
+        self.enrolling.append(audio)
+        if len(self.enrolling) < ENROLL_PHRASES:
+            return
+        phrases, self.enrolling = self.enrolling, None
+        self.voice.remember(phrases)
+        self.say("Запомнил твой голос. Теперь слушаюсь только тебя.")
 
     def handle(self, command: str) -> None:
         now = datetime.now()
@@ -97,7 +119,13 @@ class Jarvis:
         if a is None:
             self.say(decision.say or "Не расслышал. Повтори, пожалуйста.")
             return
-        if a.kind == "time":
+        if a.kind == "enroll":
+            self.enrolling, self.enroll_until = [], time.monotonic() + 90
+            self.say("Скажи четыре любые фразы, по одной, с паузами. Я послушаю.")
+        elif a.kind == "forget_voice":
+            self.voice.forget()
+            self.say("Забыл твой голос. Теперь слушаю всех.")
+        elif a.kind == "time":
             self.say(f"Сейчас {datetime.now():%H:%M}.")
         elif a.kind == "open_url":
             desktop.open_url(a.value)
