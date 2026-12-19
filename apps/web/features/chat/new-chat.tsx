@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
-import { GettingStarted } from "@/features/onboarding/getting-started";
 import { chatKeys, createChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
 
 import { useComposerAttachments } from "./attachments";
@@ -202,7 +201,6 @@ export function NewChat() {
           />
           <DraftRestorer draft={draft} />
           <SharedTextFiller />
-          <GettingStarted className="mt-2 max-sm:order-1" />
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

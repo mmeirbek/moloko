@@ -48,7 +48,6 @@ export const agentKeys = {
 export const taskKeys = {
   all: ["tasks"] as const,
   list: (filter: string, q: string) => ["tasks", "list", filter, q] as const,
-  first: ["tasks", "first"] as const,
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
   turns: (id: string) => ["tasks", "turns", id] as const,

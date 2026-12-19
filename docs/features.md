@@ -93,8 +93,7 @@ The interface is in Russian and speaks to you as «вы».
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, then labelled rows: *Роль* and *Модель* with
   the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text and *send*.
-  A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
-  first chat or task (or until you close it on that device).
+  A new chat keeps the greeting in the middle.
   The tab bar steps aside while you type and the chat shrinks to the space above the keyboard,
   fields never zoom the page, and dialogs open as sheets from the bottom.
 

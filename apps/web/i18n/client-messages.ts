@@ -18,7 +18,7 @@ export const ROUTE_NAMESPACES = {
   artifacts: ["artifacts", "chess", "pages"],
   chat: [
     "agents", "approvals", "artifacts", "chess", "ownerProfile", "pages", "personas", "schedules", "settings",
-    "start", "tasks", "tools", "workspaces",
+    "tasks", "tools", "workspaces",
   ],
   chess: ["chess", "pages"],
   runs: [],
