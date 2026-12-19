@@ -1,0 +1,175 @@
+"""Jarvis: hears «Джарвис …», does it, and speaks first when it matters (rules.py)."""
+
+from __future__ import annotations
+
+import logging
+import random
+import threading
+import time
+from datetime import datetime
+
+from jarvis import claude, desktop
+from jarvis.brain import Brain, Decision
+from jarvis.commands import Action, parse, site_in
+from jarvis.config import Config
+from jarvis.ears import Ears
+from jarvis.face import Face
+from jarvis.memory import Alarms, Diary, Moloko, context_text
+from jarvis.mouth import Mouth
+from jarvis.rules import Observation, State, evaluate
+from jarvis.wake import find_command
+
+log = logging.getLogger("jarvis")
+FOLLOW_UP = 8.0  # after a bare «Джарвис», the next phrase is the command
+WATCH_EVERY = 30
+ACKS = ("Секунду.", "Сейчас.", "Так, думаю.", "Минуту.")
+
+
+class Jarvis:
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.diary = Diary(cfg.diary_dir)
+        self.alarms = Alarms(cfg.state_dir / "alarms.json")
+        self.moloko = Moloko(cfg)
+        self.brain = Brain(cfg)
+        self.face = Face(cfg, self.diary, self.moloko)
+        self.mouth = Mouth(cfg, on_state=lambda s: self.face.set(state=s))
+        self.observer = desktop.Observer()
+        self.window = ""
+        self.awaiting_until = 0.0
+        self.busy = threading.Lock()
+
+    # --- speaking -------------------------------------------------------------------------
+    def say(self, text: str, volume: float | None = None) -> None:
+        text = text.strip()
+        if not text:
+            return
+        log.info("jarvis says (%d chars)", len(text))
+        self.diary.add("jarvis", text)
+        self.face.set(line=text)
+        self.mouth.say(text, volume)
+
+    def context(self) -> str:
+        today = datetime.now().date().isoformat()
+        return context_text(
+            self.moloko.snapshot(), self.alarms.upcoming(), self.diary.day(today), self.window
+        )
+
+    # --- hearing --------------------------------------------------------------------------
+    def heard(self, text: str) -> None:
+        command = find_command(text)
+        if command is None:
+            if time.monotonic() > self.awaiting_until:
+                return  # not for Jarvis
+            command = text
+        self.awaiting_until = 0.0
+        self.face.show()
+        if not command:
+            self.awaiting_until = time.monotonic() + FOLLOW_UP
+            self.face.set(state="listening")
+            self.say("Слушаю.")
+            return
+        self.diary.add("owner", command)
+        self.face.set(state="thinking", line=command)
+        threading.Thread(target=self.handle, args=(command,), daemon=True).start()
+
+    def handle(self, command: str) -> None:
+        now = datetime.now()
+        action = parse(command, now)
+        if action is not None and action.kind == "stop":
+            self.mouth.stop()
+            self.face.set(state="idle")
+            return
+        if action is None:
+            self.say(random.choice(ACKS))  # noqa: S311  (the local model takes ~10 s here)
+            decision = self.brain.decide(command, self.context(), now)
+        else:
+            decision = Decision("", action)
+        self.act(decision)
+
+    # --- doing ----------------------------------------------------------------------------
+    def act(self, decision: Decision) -> None:
+        a: Action | None = decision.action
+        if a is None:
+            self.say(decision.say or "Не расслышал. Повтори, пожалуйста.")
+            return
+        if a.kind == "time":
+            self.say(f"Сейчас {datetime.now():%H:%M}.")
+        elif a.kind == "open_url":
+            desktop.open_url(a.value)
+            self.say(decision.say or "Открываю.")
+        elif a.kind == "youtube":
+            self.say(decision.say or f"Ищу видео: {a.value}.")
+            desktop.open_url(desktop.first_video(a.value))
+        elif a.kind == "alarm":
+            at = datetime.fromisoformat(a.value)
+            self.alarms.add(a.value, a.label)
+            day = "сегодня" if at.date() == datetime.now().date() else "завтра"
+            what = f" — {a.label}" if a.label else ""
+            self.say(f"Поставил на {at:%H:%M}, {day}{what}.")
+        elif a.kind in ("desktop", "ask_claude"):
+            self.say("Сейчас сделаю." if a.kind == "desktop" else "Спрошу Claude, это непросто.")
+            if not self.busy.acquire(blocking=False):
+                self.say("Я ещё занят прошлой задачей. Скажу, когда закончу.")
+                return
+            try:
+                self.face.set(state="working" if a.kind == "desktop" else "thinking")
+                if a.kind == "desktop" and (site := site_in(a.value)):
+                    desktop.open_url(site)
+                    time.sleep(3)
+                outcome = (
+                    claude.desktop(self.cfg, a.value)
+                    if a.kind == "desktop"
+                    else claude.ask(self.cfg, a.value)
+                )
+                self.diary.add("event", f"{'готово' if outcome.ok else 'не вышло'}: {a.value}")
+                self.say(outcome.say)
+            finally:
+                self.busy.release()
+
+    # --- speaking first -------------------------------------------------------------------
+    def watch(self) -> None:
+        path = self.cfg.state_dir / "rules.json"
+        state = State.load(path)
+        while True:
+            try:
+                self.window, active = self.observer.look()
+                for event in evaluate(
+                    state, Observation(datetime.now(), self.window, active), self.cfg
+                ):
+                    state.save(path)
+                    if event == "morning":
+                        self.face.show()
+                    text = self.brain.compose(
+                        event, self.context(), self.diary.jarvis_said(), datetime.now()
+                    )
+                    self.diary.add(
+                        "event", {"morning": "утро", "sleep": "ночь", "break": "перерыв"}[event]
+                    )
+                    self.say(text)
+                state.save(path)
+                for alarm in self.alarms.due(datetime.now()):
+                    self.face.show()
+                    label = f" {alarm.label}." if alarm.label else ""
+                    self.say(
+                        f"Будильник! Сейчас {datetime.now():%H:%M}.{label} Пора вставать.",
+                        volume=self.cfg.day_volume,
+                    )
+            except Exception:  # one bad look must not stop the loop
+                log.exception("watch failed")
+            time.sleep(WATCH_EVERY if not self.alarms.upcoming() else 10)
+
+    def run(self) -> None:
+        Ears(self.cfg, self.mouth.speaking, self.heard)
+        threading.Thread(target=self.watch, name="watch", daemon=True).start()
+        log.info("Jarvis is listening")
+        threading.Event().wait()
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    Jarvis(Config()).run()
+
+
+if __name__ == "__main__":
+    main()

@@ -1798,6 +1798,17 @@ version kept. The content is agent-written, so it is untrusted (invariant 13).
 | 2026-12-16 | **html and svg are served by an authenticated API route (`…/versions/{n}/view`) with their own CSP, and shown in `<iframe sandbox="allow-scripts">` without `allow-same-origin`.** The CSP has no network at all (`default-src 'none'`, inline script and style, `data:`/`blob:` images and fonts, `connect-src`/`form-action`/`base-uri 'none'`), `frame-ancestors 'self'`, and `sandbox allow-scripts`, so the document is an opaque origin even when its URL is opened directly in a tab. No `allow-top-navigation`, `allow-popups` or `allow-forms`. Markdown is rendered by the chat's renderer (no raw HTML). Agents are told to write self-contained pages; no chart library is bundled. Only the signed-in owner, no public links (owner). | A `srcdoc` frame inherits the app's nonce CSP, which blocks the page's inline scripts; a same-origin document with `allow-same-origin` could read the session and call the API. Caddy adds `X-Frame-Options: DENY` to every response; browsers ignore it when a CSP `frame-ancestors` is present, so the frame still loads. |
 | 2026-12-16 | **The artifact tools are `write` but need no approval, and every agent has them (`ALWAYS_ALLOWED`).** `BaseTool.no_approval` lets `authorize` allow such a write at any autonomy level; the owner's per-agent "approve"/"deny" still applies. The chat reaches them through its own dispatcher (`services/chat_artifacts.py`), CLI tasks through the task MCP, both on the same tool objects. | Owner decision: they only change moloko's own pages, every version is kept and the owner can archive. An approval card for each chart would make the feature useless. |
 
+## Jarvis on the laptop (2026-12-19)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-19 | **Jarvis is a host app, `apps/jarvis`** (Python, two systemd user services), not a container: it needs the microphone, the speakers and the desktop. It reads the owner's context from moloko through the IDE API (`/api/v1/ide/context`, `/tasks`, a personal access token); its diary and alarms are its own small files in `~/.local/share/moloko-jarvis/`. | Owner: «Jarvis в молоко: лицо, дневник, граф знаний, всё локально через Ollama»; isair/jarvis is non-commercial, so ideas only, our code. |
+| 2026-12-19 | **Hybrid brain** (owner's choice): fast commands without a model (sites, YouTube, alarms, time, stop), everything else qwen3.5:4b in Ollama; desktop work and hard questions go to Claude Code (`claude -p`, the owner's subscription). The local model may not invent URLs. | «Простое локально, сложное через Claude»; a 4B model is not reliable for multi-step clicks and made up a link in tests. |
+| 2026-12-19 | **Voice:** designed once with Qwen3-TTS VoiceDesign (Apache-2.0) from a text description (deep calm male baritone, a butler-like AI), spoken live by MOSS-TTS-Nano ONNX (Apache-2.0) cloning that sample: ~0.6× real time on the i5-12450H in the *performance* power profile (3–4× slower in *power-saver*). Chatterbox was measured at 14–19× slower than real time on this CPU and dropped. The film actor's voice is not cloned. | Owner wanted Chatterbox and «голос как у Джарвиса из фильма»; a real person's voice is not copied without consent. |
+| 2026-12-19 | **Hearing:** `pw-record` → energy VAD → GigaAM v4 (same model and revision as `apps/stt`); the wake word is found in the transcript («Джарвис» and its misspellings), so no separate wake-word model. Muted while Jarvis speaks. | One model for Russian, already measured at ~0.15 s a phrase here. |
+| 2026-12-19 | **Speaking first** (owner's rules): morning greeting with the plan at the first cursor move after 06:00, once a day; after 00:30 more than 20 minutes in YouTube or similar → «пора спать», again every 30 minutes; 2 hours without a 5-minute pause → a break. No daily cap (owner: «без ограничений»), never the same sentence twice. Volume 70 % by day, 45 % from 23:00 to 07:00. Activity = cursor moves only (titles change by themselves). | Owner's description of his day; the old check-ins only saw plans and recommended projects. |
+| 2026-12-19 | **Desktop control is allowed** (owner: «измени тогда правила»): computer-use-linux (MIT) as Claude's MCP server, keyboard through `ydotoold` (user service), apps exposing AT-SPI. No shell tool; the rules forbid passwords, payments, sending messages, deleting. Invariant 6 in AGENTS.md now says so. | The owner wants Jarvis to act on his laptop («Jarvis, открой chess.com и начни партию 1+1»). |
+
 ## Dependency register
 
 External repositories from `docs/external-repositories.md`: **none used in Sprint 1** (as instructed).
@@ -1805,6 +1816,13 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 
 | Name | Version | License | Purpose | Sprint | Date |
 |---|---|---|---|---|---|
+| **Jarvis (`apps/jarvis`, PyPI / git)** | | | | | |
+| onnx-asr (git `0f2e6ef`) + GigaAM v4 weights (`a1aca9f`) | as apps/stt | MIT | Speech recognition | — | 2026-12-19 |
+| moss-tts-nano (git `dc75ef9`) + ONNX weights (`1a901c3`, `ceff0d0`) | 0.1.0 | Apache-2.0 | Jarvis's live voice | — | 2026-12-19 |
+| Qwen3-TTS VoiceDesign 1.7B (used once, not shipped) | qwen-tts 0.1.1 | Apache-2.0 | Designing the reference voice | — | 2026-12-19 |
+| torch / torchaudio (CPU) | 2.7.0 | BSD-3-Clause | Needed by the MOSS runtime | — | 2026-12-19 |
+| httpx | 0.28.1 | BSD-3-Clause | HTTP to Ollama, moloko, the voice | — | 2026-12-19 |
+| @avifen/computer-use-linux (npm, user dir) | 0.7.72 | MIT | Desktop control MCP server | — | 2026-12-19 |
 | **Backend (PyPI)** | | | | | |
 | fastapi | 0.162.0 | MIT | HTTP API framework | 1 | 2026-10-31 |
 | starlette (via FastAPI) | 1.10.0 | BSD-3-Clause | ASGI toolkit | 1 | 2026-10-31 |
