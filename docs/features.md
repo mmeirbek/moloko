@@ -28,9 +28,12 @@ The language is chosen in Settings → Appearance.
 - The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
-  Claude subscription, or a model in Ollama on another computer of yours in Tailscale: add an
-  OpenAI-compatible provider with its address, e.g. `http://100.x.y.z:11434/v1`, any key, and
-  the price 0 on the model — it is free, never hits the monthly limit, and answers without
+  Claude subscription, or a model in Ollama: add an OpenAI-compatible provider with its
+  address, any key, and the price 0 on the model. On another computer of yours in Tailscale:
+  `http://100.x.y.z:11434/v1`. On the server itself: `http://172.25.0.1:11434/v1`, after
+  `cp infrastructure/systemd/moloko-ollama-bridge.service ~/.config/systemd/user/ && systemctl
+  --user enable --now moloko-ollama-bridge` (it forwards only from moloko's Docker network to
+  Ollama on 127.0.0.1, without root and without opening Ollama to the Wi-Fi) — it is free, never hits the monthly limit, and answers without
   thinking out loud first, which on a laptop or a Mac takes 10–15 s).
 - Attach files and pictures (drop them on the chat). Every model
   that can see pictures sees them — the Anthropic and OpenAI APIs, and also **Claude Code and
