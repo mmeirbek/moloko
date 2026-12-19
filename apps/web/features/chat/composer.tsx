@@ -7,8 +7,7 @@ import { useState, useSyncExternalStore, type ClipboardEvent, type ReactNode } f
 import { ArrowUp, Paperclip, Plus, Square } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { AgentAvatar, AvatarArt } from "@/features/agents/agent-avatar";
-import { BOSS_LOOK } from "@/features/agents/agent-looks";
+import { AgentMark } from "@/features/agents/agent-avatar";
 import { cn } from "@/lib/utils";
 
 import { mentionSuggestions, parseAgentMention } from "./agent-mention";
@@ -35,9 +34,9 @@ function SendButton({ label }: { label?: string }) {
   );
 }
 
-/** The agent's face; the Orchestrator's aliases show its crowned cow. */
-function MentionFace({ agent, size }: { agent: { id: string; orchestrator?: boolean }; size: number }) {
-  return agent.orchestrator ? <AvatarArt look={BOSS_LOOK} size={size} /> : <AgentAvatar agentId={agent.id} size={size} />;
+/** The agent's mark; the Orchestrator's aliases show its icon. */
+function MentionFace({ agent, size }: { agent: { name: string; orchestrator?: boolean }; size: number }) {
+  return <AgentMark name={agent.name} orchestrator={agent.orchestrator} size={size} />;
 }
 
 /** While «@…» is typed: the agents to pick; once one is named, whose task it becomes. */

@@ -13,7 +13,7 @@ export const SHELL_NAMESPACES: readonly Namespace[] = [
 ];
 
 export const ROUTE_NAMESPACES = {
-  agents: ["agents", "animals", "approvals", "pages", "tasks", "tools"],
+  agents: ["agents", "approvals", "pages", "tasks", "tools"],
   approvals: ["approvals", "tools"],
   artifacts: ["artifacts", "chess", "pages"],
   chat: [
