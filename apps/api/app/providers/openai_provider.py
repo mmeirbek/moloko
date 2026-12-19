@@ -114,8 +114,10 @@ def _rejected_pictures(req: ChatRequest, error: ProviderError) -> bool:
     return error.kind == "bad_request" and any(m.images for m in req.messages)
 
 
-def _kwargs(req: ChatRequest) -> dict[str, Any]:
+def _kwargs(req: ChatRequest, thinking: bool) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"model": req.model, "messages": _messages(req)}
+    if not thinking:
+        kwargs["reasoning_effort"] = "none"
     if req.max_tokens is not None:
         kwargs["max_completion_tokens"] = req.max_tokens
     if req.temperature is not None:
@@ -216,7 +218,9 @@ class OpenAIProvider:
         base_url: str | None = None,
         timeout: float = 120.0,
         http_client: httpx2.AsyncClient | None = None,
+        thinking: bool = True,
     ) -> None:
+        self._thinking = thinking
         # Retries are handled by the gateway, so the SDK must not retry on its own.
         self._client = openai.AsyncOpenAI(
             api_key=api_key,
@@ -293,7 +297,7 @@ class OpenAIProvider:
 
     async def complete(self, req: ChatRequest) -> ChatResult:
         try:
-            resp = await self._client.chat.completions.create(**_kwargs(req))
+            resp = await self._client.chat.completions.create(**_kwargs(req, self._thinking))
         except openai.OpenAIError as exc:
             error = _map_error(exc)
             if not _rejected_pictures(req, error):
@@ -331,14 +335,18 @@ class OpenAIProvider:
         try:
             try:
                 stream = await self._client.chat.completions.create(
-                    **_kwargs(req), stream=True, stream_options={"include_usage": True}
+                    **_kwargs(req, self._thinking),
+                    stream=True,
+                    stream_options={"include_usage": True},
                 )
             except openai.OpenAIError as exc:
                 if not _rejected_pictures(req, _map_error(exc)):
                     raise
                 req = without_images(req)  # a text-only model: the same chat, words only
                 stream = await self._client.chat.completions.create(
-                    **_kwargs(req), stream=True, stream_options={"include_usage": True}
+                    **_kwargs(req, self._thinking),
+                    stream=True,
+                    stream_options={"include_usage": True},
                 )
             async for chunk in stream:
                 model = chunk.model or model
