@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -45,10 +46,25 @@ ROUTER = (
 Пример: {"say": "Сейчас найду.", "action": {"type": "youtube", "query": "спокойная музыка"}}"""
 )
 
+HONEST = (
+    "Говори только то, что есть в данных. Никогда не придумывай время, будильники, встречи, "
+    "дедлайны, экзамены и задачи."
+)
+_TIME = re.compile(r"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)")
+
+
+def invented_times(reply: str, facts: str) -> set[str]:
+    """Clock times in the reply that are not in the facts (the small model makes them up)."""
+    known = {f"{int(h):02d}:{m}" for h, m in _TIME.findall(facts)}
+    return {f"{int(h):02d}:{m}" for h, m in _TIME.findall(reply)} - known
+
+
 PROACTIVE = {
-    "morning": "Сейчас утро, владелец только сел за ноутбук. Поздоровайся и коротко расскажи "
-    "план на сегодня по данным (даты, цели, задачи, будильники). Если плана нет — предложи "
-    "одно полезное дело на утро и спроси, с чего он начнёт. До 4 предложений.",
+    "morning": "Сейчас утро, владелец только сел за ноутбук. Поздоровайся по имени, если оно "
+    "есть в данных. Если в данных есть будильники или задачи в работе — коротко скажи о них. "
+    "Если их нет, так и не говори про план: предложи одно полезное дело на утро, исходя из его "
+    "целей, и спроси, с чего он начнёт. Профиль — это кто он, а не план на сегодня. "
+    "2–3 коротких предложения.",
     "sleep": "Глубокая ночь, владелец давно смотрит развлекательное видео. Мягко, но уверенно "
     "скажи, что пора спать, и почему это важно завтра (по данным, если там что-то есть).",
     "break": "Владелец уже больше двух часов без перерыва за ноутбуком. Предложи короткий "
@@ -127,16 +143,21 @@ class Brain:
     def compose(self, event: str, context: str, said_before: list[str], now: datetime) -> str:
         recent = "\n".join(f"- {s}" for s in said_before[-12:]) or "-"
         user = (
-            f"{_now_line(now)}\n{PROACTIVE[event]}\n"
+            f"{_now_line(now)}\n{PROACTIVE[event]} {HONEST}\n"
             f"Не повторяй дословно ни одну из своих прошлых фраз:\n{recent}\n"
             f"<data>\n{context}\n</data>\nОтветь только текстом, который скажешь."
         )
+        facts = f"{_now_line(now)}\n{context}"
         try:
-            return self._chat(PERSONA, user, as_json=False).strip()
+            for _ in range(2):
+                reply = self._chat(PERSONA, user, as_json=False).strip()
+                if not invented_times(reply, facts):
+                    return reply
+                log.info("the model made up a time; asking again")
         except httpx.HTTPError as exc:
             log.warning("local model unavailable: %s", exc)
-            return {
-                "morning": "Доброе утро! Я на связи. С чего начнём день?",
-                "sleep": "Уже глубокая ночь. Может, пора спать?",
-                "break": "Ты давно без перерыва. Давай пять минут разомнёмся?",
-            }[event]
+        return {
+            "morning": "Доброе утро! Я на связи. С чего начнём день?",
+            "sleep": "Уже глубокая ночь. Может, пора спать?",
+            "break": "Ты давно без перерыва. Давай пять минут разомнёмся?",
+        }[event]
