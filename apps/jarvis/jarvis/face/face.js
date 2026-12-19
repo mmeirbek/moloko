@@ -26,13 +26,6 @@ events.onmessage = (e) => {
   if (s.line) document.getElementById("line").textContent = s.line;
 };
 
-// A blink now and then, only while idle (no animation runs between blinks).
-setInterval(() => {
-  if (orb.dataset.state !== "idle" || document.hidden) return;
-  orb.classList.add("blink");
-  setTimeout(() => orb.classList.remove("blink"), 140);
-}, 5200);
-
 async function loadDiary(day) {
   const r = await fetch("/api/diary" + (day ? "?day=" + day : ""));
   const d = await r.json();
@@ -86,7 +79,7 @@ async function loadGraph() {
     Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => line.setAttribute(k, v));
     svg.append(line);
   }
-  const color = { me: "#ffffff", topic: "#6aa8ff", fact: "rgba(255,255,255,.7)" };
+  const color = { me: "#ffffff", topic: "#6fe3ff", fact: "rgba(255,255,255,.7)" };
   const size = { me: 12, topic: 7, fact: 4 };
   for (const n of g.nodes) {
     const [x, y] = pos[n.id] || [0, 0];

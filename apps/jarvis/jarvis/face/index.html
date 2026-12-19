@@ -18,10 +18,21 @@
   </header>
 
   <section id="face" class="tab on">
-    <div class="orb" id="orb" data-state="idle">
-      <div class="eyes"><i></i><i></i></div>
-      <div class="mouth"></div>
-    </div>
+    <svg class="ring" id="orb" data-state="idle" viewBox="-100 -100 200 200" aria-hidden="true">
+      <defs>
+        <radialGradient id="core">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="0.45" stop-color="#bff3ff"/>
+          <stop offset="1" stop-color="#2fc4ff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g class="r1"><circle r="92" class="ticks"/><circle r="96" class="hair"/></g>
+      <g class="r2"><circle r="80" class="segments"/></g>
+      <g class="r3"><circle r="65" class="arcs"/></g>
+      <circle r="50" class="hair strong"/>
+      <circle r="44" class="inner"/>
+      <g class="core"><circle r="38" class="glow"/><circle r="16" class="heart"/></g>
+    </svg>
     <p class="status" id="status">Скажи «Джарвис…»</p>
     <p class="line" id="line"></p>
   </section>
