@@ -17,7 +17,7 @@ export function SummaryNotice({ chatId, count }: { chatId: string; count: number
   return (
     <>
       <div
-        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 bg-surface px-3 py-1.5 text-xs text-muted-foreground pixel-frame"
+        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 bg-surface px-3 py-1.5 text-xs text-muted-foreground card-frame"
         data-testid="chat-summary-notice"
       >
         <History className="size-4 shrink-0" aria-hidden="true" />
@@ -46,7 +46,7 @@ function SummaryDialog({ chatId, open, onClose }: { chatId: string; open: boolea
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
           <History className="size-5" aria-hidden="true" />
-          <h2 id="chat-summary-title" className="flex-1 font-pixel text-lg">
+          <h2 id="chat-summary-title" className="flex-1 font-semibold text-lg">
             {t("summaryTitle")}
           </h2>
           <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label={t("close")}>
@@ -63,7 +63,7 @@ function SummaryDialog({ chatId, open, onClose }: { chatId: string; open: boolea
         {data &&
           (data.summary ? (
             <>
-              <div className="max-h-[60vh] overflow-y-auto bg-background px-3 py-2 text-sm whitespace-pre-wrap pixel-frame pixel-sunken">
+              <div className="max-h-[60vh] overflow-y-auto bg-background px-3 py-2 text-sm whitespace-pre-wrap card-frame">
                 {data.summary}
               </div>
               {data.summary_updated_at && (

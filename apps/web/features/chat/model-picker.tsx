@@ -40,7 +40,7 @@ export function ModelPicker({
         title={t("model")}
         className={cn(
           "min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-7 pl-3 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-          wide ? "h-11 w-full rounded-lg text-sm text-foreground pixel-frame" : "h-9 max-w-44 text-xs text-muted-foreground sm:max-w-56",
+          wide ? "h-11 w-full rounded-lg text-sm text-foreground card-frame" : "h-9 max-w-44 text-xs text-muted-foreground sm:max-w-56",
         )}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}

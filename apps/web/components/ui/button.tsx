@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-// iOS-like capsules: filled, framed (pixel-frame) or bare; a quiet hover, pressing dims it.
+// iOS-like capsules: filled, framed (card-frame) or bare; a quiet hover, pressing dims it.
 const buttonVariants = cva(
   "relative hit-area inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
@@ -16,7 +16,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring/50 active:bg-destructive/80",
         outline:
-          "bg-card text-card-foreground pixel-frame rounded-full hover:bg-accent hover:text-accent-foreground focus-visible:[--frame-color:var(--color-ring)] active:bg-accent/70",
+          "bg-card text-card-foreground card-frame rounded-full hover:bg-accent hover:text-accent-foreground focus-visible:[--frame-color:var(--color-ring)] active:bg-accent/70",
         ghost: "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent",
       },
       size: {

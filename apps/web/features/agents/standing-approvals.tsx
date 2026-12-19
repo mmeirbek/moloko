@@ -33,7 +33,7 @@ export function StandingApprovals({ agentId, permissions }: { agentId: string; p
   const rules = standingRules(permissions);
   if (rules.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-surface p-3 text-sm pixel-frame" data-testid="standing-approvals">
+    <section className="flex flex-col gap-2 rounded-2xl bg-surface p-3 text-sm card-frame" data-testid="standing-approvals">
       <h2 className="inline-flex items-center gap-1.5 font-medium">
         <ShieldCheck className="size-4 text-sky" aria-hidden /> {t("title")}
       </h2>

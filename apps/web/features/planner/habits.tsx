@@ -91,7 +91,7 @@ export function HabitsRow({
                 aria-pressed={manage ? undefined : done}
                 className={cn(
                   "flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
-                  done ? "bg-card pixel-frame" : "hover:bg-accent",
+                  done ? "bg-card card-frame" : "hover:bg-accent",
                   manage && "border border-dashed border-input",
                 )}
                 data-testid="planner-habit"
@@ -220,7 +220,7 @@ function HabitForm({ habit, taken, titleId, onClose }: { habit: PlannerHabit | n
                 onClick={() => setIcon(i)}
                 className={cn(
                   "flex h-11 items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  icon === i ? "bg-card pixel-frame" : "bg-muted hover:bg-accent",
+                  icon === i ? "bg-card card-frame" : "bg-muted hover:bg-accent",
                 )}
               >
                 <Icon className={cn("size-5", ring)} />

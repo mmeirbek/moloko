@@ -169,20 +169,11 @@ weights, SHA-256 checked by `infrastructure/embed/download.sh`) is downloaded at
 the `embed-models` volume and is not part of this repository. Copyright Beijing Academy of
 Artificial Intelligence (BAAI). MIT License.
 
-## Ark Pixel Font
-
-The text and code fonts (`apps/web/app/fonts/ArkPixel12.woff2`, `ArkPixel12Mono.woff2`) are
-subsets of Ark Pixel Font 12px by TakWolf (https://github.com/TakWolf/ark-pixel-font,
-release 2026.10.25), made by `apps/web/scripts/subset-ark.py`. They are licensed under the
-SIL Open Font License 1.1; the full licence text is in `apps/web/app/fonts/ArkPixel-OFL.txt`.
-Copyright (c) 2021, TakWolf (https://takwolf.com). The fonts keep their names.
-
 ## Assets
 
 No third-party art assets. All art is original and drawn in code; every
 asset is listed with its source and license in `apps/web/assets/MANIFEST.md`
-(spec 18.2). The brand logo belongs to the owner. The heading font, Moloko Pixel, is our own:
-drawn for moloko after the logo's lettering (`apps/web/scripts/make-font.py`).
+(spec 18.2). The brand logo belongs to the owner.
 
 ## tashfeenahmed/freellmapi — reference only (MIT)
 

@@ -164,7 +164,7 @@ export function InteractiveBoard({
           aria-label={t("promote")}
           className="absolute inset-0 flex items-center justify-center bg-black/40"
         >
-          <div className="flex gap-1 rounded-xl bg-card p-2 shadow-lg pixel-frame">
+          <div className="flex gap-1 rounded-xl bg-card p-2 shadow-lg card-frame">
             {PROMOTIONS.map((p) => (
               <button
                 key={p}

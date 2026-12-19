@@ -40,7 +40,7 @@ export function ApprovalsView() {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3" aria-labelledby="pending-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="pending-title" className="font-pixel text-lg">
+          <h2 id="pending-title" className="font-semibold text-lg">
             {t("pending")}
           </h2>
           <ApproveAllButton pending={pending} />
@@ -55,7 +55,7 @@ export function ApprovalsView() {
       </section>
       {answered.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="answered-title">
-          <h2 id="answered-title" className="font-pixel text-lg">
+          <h2 id="answered-title" className="font-semibold text-lg">
             {t("answered")}
           </h2>
           {answered.map((a) => (

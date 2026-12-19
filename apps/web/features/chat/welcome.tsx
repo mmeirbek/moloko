@@ -55,7 +55,7 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
   return (
     <div className={cn("flex flex-col items-center gap-3 text-center", className)}>
       <LogoMark size="lg" />
-      <h2 className="font-pixel text-2xl sm:text-3xl">{name ? t("greeting", { name }) : t("greetingNoName")}</h2>
+      <h2 className="font-semibold text-2xl sm:text-3xl">{name ? t("greeting", { name }) : t("greetingNoName")}</h2>
       <p className="max-w-md text-sm text-muted-foreground">{t("emptyHint")}</p>
     </div>
   );

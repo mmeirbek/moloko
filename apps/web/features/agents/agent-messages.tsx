@@ -80,7 +80,7 @@ function MessageRow({ message: m }: { message: AgentMessageItem }) {
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 rounded-2xl bg-surface p-3 text-sm pixel-frame",
+        "flex flex-col gap-2 rounded-2xl bg-surface p-3 text-sm card-frame",
         refused && "[--frame-color:var(--color-destructive)]",
         incoming && m.message_type === "note" && !m.read_at && "[--frame-color:var(--color-sky)]",
       )}

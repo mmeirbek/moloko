@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex max-h-[85dvh] flex-col">
         {/* Stays on top while the list under it scrolls; the sheet closes with its button, not only the strip above. */}
         <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <p id="work-title" className="font-pixel text-xl">
+          <p id="work-title" className="font-semibold text-xl">
             {t("work.open")}
           </p>
           <div className="flex items-center gap-1">

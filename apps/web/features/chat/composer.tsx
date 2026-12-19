@@ -195,7 +195,7 @@ export function Composer({
     <div className={cn("flex flex-col gap-1.5", className)} data-composer>
       <ComposerPrimitive.Root
         onPaste={onPaste}
-        className="group/composer flex flex-col bg-card transition-colors focus-within:ring-2 focus-within:ring-ring/40 pixel-frame max-sm:rounded-[1.625rem]"
+        className="group/composer flex flex-col bg-card transition-colors focus-within:ring-2 focus-within:ring-ring/40 card-frame max-sm:rounded-[1.625rem]"
       >
         {chips}
         {mentions && <AgentMentions />}

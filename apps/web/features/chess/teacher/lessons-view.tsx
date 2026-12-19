@@ -138,7 +138,7 @@ export function LessonsView() {
                       <button
                         type="button"
                         onClick={() => setOpen(l.id)}
-                        className="flex w-full items-start gap-3 rounded-xl bg-surface p-3 text-left transition-colors pixel-frame hover:bg-accent"
+                        className="flex w-full items-start gap-3 rounded-xl bg-surface p-3 text-left transition-colors card-frame hover:bg-accent"
                         data-testid="lesson-card"
                       >
                         <span

@@ -53,7 +53,7 @@ export function CostsView() {
         <Button variant="outline" size="icon" aria-label={t("prevMonth")} onClick={() => setMonth(shiftMonth(current!, -1))}>
           <ChevronLeft />
         </Button>
-        <p className="min-w-40 text-center font-pixel text-lg capitalize" aria-live="polite">
+        <p className="min-w-40 text-center font-semibold text-lg capitalize" aria-live="polite">
           {label}
         </p>
         <Button
@@ -156,7 +156,7 @@ function Tile({ title, value, children }: { title: string; value: string; childr
     <Card>
       <CardHeader className="pb-1">
         <CardDescription>{title}</CardDescription>
-        <CardTitle className="font-pixel text-3xl font-normal tabular-nums">{value}</CardTitle>
+        <CardTitle className="text-3xl font-normal tabular-nums">{value}</CardTitle>
       </CardHeader>
       <CardContent className="text-xs text-muted-foreground">{children}</CardContent>
     </Card>
@@ -172,7 +172,7 @@ function SpentTile({ data, locale, isThisMonth }: { data: CostSummary; locale: s
     <Card data-testid="costs-spent">
       <CardHeader className="pb-1">
         <CardDescription>{t("spent")}</CardDescription>
-        <CardTitle className="font-pixel text-3xl font-normal tabular-nums">{usd(data.spent_usd, locale)}</CardTitle>
+        <CardTitle className="text-3xl font-normal tabular-nums">{usd(data.spent_usd, locale)}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-xs text-muted-foreground">
         {budget.monthly_limit_usd !== null && isThisMonth ? (
@@ -278,7 +278,7 @@ function DailyChart({ data, locale }: { data: CostSummary; locale: string }) {
         {shown && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute top-0 bg-card px-2 py-1 text-xs pixel-frame"
+            className="pointer-events-none absolute top-0 bg-card px-2 py-1 text-xs card-frame"
             style={{ left: `clamp(0px, calc(${((hover! + 0.5) / days.length) * 100}% - 4rem), calc(100% - 8rem))` }}
           >
             <p className="font-medium">{format.dateTime(new Date(`${shown.day}T12:00:00Z`), { day: "numeric", month: "long" })}</p>

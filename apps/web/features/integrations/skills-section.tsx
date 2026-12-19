@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { deleteSkill, ideKeys, importSkill, listSkills, SKILL_DRAFT_KEY, updateSkill } from "@/lib/api/ide";
 
-const textareaClass = "bg-background px-3 py-2 font-mono text-xs pixel-frame pixel-sunken";
+const textareaClass = "bg-background px-3 py-2 font-mono text-xs card-frame";
 
 function SkillItem({ skill }: { skill: SkillOut }) {
   const t = useTranslations("skills");
@@ -102,7 +102,7 @@ export function SkillsSection() {
           </Button>
         )}
         {adding && (
-          <div className="flex flex-col gap-2 bg-surface p-4 pixel-frame">
+          <div className="flex flex-col gap-2 bg-surface p-4 card-frame">
             <Label htmlFor={`${uid}-md`}>{t("markdown")}</Label>
             <textarea
               id={`${uid}-md`}
@@ -130,7 +130,7 @@ export function SkillsSection() {
             </div>
           </div>
         )}
-        <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface pixel-frame empty:hidden">
+        <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface card-frame empty:hidden">
           {skills.data?.map((s) => (
             <SkillItem key={s.id} skill={s} />
           ))}

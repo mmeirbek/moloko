@@ -34,7 +34,7 @@
   --border: #e3e3e8;
   --input: #d6d6dc;
   --ring: #1f62c4; /* focus ring ≥3:1 on every light surface */
-  /* The thin frame of boxes (pixel-frame — the name stays from the pixel style). */
+  /* The thin frame of boxes (card-frame). */
   --frame: rgb(60 60 67 / 0.1);
   --shade: rgb(20 20 30 / 0.06);
   /* Glass (the glass-* utilities): the pane's tint, its light edge and its soft lift. */
@@ -124,7 +124,6 @@
      sharp at every size. */
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --font-pixel: var(--font-sans);
 }
 
 /*
@@ -132,7 +131,7 @@
  * outside the box (it lives in Tailwind's --tw-shadow, so focus rings stack with it and nothing
  * moves); --frame-color recolours it (focus, selection, status).
  */
-@utility pixel-frame {
+@utility card-frame {
   border-radius: var(--radius-xl);
   --tw-shadow: 0 0 0 1px var(--frame-color, var(--frame)), 0 1px 2px 0 var(--shade), 0 8px 24px -16px var(--shade);
   box-shadow:
@@ -201,13 +200,6 @@
     }
   }
 }
-/* Kept for the markup of the pixel style; flat now. */
-@utility pixel-raised {
-  --tw-inset-shadow: 0 0 #0000;
-}
-@utility pixel-sunken {
-  --tw-inset-shadow: 0 0 #0000;
-}
 
 @layer base {
   * {
@@ -257,9 +249,8 @@
     -webkit-mask: url("/brand/wordmark-mask.png") center / contain no-repeat;
     mask: url("/brand/wordmark-mask.png") center / contain no-repeat;
   }
-  /* Page titles and big numbers: the same font, a little heavier and tighter. */
-  h1,
-  .font-pixel {
+  /* Page titles: the same font, a little heavier and tighter. */
+  h1 {
     font-weight: 600;
     letter-spacing: -0.015em;
   }

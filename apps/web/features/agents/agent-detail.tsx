@@ -53,7 +53,7 @@ function AgentTasks({ agentId }: { agentId: string }) {
     );
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame" aria-label={t("tasks")}>
+      <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame" aria-label={t("tasks")}>
         {items?.map((task) => {
           const current = live[task.id] ?? task;
           return (

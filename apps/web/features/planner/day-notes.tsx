@@ -121,7 +121,7 @@ export function NoteField({
         placeholder={kind === "plan" ? t("planPlaceholder") : t("reviewPlaceholder")}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => text.trim() !== value && onSave({ [kind]: text })}
-        className="w-full resize-y rounded-xl bg-card px-3 py-2.5 text-base pixel-frame placeholder:text-muted-foreground focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] sm:text-sm"
+        className="w-full resize-y rounded-xl bg-card px-3 py-2.5 text-base card-frame placeholder:text-muted-foreground focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] sm:text-sm"
       />
     </div>
   );

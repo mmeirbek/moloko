@@ -117,10 +117,10 @@ export function AgentPalette({
   );
 
   return (
-    <section aria-label={t("title")} className={cn("flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame", className)} data-testid="agent-templates">
+    <section aria-label={t("title")} className={cn("flex flex-col gap-4 rounded-2xl bg-surface p-4 card-frame", className)} data-testid="agent-templates">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="font-pixel text-lg">{t("title")}</h2>
+          <h2 className="font-semibold text-lg">{t("title")}</h2>
           <p className="text-xs text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -138,7 +138,7 @@ export function AgentPalette({
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map(({ item, title, hint, icon: Icon, archived: old, own, testId }) => (
-          <li key={testId} className="flex flex-col gap-2 bg-background p-3 pixel-frame">
+          <li key={testId} className="flex flex-col gap-2 bg-background p-3 card-frame">
             <p className="flex items-center gap-2">
               <Icon className="text-sky" aria-hidden="true" />
               <span className="min-w-0 truncate">{title}</span>

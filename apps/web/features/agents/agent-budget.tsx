@@ -40,11 +40,11 @@ export function AgentBudget({ agentId, busy }: { agentId: string; busy: boolean 
   return (
     <section
       aria-labelledby="agent-budget-title"
-      className="flex max-w-xl flex-col gap-2 bg-surface p-3 pixel-frame"
+      className="flex max-w-xl flex-col gap-2 bg-surface p-3 card-frame"
       data-testid="agent-budget"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="agent-budget-title" className="font-pixel text-lg">
+        <h2 id="agent-budget-title" className="font-semibold text-lg">
           {t("title")}
         </h2>
         <span className="text-sm tabular-nums">
@@ -58,7 +58,7 @@ export function AgentBudget({ agentId, busy }: { agentId: string; busy: boolean 
           aria-valuemax={100}
           aria-valuenow={percent}
           aria-label={t("meter", { percent })}
-          className="mx-(--px) h-3 overflow-hidden bg-muted pixel-frame pixel-sunken"
+          className="mx-(--px) h-3 overflow-hidden bg-muted card-frame"
         >
           <div
             className={cn(

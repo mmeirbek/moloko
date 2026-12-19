@@ -36,7 +36,7 @@ export function PlanApproval({ taskId }: { taskId: string }) {
             rows={3}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            className="bg-background px-3 py-2 pixel-frame pixel-sunken"
+            className="bg-background px-3 py-2 card-frame"
           />
         </>
       )}

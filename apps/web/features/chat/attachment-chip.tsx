@@ -31,7 +31,7 @@ export function AttachmentChip({
     );
   }
   return (
-    <li className="inline-flex items-center gap-1 bg-card px-2 py-1 text-xs pixel-frame" data-attachment={a.filename}>
+    <li className="inline-flex items-center gap-1 bg-card px-2 py-1 text-xs card-frame" data-attachment={a.filename}>
       {a.kind === "pdf" ? (
         <FileText className="size-3" aria-hidden />
       ) : a.content_type.startsWith("audio/") ? (

@@ -59,7 +59,7 @@ export function ToolRow({ tool }: { tool: ToolOut }) {
           aria-label={t("category")}
           value={tool.category}
           onChange={(e) => update.mutate({ category: e.target.value as "read" })}
-          className="h-8 bg-background px-2 text-xs pixel-frame pixel-sunken"
+          className="h-8 bg-background px-2 text-xs card-frame"
         >
           {(["read", "write", "sensitive"] as const).map((c) => (
             <option key={c} value={c}>

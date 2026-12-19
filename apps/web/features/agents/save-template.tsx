@@ -65,7 +65,7 @@ export function SaveTemplateButton({ agent }: { agent: { id: string; name: strin
           }}
         >
           <div className="flex flex-col gap-1.5">
-            <p id="save-template-title" className="font-pixel text-lg">
+            <p id="save-template-title" className="font-semibold text-lg">
               {t("title")}
             </p>
             <p className="text-sm text-muted-foreground">{t("description")}</p>
