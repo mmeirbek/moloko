@@ -8,8 +8,9 @@ never answer one chat at the same time on different histories: while the web is 
 answer, a Telegram message stays in Telegram (its update is not confirmed) and is taken on a
 later poll; while Telegram is answering, a web message waits in line as usual.
 
-Voice messages are transcribed like the web's voice input (``ai_services.transcribe``).
 Photos are not read yet: the worker has no access to chat attachments, so moloko says so.
+Voice notes are not understood at all (the owner removed speech recognition, 2026-12-19); the
+reply says so instead of staying silent.
 """
 
 from __future__ import annotations
@@ -38,17 +39,21 @@ from app.outreach.settings import (
     save_settings,
     save_state,
 )
-from app.providers.base import ProviderError
 from app.providers.gateway import ModelGateway
 from app.schemas.chat import MessageOut
 from app.services.chat_stream import ChatStreamManager
 
 logger = logging.getLogger("moloko.outreach")
 
-TELEGRAM_FILE_MAX = 20_000_000  # the Bot API serves files up to 20 MB
 PHOTO_TEXT = (
     "📷 Фото из Telegram я пока не умею смотреть. Отправьте его в веб-чате moloko — "
     "там я его увижу.\n\nI can't see photos from Telegram yet; send it in the moloko web chat."
+)
+
+
+VOICE_TEXT = (
+    "🎙 Голосовые я больше не понимаю — напиши текстом, пожалуйста.\n\n"
+    "I no longer understand voice notes; please write it as text."
 )
 
 
@@ -187,46 +192,6 @@ async def answer_from_telegram(
     return failed_text(saved.error_message or saved.error_code or "unknown error")
 
 
-async def _heard(
-    sessionmaker: async_sessionmaker[AsyncSession],
-    gateway: ModelGateway,
-    settings: Settings,
-    token: str,
-    user_id: uuid.UUID,
-    update: telegram.Update,
-) -> tuple[str, str | None]:
-    """(what the voice message says, or "" and what to reply instead)."""
-    from app.services import ai_services
-    from app.services.stt import LocalStt
-
-    limit = min(settings.voice_upload_max_bytes, TELEGRAM_FILE_MAX)
-    if update.file_id is None or (update.file_size or 0) > limit:
-        return "", "⚠️ Голосовое слишком длинное — запишите покороче.\n\nThe voice note is too long."
-    try:
-        audio = await telegram.download(token, update.file_id, limit)
-        async with sessionmaker() as db:
-            text = await ai_services.transcribe(
-                db,
-                gateway,
-                settings,
-                LocalStt(settings),
-                user_id,
-                audio,
-                "voice.ogg",
-                "audio/ogg",
-                None,
-            )
-    except telegram.TelegramError:
-        return "", failed_text("Telegram did not give the voice message")
-    except AppError as exc:
-        return "", telegram_error_text(exc)
-    except ProviderError as exc:
-        return "", failed_text(exc.message)
-    if not text.strip():
-        return "", "⚠️ В голосовом ничего не расслышал.\n\nI could not hear anything in it."
-    return text.strip(), None
-
-
 async def _handle_update(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
@@ -278,9 +243,7 @@ async def _handle_update(
     if update.kind == "photo":
         return PHOTO_TEXT
     if update.kind == "voice":
-        text, reply = await _heard(sessionmaker, gateway, settings, token, user_id, update)
-        if reply is not None:
-            return reply
+        return VOICE_TEXT
     if not text or text.startswith("/start"):
         return None
     try:

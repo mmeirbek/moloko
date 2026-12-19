@@ -31,8 +31,6 @@ class Update:
     chat_id: int
     text: str  # the text, or a photo's caption
     kind: Literal["text", "photo", "voice", "other"] = "text"
-    file_id: str | None = None  # the voice message
-    file_size: int | None = None
 
 
 async def _call(token: str, method: str, payload: dict[str, Any], seconds: float) -> Any:
@@ -77,7 +75,6 @@ async def get_updates(token: str, offset: int) -> list[Update]:
             continue
         text = message.get("text")
         caption = message.get("caption")
-        voice = message.get("voice") or message.get("audio") or {}
         if isinstance(text, str):
             out.append(Update(item["update_id"], chat["id"], text))
         elif message.get("photo"):
@@ -89,35 +86,8 @@ async def get_updates(token: str, offset: int) -> list[Update]:
                     "photo",
                 )
             )
-        elif isinstance(voice.get("file_id"), str):
-            size = voice.get("file_size")
-            out.append(
-                Update(
-                    item["update_id"],
-                    chat["id"],
-                    "",
-                    "voice",
-                    voice["file_id"],
-                    size if isinstance(size, int) else None,
-                )
-            )
+        elif message.get("voice") or message.get("audio"):
+            out.append(Update(item["update_id"], chat["id"], "", "voice"))
         else:
             out.append(Update(item["update_id"], chat["id"], "", "other"))
     return out
-
-
-async def download(token: str, file_id: str, max_bytes: int) -> bytes:
-    """A file the owner sent (a voice message). Bot API serves files up to 20 MB."""
-    result = await _call(token, "getFile", {"file_id": file_id}, 20)
-    path = (result or {}).get("file_path")
-    size = (result or {}).get("file_size")
-    if not isinstance(path, str) or (isinstance(size, int) and size > max_bytes):
-        raise TelegramError("file unavailable or too large")
-    try:
-        async with httpx2.AsyncClient(timeout=60) as client:
-            resp = await client.get(f"{API}/file/bot{token}/{path}")
-    except httpx2.HTTPError as exc:
-        raise TelegramError(type(exc).__name__) from None
-    if resp.status_code != 200 or len(resp.content) > max_bytes:
-        raise TelegramError(f"HTTP {resp.status_code}")
-    return resp.content

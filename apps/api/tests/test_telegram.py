@@ -1,6 +1,6 @@
 """Telegram replies are chat answers: failures are stored and told, a busy chat is not answered
-twice, a worker that died mid-answer does not keep the chat busy, learning runs, voice is
-heard, photos get an honest answer, and a second program reading the same bot shows up in
+twice, a worker that died mid-answer does not keep the chat busy, learning runs, voice notes
+and photos get an honest answer, and a second program reading the same bot shows up in
 Settings."""
 
 from __future__ import annotations
@@ -65,13 +65,9 @@ def bot(monkeypatch: pytest.MonkeyPatch) -> Bot:
             raise telegram.TelegramError("Conflict: terminated by other getUpdates request", 409)
         return [u for u in b.inbox if u.update_id >= offset]
 
-    async def download(token: str, file_id: str, max_bytes: int) -> bytes:
-        return b"OggS fake voice"
-
     monkeypatch.setattr(telegram, "get_me", get_me)
     monkeypatch.setattr(telegram, "send_message", send_message)
     monkeypatch.setattr(telegram, "get_updates", get_updates)
-    monkeypatch.setattr(telegram, "download", download)
     return b
 
 
@@ -225,19 +221,27 @@ async def test_a_worker_that_died_mid_answer_does_not_keep_the_chat_busy(
         await jobs.shutdown(worker)
 
 
-async def test_voice_is_heard_and_photos_get_an_honest_answer(
+async def test_a_voice_note_is_read_as_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def call(token: str, method: str, payload: dict[str, object], seconds: float) -> object:
+        return [{"update_id": 2, "message": {"chat": {"id": CHAT}, "voice": {"file_id": "f"}}}]
+
+    monkeypatch.setattr(telegram, "_call", call)
+    assert await telegram.get_updates("t", 0) == [telegram.Update(2, CHAT, "", "voice")]
+
+
+async def test_voice_notes_and_photos_get_an_honest_answer(
     app: FastAPI, owner: User, bot: Bot
 ) -> None:
     await linked(app, bot)
     bot.inbox += [
-        telegram.Update(2, CHAT, "", "voice", "voice-file", 2000),
+        telegram.Update(2, CHAT, "", "voice"),
         telegram.Update(3, CHAT, "look", "photo"),
     ]
     await poll(app)
-    heard, photo = bot.texts()[1:]
-    assert heard == "Echo: Привет, moloko"  # the mock speech model's fixed phrase
+    voice, photo = bot.texts()[1:]
+    assert voice == telegram_chat.VOICE_TEXT  # never silence, never a made-up answer
     assert photo == telegram_chat.PHOTO_TEXT
-    assert [m.content for m in await messages(app)][:1] == ["Привет, moloko"]
+    assert await messages(app) == []
 
 
 async def test_telegram_answers_teach_memory(
