@@ -190,7 +190,6 @@ Tüm kontroller (CI'nin çalıştırdığı): `infrastructure/scripts/check.sh`.
 | `apps/web/` | Next.js uygulaması (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
 | `apps/stt/` | Yerel ses tanıma hizmeti (faster-whisper) |
 | `apps/mcp/` | MCP sunucusu ve Claude Code kancası IDE'niz için |
-| `apps/mac-island/` | İsteğe bağlı macOS "Dynamic Island" arkadaşı |
 | `packages/shared-types/` | API'den oluşturulan TypeScript tipleri |
 | `infrastructure/` | Dockerfile'lar, Caddy, betikler (kurulum, dağıtım, yedeklemeler, kontroller) |
 | `docs/` | Dokümanlar |

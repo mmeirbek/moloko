@@ -190,7 +190,6 @@ Bar_жоктау `infrastructure/scripts/check.sh`.
 | `apps/web/` | Next.js App Router, Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
 | `apps/stt/` | сөйлесу тану қызметі (faster-whisper) |
 | `apps/mcp/` | MCP сервер және Claude Code толуы IDEңізге |
-| `apps/mac-island/` | macOS үшін "Dynamic Island" |
 | `packages/shared-types/` | API-нің TypeScript түнгілері |
 | `infrastructure/` | Dockerfiles, Caddy, скриптер (орнату, деплой, резерв, тексерулер) |
 | `docs/` | Қолданбалар |

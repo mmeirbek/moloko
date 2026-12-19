@@ -34,7 +34,6 @@ export const ROUTE_NAMESPACES = {
     "tools", "workspaces",
   ],
   videos: ["pages", "videos"],
-  island: ["agents", "approvals", "island", "tasks", "tools"],
   login: ["passkeys"],
 } satisfies Record<string, readonly Namespace[]>;
 

@@ -634,7 +634,7 @@ folders of finished tasks are kept, and whether writing first and learning are a
 
 - Agents use tools only through permission checks; sensitive actions wait for your **approval**
   (with the exact action shown), unless you grant full access.
-- Several actions waiting? **«Одобрить всё»** (on *Одобрения* and in the island) approves, after one
+- Several actions waiting? **«Одобрить всё»** (on *Одобрения*) approves, after one
   confirmation, every request on your screen — each once, exactly as its own *Одобрить*; ones
   answered or expired meanwhile are skipped, and you see how many were approved.
 - Commands run in fresh, locked-down containers with limits; downloads only from package registries

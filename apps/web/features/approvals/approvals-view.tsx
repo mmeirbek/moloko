@@ -12,7 +12,7 @@ import { ApproveAllButton } from "./approve-all-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/features/system/query-state";
 
-/** Approvals waiting for the owner, plus recently answered ones (approvals page, island). */
+/** Approvals waiting for the owner, plus recently answered ones (the approvals page). */
 export function usePendingApprovals() {
   const all = useRealtimeStore((s) => s.approvals); // stable reference; derive outside the selector
   // The live store is the truth once it has a snapshot and is connected; before that (or while

@@ -190,7 +190,6 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | `apps/web/` | تطبيق Next.js (App Router)، Tailwind، shadcn/ui، TanStack Query، next-intl (en, ru) |
 | `apps/stt/` | خدمة التعرف على الصوت المحلية (faster-whisper) |
 | `apps/mcp/` | خادم MP وhook لـ Claude Code لمحرر الكود الخاص بك |
-| `apps/mac-island/` | رفيق اختياري "Dynamic Island" لـ macOS |
 | `packages/shared-types/` | أنواع TypeScript المُنشأة من واجهة برمجة التطبيقات |
 | `infrastructure/` | Dockerfiles، Caddy، سكريبتات (التثبيت، النشر، النسخ الاحتياطية، الفحوصات) |
 | `docs/` | التوثيق |

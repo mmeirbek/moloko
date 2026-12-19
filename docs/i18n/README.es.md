@@ -190,7 +190,6 @@ Todas las comprobaciones (lo que ejecuta CI): `infrastructure/scripts/check.sh`.
 | `apps/web/` | App Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
 | `apps/stt/` | Servicio local de reconocimiento de voz (faster-whisper) |
 | `apps/mcp/` | Servidor MCP y hook de Claude Code para tu IDE |
-| `apps/mac-island/` | Compañero opcional de "Dynamic Island" para macOS |
 | `packages/shared-types/` | Tipos TypeScript generados desde la API |
 | `infrastructure/` | Dockerfiles, Caddy, scripts (instalar, desplegar, copias de seguridad, comprobaciones) |
 | `docs/` | Documentación |

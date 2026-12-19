@@ -197,7 +197,6 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | `apps/web/` | Приложение на Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
 | `apps/stt/` | Локальный сервис распознавания речи (faster-whisper) |
 | `apps/mcp/` | MCP-сервер и хук Claude Code для вашей IDE |
-| `apps/mac-island/` | Необязательный компаньон «Dynamic Island» для macOS |
 | `packages/shared-types/` | Типы TypeScript, сгенерированные из API |
 | `infrastructure/` | Dockerfile’ы, Caddy, скрипты (установка, деплой, резервные копии, проверки) |
 | `docs/` | Документация |

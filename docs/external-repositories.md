@@ -65,13 +65,6 @@ You are the implementing coding agent for the project "shvluup". The full specif
 ### Not yet verified (check before use)
 - Official Claude Agent SDK and OpenAI Agents SDK for the `AgentRuntime` adapters. Find the official repositories, check license and docs, and use API-key auth only. Do not use these SDKs with consumer-subscription logins.
 
-### Mac island (`apps/mac-island`, added 2026-11-02)
-> Added after the MVP sprints for the owner's "Dynamic Island" request; not part of the original list above.
-- Dependencies: **none**. The app uses only Apple system frameworks (AppKit, SwiftUI, WebKit, ServiceManagement) and builds with the Command Line Tools (`swift build`).
-- REFERENCE: `Lakr233/NotchDrop` (MIT; last push 2026-05-18). Read only for the notch-geometry idea: notch height = `NSScreen.safeAreaInsets.top`, notch width = screen width − `auxiliaryTopLeftArea` − `auxiliaryTopRightArea`. Re-implemented in `IslandGeometry.swift`; no code copied.
-- REFERENCE (evaluated, not used): `mrkai77/DynamicNotchKit` (MIT; v1.1.0, 2026-04-05). A SwiftUI library for notch pop-overs that creates/closes its window on expand/hide. The island must keep one `WKWebView` alive while collapsed and needs its own hit-testing and keyboard handling, so our own native panel fits better than a dependency.
-- AVOID copying: `TheBoredTeam/boring.notch` (GPL-3.0). Ideas only; never copy code or assets. It was not used for this app.
-
 ### Speech-to-text on the server (`apps/stt`, added 2026-11-02)
 > Added after the MVP sprints: the owner wants voice input without an OpenAI key, Russian first, English too.
 - USE (dependency): `SYSTRAN/faster-whisper` (MIT; v1.2.1, last push 2026-10-31) — Whisper on CTranslate2, int8 on the CPU. Wrapped in our own ~200-line FastAPI service (`apps/stt`) with an OpenAI-compatible `POST /v1/audio/transcriptions`; pinned in `apps/stt/uv.lock`. Its dependencies: `ctranslate2` 4.8.4 (MIT), `onnxruntime` 1.31.1 (MIT, Silero VAD), `tokenizers` (Apache-2.0), `huggingface-hub` 2.4.0 (Apache-2.0, download step only), `av` 19.0.2 (PyAV, BSD-3-Clause — **its binary wheel bundles FFmpeg (LGPL-3.0+) and codec libraries including libx264/libx265 (GPL-2.0+)**; used unmodified as shared libraries, inside our own containers, not redistributed), `tqdm` (MPL-2.0 AND MIT).

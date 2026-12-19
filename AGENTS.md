@@ -2,9 +2,9 @@
 
 moloko is a self-hosted AI companion and AI office. One installation serves one person, on a machine
 they own: a FastAPI backend, an ARQ worker, a Next.js web app, PostgreSQL + pgvector, Valkey,
-isolated sandbox containers, optional speech services, a macOS "island" app, a Telegram bot and an
-MCP bridge for IDEs. It remembers the owner, talks as a friend or mentor, writes first when
-something matters, and runs agents that do real work in the background.
+isolated sandbox containers, optional speech services, a Telegram bot and an MCP bridge for IDEs.
+It remembers the owner, talks as a friend or mentor, writes first when something matters, and runs
+agents that do real work in the background.
 
 ## What we never compromise on
 
@@ -69,7 +69,7 @@ From the original MVP specification (removed on 2026-12-02; `git show 2e70ddd:sh
 Never break these; if a task seems to need it, stop and ask the owner.
 
 1. The backend is the single source of truth for agent and task state; the web app (its agents
-   chip too) and the island only render it.
+   chip too) only renders it.
 2. PostgreSQL holds all durable state. Valkey (Redis-compatible; code and settings say "redis") is for
    queues, caches and pub/sub only.
 3. Agent execution does not depend on any browser session.
@@ -92,7 +92,7 @@ Each rule exists because breaking it broke something, or would break an invarian
 
 - **Status changes only through `apps/api/app/agents/engine.py`**, committed with
   `app.events.bus.commit`. *Why:* the engine validates the state machine and writes the event in the
-  same transaction; any other writer desyncs the agents chip, the island and the task list.
+  same transaction; any other writer desyncs the agents chip and the task list.
 - **Tools run only through `apps/api/app/tools/runner.py`.** New tools subclass `BaseTool`, declare a
   category and scope check, and are registered in `app/tools/registry.py`. *Why:* `authorize()` runs
   before every call, approvals are bound to the arguments' hash, and the `tool_calls` row is the
@@ -150,9 +150,8 @@ Each rule exists because breaking it broke something, or would break an invarian
 The most common defect here is a change that works on the path you tested and is missing everywhere
 else. Before calling work done, walk this list and say in your final message which entries applied:
 
-- **Clients.** Web on a desktop *and* on a phone-sized screen, the macOS island
-  (`apps/mac-island`, `apps/web/features/island`), Telegram (`apps/api/app/outreach/`), the MCP/IDE
-  bridge (`apps/mcp`, `apps/api/app/ide/`).
+- **Clients.** Web on a desktop *and* on a phone-sized screen (the Home Screen PWA), Telegram
+  (`apps/api/app/outreach/`), the MCP/IDE bridge (`apps/mcp`, `apps/api/app/ide/`).
 - **Entry points.** Chat, Settings, the agents and tasks pages, the agents chip. Fixing one is not fixing
   the feature.
 - **Providers.** Anthropic, OpenAI, the free OpenAI-compatible platforms, Codex with the ChatGPT
@@ -224,7 +223,6 @@ Most code changes need no doc change: agents can read the code.
   data). `app/` routes, `features/` feature components and hooks, `components/ui` primitives,
   `lib/api` is the only place that calls `fetch`, `messages/` UI text.
 - `apps/stt` — speech-to-text service. `apps/mcp` — MCP bridge and Claude Code hook.
-  `apps/mac-island` — native macOS app.
 - `packages/shared-types` — TS types generated from the API's OpenAPI schema (committed; CI checks
   drift).
 - `infrastructure/` — Dockerfiles, Caddyfile, scripts, backups. `e2e/` — Playwright tests.

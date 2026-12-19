@@ -1474,7 +1474,6 @@
     "quiet": "Nobody is working right now.",
     "failedTitle": "Failed recently",
     "free": "Free",
-    "freePick": "Free — tap to give the task",
     "needsYou": "{count, plural, one {# thing waits for your answer} other {# things wait for your answer}}",
     "openApprovals": "Open",
     "allAgents": "All agents",
@@ -2383,28 +2382,6 @@
     "addressAsHint": "The chat and every agent use it. Empty — no special form of address.",
     "save": "Save",
     "saved": "Saved."
-  },
-  "island": {
-    "title": "Island",
-    "agents": "Agents",
-    "openAgents": "Open the agents",
-    "approvals": "Approvals",
-    "noApprovals": "Nothing to approve",
-    "working": "{count, plural, one {# agent working} other {# agents working}}",
-    "quiet": "Agents are resting",
-    "pendingCount": "{count, plural, one {# waits for you} other {# wait for you}}",
-    "task": {
-      "label": "Task",
-      "to": "To",
-      "orchestrator": "The Orchestrator",
-      "placeholder": "What needs doing?",
-      "placeholderAgent": "A task for {name}…",
-      "start": "Start",
-      "busy": "{name} is busy — you can start when it is free.",
-      "sent": "Sent: “{title}”.",
-      "open": "Open the task",
-      "pickHint": "Tap a free agent below to give the task to it."
-    }
   },
   "schedules": {
     "new": "New schedule",
