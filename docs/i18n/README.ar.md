@@ -187,7 +187,7 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | المسار | ما فيه |
 |---|---|
 | `apps/api/` | واجهة خلفية FastAPI: направlers → خدمات → مستودعات → نماذج؛ ترحيلات Alembic؛ اختبارات |
-| `apps/web/` | تطبيق Next.js (App Router)، Tailwind، shadcn/ui، TanStack Query، next-intl (en, ru) |
+| `apps/web/` | تطبيق Next.js (App Router)، Tailwind، shadcn/ui، TanStack Query، next-intl (ru) |
 | `apps/stt/` | خدمة التعرف على الصوت المحلية (faster-whisper) |
 | `apps/mcp/` | خادم MP وhook لـ Claude Code لمحرر الكود الخاص بك |
 | `packages/shared-types/` | أنواع TypeScript المُنشأة من واجهة برمجة التطبيقات |

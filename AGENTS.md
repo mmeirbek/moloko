@@ -163,8 +163,8 @@ else. Before calling work done, walk this list and say in your final message whi
   approve/deny, pin/unpin, undo for memory. A one-way door is a bug.
 - **Recovery.** Page refresh, WebSocket reconnect, worker restart in the middle of a run.
 - **Money.** Does it call a model? Then it is priced, counted and stopped by the limit.
-- **Languages.** UI text goes into every file in `apps/web/messages/` with the same keys (a test
-  checks it).
+- **Languages.** UI text goes into `apps/web/messages/ru.json` (Russian only, owner decision
+  2026-12-20).
 - **Contracts.** API schema changed? Regenerate `packages/shared-types` (see Commands).
 - **Docs.** Does the change make a doc wrong? Fix that text (see Documentation).
 

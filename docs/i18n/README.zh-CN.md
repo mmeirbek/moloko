@@ -187,7 +187,7 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | 路径 | 里面有什么 |
 |---|---|
 | `apps/api/` | FastAPI 后端：路由 → 服务 → 仓库 → 模型；Alembic 迁移；测试 |
-| `apps/web/` | Next.js 应用 (App Router)，Tailwind，shadcn/ui，TanStack Query，next-intl (en, ru) |
+| `apps/web/` | Next.js 应用 (App Router)，Tailwind，shadcn/ui，TanStack Query，next-intl (ru) |
 | `apps/stt/` | 本地语音识别服务 (faster-whisper) |
 | `apps/mcp/` | MCP 服务器和 Claude Code 钩子用于你的 IDE |
 | `packages/shared-types/` | 从 API 生成的 TypeScript 类型 |

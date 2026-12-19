@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import en from "@/messages/en.json";
 import ru from "@/messages/ru.json";
 
 import { OFFSITE_ERROR_CODES, OFFSITE_WARNINGS, type Offsite, offsiteState } from "./offsite-state";
@@ -45,12 +44,10 @@ describe("off-site copies state", () => {
     for (const code of written) expect(OFFSITE_ERROR_CODES).toContain(code);
   });
 
-  it("has a text for every state, warning and error code in both languages", () => {
-    for (const messages of [ru, en]) {
-      const texts = messages.backups.offsite;
-      for (const state of ["protected", "problem", "off"] as const) expect(texts.state[state]).toBeTruthy();
-      for (const warning of OFFSITE_WARNINGS) expect(texts.warnings[warning]).toBeTruthy();
-      for (const code of OFFSITE_ERROR_CODES) expect(texts.errors[code]).toBeTruthy();
-    }
+  it("has a text for every state, warning and error code", () => {
+    const texts = ru.backups.offsite;
+    for (const state of ["protected", "problem", "off"] as const) expect(texts.state[state]).toBeTruthy();
+    for (const warning of OFFSITE_WARNINGS) expect(texts.warnings[warning]).toBeTruthy();
+    for (const code of OFFSITE_ERROR_CODES) expect(texts.errors[code]).toBeTruthy();
   });
 });

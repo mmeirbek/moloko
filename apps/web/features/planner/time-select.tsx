@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
@@ -9,8 +9,8 @@ import { hm } from "./time";
 const FIELD =
   "h-11 rounded-lg bg-card px-2 text-base tabular-nums pixel-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:opacity-50 sm:text-sm";
 
-/** Hour and minute as two selects, in the app's language (24-hour in Russian, AM/PM in English)
- * — a native <input type="time"> follows the browser's locale instead. Value: "HH:MM". */
+/** Hour and minute as two 24-hour selects — a native <input type="time"> follows the browser's
+ * locale instead. Value: "HH:MM". */
 export function TimeSelect({
   value,
   onChange,
@@ -26,11 +26,8 @@ export function TimeSelect({
   disabled?: boolean;
   className?: string;
 }) {
-  const locale = useLocale();
   const t = useTranslations("planner");
   const [h = 0, m = 0] = value.split(":").map(Number);
-  const hourLabel = (hour: number) =>
-    new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 1, hour)));
   const minutes = Array.from({ length: 60 / step }, (_, i) => i * step);
   if (!minutes.includes(m)) minutes.push(m);
   minutes.sort((a, b) => a - b);
@@ -46,7 +43,7 @@ export function TimeSelect({
       >
         {Array.from({ length: 24 }, (_, hour) => (
           <option key={hour} value={hour}>
-            {locale.startsWith("en") ? hourLabel(hour) : String(hour).padStart(2, "0")}
+            {String(hour).padStart(2, "0")}
           </option>
         ))}
       </select>

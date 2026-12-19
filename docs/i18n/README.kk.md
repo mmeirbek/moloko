@@ -187,7 +187,7 @@ Bar_жоктау `infrastructure/scripts/check.sh`.
 | Параметр | Нәтиже |
 |---|---|
 | `apps/api/` | FastAPI бекенд: роутерлер → қызметтер → репозиторлер → жасау; Alembic migrations; тесттер |
-| `apps/web/` | Next.js App Router, Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js App Router, Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | сөйлесу тану қызметі (faster-whisper) |
 | `apps/mcp/` | MCP сервер және Claude Code толуы IDEңізге |
 | `packages/shared-types/` | API-нің TypeScript түнгілері |

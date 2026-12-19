@@ -187,7 +187,7 @@ Todas as verificações (o que o CI executa): `infrastructure/scripts/check.sh`.
 | Caminho | O que há lá |
 |---|---|
 | `apps/api/` | Backend FastAPI: roteadores → serviços → repositórios → modelos; migrações Alembic; testes |
-| `apps/web/` | App Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | App Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Serviço local de reconhecimento de fala (faster-whisper) |
 | `apps/mcp/` | Servidor MCP e hook do Claude Code para o seu IDE |
 | `packages/shared-types/` | Tipos TypeScript gerados a partir da API |

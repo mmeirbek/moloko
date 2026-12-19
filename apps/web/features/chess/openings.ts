@@ -91,8 +91,8 @@ const VARIATIONS: Record<string, string> = {
   "Fianchetto Variation": "вариант с фианкетто",
 };
 
-export function openingName(name: string | null | undefined, locale: string): string {
-  if (!name || locale !== "ru") return name ?? "";
+export function openingName(name: string | null | undefined): string {
+  if (!name) return "";
   const [family = "", ...rest] = name.split(":");
   const tail = rest.join(":").trim();
   const ru = FAMILIES[family.trim()];

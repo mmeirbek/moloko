@@ -187,7 +187,7 @@ Semua pemeriksaan (yang dijalankan CI): `infrastructure/scripts/check.sh`.
 | Jalur | Ada Apa Di Sana |
 |---|---|
 | `apps/api/` | Backend FastAPI: router → layanan → repositori → model; migrasi Alembic; tes |
-| `apps/web/` | Aplikasi Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Aplikasi Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Layanan pengenalan suara lokal (faster-whisper) |
 | `apps/mcp/` | Server MCP dan kuncuran Claude Code untuk editor Anda |
 | `packages/shared-types/` | Tipe TypeScript yang dihasilkan dari API |

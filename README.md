@@ -192,7 +192,7 @@ All checks (what CI runs): `infrastructure/scripts/check.sh`.
 | Path | What is there |
 |---|---|
 | `apps/api/` | FastAPI backend: routers → services → repositories → models; Alembic migrations; tests |
-| `apps/web/` | Next.js app (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js app (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (Russian) |
 | `apps/stt/` | Local speech recognition for video captions (faster-whisper) |
 | `apps/mcp/` | MCP server and Claude Code hook for your IDE |
 | `packages/shared-types/` | TypeScript types generated from the API |

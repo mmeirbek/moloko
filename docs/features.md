@@ -22,8 +22,7 @@ The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Аген�
 Chess, Videos), then your chats and tasks in one list (below). At the bottom, one line: a dot
 for the live connection and your name, then a gear (Settings — the only way in on a computer),
 the theme switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
-The interface speaks to you as «вы».
-The language is chosen in Settings → Appearance.
+The interface is in Russian and speaks to you as «вы».
 
 - The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms

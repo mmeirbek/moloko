@@ -1,4 +1,4 @@
-import type messages from "@/messages/en.json";
+import type messages from "@/messages/ru.json";
 
 export type Namespace = keyof typeof messages;
 

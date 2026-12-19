@@ -3,7 +3,7 @@
 import type { ChessGameOut } from "@moloko/shared-types";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,7 +34,6 @@ const RESULT_DOT: Record<string, string> = {
 function GameRow({ game }: { game: ChessGameOut }) {
   const t = useTranslations("chess");
   const format = useFormatter();
-  const locale = useLocale();
   const them = game.my_color === "white" ? game.black : game.white;
   const theirRating = game.my_color === "white" ? game.black_rating : game.white_rating;
   return (
@@ -55,7 +54,7 @@ function GameRow({ game }: { game: ChessGameOut }) {
               format.dateTime(new Date(game.played_at), { dateStyle: "medium" }),
               isSpeed(game.speed) ? t(`speed.${game.speed}`) : game.speed,
               t(`color.${game.my_color}`),
-              openingName(game.opening, locale),
+              openingName(game.opening),
             ]
               .filter(Boolean)
               .join(" · ")}

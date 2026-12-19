@@ -187,7 +187,7 @@ Tüm kontroller (CI'nin çalıştırdığı): `infrastructure/scripts/check.sh`.
 | Yol | İçindekiler |
 |---|---|
 | `apps/api/` | FastAPI arka uç: yönlendiriciler → hizmetler → depolar → modeller; Alembic göçleri; testler |
-| `apps/web/` | Next.js uygulaması (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js uygulaması (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Yerel ses tanıma hizmeti (faster-whisper) |
 | `apps/mcp/` | MCP sunucusu ve Claude Code kancası IDE'niz için |
 | `packages/shared-types/` | API'den oluşturulan TypeScript tipleri |

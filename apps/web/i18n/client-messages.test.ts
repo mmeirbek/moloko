@@ -4,12 +4,12 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import en from "@/messages/en.json";
+import ru from "@/messages/ru.json";
 
 import { ROUTE_NAMESPACES, SHELL_NAMESPACES } from "./client-messages";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
-const NAMESPACES = new Set(Object.keys(en));
+const NAMESPACES = new Set(Object.keys(ru));
 const IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
 // useTranslations("ns.sub") / getTranslations({ namespace: "ns" }) …
 const NAMESPACE_ARG = /\b(?:useTranslations|getTranslations)\(\s*(?:\{[^}]*namespace:\s*)?["'`]([A-Za-z]+)/g;

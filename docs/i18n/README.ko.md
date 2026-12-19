@@ -187,7 +187,7 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | 경로 | 내용 |
 |---|---|
 | `apps/api/` | FastAPI 백엔드: 라우터 → 서비스 → 리포지토리 → 모델; Alembic 마이그레이션; 테스트 |
-| `apps/web/` | Next.js 앱 (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js 앱 (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | 로컬 음성 인식 서비스 (faster-whisper) |
 | `apps/mcp/` | MCP 서버 및 Claude Code 후크 (IDE용) |
 | `packages/shared-types/` | API에서 생성된 TypeScript 타입 |

@@ -194,7 +194,7 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | Путь | Что там |
 |---|---|
 | `apps/api/` | Бэкенд на FastAPI: роутеры → сервисы → репозитории → модели; миграции Alembic; тесты |
-| `apps/web/` | Приложение на Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Приложение на Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Локальный сервис распознавания речи (faster-whisper) |
 | `apps/mcp/` | MCP-сервер и хук Claude Code для вашей IDE |
 | `packages/shared-types/` | Типы TypeScript, сгенерированные из API |
