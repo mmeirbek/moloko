@@ -141,7 +141,7 @@ async def run_list(service: ArtifactService, user_id: uuid.UUID, args: dict[str,
 CREATE_SCHEMA = object_schema(
     {
         "title": string_prop("A short title the owner sees", maxLength=200),
-        "kind": {"type": "string", "enum": list(KINDS), "description": CONTENT_RULES},
+        "kind": {"type": "string", "enum": list(KINDS)},
         "content": string_prop("The page's full content"),
     },
     ["title", "kind", "content"],
@@ -170,13 +170,12 @@ READ_SCHEMA = object_schema(
 LIST_SCHEMA = object_schema({"include_archived": {"type": "boolean"}}, [])
 
 CREATE_DESCRIPTION = (
-    "Create an artifact: a page the owner opens inside moloko (in this task or chat and in "
-    "Artifacts), also on the phone — a report, chart, dashboard, small interactive app or "
-    f"document. {CONTENT_RULES} Use it when a page shows the result better than text."
+    "Create an artifact: a page the owner opens in moloko, also on the phone (report, chart, "
+    f"dashboard, small app, document). {CONTENT_RULES}"
 )
 UPDATE_DESCRIPTION = (
-    "Change an artifact (e.g. 'make the chart blue'): saves the full new content as a new "
-    "version; older versions stay. Read it first with artifact_read."
+    "Change an artifact: saves the full new content as a new version (older ones stay). Read "
+    "it first with artifact_read."
 )
 READ_DESCRIPTION = "Read an artifact's content (the newest version, or an older one)."
 LIST_DESCRIPTION = "List the owner's artifacts with their ids, newest first."
