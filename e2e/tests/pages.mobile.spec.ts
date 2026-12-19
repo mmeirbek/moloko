@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { api, csrf, newAgent, unique, watchErrors } from "./helpers";
+import { api, cliAgent, csrf, unique, watchErrors } from "./helpers";
 
 // A long reply with wide code, a wide table and an unbroken link: the usual way a page widens.
 const LONG = [
@@ -45,8 +45,7 @@ async function expectTappable(control: Locator) {
 
 test("phone: every page fits, fields never zoom, the main controls can be tapped", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, { name: unique("Агент с очень длинным именем для проверки ширины"), model_config_id: models[0]!.id });
+  const agent = await cliAgent(request);
   const started = await api<{ task: { id: string } }>(request, "POST", `/agents/${agent.id}/run`, { title: unique("Узкий экран"), description: LONG });
   const title = unique("SuperLongWordWithoutSpacesThatShouldNotBreakTheLayoutOnPhones");
   const chat = await api<{ id: string }>(request, "POST", "/chats", { title });
@@ -60,8 +59,6 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
     `/tasks/${started.task.id}`,
     "/approvals",
     "/agents",
-    `/agents/${agent.id}`,
-    "/agents/new",
     "/schedules",
     "/search",
     "/settings",

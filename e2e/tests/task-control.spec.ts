@@ -1,20 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-import { api, newAgent, unique, watchErrors } from "./helpers";
+import { api, cliAgent, watchErrors } from "./helpers";
 
 type Task = { id: string; status: string };
 type Approval = { id: string; task_id: string; status: string };
 type ToolCall = { tool_name: string; status: string };
 
 test("full control: write to a working agent, stop it, continue from where it stopped", async ({ page, request }) => {
+  // It held the task mid-way on fs_delete's approval. Claude Code has full access, so nothing
+  // asks any more (only merges and github_api changes, which need GitHub): needs another way to
+  // hold a task mid-way before it can run again.
+  test.fixme(true, "relied on an approval card; Claude Code and Codex run with full access");
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, {
-    name: unique("Worker"),
-    model_config_id: models[0]!.id,
-    autonomy_level: "balanced", // writing runs at once, deleting waits for an approval
-    allowed_tools: ["fs_write", "fs_delete"],
-  });
+  const agent = await cliAgent(request);
   const script = `[[mock:tools]][["fs_write",{"path":"draft.txt","content":"x"}],["fs_delete",{"path":"draft.txt"}]][[/mock:tools]]`;
   const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, { title: "Draft", description: script });
   const oldId = started.task.id;
@@ -52,18 +50,17 @@ test("full control: write to a working agent, stop it, continue from where it st
   expect(errors).toEqual([]);
 });
 
-test("full control: the agent page offers to continue the agent's stopped task", async ({ page, request }) => {
+test("full control: the agent's card offers to continue the agent's stopped task", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, { name: unique("Stopper"), model_config_id: models[0]!.id });
+  const agent = await cliAgent(request);
   const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, {
     title: "Long one",
     description: "[[mock:sleep:30]]",
   });
   await api(request, "POST", `/tasks/${started.task.id}/cancel`);
 
-  await page.goto(`/agents/${agent.id}`);
-  const stopped = page.getByTestId("stopped-task");
+  await page.goto("/agents");
+  const stopped = page.locator(`[data-agent-id="${agent.id}"]`).getByTestId("stopped-task");
   await expect(stopped).toContainText("Последняя задача остановилась");
   await expect(stopped.getByRole("link", { name: "Long one" })).toBeVisible();
   await expect(stopped.getByRole("button", { name: "Продолжить с места остановки" })).toBeVisible();
@@ -73,8 +70,7 @@ test("full control: the agent page offers to continue the agent's stopped task",
 
 test("agent steps: a live line while it works, then one short line per step that opens fully", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, { name: unique("Stepper"), model_config_id: models[0]!.id, autonomy_level: "balanced", allowed_tools: ["fs_write"] });
+  const agent = await cliAgent(request);
   const script = `[[mock:tools]][["fs_write",{"path":"notes/plan.md","content":"# Plan\\nline two"}]][[/mock:tools]] [[mock:sleep:4]]`;
   const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, { title: "Steps", description: script });
   await page.goto(`/tasks/${started.task.id}`);
@@ -94,8 +90,7 @@ test("agent steps: a live line while it works, then one short line per step that
 
 test("task chat: a reply after the result continues the task, and the chat shows both turns", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, { name: unique("Replier"), model_config_id: models[0]!.id });
+  const agent = await cliAgent(request);
   const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, { title: "Which site", description: "Improve the site" });
   const statusOf = async (id: string) => (await api<{ task: Task }>(request, "GET", `/tasks/${id}`)).task.status;
   await expect.poll(() => statusOf(started.task.id), { timeout: 60_000 }).toBe("completed");
