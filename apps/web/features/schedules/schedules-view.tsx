@@ -116,9 +116,7 @@ function ScheduleCard({
   const fmt = (iso: string) => formatWhen(new Date(iso), now, zone, locale, t);
   const rule = describeRecurrence(s.recurrence, locale, t, { now, timeZone: zone });
   const agentName =
-    s.target === "orchestrator"
-      ? t("orchestrator")
-      : (agents.find((a) => a.id === s.agent_id)?.name ?? t("unknownAgent"));
+    s.agent_id === null ? t("defaultAgent") : (agents.find((a) => a.id === s.agent_id)?.name ?? t("unknownAgent"));
   const taskStatus = liveStatus ?? s.last_task_status;
 
   let state: { text: string; tone: string };

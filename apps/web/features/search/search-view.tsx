@@ -15,7 +15,6 @@ import {
   MessageSquare,
   Paperclip,
   Search as SearchIcon,
-  Send,
   Sparkles,
 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,7 @@ import { searchAll, searchKeys } from "@/lib/api/search";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/features/system/query-state";
 
-const TYPES = ["memory", "episode", "file", "attachment", "task", "agent_message", "chat_message"] as const;
+const TYPES = ["memory", "episode", "file", "attachment", "task", "chat_message"] as const;
 type HitType = (typeof TYPES)[number];
 const ICON = {
   memory: Brain,
@@ -34,7 +33,6 @@ const ICON = {
   file: FileText,
   attachment: Paperclip,
   task: ListChecks,
-  agent_message: Send,
   chat_message: MessageSquare,
 } as const;
 
@@ -45,25 +43,20 @@ export function hitHref(hit: SearchHitOut): string {
     case "chat_message":
       return hit.conversation_id ? `/chat/${hit.conversation_id}` : "/chat";
     case "memory":
-      return hit.agent_id ? `/agents/${hit.agent_id}` : "/settings";
+      return "/settings/memory";
     case "episode":
       return "/settings/memory#episodes";
     case "task":
       return `/tasks/${hit.source_id}`;
-    case "agent_message":
-      if (hit.agent_id) return `/agents/${hit.agent_id}?tab=messages`;
-      return hit.task_id ? `/tasks/${hit.task_id}` : "/agents";
     default:
       return "/settings/integrations";
   }
 }
 
-/** Who did it: the agent of a task, "A → B" for agents' messages, you / reply in chats. */
+/** Who did it: the agent of a task, you / reply in chats. */
 function HitWho({ hit }: { hit: SearchHitOut }) {
   const t = useTranslations("search");
   if (hit.source_type === "task") return hit.agent_name ? <span>{hit.agent_name}</span> : null;
-  if (hit.source_type === "agent_message")
-    return <span>{t("from", { from: hit.agent_name ?? "?", to: hit.peer_agent_name ?? "?" })}</span>;
   if (hit.source_type === "chat_message" && (hit.role === "user" || hit.role === "assistant"))
     return <span>{t(`role.${hit.role}`)}</span>;
   return null;

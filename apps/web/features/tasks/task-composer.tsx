@@ -19,22 +19,18 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useComposerAttachments } from "@/features/chat/attachments";
 import { Composer } from "@/features/chat/composer";
 import { agentKeys, cancelTask, continueTask, messageTaskAgent, retryTask, taskKeys, uploadTaskFile } from "@/lib/api/agents";
-import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
 
 import { ACTIVE_TASK } from "./task-control";
 import { withTaskFiles, type TaskMessage } from "./task-files";
 
 /** What the message box does for a task in this state. */
-export type ComposerMode = "message" | "continue" | "reply" | "orchestrator" | "inLine" | null;
+export type ComposerMode = "message" | "continue" | "reply" | "inLine" | null;
 
-export function composerMode(
-  task: Pick<TaskOut, "status" | "parent_task_id" | "status_reason">,
-  agentType: string | undefined,
-): ComposerMode {
+export function composerMode(task: Pick<TaskOut, "status" | "parent_task_id" | "status_reason">): ComposerMode {
   // Waiting for its busy agent: it starts by itself (or the owner cancels it).
   if (task.status === "created") return task.status_reason === "waiting_for_agent" ? "inLine" : null;
-  if (ACTIVE_TASK.has(task.status)) return agentType === "orchestrator" ? "orchestrator" : "message";
+  if (ACTIVE_TASK.has(task.status)) return "message";
   if (task.parent_task_id) return null; // a part is continued through the whole task
   if (task.status === "failed" || task.status === "cancelled") return "continue";
   if (task.status === "completed") return "reply";
@@ -42,7 +38,7 @@ export function composerMode(
 }
 
 /** Modes where the text is a note to the task (it is not finished). */
-const NOTE_MODES = new Set<ComposerMode>(["message", "orchestrator", "inLine"]);
+const NOTE_MODES = new Set<ComposerMode>(["message", "inLine"]);
 const NONE: ThreadMessageLike[] = [];
 
 /** Puts the text back when the server did not take it. */
@@ -59,7 +55,7 @@ function DraftRestorer({ draft, onRestored }: { draft: string | null; onRestored
 /**
  * The task's message box — the chat's own box (#120), on a small runtime of its own. Until the
  * task ends the text is a note to it — read before the agent's next step, first thing when a
- * task in line starts, by every part at work plus the Orchestrator for a plan — and «stop»
+ * task in line starts, by every part at work — and «stop»
  * cancels the task. A stopped task continues from where it stopped with the text; after a
  * result the text is the owner's reply and the agent goes on from its answer (a new attempt,
  * opened right away). Files — the button, a paste, a drop, as in the chat — land in the task's
@@ -70,8 +66,7 @@ export function TaskComposer({ task }: { task: TaskOut }) {
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const agentType = useRealtimeStore((s) => (task.agent_id ? s.agents[task.agent_id]?.agent_type : undefined));
-  const mode = composerMode(task, agentType);
+  const mode = composerMode(task);
   const note = NOTE_MODES.has(mode);
   const [sent, setSent] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -154,7 +149,7 @@ export function TaskComposer({ task }: { task: TaskOut }) {
 
   if (!mode) return null;
   const sendLabel = note ? t("send") : mode === "continue" ? t("continue") : t("reply");
-  const sentLabel = mode === "inLine" ? t("sentInLine") : mode === "orchestrator" ? t("sentOrchestrator") : t("sent");
+  const sentLabel = mode === "inLine" ? t("sentInLine") : t("sent");
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>

@@ -11,12 +11,11 @@ import { taskHref } from "@/lib/routes";
 
 import { AgentSteps } from "./agent-steps";
 import { StepBox, StepLine } from "./step-line";
-import { PlanApproval } from "./plan-approval";
 import { TaskChecklist } from "./task-checklist";
 import { ACTIVE_TASK } from "./task-control";
 import { TaskApprovals } from "./tool-calls";
 
-/** A part of the Orchestrator's plan, as Claude Code's «Agent: …» line: who does it and what,
+/** A part of an old Orchestrator plan (before Claude Code and Codex), as Claude Code's «Agent: …» line: who does it and what,
  *  the assignment (IN) and its answer (OUT) in the box; a tap on the line opens its own steps. */
 function PartLine({ part }: { part: TaskOut }) {
   const t = useTranslations("tasks.chat");
@@ -49,9 +48,9 @@ function PartLine({ part }: { part: TaskOut }) {
 }
 
 /**
- * How the agents work on a task, inline in a chat: the steps (and the Orchestrator's parts) on
- * the timeline, then whatever waits for the owner right where the agent asks — approvals, the
- * plan to approve, an outcome to check.
+ * How the agent works on a task, inline in a chat: the steps (and an old plan's parts) on the
+ * timeline, then whatever waits for the owner right where the agent asks — approvals, an
+ * outcome to check.
  */
 export function TaskProcess({ task, subtasks, events }: { task: TaskOut; subtasks: TaskOut[]; events?: EventOut[] }) {
   const t = useTranslations("tasks");
@@ -71,7 +70,6 @@ export function TaskProcess({ task, subtasks, events }: { task: TaskOut; subtask
       />
       <TaskChecklist items={task.checklist} />
       <TaskApprovals taskIds={[task.id, ...subtasks.map((s) => s.id)]} />
-      {task.status === "waiting" && task.status_reason === "plan_approval" && <PlanApproval taskId={task.id} />}
       {task.status === "waiting" && task.status_reason === "unknown_outcome" && (
         <section role="alert" className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
           {t("unknownOutcome")}

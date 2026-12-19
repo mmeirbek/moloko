@@ -9,9 +9,9 @@ export function recallHref(source: RecalledSourceOut): string | null {
   if (source.type === "conversation") return `/chat/${source.id}`;
   if (source.conversation_id) return `/chat/${source.conversation_id}`;
   if (source.type === "task") return `/tasks/${source.id}`;
-  if (source.type === "memory") return source.agent_id ? `/agents/${source.agent_id}` : "/settings/memory";
+  if (source.type === "memory") return "/settings/memory";
   if (source.type === "episode") return "/settings/memory#episodes";
-  if (source.agent_id) return `/agents/${source.agent_id}`;
+  if (source.agent_id) return "/agents";
   return null;
 }
 

@@ -34,9 +34,8 @@ function SendButton({ label }: { label?: string }) {
   );
 }
 
-/** The agent's mark; the Orchestrator's aliases show its icon. */
-function MentionFace({ agent, size }: { agent: { name: string; orchestrator?: boolean }; size: number }) {
-  return <AgentMark name={agent.name} orchestrator={agent.orchestrator} size={size} />;
+function MentionFace({ agent, size }: { agent: { name: string }; size: number }) {
+  return <AgentMark name={agent.name} size={size} />;
 }
 
 /** While «@…» is typed: the agents to pick; once one is named, whose task it becomes. */

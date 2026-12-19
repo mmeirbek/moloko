@@ -20,15 +20,9 @@ export function isAgentBusy(agent: Pick<AgentOut, "status" | "current_task_id">)
   return ACTIVE_STATUSES.has(agent.status) || agent.status === "paused" || Boolean(agent.current_task_id);
 }
 
-/** The Orchestrator is still on a task: a new one would be refused ("agent busy") — say so instead. */
-export function useOrchestratorBusy(): boolean {
-  const orchestrator = useRealtimeStore((s) => Object.values(s.agents).find((a) => a.agent_type === "orchestrator"));
-  return orchestrator ? isAgentBusy(orchestrator) : false;
-}
-
 /**
- * Pause / resume / stop for one agent — the same rules everywhere (agent list, agent page,
- * agents list). Stop always asks first; buttons wait for the server; errors are shown.
+ * Pause / resume / stop for one agent — the same rules everywhere (agents page, agents
+ * chip). Stop always asks first; buttons wait for the server; errors are shown.
  * `children` are extra buttons for the same row.
  */
 export function AgentControls({

@@ -13,7 +13,6 @@ import { useConfirm } from "@/components/ui/confirm";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { systemLimits, systemLimitsKey } from "@/lib/api/agents";
 import {
-  agentMemoryContext,
   createMemory,
   deleteMemory,
   getLearning,
@@ -315,39 +314,6 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
   );
 }
 
-/** What the agent's prompt really receives from memory, and how much of the budget it uses. */
-export function MemoryContextPreview({ agentId }: { agentId: string }) {
-  const t = useTranslations("memory.context");
-  const ctx = useQuery({
-    queryKey: memoryKeys.context(agentId),
-    queryFn: ({ signal }) => agentMemoryContext(agentId, signal),
-  });
-  if (!ctx.data) return null;
-  const { enabled, chars, max_chars, included, omitted, text } = ctx.data;
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-dashed p-4 text-sm" data-testid="memory-context">
-      {!enabled ? (
-        <p className="text-muted-foreground">{t("disabled")}</p>
-      ) : (
-        <>
-          <p>{t("summary", { included: included.length, chars, max: max_chars })}</p>
-          {omitted.length > 0 && (
-            <p className="text-amber-700 dark:text-amber-300">{t("omitted", { count: omitted.length })}</p>
-          )}
-          {text && (
-            <details>
-              <summary className="cursor-pointer text-muted-foreground">{t("show")}</summary>
-              <pre className="mt-2 max-h-80 overflow-auto bg-muted p-3 text-xs whitespace-pre-wrap">
-                {text}
-              </pre>
-            </details>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
 /** Settings → Memory: moloko learns facts about the owner from chats (Sprint 11). */
 function LearningSwitch() {
   const t = useTranslations("memory");
@@ -402,7 +368,7 @@ export function MemoryPanel({ scope }: { scope: MemoryScope }) {
           </Button>
         )}
       </div>
-      {"agentId" in scope ? <MemoryContextPreview agentId={scope.agentId} /> : <LearningSwitch />}
+      {!("agentId" in scope) && <LearningSwitch />}
       <label className="flex items-center gap-2 self-start text-sm text-muted-foreground">
         <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
         {t("showPast")}

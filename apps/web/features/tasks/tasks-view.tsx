@@ -18,7 +18,6 @@ import { useDebounced } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn, notAfter } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
-import { waitingFor } from "@/features/agents/team-links";
 
 const FILTERS = ["all", "active", "completed", "failed", "cancelled"] as const;
 
@@ -29,7 +28,10 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
   const agents = useQuery({ queryKey: agentKeys.all, queryFn: ({ signal }) => listAgents(signal) });
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [agentId, setAgentId] = useState("");
+  // Claude Code unless the owner picks Codex (or «без агента»: a draft).
+  const [picked, setPicked] = useState<string | null>(null);
+  const runnable = agents.data ?? [];
+  const agentId = picked ?? runnable[0]?.id ?? "";
   const create = useMutation({
     mutationFn: () =>
       createTask({ title: title.trim(), description, agent_id: agentId || null, start: Boolean(agentId) }),
@@ -38,7 +40,6 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
       onDone();
     },
   });
-  const runnable = (agents.data ?? []).filter((a) => a.agent_type !== "subagent");
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -66,7 +67,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
         <select
           id="task-agent"
           value={agentId}
-          onChange={(e) => setAgentId(e.target.value)}
+          onChange={(e) => setPicked(e.target.value)}
           className="h-10 bg-background px-2 text-sm card-frame"
         >
           <option value="">{t("noAgent")}</option>
@@ -76,14 +77,6 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
             </option>
           ))}
         </select>
-        {runnable.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t("noAgentsYet")}{" "}
-            <Link href="/agents" className="underline">
-              {t("createAgent")}
-            </Link>
-          </p>
-        )}
       </div>
       {create.error && <p role="alert" className="text-sm text-destructive">{toMessage(create.error).message}</p>}
       <div className="flex gap-2">
@@ -102,8 +95,6 @@ function TaskRow({ task, now }: { task: TaskOut; now: Date }) {
   const live = useRealtimeStore((s) => s.tasks[task.id]) ?? task;
   const agentName = useRealtimeStore((s) => (live.agent_id ? s.agents[live.agent_id]?.name : undefined));
   const format = useFormatter();
-  const tt = useTranslations("agents.team");
-  const waiting = waitingFor(live);
   return (
     <li>
       <Link
@@ -115,7 +106,6 @@ function TaskRow({ task, now }: { task: TaskOut; now: Date }) {
           <p className="truncate text-xs text-muted-foreground">
             {agentName ?? "—"} · {format.relativeTime(notAfter(new Date(live.created_at), now), now)}
             {live.attempt > 1 && ` · #${live.attempt}`}
-            {waiting && ` · ${tt("waitingFor")} ${waiting.agentName}`}
           </p>
         </div>
         <StatusBadge status={taskBadge(live)} />

@@ -125,7 +125,7 @@ function AgentAnswer({
         <p className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm">
           <AgentAvatar agentId={task.agent_id} size={22} className="sm:hidden" />
           {task.agent_id ? (
-            <Link href={`/agents/${task.agent_id}`} className="font-medium hover:underline">
+            <Link href="/agents" className="font-medium hover:underline">
               {name ?? "—"}
             </Link>
           ) : (
@@ -285,15 +285,6 @@ export function TaskChat({ taskId }: { taskId: string }) {
             {!ACTIVE_TASK.has(task.status) && <TaskOutcome task={task} parts={subtasks} />}
             {task.status === "failed" && (
               <section role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
-                {task.error_code === "agent_budget_exceeded" && task.agent_id ? (
-                  // A readable reason in the owner's language, and where to raise the budget.
-                  <p className="mb-1">
-                    {t("agentBudgetExceeded")}{" "}
-                    <Link href={`/agents/${task.agent_id}`} className="underline underline-offset-2">
-                      {t("openAgent")}
-                    </Link>
-                  </p>
-                ) : null}
                 <p>{taskError(task)}</p>
                 <p className="mt-1 font-mono text-xs text-muted-foreground">
                   {task.error_code} · {tc("errorId", { id: task.error_id ?? "—" })}
