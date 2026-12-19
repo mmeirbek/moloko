@@ -49,11 +49,11 @@ function AgentTasks({ agentId }: { agentId: string }) {
   const taskError = useTaskError();
   if (items?.length === 0)
     return (
-      <p className="border border-dashed p-6 text-center text-sm text-muted-foreground">{t("noTasks")}</p>
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("noTasks")}</p>
     );
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col divide-y bg-card pixel-frame" aria-label={t("tasks")}>
+      <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame" aria-label={t("tasks")}>
         {items?.map((task) => {
           const current = live[task.id] ?? task;
           return (
@@ -143,7 +143,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
           <ArrowLeft className="size-4" /> {td("back")}
         </Link>
         <h1 className="truncate font-sans text-2xl font-semibold">{agent.data.name}</h1>
-        <p role="status" className="border border-dashed p-4 text-sm text-muted-foreground">
+        <p role="status" className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
           {td("archived")}
         </p>
         <AgentTasks agentId={agentId} />
@@ -259,7 +259,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
       {live.agent_type === "autonomous" && (
         <section
           aria-labelledby="danger-title"
-          className="flex flex-col items-start gap-2 border border-destructive/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col items-start gap-2 rounded-xl border border-destructive/40 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex flex-col gap-0.5">
             <p id="danger-title" className="text-sm font-medium">

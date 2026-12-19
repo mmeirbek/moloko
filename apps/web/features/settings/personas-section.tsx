@@ -53,7 +53,7 @@ function PersonaEditor({ persona, onDone }: { persona?: PersonaOut; onDone: () =
     if (valid) save.mutate();
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-card p-4 pixel-frame">
+    <form onSubmit={submit} className="flex flex-col gap-3 bg-surface p-4 pixel-frame">
       <div className="flex gap-2">
         <div className="flex w-20 flex-col gap-1.5">
           <Label htmlFor={`${uid}-emoji`}>{t("emoji")}</Label>
@@ -131,7 +131,7 @@ function PersonaItem({ persona }: { persona: PersonaOut }) {
   const error = makeDefault.error ?? reset.error ?? remove.error;
   if (editing) return <PersonaEditor persona={persona} onDone={() => setEditing(false)} />;
   return (
-    <li className="flex flex-col gap-2 bg-card p-4 pixel-frame" data-persona={persona.key}>
+    <li className="flex flex-col gap-2 bg-surface p-4 pixel-frame" data-persona={persona.key}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">

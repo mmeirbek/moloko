@@ -192,7 +192,7 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
         </div>
       )}
       {render?.status === "failed" && (
-        <p role="alert" className="bg-card p-3 text-sm text-destructive pixel-frame" data-testid="render-failed">
+        <p role="alert" className="rounded-2xl bg-surface p-3 text-sm text-destructive pixel-frame" data-testid="render-failed">
           {t("failed", { reason: render.error ?? "?" })}
         </p>
       )}

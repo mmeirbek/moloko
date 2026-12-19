@@ -24,7 +24,7 @@ function SkillItem({ skill }: { skill: SkillOut }) {
   const toggle = useMutation({ mutationFn: () => updateSkill(skill.id, { enabled: !skill.enabled }), onSuccess: invalidate });
   const remove = useMutation({ mutationFn: () => deleteSkill(skill.id), onSuccess: invalidate });
   return (
-    <li className="flex flex-col gap-1 bg-card p-3 pixel-frame" data-skill={skill.name}>
+    <li className="flex flex-col gap-1 p-3" data-skill={skill.name}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">
@@ -102,7 +102,7 @@ export function SkillsSection() {
           </Button>
         )}
         {adding && (
-          <div className="flex flex-col gap-2 bg-card p-4 pixel-frame">
+          <div className="flex flex-col gap-2 bg-surface p-4 pixel-frame">
             <Label htmlFor={`${uid}-md`}>{t("markdown")}</Label>
             <textarea
               id={`${uid}-md`}
@@ -130,7 +130,7 @@ export function SkillsSection() {
             </div>
           </div>
         )}
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface pixel-frame empty:hidden">
           {skills.data?.map((s) => (
             <SkillItem key={s.id} skill={s} />
           ))}

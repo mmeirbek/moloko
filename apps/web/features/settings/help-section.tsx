@@ -91,7 +91,7 @@ function RuleRow({ pref, scopes, max }: { pref: HelpPreferenceOut; scopes: strin
   }
 
   return (
-    <li className={cn("flex flex-col gap-2 bg-card p-3 pixel-frame", !on && !proposed && "opacity-60")} data-testid="help-rule">
+    <li className={cn("flex flex-col gap-2 p-3", !on && !proposed && "opacity-60")} data-testid="help-rule">
       {editing ? (
         <form onSubmit={save} className="flex flex-col gap-2">
           <Label htmlFor={`${uid}-text`} className="sr-only">
@@ -241,14 +241,14 @@ export function HelpSection() {
         {prefs.data && (
           <>
             {prefs.data.profile_locked && (
-              <p className="border bg-accent/50 px-3 py-2 text-sm" role="note">
+              <p className="rounded-xl border bg-accent/50 px-3 py-2 text-sm" role="note">
                 {t("locked")}
               </p>
             )}
             {proposed.length > 0 && (
               <section className="flex flex-col gap-2" aria-label={t("proposedTitle")}>
                 <h3 className="text-sm font-medium">{t("proposedTitle")}</h3>
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface pixel-frame empty:hidden">
                   {proposed.map((p) => (
                     <RuleRow key={`${p.id}:${p.updated_at}`} pref={p} scopes={prefs.data.scopes} max={prefs.data.max_chars} />
                   ))}
@@ -260,7 +260,7 @@ export function HelpSection() {
               {rules.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("empty")}</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface pixel-frame empty:hidden">
                   {rules.map((p) => (
                     <RuleRow key={`${p.id}:${p.updated_at}`} pref={p} scopes={prefs.data.scopes} max={prefs.data.max_chars} />
                   ))}

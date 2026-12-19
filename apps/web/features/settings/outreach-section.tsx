@@ -60,7 +60,7 @@ function Telegram({ data }: { data: OutreachOut }) {
   });
   const tg = data.telegram;
   return (
-    <div className="flex flex-col gap-2 border border-dashed p-3 text-sm" data-testid="outreach-telegram">
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed p-3 text-sm" data-testid="outreach-telegram">
       <p className="font-medium">{t("title")}</p>
       {tg.connected && tg.conflict && (
         <p role="alert" className="text-xs text-destructive" data-testid="outreach-telegram-conflict">

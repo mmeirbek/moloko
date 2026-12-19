@@ -42,7 +42,7 @@ function NewProject({ onDone }: { onDone: () => void }) {
     if (title.trim()) create.mutate();
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-card p-4 pixel-frame" data-testid="new-video">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame" data-testid="new-video">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-title`}>{t("titleLabel")}</Label>
         <Input
@@ -91,7 +91,7 @@ function ProjectCard({ project }: { project: VideoProjectSummary }) {
     <li>
       <Link
         href={`/videos/${project.id}`}
-        className="flex gap-3 bg-card p-3 pixel-frame hover:bg-accent"
+        className="flex gap-3 rounded-2xl bg-surface p-3 pixel-frame hover:bg-accent"
         data-testid="video-card"
       >
         <div className="flex aspect-[9/16] w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
@@ -158,7 +158,7 @@ export function VideosView() {
   return (
     <div className="flex flex-col gap-4">
       {status.data && !status.data.render && (
-        <p className="bg-card p-3 text-sm text-muted-foreground pixel-frame" data-testid="render-off">
+        <p className="rounded-2xl bg-surface p-3 text-sm text-muted-foreground pixel-frame" data-testid="render-off">
           {t("renderOff")}
         </p>
       )}

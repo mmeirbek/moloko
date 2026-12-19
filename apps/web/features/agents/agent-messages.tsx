@@ -46,7 +46,7 @@ export function AgentMessages({ agentId }: { agentId: string }) {
       {messages.isPending && <LoadingState />}
       {messages.isError && <ErrorState error={messages.error} onRetry={() => messages.refetch()} />}
       {messages.data && items.length === 0 && (
-        <p className="border border-dashed p-6 text-center text-sm text-muted-foreground">{t("empty")}</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("empty")}</p>
       )}
       {items.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label={t("title")}>
@@ -80,7 +80,7 @@ function MessageRow({ message: m }: { message: AgentMessageItem }) {
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 bg-card p-3 text-sm pixel-frame",
+        "flex flex-col gap-2 rounded-2xl bg-surface p-3 text-sm pixel-frame",
         refused && "[--frame-color:var(--color-destructive)]",
         incoming && m.message_type === "note" && !m.read_at && "[--frame-color:var(--color-sky)]",
       )}

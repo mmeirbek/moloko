@@ -44,7 +44,7 @@ function EpisodeEditor({ episode, onDone }: { episode: EpisodeOut; onDone: () =>
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-card p-4 pixel-frame">
+    <form onSubmit={submit} className="flex flex-col gap-3 bg-surface p-4 pixel-frame">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-title`}>{t("title")}</Label>
         <Input id={`${uid}-title`} value={draft.title} maxLength={200} onChange={set("title")} autoFocus />
@@ -137,7 +137,7 @@ function EpisodeItem({ episode }: { episode: EpisodeOut }) {
 
   if (editing) return <EpisodeEditor episode={episode} onDone={() => setEditing(false)} />;
   return (
-    <li className={cn("flex flex-col gap-2 bg-card p-4 pixel-frame", closed && "opacity-80")} data-episode-id={episode.id}>
+    <li className={cn("flex flex-col gap-2 bg-surface p-4 pixel-frame", closed && "opacity-80")} data-episode-id={episode.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">{episode.title}</p>
@@ -218,7 +218,7 @@ export function EpisodesPanel() {
           <EpisodeItem key={e.id} episode={e} />
         ))}
       </ul>
-      {episodes.data?.length === 0 && <EmptyState title={t("empty")} mood="sleep" className="border border-dashed" />}
+      {episodes.data?.length === 0 && <EmptyState title={t("empty")} mood="sleep" className="rounded-2xl border border-dashed" />}
     </div>
   );
 }

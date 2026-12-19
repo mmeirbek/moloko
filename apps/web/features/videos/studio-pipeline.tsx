@@ -127,7 +127,7 @@ export function StudioStages({
             ? t("now.completed")
             : t("now.idle");
   return (
-    <section className="flex flex-col gap-3 bg-card p-3 pixel-frame" aria-label={t("title")} data-testid="studio-stages">
+    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-3 pixel-frame" aria-label={t("title")} data-testid="studio-stages">
       <ol className="grid grid-cols-3 gap-y-3 sm:grid-cols-6">
         {STAGES.map((stage, i) => {
           const state = states[stage];

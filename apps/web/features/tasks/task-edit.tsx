@@ -44,7 +44,7 @@ export function TaskEditForm({ task, onDone }: { task: TaskOut; onDone: () => vo
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full min-w-0 flex-col gap-3 bg-card p-4 pixel-frame" data-testid="task-edit">
+    <form onSubmit={submit} className="flex w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame" data-testid="task-edit">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-edit-title">{t("title")}</Label>
         <Input id="task-edit-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus />

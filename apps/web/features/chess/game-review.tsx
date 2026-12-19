@@ -95,7 +95,7 @@ function Moment({ mistake, active, onShow }: { mistake: ChessMistakeOut; active:
   const [revealed, setRevealed] = useState(false);
   const best = mistake.lines[0];
   return (
-    <li className={cn("flex flex-col gap-2 rounded-xl bg-card p-3 pixel-frame", active && "ring-2 ring-sky-500")} data-testid="chess-moment">
+    <li className={cn("flex flex-col gap-2 rounded-xl bg-surface p-3 pixel-frame", active && "ring-2 ring-sky-500")} data-testid="chess-moment">
       <p className="text-sm">
         <span className={cn("font-mono font-semibold", TONE[mistake.severity])}>
           {moveNumber(mistake.ply)} {mistake.played_san}

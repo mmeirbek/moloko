@@ -61,7 +61,7 @@ export function PasskeysCard() {
 
 function Note({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2 border border-dashed p-3 text-sm">
+    <div className="flex items-start gap-2 rounded-xl border border-dashed p-3 text-sm">
       <Info className="mt-0.5 text-muted-foreground" />
       <div className="flex flex-col gap-1">{children}</div>
     </div>
@@ -378,7 +378,7 @@ function AddPasskeyForm({ onDone, onCancel }: { onDone: (name: string) => void; 
   }
 
   return (
-    <form className="flex flex-col gap-3 border p-4" onSubmit={submit} data-testid="passkey-add">
+    <form className="flex flex-col gap-3 rounded-xl border p-4" onSubmit={submit} data-testid="passkey-add">
       <p className="font-pixel text-lg">{t("addTitle")}</p>
       {step.kind === "form" ? (
         <>

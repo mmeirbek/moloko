@@ -101,7 +101,7 @@ export function CostsView() {
       </CardBoundary>
 
       {data.calls === 0 ? (
-        <EmptyState title={t("empty")} hint={t("emptyHint")} mood="sleep" className="border border-dashed" />
+        <EmptyState title={t("empty")} hint={t("emptyHint")} mood="sleep" className="rounded-2xl border border-dashed" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <BreakdownTable

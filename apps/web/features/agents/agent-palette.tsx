@@ -150,7 +150,7 @@ export function AgentPalette({
   }
 
   return (
-    <section aria-label={t("title")} className={cn("flex flex-col gap-4 bg-card p-4 pixel-frame", className)} data-testid="agent-templates">
+    <section aria-label={t("title")} className={cn("flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame", className)} data-testid="agent-templates">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-pixel text-lg">{t("title")}</h2>

@@ -139,7 +139,7 @@ function CopyCode({ code }: { code: string }) {
 function Pre({ node, children, ...props }: ComponentProps<"pre"> & ExtraProps) {
   const fenced = fencedCode(node as HastNode | undefined);
   const pre = (
-    <div className="code-block overflow-hidden rounded-[10px] bg-[var(--code-bg)]" data-testid="code-block">
+    <div className="code-block overflow-hidden rounded-[10px] bg-[var(--code-bg)] ring-1 ring-(--glass-line)" data-testid="code-block">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 py-1 pr-1.5 pl-3.5 font-mono text-[11px] text-[var(--code-fg)]/60 select-none">
         <span>{fenced?.language || "text"}</span>
         {fenced && <CopyCode code={fenced.code.replace(/\n$/, "")} />}

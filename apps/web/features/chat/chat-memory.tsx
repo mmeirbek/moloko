@@ -17,7 +17,7 @@ export function SummaryNotice({ chatId, count }: { chatId: string; count: number
   return (
     <>
       <div
-        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 bg-card px-3 py-1.5 text-xs text-muted-foreground pixel-frame"
+        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 bg-surface px-3 py-1.5 text-xs text-muted-foreground pixel-frame"
         data-testid="chat-summary-notice"
       >
         <History className="size-4 shrink-0" aria-hidden="true" />

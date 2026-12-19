@@ -174,7 +174,7 @@ export function TaskPanel({
   const tokens = spend.tokens || Number(run?.usage?.input_tokens ?? 0) + Number(run?.usage?.output_tokens ?? 0);
 
   return (
-    <div className={cn("flex flex-col bg-card text-sm pixel-frame", className)} data-testid="task-sidebar">
+    <div className={cn("flex flex-col rounded-2xl bg-surface text-sm pixel-frame", className)} data-testid="task-sidebar">
       {approvals.length > 0 && (
         <Section title={t("waiting", { count: approvals.length })} testId="task-panel-approvals">
           {/* The cards with their buttons are in the conversation, where the agent asks. */}

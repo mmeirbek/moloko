@@ -91,7 +91,7 @@ export function GettingStarted({ className }: { className?: string }) {
   return (
     <section
       aria-labelledby="start-title"
-      className={cn("flex flex-col gap-3 bg-card p-4 pixel-frame", className)}
+      className={cn("flex flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame", className)}
       data-testid="getting-started"
     >
       <div className="flex items-start gap-3">

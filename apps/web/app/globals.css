@@ -87,7 +87,8 @@
   --ambient-a: rgb(70 120 255 / 0.2);
   --ambient-b: rgb(242 200 140 / 0.09);
   --ambient-c: rgb(150 90 255 / 0.13);
-  --code-bg: #101011;
+  /* A step lighter than the cards: the page is nearly black, a darker block vanished into it. */
+  --code-bg: #28282c;
   --code-fg: #e8e6e1;
 }
 
@@ -776,7 +777,7 @@
 }
 .hljs-comment,
 .hljs-quote {
-  color: #7d849f;
+  color: #9097b0; /* ≥4.5:1 on both code backgrounds */
 }
 .hljs-title,
 .hljs-function,

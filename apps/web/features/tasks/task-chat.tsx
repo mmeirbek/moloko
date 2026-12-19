@@ -286,7 +286,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
             <MadeHere filter={{ taskId: task.id }} />
             {!ACTIVE_TASK.has(task.status) && <TaskOutcome task={task} parts={subtasks} />}
             {task.status === "failed" && (
-              <section role="alert" className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+              <section role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
                 {task.error_code === "agent_budget_exceeded" && task.agent_id ? (
                   // A readable reason in the owner's language, and where to raise the budget.
                   <p className="mb-1">

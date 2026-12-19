@@ -129,7 +129,7 @@ export function SearchView() {
               aria-pressed={on}
               onClick={() => setTypes((list) => (on ? list.filter((x) => x !== type) : [...list, type]))}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 border px-3 py-1 text-sm",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-sm",
                 on ? "bg-accent text-accent-foreground" : "text-muted-foreground",
               )}
             >
@@ -144,7 +144,7 @@ export function SearchView() {
         <ErrorState error={results.error} onRetry={() => results.refetch()} />
       )}
       {query && results.isSuccess && hits.length === 0 && (
-        <EmptyState title={t("nothing")} hint={t("nothingHint")} mood="sad" className="border border-dashed" />
+        <EmptyState title={t("nothing")} hint={t("nothingHint")} mood="sad" className="rounded-2xl border border-dashed" />
       )}
       {hits.length > 0 && (
         <>
@@ -157,12 +157,12 @@ export function SearchView() {
               t("byWords")
             )}
           </p>
-          <ol className="flex flex-col gap-2" data-testid="search-results">
+          <ol className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame" data-testid="search-results">
             {hits.map((hit) => {
               const known = (TYPES as readonly string[]).includes(hit.source_type);
               const Icon = known ? ICON[hit.source_type as HitType] : FileText;
               return (
-                <li key={`${hit.source_type}-${hit.source_id}`} className="bg-card p-3 pixel-frame">
+                <li key={`${hit.source_type}-${hit.source_id}`} className="p-3">
                   <Link href={hitHref(hit)} className="flex items-center gap-2 font-medium hover:underline">
                     <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
                     <span className="truncate">{hit.title}</span>

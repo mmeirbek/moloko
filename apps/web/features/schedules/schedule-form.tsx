@@ -203,7 +203,7 @@ export function ScheduleForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 bg-card p-4 pixel-frame" aria-labelledby={`${id}-h`}>
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className="font-pixel text-lg">
         {schedule ? tf("titleEdit") : tf("titleNew")}
       </h2>

@@ -7,13 +7,15 @@ import { cn } from "@/lib/utils";
 /**
  * A modal on the native <dialog> (showModal): the browser traps focus, closes on Escape and
  * makes the page behind it inert. A click on the backdrop closes it too. `sheet` slides up
- * from the bottom edge (phone menus); `center` is a regular dialog.
+ * from the bottom edge (phone menus); `center` is a regular dialog. `bare` drops the glass pane
+ * (a zoomed picture fills the box itself; a blurred layer under it would be a second full-screen blur).
  */
 export function Dialog({
   open,
   onClose,
   labelledBy,
   variant = "center",
+  bare = false,
   className,
   children,
   ...rest
@@ -22,6 +24,7 @@ export function Dialog({
   onClose: () => void;
   labelledBy?: string;
   variant?: "center" | "sheet";
+  bare?: boolean;
   className?: string;
   children: ReactNode;
   "data-testid"?: string;
@@ -45,7 +48,8 @@ export function Dialog({
       className={cn(
         // A glass window over the dimmed page (dimmed only: a second full-screen blur costs a phone
         // too much); on phones a sheet from the bottom.
-        "glass-strong p-0 text-card-foreground backdrop:bg-black/30 dark:backdrop:bg-black/55",
+        !bare && "glass-strong",
+        "p-0 text-card-foreground backdrop:bg-black/30 dark:backdrop:bg-black/55",
         // Phones: every dialog is a sheet from the bottom, within the thumb's reach and never
         // taller than the screen (a long one scrolls inside).
         variant === "sheet"
