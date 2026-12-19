@@ -44,12 +44,11 @@ moloko s'exécute sur une machine que vous possédez — serveur domestique, vie
 
 | | Fonctionnalité | En résumé |
 |---|---|---|
-| 💬 | **Chat** | N'importe quel modèle que vous connectez : Anthropic, OpenAI, plateformes gratuites (Gemini, Groq, OpenRouter…), Codex avec votre connexion ChatGPT. Fichiers, images, saisie vocale. |
+| 💬 | **Chat** | N'importe quel modèle que vous connectez : Anthropic, OpenAI, plateformes gratuites (Gemini, Groq, OpenRouter…), Codex avec votre connexion ChatGPT. Fichiers, images. |
 | 🧠 | **Mémoire** | Apprend des faits à partir de vos messages, les conserve avec des dates ("avait l'habitude… maintenant…"), chaque changement peut être annulé. |
 | 🪪 | **Profil** | Cinq courtes notes sur vous (qui vous êtes, objectifs, projets, compétences, comment vous aimez être aidé) que voit chaque discussion et chaque agent. |
-| 🎭 | **Rôles** | Ami, mentor, professeur, coach, réviseur de code, ou le vôtre — choisi par discussion, chacun avec sa propre voix. |
+| 🎭 | **Rôles** | Ami, mentor, professeur, coach, réviseur de code, ou le vôtre — choisi par discussion. |
 | 📨 | **Écrit en premier** | Un doux check-in quand quelque chose compte, un résumé matinal, des heures de silence, une limite quotidienne. Dans l'application, comme notification push, ou sur Telegram. |
-| 🔊 | **Voix** | Posez votre question à l'oral, écoutez la réponse. Reconnaissance vocale locale ; sortie vocale locale, via votre fournisseur ou sur votre appareil. |
 | 🎓 | **Professeur** | Remarque ce que vous apprenez ou où vous vous trompez, crée des fiches de révision et les ramène au bon moment (répétition espacée). |
 | 🤖 | **Agents** | Un Orchestrateur planifie, répartit les parties entre vos agents et fusionne les résultats. Pour le code : une spécification d'abord, votre approbation, puis le travail. |
 | 🧩 | **Dans votre IDE** | Un serveur MCP pour Claude Code, opencode, Cline, Cursor : votre mémoire, recherche et "transmettre ceci à moloko" directement dans l'éditeur. |

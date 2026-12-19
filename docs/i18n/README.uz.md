@@ -44,12 +44,11 @@ moloko sizning qurilmangizda ishlaydi — uy serveri, eski noutbuk yoki VPS. Suh
 
 | | Imkoniyat | Qisqacha |
 |---|---|---|
-| 💬 | **Suhbat** | AI-provayderlar: Anthropic, OpenAI, bepul (Gemini, Groq, OpenRouter…), Codex sizning ChatGPT hisobingiz bilan. Fayllar, rasm, ovoz bilan kirish. |
+| 💬 | **Suhbat** | AI-provayderlar: Anthropic, OpenAI, bepul (Gemini, Groq, OpenRouter…), Codex sizning ChatGPT hisobingiz bilan. Fayllar, rasm. |
 | 🧠 | **Xotira** | Xabarlaringizdan faktlarni o'rgaydi, sanalar bilan saqlaydi ("eski… endi…"), har bir o'zgarishni qaytarish mumkin. |
 | 🪪 | **Profil** | Besh ta'no (kimligingiz, maqsadlaringiz, loyihalar, ko'nikmalar, qanday yordam kerak) — har bir suhbat va agentda ko'rinadi. |
-| 🎭 | **Rollar** | Do'st, o'rganuvchi, o'qituvchi, ko'ch yordami, kod tekshiruvchi, yoki o'zingizning — har bir suhbat uchun tanlanadi, har birning o'zingizning ovoz bor. |
+| 🎭 | **Rollar** | Do'st, o'rganuvchi, o'qituvchi, ko'ch yordami, kod tekshiruvchi, yoki o'zingizning — har bir suhbat uchun tanlanadi. |
 | 📨 | **Birinchidan yozadi** | Nima narsa bo'ganda — yashirin, ertangi xabar, qushmayti va vaqt cheklovi — suhbatda, push bildirishnoma yoki Telegramda. |
-| 🔊 | **Ovoz** | Savolingizni aytib bering, javobni tinglang. Mahalliy ovoz tanish; ovoz chiqarish mahalliy, provayder orqali yoki qurilmangizda. |
 | 🎓 | **O'qituvchi** | Nimalarni o'rganayotganingiz yoki xato qilganingizni eslab qolaydi, takrorlash kartalar yaratadi va mos vaqtga qaytaradi (intervallik takrorlash). |
 | 🤖 | **Agentlar** | Orquestrator rejani tashkil etadi, agentlar yechishi bajariladi va natija birlashtiriladi. Kod uchun: avval shartnomaga xizmat qiladi, sizning ruxsat, keyin ish. |
 | 🧩 | **IDE-da** | Claude Code, opencode, Cline, Cursor uchun MCP-server: xotira, qidiruv va "moloko-ga berish" — editoringizda to'g'ridan-to'g'ri. |

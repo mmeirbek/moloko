@@ -44,12 +44,11 @@ moloko berjalan pada mesin yang Anda miliki — server rumah, laptop lama, atau 
 
 | | Fitur | Singkatnya |
 |---|---|---|
-| 💬 | **Chat** | Setiap model yang Anda hubungkan: Anthropic, OpenAI, platform gratis (Gemini, Groq, OpenRouter…), Codex dengan login ChatGPT Anda. File, gambar, input suara. |
+| 💬 | **Chat** | Setiap model yang Anda hubungkan: Anthropic, OpenAI, platform gratis (Gemini, Groq, OpenRouter…), Codex dengan login ChatGPT Anda. File, gambar. |
 | 🧠 | **Memori** | Belajar fakta dari pesan Anda, menyimpannya dengan tanggal ("dulu… sekarang…"), setiap perubahan dapat diurungkan. |
 | 🪪 | **Profil** | Lima catatan singkat tentang Anda (siapa Anda, tujuan, proyek, keterampilan, cara Anda suka dibantu) yang dilihat oleh setiap obrolan dan setiap agen. |
-| 🎭 | **Peran** | Teman, mentor, guru, coach, pemeriksa kode, atau peran Anda sendiri — dipilih per obrolan, setiap peran memiliki suaranya sendiri. |
+| 🎭 | **Peran** | Teman, mentor, guru, coach, pemeriksa kode, atau peran Anda sendiri — dipilih per obrolan. |
 | 📨 | **Menulis Pertama** | Check-in lembut saat sesuatu penting, ringkasan pagi, jam sepi, limit harian. Dalam aplikasi, sebagai notifikasi push, atau di Telegram. |
-| 🔊 | **Suara** | Ajukan pertanyaan Anda dengan suara, dengar jawabannya. Pengenalan suara lokal; output suara lokal, melalui penyedia Anda atau di perangkat Anda. |
 | 🎓 | **Guru** | Memerhatikan apa yang Anda pelajari atau salah, membuat kartu ulasan dan mengembalikannya pada waktu yang tepat (repetasi berjarak). |
 | 🤖 | **Agen** | Orchestrator merencanakan, membagi bagian untuk agen Anda, menggabungkan hasil. Untuk kode: spesifikasi terlebih dahulu, persetujuan Anda, lalu pekerjaan. |
 | 🧩 | **Di Editor Anda** | Server MCP untuk Claude Code, opencode, Cline, Cursor: memori, pencarian dan "serahkan ini ke moloko" langsung di editor Anda. |

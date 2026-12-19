@@ -44,12 +44,11 @@ moloko sizin sahip olduğunuz bir makinede çalışır — ev sunucusu, eski diz
 
 | | Özellik | Kısa açıklama |
 |---|---|---|
-| 💬 | **Sohbet** | Bağladığınız her model: Anthropic, OpenAI, ücretsiz platformlar (Gemini, Groq, OpenRouter…), ChatGPT girişinizle Codex. Dosyalar, resimler, ses girişi. |
+| 💬 | **Sohbet** | Bağladığınız her model: Anthropic, OpenAI, ücretsiz platformlar (Gemini, Groq, OpenRouter…), ChatGPT girişinizle Codex. Dosyalar, resimler. |
 | 🧠 | **Hafıza** | Mesajlarınızdan gerçekler öğrenir, tarihlerle birlikte saklar ("eskiden… şimdi…"), her değişiklik geri alınabilir. |
 | 🪪 | **Profili** | Sizin hakkında beş kısa not (kim olduğunuz, hedefleriniz, projeleriniz, becerileriniz, nasıl yardım edilmesini istediğiniz) ve her sohbet ve her aracı bunları görür. |
-| 🎭 | **Roller** | Arkadaş, rehber, öğretmen, koç, kod incelemeci veya kendi rolünüz — her sohbet için seçilir, her rol kendi sesine sahiptir. |
+| 🎭 | **Roller** | Arkadaş, rehber, öğretmen, koç, kod incelemeci veya kendi rolünüz — her sohbet için seçilir. |
 | 📨 | **İlk mesajı atar** | Bir şey önemli olduğunda yumuşak bir kontrol, sabah özeti, sessiz saatler, günlük limit. Uygulama içinde, push bildirimi olarak veya Telegram'da. |
-| 🔊 | **Ses** | Sorunuzu sesli olarak sorun, yanıtı dinleyin. Yerel ses tanıma; ses çıkışı yerel olarak, sağlayıcınız üzerinden veya cihazınızda. |
 | 🎓 | **Öğretmen** | Ne öğrenmeye çalıştığınızı veya nerede hata yaptığınızı fark eder, gözden geçirme kartları oluşturur ve doğru zamanda geri getirir (aralıklı tekrarlama). |
 | 🤖 | **Aracılar** | Bir orkestratör plan yapar, işleri aracılarınız arasında dağıtır ve sonuçları birleştirir. Kod için: önce bir belirtim, ardından onayınız, sonra iş. |
 | 🧩 | **IDE'nizde** | Claude Code, opencode, Cline, Cursor için bir MCP sunucusu: hafızanız, aramanız ve "bunu moloko'ya ver" doğrudan editörünüzde. |

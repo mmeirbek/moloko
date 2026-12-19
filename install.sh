@@ -4,17 +4,17 @@
 #   curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 #
 # What it does: checks Docker, downloads moloko into ~/moloko, writes .env with fresh secrets,
-# picks a speech model that fits this machine's memory, builds and starts everything
+# picks a speech model (video captions) that fits this machine's memory, builds and starts everything
 # (infrastructure/scripts/deploy.sh), asks for your owner name and password, and prints the
 # address. Running it again updates moloko. Nothing is installed outside ~/moloko and Docker.
 #
 # Options (after `bash -s --` when piping):
 #   --dir PATH           install folder (default: ~/moloko, or $MOLOKO_DIR)
 #   --ref REF            branch or tag to install (default: main, or $MOLOKO_REF)
-#   --stt MODEL          speech model: auto | small | medium | large-v3-turbo (default: auto)
+#   --stt MODEL          caption speech model: auto | small | medium | large-v3-turbo (default: auto)
 #   --tailscale          also open moloko to your Tailscale network (needs sudo)
-#   --tts                also install local speech output (Kokoro, ~3 GB; no Russian voice)
-#   --tts-ru             also install local speech output with Russian (Piper, ~1.1 GB)
+#   --tts                also install local video voice-over (Kokoro, ~3 GB; no Russian voice)
+#   --tts-ru             also install local video voice-over with Russian (Piper, ~1.1 GB)
 #   --no-browser         skip the agents' browser image (faster first install)
 #   --yes                no questions: create the owner later yourself
 set -euo pipefail
@@ -118,19 +118,19 @@ if [[ "$first_install" == "1" || "$STT" != "auto" ]]; then
   set_env STT_MEMORY "$mem"
   set_env STT_CPU_THREADS "$threads"
   set_env STT_CPUS "$threads"
-  echo "Speech model: $model (memory limit $mem, $threads threads). Change it later: --stt <model>"
+  echo "Caption speech model: $model (memory limit $mem, $threads threads). Change it later: --stt <model>"
 fi
 
 if [[ "$TTS_RU" == "1" ]]; then
   set_env COMPOSE_PROFILES tts-ru
   set_env TTS_URL http://tts-ru:8890
   set_env TTS_LOCAL_MODEL piper
-  echo "Speech output: local Piper service on (Russian and English voices)."
+  echo "Video voice-over: local Piper service on (Russian and English voices)."
 elif [[ "$TTS" == "1" ]]; then
   set_env COMPOSE_PROFILES tts
   set_env TTS_URL http://tts:8880
   set_env TTS_LOCAL_MODEL kokoro
-  echo "Speech output: local Kokoro service on (English and other languages; Russian uses your provider or the device's voice)."
+  echo "Video voice-over: local Kokoro service on (English and other languages; Russian uses your provider)."
 fi
 
 say "Building and starting (the first time takes 10–20 minutes)"

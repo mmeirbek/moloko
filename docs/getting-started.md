@@ -16,7 +16,7 @@ access rules, off-site backups, auto-deploy), see the full
 | | Minimum | Recommended |
 |---|---|---|
 | Computer | Any Linux machine that stays on: a home server, an old laptop, a mini-PC, a VPS | 4+ CPU cores |
-| Memory | 4 GB | 8–16 GB (speech recognition uses 2–4 GB) |
+| Memory | 4 GB | 8–16 GB (speech recognition for video captions uses 2–4 GB) |
 | Disk | 15 GB free | 30 GB+ (images, models, backups) |
 | Software | Docker with Compose v2, `git`, `curl`, `openssl` | Tailscale, to reach it from your phone |
 | AI | An API key from a provider, **or** a free provider | — |
@@ -53,7 +53,7 @@ What happens:
 2. It downloads moloko into `~/moloko`.
 3. It writes `~/moloko/.env` with fresh secrets. **Keep a copy of this file in your password
    manager**: without it, encrypted keys and off-site backups cannot be read.
-4. It picks a speech-recognition model that fits your memory.
+4. It picks a speech-recognition model (for video captions) that fits your memory.
 5. It builds and starts everything. The first time takes 10–20 minutes.
 6. It asks for your login name, your name and a password (12+ characters).
 
@@ -62,8 +62,8 @@ Useful options (add them after `bash -s --`):
 | Option | What it does |
 |---|---|
 | `--tailscale` | Also open moloko to your Tailscale devices (needs sudo) |
-| `--stt small\|medium\|large-v3-turbo` | Speech-recognition model: smaller is lighter, larger is more accurate |
-| `--tts` | Local speech output (Kokoro, ~3 GB). English and several other languages; Russian is read by your provider or your device |
+| `--stt small\|medium\|large-v3-turbo` | Speech-recognition model for video captions: smaller is lighter, larger is more accurate |
+| `--tts` | Local voice-over for videos (Kokoro, ~3 GB). English and several other languages; Russian goes to your provider (`--tts-ru` for Piper with Russian) |
 | `--no-browser` | Skip the agents' web browser image (faster) |
 | `--yes` | No questions; create the owner later yourself |
 

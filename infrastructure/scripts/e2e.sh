@@ -66,7 +66,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# No local speech model by default (it is a 1.6 GB download): voice uses the mock provider.
+# No local speech model by default (it is a 1.6 GB download): video captions are spread evenly.
 NO_STT=(--scale stt=0 --scale stt-models=0)
 if [[ "${E2E_STT:-0}" == "1" ]]; then
   NO_STT=(--scale stt-models=0)

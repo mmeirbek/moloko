@@ -5,7 +5,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 | | |
 |---|---|
-| **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Voice](#-voice) |
+| **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Search](#-search) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Agents chip](#-agents-chip) · [Videos](#-videos-tiktok--youtube-shorts) |
@@ -32,7 +32,7 @@ The language is chosen in Settings → Appearance.
   OpenAI-compatible provider with its address, e.g. `http://100.x.y.z:11434/v1`, any key, and
   the price 0 on the model — it is free, never hits the monthly limit, and answers without
   thinking out loud first, which on a laptop or a Mac takes 10–15 s).
-- Attach files and pictures (drop them on the chat), or hold the microphone to speak. Every model
+- Attach files and pictures (drop them on the chat). Every model
   that can see pictures sees them — the Anthropic and OpenAI APIs, and also **Claude Code and
   Codex on your subscriptions**: the photo goes to the model itself, you never have to put it in a
   folder. Follow-up questions still see the chat's last few pictures (`CHAT_CONTEXT_IMAGES`, 4).
@@ -44,8 +44,7 @@ The language is chosen in Settings → Appearance.
   only in the repositories you allowed. Changing anything — «создай issue», «поправь README в
   sanlaq и сделай PR», «создай репозиторий» — goes to the agents as a task by itself, and publishing asks you first
   as usual. Not connected or the sign-in expired? The chat says so and where to fix it
-  (Настройки → Интеграции → GitHub → «Войти через GitHub»). Voice mode answers at once without
-  tools: it offers to look in the chat or hand the job to the agents.
+  (Настройки → Интеграции → GitHub → «Войти через GitHub»).
 - Long chats never "forget": older messages are folded into a summary, and moloko recalls relevant
   bits of your other chats, tasks and memory.
 - **«Что я использовал»** under each answer: tap the line ("3 факта · профиль · 1 событие") to
@@ -65,14 +64,12 @@ The language is chosen in Settings → Appearance.
 - **Answers like ChatGPT:** headings, lists, tables (a wide one scrolls sideways on the phone),
   code with its language and a *Копировать* button, and **charts**: when numbers help, the model
   draws a bar, line or pie chart right in the answer (hover or tap for values, *Таблица* for the
-  numbers). Charts are drawn only in the web chat; Telegram and voice get plain text.
+  numbers). Charts are drawn only in the web chat; Telegram gets plain text.
 - **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
   of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
   answer used from it, how many messages and what they cost — and the task you handed to the
   agents from this chat (its state, approvals, changes).
-- **Voice mode from a new chat:** the round sound-wave button opens voice mode right away, like
-  ChatGPT; the conversation is saved as a new chat.
 - **Keyboard on a computer:** ⌘K / Ctrl+K opens search, ⌘⇧O / Ctrl+Shift+O starts a new chat.
 - **On the phone** (add moloko to the home screen): the tab bar steps aside while you type, the
   message box with its send button stays above the keyboard, fields never zoom the page, and
@@ -93,8 +90,8 @@ The language is chosen in Settings → Appearance.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, then labelled rows: *Роль* and *Модель* with
-  the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text, the microphone for dictation and a round sound-wave button that opens voice
-  mode; once you type, that button becomes *send*. A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
+  the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text and *send*.
+  A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
   first chat or task (or until you close it on that device).
   The tab bar steps aside while you type and the chat shrinks to the space above the keyboard,
   fields never zoom the page, and dialogs open as sheets from the bottom.
@@ -114,55 +111,16 @@ The language is chosen in Settings → Appearance.
 | 🔍 Code reviewer | Direct reviews: bugs first, then design |
 
 Write your own role in Settings (tone, values, what it never does, an example reply). New chats
-start with the default role; each role has its own voice for reading aloud. moloko may suggest a
-better-fitting role in one short line.
+start with the default role. moloko may suggest a better-fitting role in one short line.
 
-## 🔊 Voice
+## 🔎 Search
 
-- **Speak:** hold the microphone in the chat. Recognition runs on your server: GigaAM v4 for
-  Russian and English (a short phrase in ~0.15 s, with punctuation; common dev terms such as
-  "pull request" or "Claude Code" come out in Latin), Whisper for other languages and caption
-  timings. Nothing is sent anywhere unless the local model is off and you use your OpenAI
-  provider instead.
-- **Listen:** the 🔊 button under any answer. An answer to a spoken question is read aloud
-  automatically (switch: Settings → AI, per device).
-- **Voice mode (talk hands-free):** the sound-wave button next to the microphone in an open chat. Just
-  talk; moloko answers aloud as soon as you finish: a phrase that sounds finished is answered
-  after a short pause, an unfinished one after the pause you set. The answer starts with a short
-  first sentence and its voice starts on the first words while the rest is still being written
-  (about 1–1.5 s from the end of your phrase to moloko's voice with Claude Code). Speak over it to
-  interrupt: it stops and listens. The screen is the orb
-  on black (white in the light theme) with one row at the bottom: **+ Спросить…** to type a
-  question instead (answered aloud in the same chat), the mute button for your microphone and ✕
-  to end. The settings button at the top changes this device's voice mode settings on the spot. The screen stays on; a call or a locked screen pauses it (tap «Продолжить»).
-  Settings → AI (this device): the button, how long a pause always ends your turn, «Отвечать
-  сразу, если фраза звучит законченной», «Модель для голоса» («Самая быстрая» = Claude Code
-  sonnet when you have it; your chat keeps its own model), «Говорить «Сейчас…», если ответ
-  задерживается» (off), which voice, and the delay readout (end of phrase · speech · model ·
-  phrase · voice). With the screen locked it does not listen, in the browser or in the mobile
-  app (the app holds the microphone only while it is on screen).
-- **moloko speaks first:** when voice mode opens moloko greets you with a short line — the time of
-  day, what is next in today's plan or what is waiting for you («moloko начинает разговор», on).
-  When moloko has finished speaking and you stay silent, it gently goes on once after 8 s — a
-  question about what you discussed, a suggestion or «Что-то ещё?» («Продолжать, если я молчу»,
-  seconds, «Макс. подряд» 1–2); then it waits quietly until you speak. Never while you talk or
-  type, with the microphone muted, during a call or with the tab hidden. These lines are saved in
-  the chat like any answer, marked «moloko начал сам».
-- **The voice orb:** in voice mode a soft living ball, no face — it breathes when idle, swells
-  with your voice while listening and with moloko's while it speaks, swirls while thinking. It
-  shows the feeling of what moloko says as a colour: grey by default (calm), yellow joy, light blue
-  fear or worry, red anger, violet sadness, orange surprise, green care; colours flow into each
-  other. Settings → AI (this device): the orb on/off (off: the simple circle) and the colours on/off.
-- **Which voice:** the local speech service if installed, otherwise your OpenAI provider in the
-  role's voice, otherwise your device's own voice. Local service, one of: **Piper with Russian**
-  (`install.sh --tts-ru`, docs/deployment.md §8g) — Russian sentences in a Russian voice,
-  Latin-only sentences in an English one, a female or male voice after the role's voice (coral,
-  nova… / onyx, echo…), a 1–2 sentence reply ready in about half a second on the server's CPU; or
-  **Kokoro** (`install.sh --tts`; English and several other languages, no Russian).
+**Where:** ⌘K / Ctrl+K, or *Search* in «Работа» · Settings → ИИ-модели → *Поиск*.
+
 - **Search by meaning** (the search page, moloko's memory search, agents' `knowledge_search`):
   the local embedding model **bge-m3** on the server if installed (optional service `embed`,
   docs/deployment.md §8h; free, texts never leave the server, good Russian), otherwise your
-  OpenAI provider, otherwise search by words only. Settings → Голос и поиск says which one
+  OpenAI provider, otherwise search by words only. Settings → ИИ-модели → *Поиск* says which one
   works: «Локальная модель (bge-m3) — бесплатно, на сервере».
 
 ## 🧠 Memory
@@ -271,7 +229,8 @@ go?", "The report you asked for is ready".
 3. Send the bot the `/start <code>` moloko shows you. Only that chat is served.
 
 Write to the bot like to moloko itself — answers come back in Telegram and appear in the moloko chat.
-Voice messages are understood; photos are not yet (send those in the web chat). If an answer
+moloko does not understand voice messages (it answers that you should write instead) and does
+not see photos yet (send those in the web chat). If an answer
 fails, the bot says so and your message stays in the chat. While moloko is answering in the web
 chat, a Telegram message waits a few seconds for its turn.
 
@@ -355,7 +314,7 @@ One cheap model call per comment or question, counted in Costs (`CHESS_COACH_MOD
 model). The service must be on for Play and Ask; lessons work without it.
 
 Coming next: daily training on positions from your own games, puzzles for your weak motifs,
-chess in moloko's chat and messages, and voice for the teacher.
+chess in moloko's chat and messages.
 
 ## 🎬 Videos (TikTok / YouTube Shorts)
 
@@ -370,14 +329,16 @@ post yourself:
   moloko knows about you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
   text and a b-roll search query.
 - **Voice.** Your own recording is the default: the *Voice* tab shows the script as a
-  teleprompter while you record on the phone (or upload a file). A TTS voice (your speech
-  provider) is for drafts only; *No voice* makes a silent draft.
+  teleprompter while you record on the phone (or upload a file). A synthesized voice is for
+  drafts only — the local Piper or Kokoro service if installed (`install.sh --tts-ru` or
+  `--tts`, docs/deployment.md §8g), otherwise your OpenAI provider (paid, counted); *No voice*
+  makes a silent draft.
 - **Motion:** every clip and photo slowly zooms in or out over its scene, so the picture keeps
   changing; cuts between scenes are hard cuts.
 - **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow and
   popping slightly; the scene's big text fades in at the top. Word
-  times come from the local speech recognition when it is on; otherwise words are spread over
-  the voice. The spelling of your script is kept.
+  times come from the local speech recognition (Whisper, the `stt` service) when it is on;
+  otherwise words are spread over the voice. The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
 - **Render** runs on your server, one video at a time. The page shows the stages — Script →
@@ -539,7 +500,7 @@ in a locked box: it cannot reach the internet, your moloko session or anything e
 an agent's page must be self-contained (charts drawn by its own code, no libraries from the web).
 Making or changing one needs no approval — it only changes moloko's own pages — but you can block
 the tools for an agent on its page. Every agent can use them, Claude Code and Codex tasks too; the
-chat can when its tools are on (not in a spoken answer, and not with Codex). The size of one
+chat can when its tools are on (not with Codex). The size of one
 version is capped by `ARTIFACT_MAX_BYTES` (1 MB by default).
 
 ## ⏰ Schedules
@@ -596,8 +557,8 @@ are doing.
 - **Share → moloko** opens a new chat with the shared text or link in the message box: on Android
   from any app's share menu, on iPhone through a Shortcut (steps in the README). The installed
   PWA on Android has the same share target.
-- Microphone for voice mode; the status bar follows moloko's light or dark theme; Android's back
-  button goes back through pages.
+- Microphone for recording a video's voice; the status bar follows moloko's light or dark
+  theme; Android's back button goes back through pages.
 - **Settings → Appearance → Server address in the app** (shown only in the app) changes
   the address.
 - **iPhone without a paid Apple account:** installed with SideStore and the owner's Apple ID,
@@ -680,7 +641,7 @@ refused, so nothing can slip past it.
 
 The things the server's `.env` sets, changed from your phone: which of your models does each
 background job (chat summaries, learning facts, the nightly tidy-up, sorting chats into projects,
-writing first, chess, video scripts, voice mode), the switches (the chat handing work to agents,
+writing first, chess, video scripts), the switches (the chat handing work to agents,
 sorting into projects, recall, GitHub in chat, episodes, the profile, the chess teacher and
 reviews), how long an approval waits (5 minutes to 7 days) and **«Разрешить платные ключи»**.
 Each value says whether it is the server's or your choice; «Как на сервере» goes back to `.env`.
