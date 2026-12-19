@@ -44,7 +44,7 @@ export function TerminalBox({ command, output, failed }: { command: string; outp
   const lines = (output ?? "").trimEnd().split("\n");
   const hasOutput = Boolean(output?.trim());
   return (
-    <div className="overflow-hidden rounded-lg bg-[var(--code-bg)] font-mono text-xs leading-5 text-[var(--code-fg)]" data-testid="terminal-box">
+    <div className="overflow-hidden rounded-lg bg-[var(--code-bg)] ring-1 ring-(--glass-line) font-mono text-xs leading-5 text-[var(--code-fg)]" data-testid="terminal-box">
       <div className="flex gap-2 px-3 py-1.5">
         <span aria-hidden className="text-[#8fd16f] select-none">
           $
