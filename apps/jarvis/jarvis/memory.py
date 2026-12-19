@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -128,6 +129,18 @@ class Moloko:
         return data
 
 
+_BLOCK = re.compile(r'<block name="[^"]*" label="([^"]*)">\s*(.*?)\s*</block>', re.S)
+DONE = {"completed", "failed", "cancelled", "canceled", "archived"}
+
+
+def profile_text(profile: str) -> str:
+    """The profile's blocks without moloko's English preamble (it only costs the small model)."""
+    blocks = _BLOCK.findall(profile)
+    if not blocks:
+        return profile.strip()
+    return "\n".join(f"{label}: {body}" for label, body in blocks)
+
+
 def context_text(
     snapshot: dict[str, object], alarms: list[Alarm], diary: list[dict[str, str]], window: str = ""
 ) -> str:
@@ -136,18 +149,19 @@ def context_text(
     ctx = snapshot.get("context")
     if isinstance(ctx, dict):
         if ctx.get("profile"):
-            parts.append(f"Профиль владельца:\n{str(ctx['profile'])[:1500]}")
+            parts.append(f"Профиль владельца:\n{profile_text(str(ctx['profile']))[:1500]}")
         facts = [str(f) for f in ctx.get("facts", [])][:25]
         if facts:
             parts.append("Факты и планы:\n" + "\n".join(f"- {f[:200]}" for f in facts))
     tasks = snapshot.get("tasks")
-    if isinstance(tasks, list) and tasks:
-        lines = [
-            f"- {t.get('title', '')} ({t.get('status', '')})"
-            for t in tasks[:8]
-            if isinstance(t, dict)
-        ]
-        parts.append("Задачи агентов moloko:\n" + "\n".join(lines))
+    active = (
+        [t for t in tasks if isinstance(t, dict) and t.get("status") not in DONE]
+        if isinstance(tasks, list)
+        else []
+    )
+    if active:
+        lines = [f"- {t.get('title', '')} ({t.get('status', '')})" for t in active[:8]]
+        parts.append("Задачи агентов moloko в работе:\n" + "\n".join(lines))
     if alarms:
         parts.append("Будильники: " + ", ".join(f"{a.at} {a.label}".strip() for a in alarms))
     if diary:

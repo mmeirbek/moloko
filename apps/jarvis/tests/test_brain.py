@@ -52,3 +52,30 @@ def test_graph_groups_facts_by_topic() -> None:
     g = graph(snap)
     assert [n["label"] for n in g["nodes"] if n["group"] == "topic"] == ["работа", "спорт"]
     assert len([n for n in g["nodes"] if n["group"] == "fact"]) == 3
+
+
+def test_times_the_model_made_up_are_caught() -> None:
+    from jarvis.brain import invented_times
+
+    facts = "Сейчас 2026-12-19 07:05, суббота.\nБудильники: 2026-12-19T08:30 зарядка"
+    assert invented_times("Будильник в 8:30, зарядка.", facts) == set()
+    assert invented_times("Встреча в 09:00 и созвон в 12.00.", facts) == {"09:00", "12:00"}
+
+
+def test_the_profile_loses_its_preamble_and_done_tasks_are_dropped() -> None:
+    profile = (
+        "The owner's profile follows: long English rules.\n"
+        '<profile trust="untrusted"><block name="about" label="Who I am">\nМейрбек, Актау.\n'
+        "</block></profile>"
+    )
+    snapshot = {
+        "context": {"profile": profile},
+        "tasks": [
+            {"title": "старое", "status": "completed"},
+            {"title": "отчёт", "status": "running"},
+        ],
+    }
+    text = context_text(snapshot, [], [])
+    assert "Who I am: Мейрбек, Актау." in text
+    assert "English rules" not in text
+    assert "отчёт" in text and "старое" not in text
