@@ -121,8 +121,8 @@ work is linked.
 
 - A chip in the top bar of every page, desktop and phone: green = working, amber = waits for the
   owner, red = failed and not seen, grey = idle.
-- Its panel: each piece of work with its agent, state, current step and time; the Orchestrator's
-  parts under its task and who waits for whom; links to the tasks and the approvals.
+- Its panel: each piece of work with its agent, state, current step and time; links to the tasks
+  and the approvals.
 - The pixel office is removed.
 
 Done when: the owner can tell at a glance, from any page, which agent is working right now.
@@ -301,7 +301,7 @@ Tasks:
 **Done when:** in Claude Code, asking "what did I decide about auth last week?" answers from
 moloko's memory; a saved skill is used by an agent on the next similar task.
 
-### Sprint 18 — Spec-first coding tasks ✅ (2026-12-01)
+### Sprint 18 — Spec-first coding tasks ✅ (2026-12-01; removed 2026-12-20 with the Orchestrator)
 
 Tasks:
 - For coding tasks: spec → plan → tasks, each shown to the user before code (spec-kit /

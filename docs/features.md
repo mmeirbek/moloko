@@ -8,7 +8,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Talk** | [Chat](#-chat) · [Roles](#-roles) · [Search](#-search) |
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
-| **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Agents chip](#-agents-chip) · [Videos](#-videos-tiktok--youtube-shorts) |
+| **Work** | [Agents and tasks](#-agents-and-tasks) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Agents chip](#-agents-chip) · [Videos](#-videos-tiktok--youtube-shorts) |
 | **Connect** | [On the phone](#-on-the-phone) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
@@ -24,7 +24,7 @@ for the live connection and your name, then a gear (Settings — the only way in
 the theme switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
 The interface is in Russian and speaks to you as «вы».
 
-- The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
+- The input field says *Спросить moloko*; hover it for the tip on «@Codex …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
   such as Gemini, Groq or OpenRouter, Codex with your ChatGPT sign-in, Claude Code with your
   Claude subscription, or a model in Ollama: add an OpenAI-compatible provider with its
@@ -59,8 +59,8 @@ The interface is in Russian and speaks to you as «вы».
   says so under your message: «Передаю агентам: <task>» — tap it to open the task, or *Отменить*
   to stop it right there (agents' work costs money). Their work shows under the line on the same
   timeline as in a task, and their answer comes into the chat. To give work to one particular
-  agent, start the message with «@Кодер …»: it works right in this chat too («Кодер работает:
-  <task>»), like Claude Code — a short note before each step, every command as a small
+  agent, start the message with «@Codex …» or «@Claude Code …»: it works right in this chat too
+  («Codex работает: <task>»), like Claude Code — a short note before each step, every command as a small
   terminal (tap to see all its output), file edits as a red/green diff, then its answer. A long,
   multi-step message that the chat answered itself gets a *Передать агентам* button.
 - **Answers like ChatGPT:** headings, lists, tables (a wide one scrolls sideways on the phone),
@@ -311,7 +311,7 @@ first ([deployment.md](deployment.md), section 8f). Without it you can still pla
 moloko helps make short vertical videos in your style — from an idea to a 1080×1920 MP4 you
 post yourself:
 
-- **Idea → script.** Write the idea, tap *Write with moloko* (or ask the «Видеопродюсер» agent):
+- **Idea → script.** Write the idea, tap *Write with moloko*:
   one model call writes a hook and 6–12 short scenes (5–10 s each) in Russian, using what
   moloko knows about you. Every scene can be edited, moved or removed; each has a spoken line, a short on-screen
   text and a b-roll search query.
@@ -347,18 +347,14 @@ Coming next: view stats and a learning loop, automatic posting, music.
 
 **Where:** the sidebar (your work list), *Агенты*, the agents chip at the top; a task opens like a chat.
 
-- The **Orchestrator** decides: answer directly, or split the task into parts for your agents and
-  merge the results.
-- **Your agents** each have a model, instructions, memory, tools, an autonomy level and a monthly
-  budget. Start from a template: researcher, programmer, reviewer, translator, **architect**,
-  **debugger**.
-- **Template updates.** When moloko ships a better version of a built-in template (new tools, new
-  instructions), the page of every agent made from it shows «Шаблон обновился». *Посмотреть
-  изменения* lists the tools the agent gets and loses and whether its instructions change.
-  *Обновить* replaces the agent's tool list and instructions with the template's — your own edits
-  to those two are replaced too; name, model, autonomy, per-tool rules, limits, memory, budget and
-  contacts stay. *Оставить как есть* hides the notice until the template changes again. Agents
-  made from your own templates are not updated.
+- **Two agents: Claude Code and Codex.** They are there from the start; you do not create or set
+  them up. *Агенты* shows one card each: its state and current task, the model (pick any model of
+  its own CLI), *Пауза* / *Продолжить* / *Стоп*, a box to give it a task, its last tasks and what
+  it may do without asking (*Разрешено без вопросов*, each with *Убрать*). A CLI you have not
+  signed in to says «Не подключён» with a link to Settings → AI models; a task given to it fails
+  and says the same.
+- Work the chat hands off, a schedule that names no agent and your IDE go to Claude Code, or to
+  Codex when only Codex is connected. Each agent does one task at a time; the next ones wait in line («В очереди»).
 - **A task opens as a chat** — the same header, conversation and message box: your request on the
   right, the agent's answer on the left with its work in between, drawn like Claude Code: a dot per
   step, «**Терминал** Тесты · 1 упал», and under it a small box with **IN** (the command, what it
@@ -374,12 +370,10 @@ Coming next: view stats and a learning loop, automatic posting, music.
 - **Change a task** before the agent starts or while it waits: *Изменить* under your request edits
   the title and the description, and — before it starts — the agent.
 - **Photos for agents.** Every box where you write to an agent takes files like the chat: the
-  clip, a paste (⌘V of a screenshot) or a drop — the task's box, «Написать агенту» on the agent's page, and the chat when it hands work to the agents or with «@Кодер …» (the
+  clip, a paste (⌘V of a screenshot) or a drop — the task's box and the chat when it hands work to the agents or with «@Codex …» (the
   chat's files go with the task). The files land in the task's folder (`inbox/`), your message names them, and the
   photos go to the agent's model itself — whatever model it has (Claude, OpenAI-type, Codex, Claude
-  Code). iPhone photos (HEIC) are sent as JPEG. The Orchestrator sees your photos and gives each
-  part the ones it needs. Agents asking each other (`agent_ask`, `agent_tell`) pass only file
-  paths.
+  Code). iPhone photos (HEIC) are sent as JPEG.
 - **Agents see and show pictures.** A screenshot from the agents' browser goes to the agent's
   model as a picture, and any agent can look at a picture in its folder (a chart it drew, your
   photo) with *Посмотреть картинку* — billed like the rest of the call (only the latest few go
@@ -388,7 +382,7 @@ Coming next: view stats and a learning loop, automatic posting, music.
   the agent puts it in its answer: it appears in the task's chat, tap to see it full screen.
   Only pictures from the task's folder are drawn; a picture link to a website stays a link.
 - **The panel on the right** (desktop: the button in the header; phone: a sheet): the task's goal,
-  state, model, tokens and cost, its turns in one line, what waits for you, plan, agents,
+  state, model, tokens and cost, its turns in one line, what waits for you, plan, agent,
   workspace — no steps.
   Under *Изменения* a snapshot of the task's folder after each turn that changed files. Tap a snapshot for the list of files, tap a file for its diff. *Вернуть* puts
   the folder back to that snapshot (only while no agent works in it); the state before is kept as
@@ -396,11 +390,9 @@ Coming next: view stats and a learning loop, automatic posting, music.
   virtual environments) are not in snapshots and are never touched.
 - A worker restart in the middle of a task does not lose it: the cut-off turn is marked
   *прерван* and the task goes on from its last saved step.
-- **Coding agents on your subscriptions.** Give an agent a *Codex (ChatGPT)* or a *Claude Code*
-  model and it does its task through that official CLI in its own container, right in the task's
-  folder, with full access there: commands, file edits, web search. Because the agent's tool
-  settings cannot limit the CLI, only an agent with «Полный доступ» can have such a model (the
-  agent form says so next to the model). If the server restarts or you pause it mid-task, it
+- **On your subscriptions.** Each agent does its task through its official CLI in its own
+  container, right in the task's folder, with full access there: commands, file edits, web
+  search. If the server restarts or you pause it mid-task, it
   goes on in the same session from where it stopped instead of starting the task over. Files you send to the task
   land in its `inbox/` where the agent opens them (an iPhone photo also gets a JPEG copy there,
   which the message names, since the CLIs view JPEG, not HEIC), and the photos go to the model
@@ -413,45 +405,15 @@ Coming next: view stats and a learning loop, automatic posting, music.
   the server is connected by itself — its models simply appear, no «Connect» needed (a provider
   or models you switched off stay off). «ИИ-модель ещё не подключена» shows only when there is
   truly no model: no subscription sign-in, no free model, no API key.
-- **Private repositories in Claude Code and Codex tasks.** With GitHub connected, such an agent
+- **Private repositories.** With GitHub connected, an agent
   clones your repositories (private ones too) with plain `git clone https://github.com/…`, works
   on them with git as usual and pushes a branch; moloko's server adds the credentials, so the
   token never reaches the agent. Clone and fetch work for the repositories you allowed. They
   also get moloko's other GitHub tools (issues, comments, reviews, CI, merge, «GitHub API»). These
   agents have full access, so a push, a pull request («Открыть pull request») and a new
   repository («Создать репозиторий»: private unless you ask for a public one; added to your
-  allowed repositories if you keep a list) go through without asking — unless you set
-  «спрашивать» for «Коммит нескольких файлов» (`github_commit_files`, which covers a push) or
-  for those tools in the agent's settings. Then a push waits for your approval (or «Одобрить и
-  больше не спрашивать» for that repository): git tells the agent to push again later, and the
-  task keeps going meanwhile.
-
-## 📐 Coding tasks: spec first
-
-For a task that changes code, the Orchestrator first writes a **spec**: the goal, acceptance
-criteria, what is out of scope, risks.
-
-```mermaid
-sequenceDiagram
-    actor You
-    participant O as Orchestrator
-    participant A as Agents
-    You->>O: "Add a login form"
-    O->>O: plan + spec (goal, acceptance criteria)
-    O-->>You: The plan waits for your approval
-    alt approve
-        You->>O: Approve
-        O->>A: parts, each with the spec
-        A-->>O: results
-        O-->>You: result + ✅/❌ for every criterion
-    else send back
-        You->>O: "Use the existing auth module"
-        O->>O: plans again with your notes
-    end
-```
-
-Switch the approval step in Settings → Agents → *Coding tasks: spec first* (it is skipped when you
-gave all agents full access).
+  allowed repositories if you keep a list) go through without asking. A merge and a «GitHub API»
+  change still wait for your approval.
 
 ## 🧩 Skills
 
@@ -464,11 +426,10 @@ one you trust, or press **Save as a skill** on a finished task — moloko drafts
 moloko ships **built-in skills** too (marked *built-in*): twelve `video-*` how-tos in Russian on
 making short videos — hooks, script structures, retention, captions and the safe zone, voice,
 b-roll and stock licences, sounds, publishing, platform rules and monetization, analytics, niche
-ideas. The «Видеопродюсер» agent and the script writer use them. They update with moloko until you
+ideas. The script writer uses them. They update with moloko until you
 edit one (then it is yours); a built-in skill can be switched off but not deleted. Agents that run
 on Codex or Claude Code get the enabled skills as files in their workspace (`.moloko/skills/`) when
-they are allowed `skill_read`. An agent made from a template earlier gets *List skills* and *Read a
-skill* when you take the template's update on its page (see Agents and tasks).
+they are allowed `skill_read`.
 
 ## 🖼️ Artifacts
 
@@ -485,9 +446,8 @@ artifact from the list (the **Archived** tab brings it back with **Restore**).
 Artifacts are only visible inside moloko to you, signed in; there are no public links. A page runs
 in a locked box: it cannot reach the internet, your moloko session or anything else in moloko, so
 an agent's page must be self-contained (charts drawn by its own code, no libraries from the web).
-Making or changing one needs no approval — it only changes moloko's own pages — but you can block
-the tools for an agent on its page. Every agent can use them, Claude Code and Codex tasks too; the
-chat can when its tools are on (not with Codex). The size of one
+Making or changing one needs no approval — it only changes moloko's own pages. Both agents can
+use them; the chat can when its tools are on (not with Codex). The size of one
 version is capped by `ARTIFACT_MAX_BYTES` (1 MB by default).
 
 ## ⏰ Schedules
@@ -504,8 +464,8 @@ version is capped by `ARTIFACT_MAX_BYTES` (1 MB by default).
   review*. What the agents will do that day shows in grey (*moloko does it*).
 - **Week** — the seven days as small bars, what is done, habits; your *routines* (blocks that
   repeat on weekdays: pause, resume, delete) and archived habits (restore).
-- **Agents** — tasks agents run on their own: every day at 9, every Monday, the first of the
-  month… Missed runs (server off) run once when it is back.
+- **Agents** — tasks Claude Code or Codex run on their own: every day at 9, every Monday, the
+  first of the month… Missed runs (server off) run once when it is back.
 
 **moloko writes first about your day.** In the morning (08:00 by default) it asks for your plan and
 suggests a few blocks for your goals; in the evening (21:30) it asks how the day went. Switch them
@@ -524,9 +484,7 @@ are doing.
   (an approval or a question). **Red** — a task failed and you have not looked yet. **Grey** — all
   quiet. Amber wins over red, red over green.
 - **Tap it** for the panel (a sheet from the bottom on a phone): every piece of work now — its
-  agent, its state, what it is doing this minute, for how long. The Orchestrator's task has its
-  parts under it, finished ones too («2 из 3 частей»), and a part that needs another one's result
-  says «Ждёт: …». Tap a row to open the task. Above them: what waits for you, a tap away from
+  agent, its state, what it is doing this minute, for how long. Tap a row to open the task. Above them: what waits for you, a tap away from
   *Одобрения*; below: failures from the last day you have not seen, and the free agents.
 - Opening the panel counts as having seen the failures on that device: the dot stops being red,
   the tasks themselves stay failed in the work list.
@@ -568,20 +526,17 @@ GitHub (read, pull requests with their CI checks, branch, commit, open pull requ
 git), a web browser for agents, file workspaces. Each tool can be switched off; risky ones ask first.
 
 **What agents can do on GitHub.** Read repositories, files, issues, pull requests (with their
-files, diff and reviews), commits, CI runs, checks and the end of a failed job's log. Without
-asking you (at the «balanced» level; «supervised» asks for every change): create and update
-issues (title, text, open/closed, labels, assignees), comment on issues and pull requests,
-review a pull request (comment, approve, request changes), change a pull request's title or
-text or close/reopen it, request reviewers, re-run CI (all of it or only the failed jobs).
-Always with your approval: creating a branch commit on the default branch, committing several
-files, opening a pull request, creating a repository, **merging a pull request** (the changes
-land on its target branch and may start a deploy), and any change through «GitHub API»
-(`github_api`: any other GitHub request — reading runs at once, POST/PUT/PATCH/DELETE wait for
-you, and «больше не спрашивать» is never offered for it). Agents with «Полный доступ» (Claude
-Code, Codex) do the rest without asking unless you set «спрашивать» for a tool, but a merge and
-a «GitHub API» change wait for you even then (for merges, «Одобрить и больше не спрашивать»
-lets that agent merge in that repository on its own). Everything stays within your allowed
-repositories.
+files, diff and reviews), commits, CI runs, checks and the end of a failed job's log. Claude Code
+and Codex work with full access, so without asking you they also create and update issues
+(title, text, open/closed, labels, assignees), comment on issues and pull requests, review a pull
+request (comment, approve, request changes), change a pull request's title or text or
+close/reopen it, request reviewers, re-run CI (all of it or only the failed jobs), commit, push,
+open a pull request and create a repository. Always with your approval: **merging a pull
+request** (the changes land on its target branch and may start a deploy; «Одобрить и больше не
+спрашивать» lets that agent merge in that repository on its own) and any change through «GitHub
+API» (`github_api`: any other GitHub request — reading runs at once, POST/PUT/PATCH/DELETE wait
+for you, and «больше не спрашивать» is never offered for it). Everything stays within your
+allowed repositories.
 An MCP server's card says «Токен сохранён» (never the token itself), with *Заменить* and *Удалить
 токен*; a server without one offers *Добавить токен*.
 
@@ -609,8 +564,7 @@ first time, register your own OAuth App on GitHub and paste its Client ID
 Every model call is in the ledger, with its cost — built-in Claude prices and OpenAI embedding and
 speech prices (others: enter the price on the model). Prompt caching cuts the cost of long agent
 work. Until you set your own **monthly limit**, moloko stops paid calls at $10 a month
-(`DEFAULT_MONTHLY_LIMIT_USD`); set your limit with "stop at the limit"; agents can have their own
-budgets. With the limit on, a model with no known price is
+(`DEFAULT_MONTHLY_LIMIT_USD`); set your limit with "stop at the limit". With the limit on, a model with no known price is
 refused, so nothing can slip past it.
 
 ## ⚙️ Background work
@@ -631,7 +585,8 @@ folders of finished tasks are kept, and whether writing first and learning are a
 ## 🔒 Safety and approvals
 
 - Agents use tools only through permission checks; sensitive actions wait for your **approval**
-  (with the exact action shown), unless you grant full access.
+  (with the exact action shown). Claude Code and Codex work with full access, but merges and
+  «GitHub API» changes still wait for you.
 - Several actions waiting? **«Одобрить всё»** (on *Одобрения*) approves, after one
   confirmation, every request on your screen — each once, exactly as its own *Одобрить*; ones
   answered or expired meanwhile are skipped, and you see how many were approved.

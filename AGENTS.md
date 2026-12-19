@@ -37,7 +37,7 @@ before breaking it.
 ## Terminology
 
 - **you** = the coding agent reading this file. **owner** = the person who runs moloko and maintains
-  this repo. **agent** = an AI agent running *inside* moloko (Orchestrator, specialists, Codex).
+  this repo. **agent** = an AI agent running *inside* moloko: Claude Code or Codex.
 - **task** = a unit of work an agent does; **run** = one execution of it; **approval** = the owner's
   yes/no on a risky tool call; **persona / role** = how moloko talks in a chat (friend, mentor…);
   **profile** = the five short notes about the owner every chat sees; **facts** = dated memories.
@@ -216,8 +216,8 @@ Most code changes need no doc change: agents can read the code.
 
 - `apps/api` — FastAPI. `app/api/v1/` routers (no logic) → `app/services/` → `app/repositories/` →
   `app/models/`. Other modules call a module's service, never its repositories. `app/core/` is config,
-  db, security, errors, middleware. Agents: `app/agents/`, `app/orchestrator/`, `app/runtimes/`,
-  `app/tools/`, `app/sandbox/`. Memory: `app/memory/`, `app/search/`. Proactive messages and
+  db, security, errors, middleware. Agents: `app/agents/`, `app/runtimes/`, `app/tools/`,
+  `app/sandbox/`. Memory: `app/memory/`, `app/search/`. Proactive messages and
   Telegram: `app/outreach/`.
 - `apps/web` — Next.js App Router (read `apps/web/AGENTS.md`: this Next.js differs from your training
   data). `app/` routes, `features/` feature components and hooks, `components/ui` primitives,

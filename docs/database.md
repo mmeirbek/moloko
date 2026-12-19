@@ -81,7 +81,7 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 ## Tables (revision 0003 — Sprint 3)
 
-- **`agents`** — profile (spec 8.3): `name, description, agent_type (orchestrator|subagent|autonomous), specialization, model_config_id, system_prompt, autonomy_level, allowed_tools jsonb[], permissions jsonb, status (AgentStatus), paused_from, current_task_id, parent_agent_id, run_id (subagents), depth, limits jsonb, memory_settings jsonb, runtime, config_version, archived_at`.
+- **`agents`** — profile (spec 8.3; since 2026-12-20 only the owner's Claude Code and Codex rows are live, one of each per owner, the rest archived history): `name, description, agent_type (orchestrator|subagent|autonomous), specialization, model_config_id, system_prompt, autonomy_level, allowed_tools jsonb[], permissions jsonb, status (AgentStatus), paused_from, current_task_id, parent_agent_id, run_id (subagents), depth, limits jsonb, memory_settings jsonb, runtime, config_version, archived_at`.
 - **`agent_runs`** — one execution — the **thread** of sprint 22: `agent_id, task_id, parent_run_id, status (TaskStatus values), phase, plan jsonb, state jsonb (checkpoint: transcript, elapsed, in_flight), steps, usage jsonb, result, error_*, conversation_id, started_at, finished_at`.
 - **`agent_turns`** — one turn of a run (sprint 22): `(run_id, ordinal)` unique; `user_id, task_id, kind (model|cli), status (running|completed|failed|interrupted), step (→ tool_calls.step), input jsonb (what was new: task, tool results, owner notes; excerpts), output, tool_calls jsonb, items jsonb (a CLI turn's commands and edits), model, usage jsonb, cost_usd, error_code, started_at, finished_at`. Opened before the call, closed in the checkpoint's transaction; built from `agent.message` / `agent.codex_step` events for older runs (migration 0042).
 - **`tasks`** — `title, description, task_type, status, priority (-1/0/1), deadline, agent_id, run_id, parent_task_id (subtasks), attempt, retry_of_id, depends_on jsonb, progress, result, status_reason, error_*, created_by, extra jsonb, started_at, completed_at`.
@@ -92,8 +92,7 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 ## Tables (revision 0004 — Sprint 4)
 
-- **`agent_messages`** — `created_at, user_id, run_id (root run), sender_agent_id, receiver_agent_id, task_id?, message_type (task_result|error|context|note), content jsonb {summary, result, artifacts, notes}, status (delivered|refused), error?`.
-- Subagents are `agents` rows with `agent_type = subagent`, `parent_agent_id`, `run_id` = root run, `depth`, `runtime` (`orchestrator` if it may delegate further).
+- Subagents are `agents` rows with `agent_type = subagent`, `parent_agent_id`, `run_id` = root run, `depth`; they and the Orchestrator are archived history since 2026-12-20 (`agent_messages` was dropped then).
 
 ## Tables (revision 0005 — Sprint 6)
 
@@ -125,7 +124,6 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 - **`push_subscriptions`** — `user_id → users (cascade), endpoint (unique), p256dh, auth, kinds jsonb, locale, label, failures, last_sent_at`. The VAPID key pair (`push_vapid`, private key encrypted) and the dispatcher cursor (`push_cursor`) live in `system_settings`.
 - `mcp_servers.headers jsonb` (extra request headers, e.g. `X-MCP-Readonly`) and `auth_source` (`token` = the server's own token, `github` = the Integrations → GitHub token).
-- Tasks the Orchestrator gives to the owner's agents carry `extra.assigned = true` and `extra.root_run` (no schema change).
 
 ## Tables (revisions 0009–0010 — owner requests)
 
@@ -135,13 +133,11 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 ## Tables (revision 0014b — scheduled tasks, owner request 2026-11-02)
 
-- **`schedules`** — the owner's scheduled tasks: `user_id → users (cascade), title, description, target (orchestrator|agent), agent_id? → agents (SET NULL)`; the rule in local time: `kind (once|hourly|daily|weekly|monthly), at_time "HH:MM"?, weekdays jsonb (ISO 1 = Monday…7), day_of_month?, interval_hours?, run_at? (once), timezone (IANA)`; state: `enabled, next_run_at?, busy_since? (waiting for a busy agent), last_run_at?, last_task_id? → tasks (SET NULL), last_outcome? (started|skipped|failed), last_reason?`. Indexes `(enabled, next_run_at)` (the worker's due query, `FOR UPDATE SKIP LOCKED`), `(user_id, created_at)`, `agent_id`. A started task is an ordinary top-level task with `created_by = "schedule"` and `extra.schedule_id`.
+- **`schedules`** — the owner's scheduled tasks: `user_id → users (cascade), title, description, agent_id? → agents (SET NULL; Claude Code or Codex, NULL = the default agent)`; the rule in local time: `kind (once|hourly|daily|weekly|monthly), at_time "HH:MM"?, weekdays jsonb (ISO 1 = Monday…7), day_of_month?, interval_hours?, run_at? (once), timezone (IANA)`; state: `enabled, next_run_at?, busy_since? (waiting for a busy agent), last_run_at?, last_task_id? → tasks (SET NULL), last_outcome? (started|skipped|failed), last_reason?`. Indexes `(enabled, next_run_at)` (the worker's due query, `FOR UPDATE SKIP LOCKED`), `(user_id, created_at)`, `agent_id`. A started task is an ordinary top-level task with `created_by = "schedule"` and `extra.schedule_id`.
 
-## Tables (revision 0014c — own templates, per-agent budgets)
+## Tables (revision 0014c)
 
-- **`agent_templates`** — the owner's own templates ("Save as template"): `user_id → users (cascade), name (unique per user), description, specialization?, model_config_id? (SET NULL), system_prompt, autonomy_level, allowed_tools jsonb, permissions jsonb, limits jsonb, memory_settings jsonb, monthly_budget_usd numeric(12,2)?, source_agent_id? → agents (SET NULL), created_at, updated_at`. No memory, history or workspace.
-- `agents.monthly_budget_usd numeric(12,2)?` — the agent's own monthly limit (NULL = none).
-- `usage_records.budget_agent_id?` — whose budget a call counts against (the agent, or for a subagent the nearest non-subagent above it; NULL for chat); index `(budget_agent_id, created_at)`. Backfilled by the migration through the `parent_agent_id` chain. Sent per-agent alerts live in `system_settings` (`agent_budget_alerts:<agent id>` = `{month, limit_usd, sent[]}`).
+- `usage_records.budget_agent_id?` — the agent a call is counted under on the costs page (the agent, or for an old subagent the nearest non-subagent above it; NULL for chat); index `(budget_agent_id, created_at)`. The own templates and per-agent budgets this revision added were dropped on 2026-12-20.
 
 ## Tables (revision 0014d — passkeys, owner request 2026-11-02)
 
@@ -149,8 +145,8 @@ An assistant reply is created as `streaming` in the same transaction as the ques
 
 ## Tables (revision 0016a — work memory, owner request 2026-11-02)
 
-- `search_chunks` gets three more source types — `task` (finished tasks of every agent, subagents and the Orchestrator included), `agent_message` (delivered agent↔agent messages) and `chat_message` (completed user/assistant chat messages) — and the columns `peer_agent_id?` (an agent message's receiver; `agent_id` is the sender, or the agent that did the task), `run_id?`, `source_at?` (when the work happened) and `meta jsonb` (display fields: status, role, message type, task id, agent names). Their `content_hash` is a cheap version (status + last change), so a pass reads only ids and versions and loads the text of at most `WORK_INDEX_BATCH` changed ones, newest first; each takes at most `WORK_INDEX_MAX_CHUNKS` chunks. A deleted chat (cascade) leaves the index on the next pass.
-- Nothing about the work is deleted by the system: task rows, runs (with their transcripts), tool calls, agent messages, events and chats stay in PostgreSQL; archived subagents are only marked archived. Files of finished task workspaces are kept too (`WORKSPACE_TASK_TTL_DAYS=0` by default; a positive value deletes only the files, never the records).
+- `search_chunks` gets more source types — `task` (finished tasks of every agent) and `chat_message` (completed user/assistant chat messages) — and the columns `peer_agent_id?` (unused since agent messages were dropped on 2026-12-20; `agent_id` is the agent that did the task), `run_id?`, `source_at?` (when the work happened) and `meta jsonb` (display fields: status, role, message type, task id, agent names). Their `content_hash` is a cheap version (status + last change), so a pass reads only ids and versions and loads the text of at most `WORK_INDEX_BATCH` changed ones, newest first; each takes at most `WORK_INDEX_MAX_CHUNKS` chunks. A deleted chat (cascade) leaves the index on the next pass.
+- Nothing about the work is deleted by the system: task rows, runs (with their transcripts), tool calls, events and chats stay in PostgreSQL; archived agents are only marked archived. Files of finished task workspaces are kept too (`WORKSPACE_TASK_TTL_DAYS=0` by default; a positive value deletes only the files, never the records).
 
 ## Tables (revision 0033 — chess, issue #66)
 

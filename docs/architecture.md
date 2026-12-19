@@ -125,10 +125,16 @@ sequenceDiagram
 - `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime (`runtimes/turns.py`: a run is a thread of turns, see below), which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
 - Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agents (cards with live status), the agents chip in the shell, Settings → kill switch.
 
-## Orchestrator (Sprint 4)
+## The two agents (2026-12-20)
 
-`app/orchestrator/`: `plan.py` (schema + validation), `prompts.py`, `subagents.py` (creation with limits), `scheduler.py` (start ready subtasks within the active limit, pass results along dependencies, wake orchestrators), `messaging.py` (agent↔agent), `runtime.py` (`OrchestratorRuntime`, `SubagentRuntime`), `service.py` (start runs, chat hand-off, run trees), `mock_script.py` (scripted offline replies for tests). The executor's `after_task` hook runs a scheduling pass after every job.
-Frontend: the task page (parts and their agents in its panel) and the agents chip; the chat hands work off.
+Every owner has exactly two agents, Claude Code and Codex (`app/agents/roster.py`, made on first
+use); there is no Orchestrator and no way to create an agent. Work with no agent named (a chat
+hand-off, a schedule, the IDE bridge, «start over» of an old task) goes to `default_agent`:
+Claude Code, or Codex when only Codex is connected. Both are CLI agents, so they always run with
+full access (merges and `github_api` still ask). Older agents are archived, not deleted, so old
+tasks keep their agent; an unfinished task of an archived agent is cancelled through the engine
+(`agent_removed`) when a worker claims or recovers it. One task at a time per agent; the rest wait
+in `app/agents/waiting.py`.
 
 ## Agents chip (2026-12-19; replaced the Pixel Office)
 
@@ -143,10 +149,10 @@ task page shows the rest.
 
 ## Autonomous agents & memory (Sprint 6)
 
-`app/memory/context.py` builds the memory block for one agent (scope, order, size budget, data fence); `app/services/memories.py` is CRUD + history + scope rules; `NativeRuntime.setup` builds it with the agent's recent work (`RunSetup.memory`), and every request of an agent run or of the Orchestrator opens its first user message with it (`with_context`); it is never part of the system prompt, which holds only moloko's instructions, and it is not saved in the run's transcript. Subagents get none.
+`app/memory/context.py` builds the memory block for one agent (scope, order, size budget, data fence); `app/services/memories.py` is CRUD + history + scope rules; `NativeRuntime.setup` builds it with the agent's recent work (`RunSetup.memory`), and every request of an agent run opens its first user message with it (`with_context`); it is never part of the system prompt, which holds only moloko's instructions, and it is not saved in the run's transcript.
 
-`app/services/addressing.py` holds the owner's form of address (`users.address_as`): `normalize_profile_text` (one line, no control/invisible characters, at most `ADDRESS_AS_MAX_CHARS`) for the API and CLI, and `address_instruction`, the one quoted line put into the *instruction* part of the chat system prompt (`services/chat.py`), agent runs (`runtimes/native.py`) and the Orchestrator's planning/synthesis prompts. It is the owner's own setting, so it may be an instruction; memory and tool/web text never are.
-Frontend: `features/agents/agent-form.tsx` (+ `agent-form-model.ts`, pure and unit-tested), `features/agents/agent-detail.tsx` (`/agents/[id]`), `features/memory/memory-panel.tsx` (agent memory with a "what the model sees" preview; shared memory in Settings).
+`app/services/addressing.py` holds the owner's form of address (`users.address_as`): `normalize_profile_text` (one line, no control/invisible characters, at most `ADDRESS_AS_MAX_CHARS`) for the API and CLI, and `address_instruction`, the one quoted line put into the *instruction* part of the chat system prompt (`services/chat.py`) and agent runs (`runtimes/native.py`). It is the owner's own setting, so it may be an instruction; memory and tool/web text never are.
+Frontend: `features/memory/memory-panel.tsx` (memory in Settings).
 
 ## Tools, approvals, sandbox (Sprint 7)
 
@@ -163,7 +169,7 @@ flowchart TB
 ```
 
 `app/tools/`: `base.py` (tool contract, categories, `args_hash`), `policy.py` (`authorize`), `registry.py` (catalog), `runner.py` (`ToolRunner`: records, approvals, execution, fencing), `mcp.py`, `builtin/` (files, terminal, web, github, memory). `app/sandbox/`: `base.py` (`Sandbox` interface), `client.py` (worker side), `runner.py` + `docker_api.py` (runner service), `egress.py` (the browser's and the package downloads' egress proxies). `app/workspaces/paths.py` (safe paths), `app/workspaces/archive.py` (safe unpacking of a repository archive), `app/services/{approvals,tools,integrations,mcp,workspaces}.py`.
-Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (tools, sandbox, GitHub, MCP, workspaces), `features/tasks/tool-calls.tsx` (actions + workspace files on the task page), `features/agents/agent-tools-field.tsx`, `features/settings/audit-log.tsx`. The realtime store keeps approvals from the snapshot and `approval.*` events.
+Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (tools, sandbox, GitHub, MCP, workspaces), `features/tasks/tool-calls.tsx` (actions + workspace files on the task page), `features/settings/audit-log.tsx`. The realtime store keeps approvals from the snapshot and `approval.*` events.
 
 ## Stabilization (Sprint 8)
 
@@ -174,7 +180,7 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 ## Owner requests after the MVP (2026-11-01)
 
 - **Search** (`app/search/`): `index.py` keeps `search_chunks` in step with memories, workspace files and chat files (worker cron); `query.py` searches by meaning (pgvector) or by words. Agents use the `knowledge_search` tool within their own scope.
-- **Work memory** (owner request): every agent's prompt ends with "Your recent work" (its last `WORK_HISTORY_ITEMS` finished tasks; a part of a plan also sees the other parts' outcomes) built in `app/memory/context.py`, fenced as data, at most `WORK_HISTORY_CONTEXT_CHARS`. Finished tasks, agent↔agent messages and chat messages are indexed for search too; every agent has the read-only `work_search` / `work_read` tools (`ALWAYS_ALLOWED` in `app/tools/policy.py`, records read by `app/memory/work.py`). A task run by Codex or Claude Code gets them as moloko's task MCP (`api/v1/chat_mcp.py` with the task key, GitHub connected or not), through the same `authorize()`, `tool_calls` row and audit (`services/agent_github.py`).
+- **Work memory** (owner request): every agent's prompt ends with "Your recent work" (its last `WORK_HISTORY_ITEMS` finished tasks) built in `app/memory/context.py`, fenced as data, at most `WORK_HISTORY_CONTEXT_CHARS`. Finished tasks and chat messages are indexed for search too; every agent has the read-only `work_search` / `work_read` tools (`ALWAYS_ALLOWED` in `app/tools/policy.py`, records read by `app/memory/work.py`). A task run by Codex or Claude Code gets them as moloko's task MCP (`api/v1/chat_mcp.py` with the task key, GitHub connected or not), through the same `authorize()`, `tool_calls` row and audit (`services/agent_github.py`).
 - **Costs** (`app/services/usage.py`): every model call writes a `usage_records` row; the monthly budget emits `budget.warning` and can stop new model calls.
 - **Search provider** (`app/services/ai_services.py`): embeddings (and the video studio's provider voice-over) through the owner's OpenAI-type provider.
 - **Local speech-to-text** (`apps/stt`, compose services `stt` + `stt-models`): Whisper (faster-whisper, int8, CPU) behind an OpenAI-compatible API on the internal network; only the video render (`app/videos/pipeline.py` through `app/services/stt.py`) asks it, for caption word timings. `stt-models` downloads the pinned model once into a volume over its own network; `stt` has no internet. moloko has no voice chat, dictation or reading aloud (owner's decision, 2026-12-19).
@@ -206,7 +212,6 @@ flowchart LR
 | Speech (15) | `app/services/tts.py` | The video studio's synthesized voice-over: local Kokoro / Piper → provider |
 | Teacher (16) | moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) (2026-12-02) | — |
 | IDE (17) | `app/ide/`, `api/v1/{tokens,ide,skills}.py`, `apps/mcp/` | Personal access tokens, the token-only `/api/v1/ide/*` API, the stdio MCP bridge, skills |
-| Spec first (18) | `orchestrator/plan.py`, `plan_approval.py`, `runtime.py` | A coding plan carries a spec; it waits for the owner's approval before parts are created |
 
 Worker cron jobs (`app/workers/main.py`): run sweeper, housekeeping, the outbox relay (Web Push and Telegram), search
 index, schedules, profile consolidation (hourly), outreach (every minute), Telegram polling (every

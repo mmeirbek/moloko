@@ -11,7 +11,7 @@
 **Your own AI companion and AI office — on your own computer.**
 
 It remembers you, talks to you as a friend or mentor, writes first when it matters,
-and runs a team of AI agents that do real work in the background.
+and has Claude Code and Codex do real work in the background.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-yes-2ea44f)
@@ -36,7 +36,7 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 | 🏠 | **Yours.** Runs on your hardware. Data stays in your PostgreSQL. |
 | 🧠 | **Remembers.** Learns from what you write, keeps a profile, recalls past chats. |
 | 🤝 | **Companion.** Friend, mentor, code reviewer — checks in on you. |
-| 🛠️ | **Works.** Orchestrator splits tasks between AI agents with real tools — your approval for anything risky. |
+| 🛠️ | **Works.** Claude Code and Codex, on your subscriptions, do tasks in isolated containers — your approval for merges and other risky GitHub changes. |
 | 💸 | **Transparent.** Built-in prices, prompt caching, monthly spending limit. |
 
 ## Features
@@ -49,9 +49,9 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 | 🎭 | **Roles** | Friend, mentor, code reviewer, or your own — chosen per chat. |
 | 📨 | **Writes first** | A gentle check-in when something matters, a morning digest, quiet hours, a daily cap. In the app, as a push notification, or in Telegram. |
 | 🎓 | **Learning** | Moved to its own product, [moloko learn](https://github.com/mmeirbek/moloko-learn): review cards, streaks, weekly plans. |
-| 🤖 | **Agents** | An Orchestrator plans, hands parts to your agents, merges the results. For code: a spec first, your approval, then the work. |
+| 🤖 | **Agents** | Two agents, Claude Code and Codex, each on its own CLI and your subscription: pick the model, give a task, pause or stop. The chat hands work to them by itself. |
 | 🧩 | **In your IDE** | An MCP server for Claude Code, opencode, Cline, Cursor: your memory, search and "hand this to moloko" right in the editor. |
-| 🟢 | **Agents at a glance** | A chip at the top of every page: who is working, who waits for you, what failed — open it for the tree of tasks and parts. |
+| 🟢 | **Agents at a glance** | A chip at the top of every page: who is working, who waits for you, what failed — open it for the list of tasks. |
 | 🔒 | **Safety** | Agents act through permission checks and approvals, in isolated containers; keys are encrypted; everything is audit-logged. |
 
 👉 A guided tour of every feature: **[docs/features.md](docs/features.md)**.
@@ -96,7 +96,7 @@ More: [architecture](docs/architecture.md) · [security](docs/security.md).
 | Database | PostgreSQL + pgvector, Valkey (Redis-compatible) |
 | Frontend | Next.js (App Router), Tailwind CSS, shadcn/ui, TanStack Query |
 | Speech | faster-whisper (STT), Kokoro (TTS, optional) |
-| Agents | ARQ worker queue, Orchestrator, sandboxed containers |
+| Agents | ARQ worker queue, Claude Code and Codex CLIs, sandboxed containers |
 | IDE integration | MCP server (stdio + HTTP), Claude Code, opencode, Cline, Cursor |
 | Infrastructure | Docker Compose, Caddy, Tailscale Serve |
 

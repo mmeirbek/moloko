@@ -33,7 +33,7 @@ This file tracks what is implemented and what is still open.
 
 **AI providers (Sprint 2)**: official API keys only; keys encrypted at rest (Fernet), never returned to the browser (only `…last4`), never logged (provider errors are redacted); official base URLs pinned so environment variables can't redirect keys; `base_url` overrides must be HTTPS; model output rendered without raw HTML.
 
-**Memory (Sprint 6)**: memory is injected into prompts only as fenced, labelled data (never as instructions); closing fence tags inside entries are neutralised (`app/core/fence.py` lists every fence tag of the app, so text from one source cannot close another source's fence; opening tags stay, since only a closing tag can end a fence, so code passed between agents arrives unchanged); per-entry and per-prompt size limits; subagents get no memory; the audit log records memory changes without their content; "forget" deletes the entry and its history.
+**Memory (Sprint 6)**: memory is injected into prompts only as fenced, labelled data (never as instructions); closing fence tags inside entries are neutralised (`app/core/fence.py` lists every fence tag of the app, so text from one source cannot close another source's fence; opening tags stay, since only a closing tag can end a fence, so code passed between agents arrives unchanged); per-entry and per-prompt size limits; the audit log records memory changes without their content; "forget" deletes the entry and its history.
 
 **Tools (Sprint 7)**
 - `authorize()` before every tool execution (enabled, allowed, schema, scope, category × autonomy); decisions and executions are audited with the argument hash, never the arguments' secrets. Model output cannot change a decision.
@@ -105,7 +105,7 @@ This is a private, single-owner project. Report problems to the owner directly.
   authenticates there, CSRF does not apply to that prefix (`TOKEN_ONLY_PREFIX` in
   `core/middleware.py`).
 - Tokens are 256-bit random, shown once, stored as SHA-256; revoking is immediate. Creating and
-  revoking are audit-logged. The IDE API can read memory and start Orchestrator tasks — the same
+  revoking are audit-logged. The IDE API can read memory and start tasks for the agents — the same
   as the owner in the chat — so treat a token like a password.
 - Skills are instructions agents follow (`skill_read`). Importing one is an owner action; the UI
   says to add only text the owner has read.

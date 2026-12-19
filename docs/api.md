@@ -29,9 +29,7 @@ Base path `/api/v1`, JSON only. Interactive docs at `/api/docs` when `ENVIRONMEN
 | 404 | `not_found` | Unknown route |
 | 405 | `method_not_allowed` | |
 | 422 | `validation_error` | Body/params failed validation |
-| 422 | `limit_too_high` | A per-agent limit above the global one (`details: {field, max}`) |
 | 422 | `invalid_profile_text` / `profile_text_too_long` | A profile text with line breaks, tabs or other control/invisible characters (`details: {field}`) / longer than `ADDRESS_AS_MAX_CHARS` (form of address) or 128 (display name) (`details: {field, max}`) |
-| 409 | `agent_not_archived` / `agent_not_restorable` / `agent_name_taken` | Restoring an agent that is already in the office / a subagent or the Orchestrator / under a name another agent in the office has (`details: {field, name, agent_id}`) |
 | 422 | `session_ttl_out_of_range` | Session lifetime outside `SESSION_TTL_MIN_HOURS..SESSION_TTL_MAX_HOURS` (`details: {field, min, max}`) |
 | 422 | `invalid_memory` / `memory_too_long` | Memory scope rules broken / entry longer than `MEMORY_ENTRY_MAX_CHARS` |
 | 409 | `approval_not_pending` | The approval was already answered or expired |
@@ -59,7 +57,7 @@ Base path `/api/v1`, JSON only. Interactive docs at `/api/docs` when `ENVIRONMEN
 | POST | `/auth/login` | public + CSRF | Body `{"username","password"}` → `{"user","session"}`; sets session cookie, rotates CSRF |
 | POST | `/auth/logout` | public + CSRF | Revokes the current session (if any), clears the cookie → `204` |
 | GET | `/auth/me` | session | `{"user":{"id","username","display_name","address_as"},"session":{"id","created_at","expires_at"}}` — `address_as`: how moloko addresses the owner (null = no particular form) |
-| PATCH | `/auth/profile` | session + CSRF | Body `{"address_as"?: string\|null, "display_name"?: string\|null}` — only the fields sent change → `UserOut` `{"id","username","display_name","address_as"}`. Text is trimmed and inner whitespace collapsed; blank or null clears; line breaks/control/invisible characters → `422 invalid_profile_text`; longer than `ADDRESS_AS_MAX_CHARS` (default 80) / 128 → `422 profile_text_too_long`. No password. A real change is audited (`user.profile_updated`, old and new values). When set, the chat, agent runs and the Orchestrator get the instruction "Always address the owner as «…»". CLI: `python -m app.cli set-address --username me --address "…"` / `--clear` |
+| PATCH | `/auth/profile` | session + CSRF | Body `{"address_as"?: string\|null, "display_name"?: string\|null}` — only the fields sent change → `UserOut` `{"id","username","display_name","address_as"}`. Text is trimmed and inner whitespace collapsed; blank or null clears; line breaks/control/invisible characters → `422 invalid_profile_text`; longer than `ADDRESS_AS_MAX_CHARS` (default 80) / 128 → `422 profile_text_too_long`. No password. A real change is audited (`user.profile_updated`, old and new values). When set, the chat and agent runs get the instruction "Always address the owner as «…»". CLI: `python -m app.cli set-address --username me --address "…"` / `--clear` |
 | GET | `/auth/session-settings` | session | `{"ttl_hours","default_ttl_hours","min_hours","max_hours","uses_default","current_session_expires_at"}` — `ttl_hours` is the effective lifetime of sign-ins |
 | PUT | `/auth/session-settings` | session + CSRF | Body `{"ttl_hours": int\|null, "password"}` (`null` = back to `SESSION_TTL_HOURS`) → same shape. The current session lasts the new lifetime from now (cookies re-issued); the user's other sessions are only shortened to it, never extended. Wrong password → `403 invalid_password`, counted toward the login lockout (`429 too_many_attempts`); out of bounds → `422 session_ttl_out_of_range`. Audited (`auth.session_ttl_changed` / `auth.password_confirm_failed`) |
 
@@ -108,10 +106,10 @@ Error codes: `provider_auth_failed`, `provider_rate_limited`, `provider_timeout`
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/agents?agent_type&run_id&include_archived` | Agent profiles |
-| POST | `/agents` | `{name, description?, agent_type?, specialization?, model_config_id?, system_prompt?, autonomy_level?, allowed_tools?, limits?{max_steps, run_timeout_seconds}, memory_settings?}` (subagents are created by the Orchestrator only) |
-| GET / PATCH / DELETE | `/agents/{id}` | Read, edit (bumps `config_version`), archive (refused while busy) |
-| POST | `/agents/{id}/run` | `{title, description}` or `{task_id}` → `{task, run}`; `Idempotency-Key` supported; `409 agent_busy` / `engine_stopped` |
+| GET | `/agents` | The owner's two agents, Claude Code then Codex (made on first use). There is no create or delete |
+| GET / PATCH | `/agents/{id}` | Read; PATCH `{model_config_id}` picks one of the models of the agent's own CLI (null = the first enabled one) |
+| DELETE | `/agents/{id}/standing-approvals/{rule_id}` | Take back a «больше не спрашивать» → `AgentOut` |
+| POST | `/agents/{id}/run` | `{title, description}` or `{task_id}` → `{task, run}`; `Idempotency-Key` supported; a busy agent's task waits in line (`run: null`, `status_reason: waiting_for_agent`); `409 engine_stopped`. A CLI that is not signed in fails the task with `cli_not_connected` |
 | POST | `/agents/{id}/pause` · `/resume` · `/stop` | Run control (pause keeps the checkpoint; resume re-queues; stop cancels the current task) |
 | GET | `/tasks?status=all\|active\|completed\|failed\|cancelled&q&agent_id&parent_task_id&include_subtasks&limit&cursor` | Task list (top-level by default) |
 | POST | `/tasks` | `{title, description?, agent_id?, priority?, deadline?, start?}`; `Idempotency-Key` |
@@ -139,24 +137,18 @@ client ↔ {"type":"ping"} / {"type":"pong"}  (every 25 s)
 ```
 Close codes: `4401` not authenticated / session ended, `4403` bad CSRF in hello, `4400` bad hello. Envelope = spec 10.1; schemas in `packages/agent-contracts/schemas/`.
 
-## Endpoints — orchestrated runs (Sprint 4)
+## Endpoints — runs and chat hand-off
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/runs` | `{title, description}` → `{task, run}`: give a task to the Orchestrator (created on first use). `Idempotency-Key` |
-| GET | `/runs?active&limit` | Orchestrated runs, newest first |
-| GET | `/runs/{id}` | `{run (with plan), task, subagents, subtasks, messages}` |
-| POST | `/chats/{id}/handoff` | `{content, attachment_ids?, agent_id?}` → `{task, run}`: the question (and its files, copied into the task's `inbox/`) goes to the Orchestrator, or to the agent `agent_id` («@Кодер …»); the result is posted back into the chat |
+| GET | `/runs/{id}` | `{run, task, team, subtasks}`; `team` and `subtasks` are only filled for Orchestrator runs from before 2026-12-20 |
+| POST | `/chats/{id}/handoff` | `{content, attachment_ids?, agent_id?}` → `{task, run}`: the question (and its files, copied into the task's `inbox/`) goes to the agent `agent_id` («@Codex …») or to the default agent (Claude Code, or Codex when only Codex is connected); the result is posted back into the chat |
 
-Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks with `task_type = subtask | review` and `parent_task_id`; dependencies in `depends_on` (task ids); the subagent's plan key in `extra.key`.
-
-## Endpoints — autonomous agents & memory (Sprint 6)
+## Endpoints — limits & memory (Sprint 6)
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/system/limits` | Global limits: `max_steps_per_run, run_timeout_seconds, max_active_parts_per_run, orchestrator_max_new_agents, memory_context_max_chars, memory_entry_max_chars` |
-| POST / PATCH | `/agents` · `/agents/{id}` | `limits` and `memory_settings {enabled, include_shared, projects[], max_context_chars}` are validated; values above the global limits → `422 limit_too_high` |
-| GET | `/agents/{id}/memory-context` | `{enabled, text, included[], omitted[], chars, max_chars}` — exactly what the agent's prompt receives |
+| GET | `/system/limits` | Global limits: `max_steps_per_run, run_timeout_seconds, memory_context_max_chars, memory_entry_max_chars` |
 | GET | `/memories?agent_id&shared&memory_type&project&q&limit&include_past` | Memory entries: current first (pinned, then newest); `include_past=true` adds facts that are no longer true |
 | GET / PUT | `/memories/learning` | `{enabled, available}`: learn facts about the owner from chats (Sprint 11) |
 | POST | `/memories/{id}/wrong` | Optional body `{content?}`. "Wrong" from an answer's panel: closes the fact (kept as history); with `content` (the owner's words) a new fact (`created_by="user"`, same title) replaces it — also later, on the closed fact. → the new fact, else the closed one. Audit `memory.marked_wrong`. `422 memory_already_replaced` when it already has a replacement |
@@ -168,8 +160,6 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/memories/{id}/revisions` | Change history, newest first |
 | GET | `/episodes?status&limit` | Episodes (what happened, when, `feeling` in the owner's words, `valence` −2..2, `outcome`, `status` open\|closed, `tags`), open first, then newest. Private ones are never listed |
 | PATCH / DELETE | `/episodes/{id}` | Edit or close (only the fields sent; `null` clears an optional one; clearing `feeling` clears `valence`) → `EpisodeOut`; forget (deletes it). Audit `episode.updated` / `episode.deleted`. Errors: `404`, `422 invalid_episode` (empty title/what, ends before it starts), `422 memory_too_long` |
-| POST | `/tasks/{id}/plan/approve`, `/tasks/{id}/plan/reject` | A coding plan waiting for the owner (`waiting / plan_approval`): approve, or send back `{feedback}` (re-plan) |
-| GET / PUT | `/coding/spec-gate` | `{enabled, available}`: wait for approval of coding plans before any code |
 | GET / POST / DELETE | `/tokens`, `/tokens/{id}` | Personal access tokens for the IDE bridge (the token is returned once) |
 | GET / POST / PATCH / DELETE | `/skills`, `/skills/{id}` | Skills: import `{markdown, source_ref?}` (SKILL.md; same name = update), edit `{description?, body?, enabled?}` |
 | POST | `/skills/draft-from-task/{task_id}` | moloko drafts a SKILL.md from a finished task (not saved) |
@@ -216,7 +206,6 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET | `/workspaces/{id}/files?path` · `/workspaces/{id}/file?path` | Read-only browsing (text up to 200 KB) |
 | GET | `/tasks/{id}/workspace` · `/tasks/{id}/tool-calls` | A task's workspace; its tool calls (decision, status, args preview, result) |
 | GET | `/audit?action&outcome&cursor&limit` | Audit journal, newest first (`action` is a prefix, e.g. `tool.`) |
-| POST / PATCH | `/agents` · `/agents/{id}` | now also `allowed_tools` (validated), `tool_overrides {name: approve\|deny}`, `workspace_id` |
 
 Realtime: `approval.required` / `approval.resolved` with `{approval}`; `agent.message` with `kind: "tool_call"` for each finished call.
 
@@ -229,15 +218,12 @@ Realtime: `approval.required` / `approval.resolved` with `{approval}`; `agent.me
 | GET | `/push/key` | VAPID public key for `PushManager.subscribe` (created on first use; `409 push_unavailable` without `APP_ENCRYPTION_KEY`) |
 | GET / POST / DELETE | `/push/subscriptions` | This owner's devices; POST `{endpoint, keys {p256dh, auth}, kinds[], locale, label}` adds/updates (`422 invalid_subscription` for a host outside `PUSH_ALLOWED_HOSTS` or bad keys); DELETE `?endpoint=` |
 | POST | `/mcp-servers/github` | `{readonly = true, toolsets = [repos, issues, pull_requests]}` — the official GitHub MCP server with the Integrations → GitHub token (`409 github_not_connected`); calling again updates the options (tools off again) |
-| GET | `/runs/{id}` | now also `team[]`: the owner's own agents that took parts of the plan |
 | GET | `/system/storage` | `{backups: {configured, last, age_hours, drill, files[], same_disk_as_data}, disks[], warnings[]}` |
 
 ## Endpoints — owner requests (2026-11-01)
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/agents/templates?locale` | Ready-made agents: `{key, name, description, specialization, allowed_tools}` |
-| POST | `/agents/from-template` | `{template, name?, locale}` → a new idle persistent agent (404 for an unknown template) |
 | GET | `/costs?month=YYYY-MM` | `{month, spent_usd, input_tokens, output_tokens, calls, unpriced_calls, budget {monthly_limit_usd, warn_percent, hard_stop, percent, chosen}, paid_provider, by_agent[], by_model[], by_day[]}` |
 | PUT | `/costs/budget` | `{monthly_limit_usd?, warn_percent, hard_stop}`; `409 budget_exceeded` is returned by model calls when "stop at the limit" is on and the month is used up |
 | POST | `/chats/{id}/attachments` | now also pictures (PNG/JPEG/WebP/GIF) and PDFs; `{…, kind: text\|image\|pdf, pages?}` |
@@ -246,7 +232,7 @@ Realtime: `approval.required` / `approval.resolved` with `{approval}`; `agent.me
 
 Realtime: `budget.warning` with `{month, percent, spent_usd, limit_usd, hard_stop}`.
 | GET / PUT | `/ai/settings` | Search: `{provider_id?, embedding_model?, embedding_dimensions?, semantic_search}`; GET also `{active_provider_id, active_provider_name, available, search_engine, search_model, local_embed_status, local_embed_model}` |
-| GET | `/search?q&types=memory,episode,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
+| GET | `/search?q&types=memory,episode,file,attachment,task,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
 | GET | `/search/status` | `{chunks, with_vectors, sources}` |
 | GET | `/tasks/{id}/export.md` | The task and its result as Markdown (download) |
 | POST | `/tasks/{id}/export.pdf` | PDF of the result (`409 pdf_unavailable` without the sandbox browser, `409 nothing_to_export`) |
@@ -258,33 +244,23 @@ Sandbox runner (internal, token): `POST /v1/browse` `{workspace_id, mode: page\|
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/agents/archived` | Agents removed from the office that can be brought back: the owner's persistent (`autonomous`) agents with `archived_at` set, newest removal first → `AgentOut[]`. Subagents and the Orchestrator are never listed |
-| POST | `/agents/{id}/restore` | Optional body `{"name"?: string}` (1–100 chars; come back under a new name) → `AgentOut`: `archived_at: null`, `status: "idle"`, `current_task_id: null`; settings, memory and history unchanged (`config_version` +1 only when renamed). Events: `agent.status_changed` (reason `restored`, only if it was `completed`/`failed`) and `agent.updated` `{changed: ["archived_at"(, "name")], agent}`; audit `agent.restored` `{name, renamed_from?}`. Errors: `404 not_found` (not the owner's), `409 agent_not_restorable` (subagent or Orchestrator), `409 agent_not_archived` (already in the office), `409 agent_name_taken` (another agent in the office has the name; retry with `name`) |
-| POST | `/agents/{id}/save-template` | Optional body `{"name"?: string}` (default: the agent's name) → `201 AgentTemplateOut` (`source: "own"`). Copies name, description, specialization, instructions, model, autonomy, tools + per-tool rules, limits, memory settings and the monthly budget — **not** memory entries, history or the project workspace. Audit `agent_template.saved` `{name, agent_id}`. Errors: `404` (not the owner's / archived), `409 agent_not_templatable` (Orchestrator or subagent), `409 template_name_taken` (`details.name`), `409 template_limit_reached` (`details.max` = `AGENT_TEMPLATES_MAX`) |
-| GET | `/agents/templates?locale` | Built-in templates, then the owner's own (newest first): `{key, source: builtin\|own, id?, name, description, specialization, allowed_tools, autonomy_level, model_config_id?, monthly_budget_usd?, created_at?}`. `key` is what `from-template` takes: the built-in key or the own template's id |
-| POST | `/agents/from-template` | `template` may now be an own template's id. Tools that no longer exist are left out and limits above today's global ones are lowered to them; the name gets " 2", " 3"… when taken. Audit `agent.created` carries `{template, template_source}` |
-| DELETE | `/agents/templates/{id}` | `204`; own templates only (`404` otherwise). Agents made from it stay. Audit `agent_template.deleted` `{name}` |
-| GET | `/agents/{id}/budget` | `{agent_id, budget_agent_id, budget_agent_name, month, spent_usd, monthly_budget_usd?, warn_percent, percent?, exceeded}` — this month (UTC) against the budget that applies: the agent's own, or for a subagent the one of the agent above it |
-| POST / PATCH | `/agents`, `/agents/{id}` | now also `monthly_budget_usd` (USD, > 0, ≤ 1 000 000, 2 decimals; `null` = no own limit; a live subagent cannot get one: `409 invalid_transition`). Lowering it below this month's spending warns at once |
-| GET | `/costs` | `by_agent[]` now has one row per budget holder (an agent with its subagents' calls): `{…, subagents_cost_usd, monthly_budget_usd?, percent?}` (`percent` only for the current month); new top-level `agent_warn_percent` |
-
-Per-agent budgets: model calls of an agent (and of its subagents) are refused with `agent_budget_exceeded` once its month is used up (always, independent of the global "stop at the limit"); its task fails with that code and a message naming the agent and the amounts. Realtime: `budget.warning` with `{scope: "agent", agent_id, agent_name, month, percent, spent_usd, limit_usd, hard_stop: true}` at `AGENT_BUDGET_WARN_PERCENT` and at 100 % (once per month and limit; a changed limit starts over); push title "«name»: N% бюджета агента на месяц", link `/office/agents/{id}`.
+| GET | `/costs` | `by_agent[]` has one row per agent, an old agent's subagents' calls counted with it: `{…, subagents_cost_usd}` |
 
 ## Endpoints — scheduled tasks (owner request, 2026-11-02)
 
-A schedule starts a task like `POST /runs` (`target: "orchestrator"`) or `POST /agents/{id}/run` (`target: "agent"` + `agent_id` of a persistent agent). The rule is local time in `timezone` (IANA). `recurrence`: `{kind: "once", run_at}` (a date-time without offset is read in `timezone`) · `{kind: "hourly", interval_hours: 1|2|3|4|6|8|12, time?}` (the same times every day, from `time`, default 00:00) · `{kind: "daily", time}` · `{kind: "weekly", weekdays: [1…7] (1 = Monday), time}` · `{kind: "monthly", day_of_month: 1…31, time}` (shorter months: last day); `time` is `"HH:MM"`.
+A schedule starts a task like `POST /agents/{id}/run` for `agent_id` (Claude Code or Codex; null = the default agent). The rule is local time in `timezone` (IANA). `recurrence`: `{kind: "once", run_at}` (a date-time without offset is read in `timezone`) · `{kind: "hourly", interval_hours: 1|2|3|4|6|8|12, time?}` (the same times every day, from `time`, default 00:00) · `{kind: "daily", time}` · `{kind: "weekly", weekdays: [1…7] (1 = Monday), time}` · `{kind: "monthly", day_of_month: 1…31, time}` (shorter months: last day); `time` is `"HH:MM"`.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/schedules` | `{items: ScheduleOut[], max_schedules, min_interval_minutes}` (oldest first) |
-| POST | `/schedules` | `{title, description?, target?, agent_id?, recurrence, timezone, enabled?}` → `201 ScheduleOut` with the computed `next_run_at` |
+| POST | `/schedules` | `{title, description?, agent_id?, recurrence, timezone, enabled?}` → `201 ScheduleOut` with the computed `next_run_at` |
 | POST | `/schedules/preview` | `{recurrence, timezone}` → `{next_runs: [3 × UTC]}`; nothing is saved |
 | GET | `/schedules/{id}` | `ScheduleOut` |
 | PATCH | `/schedules/{id}` | Any of the create fields; `recurrence` is replaced as a whole; switching on re-plans from now |
 | DELETE | `/schedules/{id}` | `204`; tasks it started stay |
 | POST | `/schedules/{id}/run-now` | Start now (`Idempotency-Key` supported); `next_run_at` is unchanged → `{schedule, task, run}` |
 
-`ScheduleOut`: `{id, title, description, target, agent_id, recurrence{kind, time, weekdays, day_of_month, interval_hours, run_at}, timezone, enabled, next_run_at, busy_since, last_run_at, last_task_id, last_task_status, last_outcome: started|skipped|failed|null, last_reason, created_at, updated_at}`. Tasks it starts have `created_by: "schedule"` and `extra.schedule_id`.
+`ScheduleOut`: `{id, title, description, agent_id, recurrence{kind, time, weekdays, day_of_month, interval_hours, run_at}, timezone, enabled, next_run_at, busy_since, last_run_at, last_task_id, last_task_status, last_outcome: started|skipped|failed|null, last_reason, created_at, updated_at}`. Tasks it starts have `created_by: "schedule"` and `extra.schedule_id`.
 
 Errors: `422 invalid_recurrence` (`details.field`: kind, time, weekdays, day_of_month, interval_hours, run_at) · `422 invalid_timezone` · `422 interval_too_short` (below `SCHEDULE_MIN_INTERVAL_MINUTES`) · `422 schedule_in_past` (a one-off whose moment passed) · `422 invalid_schedule_target` · `404` agent · `409 agent_archived` · `409 too_many_schedules` (`SCHEDULES_MAX_PER_USER`). Run-now refusals are the ones of a manual start: `409 agent_busy`, `409 engine_stopped`, `409 budget_exceeded`.
 
