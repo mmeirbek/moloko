@@ -40,12 +40,17 @@ Claude Code signed in, and `ydotool`.
 4. Restart Firefox once after the install: apps expose what is on screen to Jarvis only when they
    start with accessibility on.
 
+Jarvis answers only your voice. Say «Джарвис, запомни мой голос» and then four phrases to record
+it (or again, to re-record); «Джарвис, забудь мой голос» makes it answer anyone. You can cut it
+off while it speaks: «Джарвис, стоп».
+
 The voice keeps up with speech only in the *balanced* or *performance* power profile; in
 *power-saver* it is 3–4 times slower.
 
 Settings (all optional) go into `~/.config/moloko-jarvis/env`: `JARVIS_DAY_VOLUME` (0.70),
 `JARVIS_NIGHT_VOLUME` (0.45), `JARVIS_NIGHT_FROM` (23), `JARVIS_NIGHT_TO` (7),
-`JARVIS_MORNING_FROM` (6), `JARVIS_LOCAL_MODEL` (qwen3.5:4b), `JARVIS_VOICE` (path to the voice).
+`JARVIS_MORNING_FROM` (6), `JARVIS_LOCAL_MODEL` (qwen3.5:4b), `JARVIS_VOICE` (path to the voice),
+`JARVIS_VOICE_MATCH` (0.45, how close a voice must be to yours).
 
 Logs: `journalctl --user -u moloko-jarvis -u moloko-jarvis-voice -f`.
 Remove: `apps/jarvis/install.sh --remove` (your diary and models stay).

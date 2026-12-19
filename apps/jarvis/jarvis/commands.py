@@ -59,7 +59,7 @@ NUMBERS = {
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # open_url | youtube | alarm | time | stop | desktop
+    kind: str  # open_url | youtube | alarm | time | stop | desktop | enroll | forget_voice
     value: str = ""
     label: str = ""
 
@@ -116,6 +116,10 @@ def parse(command: str, now: datetime) -> Action | None:
         return None
     if re.fullmatch(r"(стоп|хватит|замолчи|отмена)", text):
         return Action("stop")
+    if re.search(r"(запомни|выучи)\s+(мой\s+)?голос", text):
+        return Action("enroll")
+    if re.search(r"забудь\s+(мой\s+)?голос", text):
+        return Action("forget_voice")
     if re.search(r"(сколько времени|который час|сколько сейчас времени)", text):
         return Action("time")
     if m := _ALARM_IN.search(text):

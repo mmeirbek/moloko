@@ -38,6 +38,7 @@ class Mouth:
         self.cfg = cfg
         self.on_state = on_state
         self.speaking = threading.Event()
+        self.saying = ""  # what is being said now (to tell our own voice from the owner's)
         self._queue: queue.Queue[tuple[str, float | None]] = queue.Queue()
         self._stop = threading.Event()
         self._player: subprocess.Popen[bytes] | None = None
@@ -78,6 +79,7 @@ class Mouth:
     def _run(self) -> None:
         while True:
             text, volume = self._queue.get()
+            self.saying = text
             self._stop.clear()
             self.speaking.set()
             self.on_state("speaking")
@@ -102,6 +104,7 @@ class Mouth:
                         current = box[0] if box else None
             finally:
                 if self._queue.empty():
+                    self.saying = ""
                     self.speaking.clear()
                     self.on_state("idle")
 
