@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SIDEBAR_INIT_SCRIPT } from "@/components/layout/sidebar-prefs";
-import { STYLE_INIT } from "@/features/preferences/style-prefs";
 import { SHELL_NAMESPACES, pickNamespaces } from "@/i18n/client-messages";
 
 import { Providers } from "./providers";
@@ -40,7 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={locale} suppressHydrationWarning>
       <body className="min-h-dvh">
         {/* The sidebar width the owner chose on this device, applied before the first paint. */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT + STYLE_INIT }} suppressHydrationWarning />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT_SCRIPT }} suppressHydrationWarning />
         {/* Only the shell's messages: each part of the app adds its own (RouteMessages). */}
         <NextIntlClientProvider messages={pickNamespaces(await getMessages(), SHELL_NAMESPACES)}>
           <Providers nonce={nonce}>{children}</Providers>

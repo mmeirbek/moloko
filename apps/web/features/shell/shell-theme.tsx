@@ -16,9 +16,9 @@ export function ShellTheme() {
       for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = color;
     };
     sync();
-    // The style (a class or variables on <html>) can change without a theme change.
+    // The theme class on <html> can change before resolvedTheme does.
     const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-style"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => observer.disconnect();
   }, [resolvedTheme]);
   return null;
