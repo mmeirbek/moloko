@@ -190,7 +190,7 @@ function AssistantMessage() {
         </div>
         {streaming && !!message?.content && <Thinking label={t("writing")} className="text-xs text-muted-foreground" />}
         {failed && message && (
-          <div role="alert" className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+          <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
             <p>{errorText(message)}</p>
             <div className="mt-1 flex items-center justify-between gap-2">
               {message.error_id && (
@@ -509,7 +509,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
             {sendError && (
               <div
                 role="alert"
-                className="flex items-center justify-between gap-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
               >
                 <span>{sendError.message}</span>
                 {offProvider && (
@@ -536,7 +536,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
               </div>
             )}
             {looksComplex && lastUser && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border bg-accent/50 px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-accent/50 px-3 py-2 text-sm">
                 <span>{t("suggestAgents")}</span>
                 <Button
                   size="sm"

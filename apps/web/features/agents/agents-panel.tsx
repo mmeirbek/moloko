@@ -43,7 +43,7 @@ function AgentCard({ agent }: { agent: AgentOut }) {
 
   return (
     // max-w-full: a long task title (a URL, a script) is cut, it never widens the page.
-    <li className="flex max-w-full min-w-0 flex-col gap-3 bg-card p-4 pixel-frame" data-agent-id={agent.id}>
+    <li className="flex max-w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame" data-agent-id={agent.id}>
       <div className="flex items-start justify-between gap-2">
         <AgentAvatar agentId={agent.id} size={36} />
         <div className="min-w-0 flex-1">
@@ -116,7 +116,7 @@ export function AgentsPanel({ types }: { types?: string[] }) {
         </div>
       )}
       {agents.isError && !agents.data && (
-        <div role="alert" className="flex flex-col items-start gap-2 border p-4 text-sm">
+        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
           <p>{toMessage(agents.error).message}</p>
           <Button variant="outline" size="sm" onClick={() => agents.refetch()}>
             {tc("retry")}
@@ -124,7 +124,7 @@ export function AgentsPanel({ types }: { types?: string[] }) {
         </div>
       )}
       {agents.data && shown.length === 0 && (
-        <EmptyState title={t("empty")} className="border border-dashed" />
+        <EmptyState title={t("empty")} className="rounded-2xl border border-dashed" />
       )}
     </div>
   );

@@ -23,7 +23,7 @@ export function PlanApproval({ taskId }: { taskId: string }) {
   const reject = useMutation({ mutationFn: () => rejectPlan(taskId, feedback.trim()), onSuccess: refresh });
   const error = approve.error ?? reject.error;
   return (
-    <section role="alert" className="flex flex-col gap-2 border border-sky/50 bg-sky/10 p-4 text-sm" data-testid="plan-approval">
+    <section role="alert" className="flex flex-col gap-2 rounded-xl border border-sky/50 bg-sky/10 p-4 text-sm" data-testid="plan-approval">
       <p className="font-medium">{t("title")}</p>
       <p className="text-muted-foreground">{t("hint")}</p>
       {rejecting && (

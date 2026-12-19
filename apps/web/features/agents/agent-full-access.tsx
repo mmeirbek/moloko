@@ -61,7 +61,7 @@ export function FullAccessOption({ agent, onChanged }: { agent: AgentOut; onChan
 
   return (
     <div
-      className={cn("flex flex-col gap-2 border border-destructive/50 p-3 text-sm", on && "bg-destructive/10")}
+      className={cn("flex flex-col gap-2 rounded-xl border border-destructive/50 p-3 text-sm", on && "bg-destructive/10")}
       data-testid="full-access-option"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

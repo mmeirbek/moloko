@@ -47,7 +47,7 @@ export function ApprovalsView() {
         </div>
         {loading && <LoadingState />}
         {!loading && pending.length === 0 && (
-          <EmptyState title={t("none")} hint={t("noneHint")} mood="happy" className="border border-dashed" />
+          <EmptyState title={t("none")} hint={t("noneHint")} mood="happy" className="rounded-2xl border border-dashed" />
         )}
         {pending.map((a) => (
           <ApprovalCard key={a.id} approval={a} />

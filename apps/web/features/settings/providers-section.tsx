@@ -86,7 +86,7 @@ function AddProviderForm({ kinds }: { kinds: string[] }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border p-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end [&>*]:min-w-0">
+    <form onSubmit={onSubmit} className="grid gap-3 rounded-xl border p-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end [&>*]:min-w-0">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="provider-kind">{t("kind")}</Label>
         <select
@@ -359,7 +359,7 @@ export function ProvidersSection() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {policy.data && !policy.data.paid_api_keys && (
-            <p className="border border-dashed p-3 text-sm" data-testid="paid-keys-off">
+            <p className="rounded-xl border border-dashed p-3 text-sm" data-testid="paid-keys-off">
               {t("providers.paidOff")}
             </p>
           )}

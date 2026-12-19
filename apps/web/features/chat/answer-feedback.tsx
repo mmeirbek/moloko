@@ -123,7 +123,7 @@ export function useAnswerFeedback(message: MessageOut) {
   const panel = (
     <>
       {open && rating !== null && (
-        <form onSubmit={save} className="flex flex-col gap-2 bg-card p-3 text-sm pixel-frame" data-testid="feedback-panel">
+        <form onSubmit={save} className="flex flex-col gap-2 bg-surface p-3 text-sm pixel-frame" data-testid="feedback-panel">
           <div className="flex items-center justify-between gap-2">
             <p id={`${uid}-reasons`} className="text-xs text-muted-foreground">
               {rating === 1 ? t("whatGood") : t("whatBad")}

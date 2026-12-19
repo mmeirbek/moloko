@@ -70,7 +70,7 @@ export function TemplateUpdateNotice({
     <>
       <div
         role="status"
-        className="flex flex-col items-start gap-2 border border-primary/50 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col items-start gap-2 rounded-xl border border-primary/50 p-3 text-sm sm:flex-row sm:items-center sm:justify-between"
         data-testid="template-update"
       >
         <span>{t("notice", { template: diff.template_name ?? "" })}</span>

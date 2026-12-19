@@ -81,7 +81,7 @@ function MemoryEditor({ scope, memory, onDone }: { scope: MemoryScope; memory?: 
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-card p-4 pixel-frame">
+    <form onSubmit={submit} className="flex flex-col gap-3 bg-surface p-4 pixel-frame">
       {!memory && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-type`}>{t("type")}</Label>
@@ -201,7 +201,7 @@ function MemoryItem({ memory, scope }: { memory: MemoryOut; scope: MemoryScope }
   if (editing) return <MemoryEditor scope={scope} memory={memory} onDone={() => setEditing(false)} />;
   return (
     <li
-      className={cn("flex flex-col gap-2 bg-card p-4 pixel-frame", past && "opacity-60")}
+      className={cn("flex flex-col gap-2 p-4", past && "opacity-60")}
       data-memory-id={memory.id}
       data-past={past || undefined}
     >
@@ -325,7 +325,7 @@ export function MemoryContextPreview({ agentId }: { agentId: string }) {
   if (!ctx.data) return null;
   const { enabled, chars, max_chars, included, omitted, text } = ctx.data;
   return (
-    <div className="flex flex-col gap-2 border border-dashed p-4 text-sm" data-testid="memory-context">
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed p-4 text-sm" data-testid="memory-context">
       {!enabled ? (
         <p className="text-muted-foreground">{t("disabled")}</p>
       ) : (
@@ -361,7 +361,7 @@ function LearningSwitch() {
   if (!learning.data) return null;
   const { enabled, available } = learning.data;
   return (
-    <div className="flex flex-col gap-1 border border-dashed p-3 text-sm">
+    <div className="flex flex-col gap-1 rounded-xl border border-dashed p-3 text-sm">
       <label className="flex items-center gap-2 font-medium">
         <input
           type="checkbox"
@@ -410,13 +410,13 @@ export function MemoryPanel({ scope }: { scope: MemoryScope }) {
       {adding && <MemoryEditor scope={scope} onDone={() => setAdding(false)} />}
       {memories.isPending && <LoadingState />}
       {memories.isError && !memories.data && <ErrorState error={memories.error} onRetry={() => memories.refetch()} />}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface pixel-frame empty:hidden">
         {memories.data?.map((m) => (
           <MemoryItem key={m.id} memory={m} scope={scope} />
         ))}
       </ul>
       {memories.data?.length === 0 && !adding && (
-        <EmptyState title={t("empty")} mood="sleep" className="border border-dashed" />
+        <EmptyState title={t("empty")} mood="sleep" className="rounded-2xl border border-dashed" />
       )}
     </div>
   );

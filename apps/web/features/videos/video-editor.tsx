@@ -51,7 +51,7 @@ function Details({ project }: { project: VideoProjectOut }) {
   });
   const archived = project.status === "archived";
   return (
-    <details className="bg-card p-3 pixel-frame">
+    <details className="rounded-2xl bg-surface p-3 pixel-frame">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t("details")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">

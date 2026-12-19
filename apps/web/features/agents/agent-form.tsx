@@ -65,8 +65,9 @@ function Field({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-4 bg-card p-4 pixel-frame">
-      <legend className="ml-2 bg-card px-2 font-pixel text-lg">{title}</legend>
+    <fieldset className="flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame">
+      {/* Floated, the legend is the card's first row instead of a tab cut into its frame. */}
+      <legend className="float-left font-pixel text-lg font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -215,7 +216,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
             <label
               key={level}
               className={cn(
-                "flex cursor-pointer flex-col gap-1 border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                "flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 values.autonomy === level && "border-primary bg-accent",
               )}
             >

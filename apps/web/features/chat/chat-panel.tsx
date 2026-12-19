@@ -73,7 +73,7 @@ export function ChatPanel({
   return (
     <div className="flex flex-col gap-3">
       {runId && <RunPanel runId={runId} />}
-      <div className="flex flex-col bg-card text-sm pixel-frame" data-testid="chat-info">
+      <div className="flex flex-col rounded-2xl bg-surface text-sm pixel-frame" data-testid="chat-info">
         <Section title={t("who")}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
             <dt className="text-muted-foreground">{t("role")}</dt>

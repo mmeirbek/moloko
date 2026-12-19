@@ -146,7 +146,7 @@ function SceneCard({
   const [stock, setStock] = useState(false);
   return (
     <li
-      className={cn("flex flex-col gap-2 bg-card p-3 pixel-frame", fresh && "studio-rise")}
+      className={cn("flex flex-col gap-2 rounded-2xl bg-surface p-3 pixel-frame", fresh && "studio-rise")}
       style={fresh ? { animationDelay: `${index * 80}ms` } : undefined}
       data-testid="scene"
     >

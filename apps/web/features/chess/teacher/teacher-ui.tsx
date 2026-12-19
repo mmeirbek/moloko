@@ -96,7 +96,7 @@ export function TeacherBubble({
   return (
     <section
       id={id}
-      className="flex scroll-mt-4 flex-col gap-2 rounded-xl bg-card p-3 pixel-frame"
+      className="flex scroll-mt-4 flex-col gap-2 rounded-xl bg-surface p-3 pixel-frame"
       aria-live="polite"
       aria-busy={streaming}
       data-testid={testId}

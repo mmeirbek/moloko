@@ -36,7 +36,7 @@ export function AgentContactsField({
           <label
             key={mode}
             className={cn(
-              "flex cursor-pointer flex-col gap-1 bg-card p-3 text-sm pixel-frame",
+              "flex cursor-pointer flex-col gap-1 bg-surface p-3 text-sm pixel-frame",
               values.contactMode === mode && "bg-accent [--frame-color:var(--color-ring)]",
             )}
           >

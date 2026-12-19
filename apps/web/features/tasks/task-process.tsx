@@ -73,7 +73,7 @@ export function TaskProcess({ task, subtasks, events }: { task: TaskOut; subtask
       <TaskApprovals taskIds={[task.id, ...subtasks.map((s) => s.id)]} />
       {task.status === "waiting" && task.status_reason === "plan_approval" && <PlanApproval taskId={task.id} />}
       {task.status === "waiting" && task.status_reason === "unknown_outcome" && (
-        <section role="alert" className="border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
+        <section role="alert" className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
           {t("unknownOutcome")}
         </section>
       )}

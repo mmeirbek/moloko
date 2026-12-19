@@ -42,7 +42,7 @@ export function WeekView({ data, selected, onPick }: { data: PlannerDays; select
                 type="button"
                 onClick={() => onPick(d.day)}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-left pixel-frame outline-none hover:bg-accent focus-visible:[--frame-color:var(--color-ring)]",
+                  "flex w-full items-center gap-3 rounded-2xl bg-surface p-3 text-left pixel-frame outline-none hover:bg-accent focus-visible:[--frame-color:var(--color-ring)]",
                   d.day === selected && "[--frame-color:var(--color-ring)]",
                 )}
                 data-testid="planner-week-day"

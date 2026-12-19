@@ -40,7 +40,7 @@ export function AgentBudget({ agentId, busy }: { agentId: string; busy: boolean 
   return (
     <section
       aria-labelledby="agent-budget-title"
-      className="flex max-w-xl flex-col gap-2 bg-card p-3 pixel-frame"
+      className="flex max-w-xl flex-col gap-2 bg-surface p-3 pixel-frame"
       data-testid="agent-budget"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">

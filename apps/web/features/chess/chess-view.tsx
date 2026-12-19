@@ -131,7 +131,7 @@ function GameList() {
       ) : games.data.length === 0 ? (
         <p className="rounded-xl border p-4 text-sm text-muted-foreground">{t("noGames")}</p>
       ) : (
-        <ul className="divide-y overflow-hidden rounded-xl bg-card pixel-frame">
+        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame">
           {games.data.map((g) => (
             <GameRow key={g.id} game={g} />
           ))}

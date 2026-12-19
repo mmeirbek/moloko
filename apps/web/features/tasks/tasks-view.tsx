@@ -46,7 +46,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-card p-4 pixel-frame">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-title">{t("title")}</Label>
         <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -185,7 +185,7 @@ export function TasksView() {
         />
       </div>
       {tasks.isError && !tasks.data ? (
-        <div role="alert" className="flex flex-col items-start gap-2 border p-4 text-sm">
+        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
           <p>{toMessage(tasks.error).message}</p>
           <Button variant="outline" size="sm" onClick={() => tasks.refetch()}>
             {tc("retry")}
@@ -193,7 +193,7 @@ export function TasksView() {
         </div>
       ) : (
         <ul
-          className={cn("divide-y bg-card transition-opacity pixel-frame", tasks.isPlaceholderData && "opacity-60")}
+          className={cn("divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface transition-opacity pixel-frame", tasks.isPlaceholderData && "opacity-60")}
           aria-busy={tasks.isFetching}
         >
           {tasks.isPending && (
