@@ -5,8 +5,9 @@ from __future__ import annotations
 import uuid
 
 from fastapi import FastAPI
+from sqlalchemy import select
 
-from app.models import Message, Task, User
+from app.models import AgentEvent, Message, Task, User
 from tests.conftest import (
     RecordingQueue,
     add_mock_model,
@@ -82,12 +83,25 @@ async def test_a_chat_hand_off_in_line_links_to_its_run_once_it_starts(
         )
         assert resp.status_code == 200, resp.text
         assert resp.json()["run"] is None
+        task_id = resp.json()["task"]["id"]
+        # The chat shows the waiting hand-off: the clients learn which message it is for.
+        async with app.state.db.sessionmaker() as db:
+            linked = (
+                await db.execute(
+                    select(AgentEvent.payload)
+                    .where(AgentEvent.type == "task.updated")
+                    .where(AgentEvent.task_id == uuid.UUID(task_id))
+                    .order_by(AgentEvent.seq.desc())
+                    .limit(1)
+                )
+            ).scalar_one()
+        question_id = linked["task"]["extra"]["chat_message_id"]
         await drain(app, queue)
         page = (await client.get(f"/api/v1/chats/{chat['id']}/messages")).json()
     task = await task_of(app, resp.json()["task"]["id"])
     assert task.status == "completed" and task.run_id is not None
     question, answer = page["items"]
-    assert question["agent_run_id"] == str(task.run_id)
+    assert question["id"] == question_id and question["agent_run_id"] == str(task.run_id)
     assert answer["agent_run_id"] == str(task.run_id) and answer["role"] == "assistant"
     async with app.state.db.sessionmaker() as db:
         assert (await db.get(Message, uuid.UUID(question["id"]))) is not None

@@ -50,7 +50,7 @@ import { TurnOnProvider } from "./provider-off";
 import { useAgentTask } from "./use-agent-task";
 import { useChatThread } from "./use-chat-thread";
 import { ChatWelcome } from "./welcome";
-import { HandoffLine } from "./handoff-line";
+import { HandoffLine, WaitingHandoffLine } from "./handoff-line";
 
 const RetryContext = createContext<(messageId: string) => void>(() => {});
 
@@ -102,7 +102,11 @@ function UserMessage() {
           <Clock className="size-3.5" aria-hidden /> {t("queued")}
         </span>
       )}
-      {runId && <HandoffLine runId={runId} since={message?.created_at} />}
+      {runId ? (
+        <HandoffLine runId={runId} since={message?.created_at} />
+      ) : (
+        message && <WaitingHandoffLine messageId={message.id} since={message.created_at} />
+      )}
       {/* The agents' work, on the same timeline as in a task (folded into «N шагов» once done). */}
       {runId && <RunProcess runId={runId} />}
     </MessagePrimitive.Root>

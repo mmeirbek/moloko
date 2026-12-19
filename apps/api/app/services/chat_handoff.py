@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.engine import lock_task
+from app.agents.engine import lock_task, task_payload
 from app.core.config import Settings
 from app.core.errors import NotFound
 from app.events import bus
@@ -225,10 +225,19 @@ async def _chat_files(
 
 
 async def link_when_started(db: AsyncSession, task: Task, message_id: uuid.UUID) -> None:
-    """A hand-off waiting in line: the chat message gets the run once it starts."""
+    """A hand-off waiting in line: the chat message gets the run once it starts. Until then the
+    chat finds the task by this link (the clients get it with the task)."""
     locked = await lock_task(db, task.id)
     if locked.run_id is None:
         locked.extra = {**(locked.extra or {}), "chat_message_id": str(message_id)}
+        await bus.emit(
+            db,
+            user_id=locked.user_id,
+            type="task.updated",
+            agent_id=locked.agent_id,
+            task_id=locked.id,
+            payload={"changed": ["extra"], "task": task_payload(locked)},
+        )
     else:  # it started meanwhile
         await db.execute(
             update(Message).where(Message.id == message_id).values(agent_run_id=locked.run_id)
