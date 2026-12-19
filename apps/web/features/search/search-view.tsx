@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/features/agents/status-badge";
 import { EmptyState } from "@/features/mascot/empty-state";
-import { MicButton } from "@/features/voice/mic-button";
 import { searchAll, searchKeys } from "@/lib/api/search";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "@/features/system/query-state";
@@ -108,12 +107,6 @@ export function SearchView() {
             autoFocus
           />
         </div>
-        <MicButton
-          onText={(spoken) => {
-            setText(spoken);
-            setQuery(spoken);
-          }}
-        />
         <Button type="submit" disabled={!text.trim()}>
           {t("go")}
         </Button>

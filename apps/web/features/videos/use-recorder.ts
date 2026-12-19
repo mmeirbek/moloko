@@ -2,7 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { extensionFor, pickType } from "@/features/voice/mic-button";
+const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+
+/** Recorder format the browser can make (Safari: mp4, Chrome/Firefox: webm/ogg). */
+export function pickType(isSupported: (type: string) => boolean): string | undefined {
+  return TYPES.find((type) => isSupported(type));
+}
+
+export function extensionFor(type: string): string {
+  if (type.includes("mp4")) return "m4a";
+  if (type.includes("ogg")) return "ogg";
+  return "webm";
+}
+
+/** "1:05" */
+export function clock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 export type Recording = { blob: Blob; filename: string; seconds: number };
 

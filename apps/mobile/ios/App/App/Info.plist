@@ -36,7 +36,7 @@
 		</dict>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>moloko слушает вас в голосовом режиме.</string>
+	<string>Чтобы записать ваш голос для видео в студии moloko.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Чтобы сфотографировать и приложить снимок к сообщению.</string>
 	<key>NSAppTransportSecurity</key>

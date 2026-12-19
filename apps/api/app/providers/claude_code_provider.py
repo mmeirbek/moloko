@@ -4,11 +4,9 @@
 Claude Code as one prompt in a scratch folder of its own, and its text streams as it is written.
 The pictures the chat chose for the model (the new message's and the last few of the
 conversation) go with it as image blocks of the same user message (``--input-format
-stream-json``), so the model sees them as it would through the API. A spoken answer (voice mode)
-runs without tools at low effort in a process started ahead, pictures included
-(claude_code_service/server.py). moloko's own tools reach a chat answer over MCP
-(``req.remote_tools``: GitHub reads, services/chat_github.py), never through the CLI's
-environment. The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
+stream-json``), so the model sees them as it would through the API. moloko's own tools reach
+a chat answer over MCP (``req.remote_tools``: GitHub reads, services/chat_github.py), never
+through the CLI's environment. The models are the CLI's own aliases (CLAUDE_CODE_MODELS)."""
 
 from __future__ import annotations
 
@@ -25,8 +23,6 @@ from app.providers.codex_provider import chat_prompt
 CHAT_FOLDER = ".claude-code-chat"
 # A chat answer does not wait long for an agent's task to finish (one run at a time).
 CHAT_WAIT_SECONDS = 90
-# A spoken answer has its own line; it waits only for the answer before it to stop.
-VOICE_WAIT_SECONDS = 20
 _NAMES = {"sonnet": "Claude Sonnet", "opus": "Claude Opus", "haiku": "Claude Haiku"}
 
 
@@ -57,10 +53,6 @@ class ClaudeCodeProvider:
             raise ProviderError("unknown", "Claude Code gave no answer", provider=PROVIDER)
         return result
 
-    async def warm(self, model: str) -> bool:
-        self._folder.mkdir(parents=True, exist_ok=True)
-        return await self._client.warm(cwd=CHAT_FOLDER, model=model)
-
     async def stream(self, req: ChatRequest) -> AsyncIterator[ChatChunk]:
         from app.runtimes.claude_code_run import StreamReader, failure, usage_of
 
@@ -75,11 +67,10 @@ class ClaudeCodeProvider:
             images=images,
             model=req.model,
             session_id=None,
-            wait_seconds=VOICE_WAIT_SECONDS if req.voice else CHAT_WAIT_SECONDS,
+            wait_seconds=CHAT_WAIT_SECONDS,
             partial=True,
-            fast=req.voice,
             own_tools=req.chat,
-            mcp=None if req.voice else req.remote_tools,
+            mcp=req.remote_tools,
         ):
             if event.get("type") == "moloko.refused":
                 raise ProviderError("auth_failed", str(event.get("message")), provider=PROVIDER)

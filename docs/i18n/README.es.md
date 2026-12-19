@@ -44,12 +44,11 @@ moloko se ejecuta en una máquina que posees — servidor doméstico, portátil 
 
 | | Característica | En resumen |
 |---|---|---|
-| 💬 | **Chat** | Cualquier modelo que conectes: Anthropic, OpenAI, plataformas gratuitas (Gemini, Groq, OpenRouter…), Codex con tu inicio de sesión de ChatGPT. Archivos, imágenes, entrada de voz. |
+| 💬 | **Chat** | Cualquier modelo que conectes: Anthropic, OpenAI, plataformas gratuitas (Gemini, Groq, OpenRouter…), Codex con tu inicio de sesión de ChatGPT. Archivos, imágenes. |
 | 🧠 | **Memoria** | Aprende datos de tus mensajes, los guarda con fechas ("solía… ahora…"), cada cambio se puede deshacer. |
 | 🪪 | **Perfil** | Cinco notas cortas sobre ti (quién eres, metas, proyectos, habilidades, cómo te gusta que te ayuden) que ve cada chat y cada agente. |
-| 🎭 | **Roles** | Amigo, mentor, profesor, entrenador, revisor de código, o el tuyo propio — elegido por chat, cada uno con su propia voz. |
+| 🎭 | **Roles** | Amigo, mentor, profesor, entrenador, revisor de código, o el tuyo propio — elegido por chat. |
 | 📨 | **Escribe primero** | Un suave check-in cuando algo importa, un resumen matutino, horas de silencio, un límite diario. En la app, como notificación push, o en Telegram. |
-| 🔊 | **Voz** | Haz tu pregunta por voz, escucha la respuesta. Reconocimiento de voz local; salida de voz local, a través de tu proveedor o en tu dispositivo. |
 | 🎓 | **Profesor** | Nota lo que estás aprendiendo o en lo que te equivocas, crea tarjetas de repaso y las devuelve en el momento adecuado (repaso espaciado). |
 | 🤖 | **Agentes** | Un Orquestrador planifica, reparte partes a tus agentes y combina los resultados. Para código: una especificación primero, tu aprobación, luego el trabajo. |
 | 🧩 | **En tu IDE** | Un servidor MCP para Claude Code, opencode, Cline, Cursor: tu memoria, búsqueda y "pasar esto a moloko" directamente en el editor. |

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { taskKeys } from "@/lib/api/agents";
-import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, speakFirst as postSpeakFirst, type StreamHandlers } from "@/lib/api/chat";
+import { attachStream, cancelMessage, chatKeys, listMessages, sendMessage, type StreamHandlers } from "@/lib/api/chat";
 
 import { deltaBatch } from "./delta-batch";
 import { withOp } from "./memory-ops";
@@ -27,13 +27,6 @@ function noticeEnd(handlers: StreamHandlers, ended: () => void): StreamHandlers 
     },
   };
 }
-
-/** What voice mode wants to know about a message it sends. */
-export type VoiceHooks = {
-  /** `user` is null when moloko spoke first. */
-  onAccepted?: (user: MessageOut | null, assistant: MessageOut | null) => void;
-  onEmotion?: (mark: { at: number; emotion: string }) => void;
-};
 
 /**
  * Messages of one conversation plus live streaming. The server owns the state:
@@ -141,15 +134,12 @@ export function useChatThread(chatId: string) {
 
   /**
    * Resolves to false when the server never accepted the message (the caller restores the draft).
-   * `voice` (voice mode): `onAccepted` tells which messages the server created (it follows its
-   * answer); with `onEmotion` the answer marks its feeling (issue #104).
    */
   const send = useCallback(
     async (
       content: string,
       modelConfigId: string | null,
       attachmentIds: string[] = [],
-      voice?: VoiceHooks,
     ): Promise<boolean> => {
       setSendError(null);
       let assistantId: string | null = null;
@@ -166,13 +156,10 @@ export function useChatThread(chatId: string) {
             content,
             model_config_id: modelConfigId,
             attachment_ids: attachmentIds,
-            ...(voice && { voice: true }),
-            ...(voice?.onEmotion && { emotion_tags: true }),
           },
           {
             onCreated: (user, assistant) => {
               accepted = true;
-              voice?.onAccepted?.(user, assistant);
               if (!assistant) {
                 // In line behind the answer being written: answered right after, and that
                 // answer is re-attached to like one started on another device.
@@ -185,7 +172,6 @@ export function useChatThread(chatId: string) {
               patch((ms) => [...ms, user, assistant]);
             },
             ...noticeEnd(answer, () => (open = false)),
-            onEmotion: voice?.onEmotion,
           },
           controller.signal,
         );
@@ -210,49 +196,6 @@ export function useChatThread(chatId: string) {
     [chatId, handlers, patch, queryClient, detach],
   );
 
-  /** Voice mode: moloko speaks first; false when the server did not start it (busy, no model). */
-  const speakFirst = useCallback(
-    async (kind: "greet" | "nudge", modelConfigId: string | null, voice: VoiceHooks): Promise<boolean> => {
-      let assistantId: string | null = null;
-      let accepted = false;
-      let open = false;
-      let failure: unknown = null;
-      const controller = new AbortController();
-      controllers.current.add(controller);
-      const answer = handlers(() => assistantId);
-      try {
-        await postSpeakFirst(
-          chatId,
-          { kind, model_config_id: modelConfigId, ...(voice.onEmotion && { emotion_tags: true }) },
-          {
-            onInitiated: (assistant) => {
-              accepted = true;
-              voice.onAccepted?.(null, assistant);
-              assistantId = assistant.id;
-              open = true;
-              attached.current = assistant.id;
-              patch((ms) => [...ms, assistant]);
-            },
-            ...noticeEnd(answer, () => (open = false)),
-            onEmotion: voice.onEmotion,
-          },
-          controller.signal,
-        );
-      } catch (error) {
-        failure = error;
-      } finally {
-        answer.stop();
-        controllers.current.delete(controller);
-      }
-      const end = streamEnd(failure, accepted, open);
-      // Not shown as an error: moloko simply stays quiet (it may be answering elsewhere).
-      if (end === "rejected") console.info("voice mode: moloko did not speak first", failure);
-      if (end === "dropped" && assistantId) detach(assistantId);
-      return accepted;
-    },
-    [chatId, handlers, patch, detach],
-  );
-
   const cancel = useCallback(async () => {
     if (!running) return;
     try {
@@ -271,7 +214,6 @@ export function useChatThread(chatId: string) {
     sendError,
     clearSendError: () => setSendError(null),
     send,
-    speakFirst,
     cancel,
   };
 }

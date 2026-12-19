@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { extensionFor, pickType } from "./mic-button";
+import { extensionFor, pickType } from "./use-recorder";
 
 describe("voice recorder format", () => {
   it("prefers webm/opus, falls back to mp4 on Safari", () => {

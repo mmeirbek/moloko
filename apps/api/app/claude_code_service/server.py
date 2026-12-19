@@ -24,7 +24,7 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
   POST /v1/logout  → status after ``claude auth logout``
   POST /v1/run     {"cwd": "<dir under the workspaces>", "prompt": "...", "model": "..."|null,
                     "session_id": "..."|null, "wait_seconds": N|null,
-                    "partial": bool, "fast": bool, "own_tools": bool (default true),
+                    "partial": bool, "own_tools": bool (default true),
                     "images": [{"media_type": "image/jpeg", "data": "<base64>"}]|null,
                     "mcp": {"url": "http://backend:8000/...", "key": "mcc_..."}|null,
                     "git": {"url": "http://backend:8000/api/v1/git", "key": "mgt_...",
@@ -32,7 +32,6 @@ API (all but /v1/health need ``Authorization: Bearer $CLAUDE_CODE_SERVICE_TOKEN`
                    (409 if busy longer; at most 32 MB)
                    → JSON Lines: Claude Code's own events (``--output-format stream-json``),
                      then {"type": "moloko.exit", "code": N, "stderr": "<last lines>"}
-  POST /v1/warm    {"cwd": "...", "model": "..."}  → {"ok": true}: have a fast run ready
 
 Pictures go to the model as image blocks of the prompt's user message: with images the prompt
 is sent with ``--input-format stream-json`` (one user message: the text, then "Picture N:" and
@@ -40,24 +39,19 @@ each image), never written to disk. ``client_composed`` keeps the text as writte
 expansion, no slash commands).
 
 ``mcp``: moloko's own tools for this run (a chat answer's GitHub reads), the run's only MCP
-server (``--mcp-config`` + ``--strict-mcp-config``), reached over HTTP with a short-lived key;
-a fast run takes none (no tools).
+server (``--mcp-config`` + ``--strict-mcp-config``), reached over HTTP with a short-lived key.
 
 ``git`` (an agent's task): ``git`` in the CLI's shell reaches GitHub through moloko's git proxy.
 GitHub URLs (https, ssh) are rewritten to ``url`` and the task's key goes along as a header for
 that URL only (``GIT_CONFIG_*``): the GitHub token never comes here — no ``GH_TOKEN``, no
 credential helper, nothing in a file; commits carry the owner's GitHub login.
 
-``partial``: the answer's text streams as it is written (chat). ``fast`` (voice mode): one short
-answer without tools or session, low effort, from a process started ahead of time — Claude Code
-takes about a second to start, which a spoken answer cannot wait. Its prompt is always one
-stream-json user message, so pictures work there too. Fast runs have their own one-at-a-time
-line: without tools they touch nothing an agent's task uses, and a spoken answer must not wait
-behind a task that runs for an hour. Other ``partial`` runs (provider calls: chat answers,
-plans, summaries) have a line of their own too, for the same reason: a chat answer must not
-wait behind an agent's task. They keep no session on disk (``--no-session-persistence``): a
-transcript of every chat answer in the CLI's home would be a second copy of the owner's
-chats and memory that forgetting and deleting a chat never reach. ``own_tools: false``: a
+``partial``: the answer's text streams as it is written (chat). ``partial`` runs (provider
+calls: chat answers, plans, summaries) have a one-at-a-time line of their own: a chat answer
+must not wait behind an agent's task that runs for an hour. They keep no session on disk
+(``--no-session-persistence``): a transcript of every chat answer in the CLI's home would be
+a second copy of the owner's chats and memory that forgetting and deleting a chat never
+reach. ``own_tools: false``: a
 plain model reply (an Orchestrator's plan, a summary) — the CLI gets no tools of its own
 (``--tools ""``).
 """
@@ -88,8 +82,6 @@ WORKSPACES = Path(os.environ.get("CLAUDE_CODE_WORKSPACES", "/data/workspaces")).
 TOKEN = os.environ.get("CLAUDE_CODE_SERVICE_TOKEN", "")
 TIMEOUT = int(os.environ.get("CLAUDE_CODE_RUN_TIMEOUT_SECONDS", "3600"))
 QUEUE_WAIT = int(os.environ.get("CLAUDE_CODE_QUEUE_WAIT_SECONDS", "1800"))
-# How long a process started ahead for a fast run waits for its prompt before it is ended.
-SPARE_SECONDS = int(os.environ.get("CLAUDE_CODE_SPARE_SECONDS", "600"))
 CHECK_MODEL = os.environ.get("CLAUDE_CODE_CHECK_MODEL", "haiku")
 HOME = Path(os.environ.get("HOME", "/claude-home"))
 STATE_FILE = HOME / "moloko-state.json"
@@ -240,7 +232,6 @@ IDLE = Idle()
 SIGN_IN = SignInCopy(Path("/sign-in/.credentials.json"), HOME / ".claude" / ".credentials.json")
 SESSIONS = Path("/sessions")
 _one_reply_at_a_time = threading.Lock()  # provider calls: chat answers, plans, summaries
-_one_fast_at_a_time = threading.Lock()  # spoken answers
 _state_lock = threading.Lock()
 # Never echo anything that looks like a credential back (stderr goes to the backend's logs).
 _SECRET = re.compile(
@@ -375,23 +366,6 @@ def run_command(
     return cmd  # the prompt comes on stdin
 
 
-def fast_command(model: str | None) -> list[str]:
-    """A spoken answer: no tools, no session, low effort (no thinking before the first word),
-    streamed as written. The prompt comes later as one stream-json message, so the process can
-    start before it is known."""
-    return [
-        *base_command(model),
-        "--tools",
-        "",
-        "--no-session-persistence",
-        "--effort",
-        "low",
-        "--include-partial-messages",
-        "--input-format",
-        "stream-json",
-    ]
-
-
 def _start(cmd: list[str], cwd: Path, git: dict[str, str] | None = None) -> subprocess.Popen[str]:
     return subprocess.Popen(  # noqa: S603 — fixed program, arguments built above
         cmd,
@@ -403,60 +377,6 @@ def _start(cmd: list[str], cwd: Path, git: dict[str, str] | None = None) -> subp
         cwd=str(cwd),
         start_new_session=True,  # so a stop ends Claude Code and everything it started
     )
-
-
-class Spares:
-    """One Claude Code process per (folder, model), started ahead for the next fast run and
-    ended after SPARE_SECONDS unused. Taking one starts the next; nothing is started until a
-    fast run or a warm-up asks, so an owner who never uses voice mode never has one."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._ready: dict[
-            tuple[Path, str | None], tuple[subprocess.Popen[str], threading.Timer]
-        ] = {}
-
-    def warm(self, cwd: Path, model: str | None) -> None:
-        with self._lock:
-            key = (cwd, model)
-            held = self._ready.get(key)
-            if held is not None and held[0].poll() is None:
-                return
-            proc = _start(fast_command(model), cwd)
-            timer = threading.Timer(SPARE_SECONDS, self._expire, args=(key, proc))
-            timer.daemon = True
-            timer.start()
-            self._ready[key] = (proc, timer)
-
-    def take(self, cwd: Path, model: str | None) -> subprocess.Popen[str]:
-        """A started process for this run (a fresh one if none is ready); the next is started."""
-        with self._lock:
-            held = self._ready.pop((cwd, model), None)
-        if held is not None:
-            held[1].cancel()
-        proc = (
-            held[0]
-            if held is not None and held[0].poll() is None
-            else _start(fast_command(model), cwd)
-        )
-        self.warm(cwd, model)
-        return proc
-
-    def _expire(self, key: tuple[Path, str | None], proc: subprocess.Popen[str]) -> None:
-        with self._lock:
-            if self._ready.get(key, (None,))[0] is proc:
-                del self._ready[key]
-        _kill(proc)
-
-    def clear(self) -> None:
-        with self._lock:
-            held, self._ready = list(self._ready.values()), {}
-        for proc, timer in held:
-            timer.cancel()
-            _kill(proc)
-
-
-SPARES = Spares()
 
 
 def parse_images(raw: Any) -> list[dict[str, str]]:
@@ -645,7 +565,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/v1/run", "/v1/warm", "/v1/check", "/v1/logout"):
+        if self.path not in ("/v1/run", "/v1/check", "/v1/logout"):
             self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             return
         if not self._authorized():
@@ -660,7 +580,6 @@ class Handler(BaseHTTPRequestHandler):
                 _claude("auth", "logout", timeout=30)
             with _state_lock:
                 STATE_FILE.unlink(missing_ok=True)
-            SPARES.clear()  # started with the old sign-in
             self._json(HTTPStatus.OK, login_status())
             return
         length = int(self.headers.get("Content-Length") or 0)
@@ -669,7 +588,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             body = json.loads(self.rfile.read(length))
-            prompt = str(body["prompt"]) if self.path == "/v1/run" else ""
+            prompt = str(body["prompt"])
             cwd = inside_workspaces(str(body["cwd"]))
         except (KeyError, ValueError, TypeError):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "need cwd and prompt"})
@@ -685,37 +604,29 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {"error": "cwd must be a folder of the workspaces"})
             return
         model = str(body["model"]) if body.get("model") else None
-        if self.path == "/v1/warm":
-            SPARES.warm(cwd, model)
-            self._json(HTTPStatus.OK, {"ok": True})
-            return
-        fast = body.get("fast") is True
         try:
             wait = min(int(body.get("wait_seconds") or QUEUE_WAIT), QUEUE_WAIT)
         except (TypeError, ValueError):
             wait = QUEUE_WAIT
         partial = body.get("partial") is True
-        line = _one_fast_at_a_time if fast else _one_reply_at_a_time if partial else _one_at_a_time
+        line = _one_reply_at_a_time if partial else _one_at_a_time
         with IDLE.running():
             if not line.acquire(timeout=wait):
                 self._json(HTTPStatus.CONFLICT, {"error": "busy"})
                 return
             try:
-                if fast:
-                    self._run(SPARES.take(cwd, model), user_message(prompt, images))
-                else:
-                    session = str(body["session_id"]) if body.get("session_id") else None
-                    own_tools = body.get("own_tools") is not False
-                    cmd = run_command(
-                        model,
-                        session,
-                        partial=partial,
-                        messages=bool(images),
-                        mcp=mcp,
-                        own_tools=own_tools,
-                    )
-                    text = user_message(prompt, images) if images else prompt
-                    self._run(_start(cmd, cwd, git), text)
+                session = str(body["session_id"]) if body.get("session_id") else None
+                own_tools = body.get("own_tools") is not False
+                cmd = run_command(
+                    model,
+                    session,
+                    partial=partial,
+                    messages=bool(images),
+                    mcp=mcp,
+                    own_tools=own_tools,
+                )
+                text = user_message(prompt, images) if images else prompt
+                self._run(_start(cmd, cwd, git), text)
             finally:
                 line.release()
 

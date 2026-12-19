@@ -15,16 +15,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
 import { GettingStarted } from "@/features/onboarding/getting-started";
-import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
-import { chatKeys, createChat, deleteChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
+import { chatKeys, createChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
 
 import { useComposerAttachments } from "./attachments";
 import { Composer, MenuRow } from "./composer";
-import { ModelPicker, modelLabel } from "./model-picker";
+import { ModelPicker } from "./model-picker";
 import { TurnOnProvider } from "./provider-off";
 import { sharedDraft } from "./shared-draft";
 import { useAgentTask } from "./use-agent-task";
-import { useChatThread } from "./use-chat-thread";
 import { usePickerModels } from "./use-models";
 import { ChatWelcome } from "./welcome";
 
@@ -87,35 +85,6 @@ export function NewChat() {
   }
 
   const files = useComposerAttachments({ upload: async (file, opts) => uploadAttachment(await ensureChat(), file, opts) });
-
-  // Voice mode right from here (like ChatGPT): the tap opens it — iOS unlocks sound only inside
-  // the tap — and makes the chat it talks in. Closing it opens that chat; a chat where nothing
-  // was said is removed again (a new chat never leaves empty chats behind).
-  const [voiceChat, setVoiceChat] = useState("");
-  const voiceThread = useChatThread(voiceChat);
-  const answering = models.data?.find((m) => (model ? m.id === model : m.is_default));
-  const voice = useVoiceMode({
-    chatId: voiceChat,
-    thread: voiceThread,
-    model,
-    title: answering ? modelLabel(answering) : "",
-    onClosed: () => {
-      if (!voiceChat) return;
-      if (voiceThread.messages.length > 0) {
-        void queryClient.invalidateQueries({ queryKey: chatKeys.list });
-        router.push(`/chat/${voiceChat}`);
-        return;
-      }
-      void deleteChat(voiceChat).catch(() => undefined);
-      creating.current = null;
-      setVoiceChat("");
-      void queryClient.invalidateQueries({ queryKey: chatKeys.list });
-    },
-  });
-  function startVoice() {
-    voice.open(); // first: still inside the tap
-    ensureChat().then(setVoiceChat, (e: unknown) => setError(e));
-  }
 
   async function submit(message: AppendMessage) {
     const text = message.content
@@ -218,7 +187,6 @@ export function NewChat() {
             onAttach={files.pick}
             chips={files.chips}
             onPaste={files.onPaste}
-            onVoiceMode={voice.available ? startVoice : undefined}
             model={
               models.data && models.data.length > 0 ? (
                 <ModelPicker models={models.data} value={model} onChange={setModel} />
@@ -235,7 +203,6 @@ export function NewChat() {
           <DraftRestorer draft={draft} />
           <SharedTextFiller />
           <GettingStarted className="mt-2 max-sm:order-1" />
-          {voice.screen}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

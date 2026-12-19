@@ -342,14 +342,13 @@ final class WebIsland: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMes
 
     // MARK: WKUIDelegate
 
-    /// Voice input in the island: the microphone only, and only for the moloko server's own page.
+    /// The island never needs the microphone or the camera (voice was removed from moloko).
     func webView(
         _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
         initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
         decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
     ) {
-        let ours = frame.isMainFrame && origin.host == baseURL?.host
-        decisionHandler(ours && type == .microphone ? .grant : .deny)
+        decisionHandler(.deny)
     }
 
     func webView(

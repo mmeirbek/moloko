@@ -43,12 +43,11 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 
 | | Feature | In short |
 |---|---|---|
-| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in, Claude Code with your Claude subscription. Files, pictures, voice input. |
+| 💬 | **Chat** | Any model you connect: Anthropic, OpenAI, free platforms (Gemini, Groq, OpenRouter…), Codex with your ChatGPT sign-in, Claude Code with your Claude subscription. Files, pictures. |
 | 🧠 | **Memory** | Learns facts from your messages, keeps them with dates ("used to… now…"), every change can be undone. |
 | 🪪 | **Profile** | Five short notes about you (who you are, goals, projects, skills, how you like help) that every chat and agent sees. |
-| 🎭 | **Roles** | Friend, mentor, code reviewer, or your own — chosen per chat, each with its own voice. |
+| 🎭 | **Roles** | Friend, mentor, code reviewer, or your own — chosen per chat. |
 | 📨 | **Writes first** | A gentle check-in when something matters, a morning digest, quiet hours, a daily cap. In the app, as a push notification, or in Telegram. |
-| 🔊 | **Voice** | Speak your question, hear the answer. Local speech recognition; speech output locally, through your provider or on your device. |
 | 🎓 | **Learning** | Moved to its own product, [moloko learn](https://github.com/mmeirbek/moloko-learn): review cards, streaks, weekly plans. |
 | 🤖 | **Agents** | An Orchestrator plans, hands parts to your agents, merges the results. For code: a spec first, your approval, then the work. |
 | 🧩 | **In your IDE** | An MCP server for Claude Code, opencode, Cline, Cursor: your memory, search and "hand this to moloko" right in the editor. |
@@ -113,7 +112,7 @@ curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | b
 ```
 
 The installer checks your machine, downloads moloko to `~/moloko`, generates secrets, picks a speech
-model that fits your memory, builds and starts everything, and asks for your name and password.
+model (for video captions) that fits your memory, builds and starts everything, and asks for your name and password.
 **Run the same command again to update.**
 
 ### Install with Tailscale (phone & other devices)
@@ -125,8 +124,8 @@ curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | b
 | Option | What it does |
 |---|---|
 | `--tailscale` | Opens moloko to your Tailscale devices (needs sudo) |
-| `--stt small\|medium\|large-v3-turbo` | Choose the speech-recognition model (default: by memory) |
-| `--tts` | Also install local speech output (Kokoro, ~3 GB; no Russian voice) |
+| `--stt small\|medium\|large-v3-turbo` | Choose the speech-recognition model for video captions (default: by memory) |
+| `--tts` | Also install a local voice-over for videos (Kokoro, ~3 GB; no Russian voice) |
 | `--no-browser` | Skip the agents' web browser image (faster first install) |
 | `--yes` | No questions; create the owner account later yourself |
 | `--dir PATH`, `--ref TAG` | Install somewhere else, or a specific version |
@@ -194,7 +193,7 @@ All checks (what CI runs): `infrastructure/scripts/check.sh`.
 |---|---|
 | `apps/api/` | FastAPI backend: routers → services → repositories → models; Alembic migrations; tests |
 | `apps/web/` | Next.js app (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
-| `apps/stt/` | Local speech recognition service (faster-whisper) |
+| `apps/stt/` | Local speech recognition for video captions (faster-whisper) |
 | `apps/mcp/` | MCP server and Claude Code hook for your IDE |
 | `apps/mac-island/` | Optional macOS "Dynamic Island" companion |
 | `packages/shared-types/` | TypeScript types generated from the API |

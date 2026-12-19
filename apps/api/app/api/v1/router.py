@@ -48,13 +48,11 @@ from app.api.v1 import (
     schedules,
     search,
     skills,
-    speech,
     system,
     tasks,
     tokens,
     tooling,
     videos,
-    voice_chat,
 )
 
 public = APIRouter()
@@ -69,7 +67,6 @@ protected.include_router(providers.router)
 protected.include_router(codex.router)
 protected.include_router(claude_code.router)
 protected.include_router(chats.router)
-protected.include_router(voice_chat.router)
 protected.include_router(agents.router)
 protected.include_router(tasks.router)
 protected.include_router(events.router)
@@ -88,7 +85,6 @@ protected.include_router(memory_sleep.router)
 protected.include_router(personas.router)
 protected.include_router(projects.router)
 protected.include_router(outreach.router)
-protected.include_router(speech.router)
 protected.include_router(coding.router)
 protected.include_router(tokens.router)
 protected.include_router(skills.router)

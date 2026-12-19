@@ -10,7 +10,6 @@ import { Send } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { isAgentBusy, useOrchestratorBusy } from "@/features/agents/agent-controls";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { MicButton } from "@/features/voice/mic-button";
 import { runAgent, taskKeys } from "@/lib/api/agents";
 import { startRun } from "@/lib/api/runs";
 import { useRealtimeStore } from "@/lib/realtime/store";
@@ -108,7 +107,6 @@ export function IslandTask({
           placeholder={agent ? t("placeholderAgent", { name }) : t("placeholder")}
           className="h-10 min-w-0 flex-1 bg-card px-3 text-sm placeholder:text-muted-foreground pixel-frame pixel-sunken focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)]"
         />
-        <MicButton onText={(spoken) => setText((cur) => (cur ? `${cur.trimEnd()} ${spoken}` : spoken))} />
         <Button type="submit" disabled={!text.trim() || busy || start.isPending} title={busy ? t("busy", { name }) : undefined}>
           <Send /> {t("start")}
         </Button>

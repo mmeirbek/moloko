@@ -1495,18 +1495,6 @@
             "default": true,
             "title": "Semantic Search",
             "type": "boolean"
-          },
-          "transcription_model": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Transcription Model"
           }
         },
         "title": "AiServicesIn",
@@ -1570,40 +1558,6 @@
             "title": "Local Embed Status",
             "type": "string"
           },
-          "local_stt_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Local Stt Model"
-          },
-          "local_stt_ru_en_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Local Stt Ru En Model"
-          },
-          "local_stt_status": {
-            "enum": [
-              "off",
-              "ready",
-              "loading",
-              "missing",
-              "error",
-              "unreachable"
-            ],
-            "title": "Local Stt Status",
-            "type": "string"
-          },
           "provider_id": {
             "anyOf": [
               {
@@ -1645,40 +1599,6 @@
           "semantic_search": {
             "title": "Semantic Search",
             "type": "boolean"
-          },
-          "transcription_model": {
-            "title": "Transcription Model",
-            "type": "string"
-          },
-          "voice_available": {
-            "title": "Voice Available",
-            "type": "boolean"
-          },
-          "voice_engine": {
-            "anyOf": [
-              {
-                "enum": [
-                  "local",
-                  "provider"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Voice Engine"
-          },
-          "voice_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Voice Model"
           }
         },
         "required": [
@@ -1686,16 +1606,10 @@
           "active_provider_id",
           "active_provider_name",
           "available",
-          "voice_available",
-          "voice_engine",
-          "voice_model",
-          "local_stt_status",
-          "local_stt_model",
           "search_engine",
           "search_model",
           "local_embed_status",
           "local_embed_model",
-          "transcription_model",
           "embedding_model",
           "embedding_dimensions",
           "semantic_search"
@@ -2884,32 +2798,6 @@
           }
         },
         "title": "BlockUpdate",
-        "type": "object"
-      },
-      "Body_transcribe_api_v1_ai_transcribe_post": {
-        "properties": {
-          "audio": {
-            "contentMediaType": "application/octet-stream",
-            "title": "Audio",
-            "type": "string"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "maxLength": 8,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          }
-        },
-        "required": [
-          "audio"
-        ],
-        "title": "Body_transcribe_api_v1_ai_transcribe_post",
         "type": "object"
       },
       "BudgetIn": {
@@ -7827,11 +7715,6 @@
             "title": "Content",
             "type": "string"
           },
-          "emotion_tags": {
-            "default": false,
-            "title": "Emotion Tags",
-            "type": "boolean"
-          },
           "model_config_id": {
             "anyOf": [
               {
@@ -7843,11 +7726,6 @@
               }
             ],
             "title": "Model Config Id"
-          },
-          "voice": {
-            "default": false,
-            "title": "Voice",
-            "type": "boolean"
           }
         },
         "required": [
@@ -7993,21 +7871,6 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
-          },
-          "initiative": {
-            "anyOf": [
-              {
-                "enum": [
-                  "greet",
-                  "nudge"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Initiative"
           },
           "input_tokens": {
             "anyOf": [
@@ -9468,18 +9331,6 @@
             ],
             "title": "Chat Summary Model"
           },
-          "chat_voice_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chat Voice Model"
-          },
           "chess_coach_enabled": {
             "anyOf": [
               {
@@ -10030,11 +9881,6 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
-          },
-          "voice": {
-            "default": "",
-            "title": "Voice",
-            "type": "string"
           }
         },
         "required": [
@@ -10115,19 +9961,6 @@
               }
             ],
             "title": "Summary"
-          },
-          "voice": {
-            "anyOf": [
-              {
-                "maxLength": 40,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Voice for reading aloud",
-            "title": "Voice"
           }
         },
         "title": "PersonaUpdate",
@@ -13302,88 +13135,6 @@
         "title": "SleepRunOut",
         "type": "object"
       },
-      "SpeakFirstIn": {
-        "additionalProperties": false,
-        "description": "Voice mode: moloko speaks without a question — a greeting when the conversation opens,\nor one short follow-up after the owner stayed silent.",
-        "properties": {
-          "emotion_tags": {
-            "default": false,
-            "title": "Emotion Tags",
-            "type": "boolean"
-          },
-          "kind": {
-            "enum": [
-              "greet",
-              "nudge"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "model_config_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Config Id"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "SpeakFirstIn",
-        "type": "object"
-      },
-      "SpeakIn": {
-        "additionalProperties": false,
-        "properties": {
-          "chat_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "With `text`: speak it in this chat's role voice (voice mode)",
-            "title": "Chat Id"
-          },
-          "message_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Read this chat message",
-            "title": "Message Id"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "maxLength": 20000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "…or this text",
-            "title": "Text"
-          }
-        },
-        "title": "SpeakIn",
-        "type": "object"
-      },
       "SpecGateIn": {
         "additionalProperties": false,
         "properties": {
@@ -14882,19 +14633,6 @@
         "title": "ToolUpdate",
         "type": "object"
       },
-      "Transcript": {
-        "properties": {
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "title": "Transcript",
-        "type": "object"
-      },
       "TurnOut": {
         "description": "One turn of a run (sprint 22): a model call, or one turn of an agent CLI.",
         "properties": {
@@ -15271,49 +15009,6 @@
           "address_as"
         ],
         "title": "UserOut",
-        "type": "object"
-      },
-      "VoiceWarmIn": {
-        "additionalProperties": false,
-        "properties": {
-          "model_config_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Config Id"
-          }
-        },
-        "title": "VoiceWarmIn",
-        "type": "object"
-      },
-      "VoiceWarmOut": {
-        "description": "The model voice mode will use; ``warmed``: the provider got ready ahead (Claude Code).",
-        "properties": {
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "provider_kind": {
-            "title": "Provider Kind",
-            "type": "string"
-          },
-          "warmed": {
-            "title": "Warmed",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "provider_kind",
-          "model",
-          "warmed"
-        ],
-        "title": "VoiceWarmOut",
         "type": "object"
       },
       "WorkProjectCreate": {
@@ -16807,9 +16502,9 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Voice input and semantic search",
+        "summary": "Semantic search",
         "tags": [
-          "voice & search"
+          "search"
         ]
       },
       "put": {
@@ -16848,48 +16543,7 @@
         },
         "summary": "Put Settings",
         "tags": [
-          "voice & search"
-        ]
-      }
-    },
-    "/api/v1/ai/transcribe": {
-      "post": {
-        "operationId": "transcribe_api_v1_ai_transcribe_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_transcribe_api_v1_ai_transcribe_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Transcript"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Speech to text (voice input)",
-        "tags": [
-          "voice & search"
+          "search"
         ]
       }
     },
@@ -18828,111 +18482,6 @@
           }
         },
         "summary": "Get Chat Summary",
-        "tags": [
-          "chats"
-        ]
-      }
-    },
-    "/api/v1/chats/{chat_id}/voice/speak-first": {
-      "post": {
-        "operationId": "speak_first_api_v1_chats__chat_id__voice_speak_first_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "chat_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Chat Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SpeakFirstIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              },
-              "text/event-stream": {}
-            },
-            "description": "Server-Sent Events: message.created, message.delta, message.completed | message.failed"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "moloko speaks first: a greeting or a follow-up after a silence (streams it)",
-        "tags": [
-          "chats"
-        ]
-      }
-    },
-    "/api/v1/chats/{chat_id}/voice/warm": {
-      "post": {
-        "operationId": "warm_api_v1_chats__chat_id__voice_warm_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "chat_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Chat Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoiceWarmIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceWarmOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Voice mode opened: get its model ready (Claude Code starts a process ahead)",
         "tags": [
           "chats"
         ]
@@ -27621,46 +27170,6 @@
         "summary": "Stock clips from Pexels / Pixabay (only with the owner's keys; cached 24 h)",
         "tags": [
           "videos"
-        ]
-      }
-    },
-    "/api/v1/voice/speak": {
-      "post": {
-        "operationId": "speak_endpoint_api_v1_voice_speak_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SpeakIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              },
-              "audio/mpeg": {}
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Text to speech: MP3 (409 tts_unavailable = use the device's voice)",
-        "tags": [
-          "voice"
         ]
       }
     },

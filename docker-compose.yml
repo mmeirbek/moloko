@@ -100,7 +100,7 @@ x-backend-env: &backend-env
   WORK_HISTORY_CONTEXT_CHARS: ${WORK_HISTORY_CONTEXT_CHARS:-4000}
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
   AGENT_TOOL_IMAGES: ${AGENT_TOOL_IMAGES:-4}
-  # Voice: the local Whisper service (`stt`), else the OpenAI provider.
+  # Video caption timing: the local Whisper service (`stt`).
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
   # Search by meaning: the local embedding model (`embed`, profile "embed"), else the OpenAI
   # provider. Empty EMBED_URL = no local model (set http://embed:8300 with the profile).
@@ -109,14 +109,13 @@ x-backend-env: &backend-env
   EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:-1024}
   EMBED_TIMEOUT_SECONDS: ${EMBED_TIMEOUT_SECONDS:-300}
   EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-16}
-  # Speech output (Sprint 15): the optional local service — Kokoro (`tts`, profile "tts") or
+  # Video voice-over synthesis: the optional local service — Kokoro (`tts`, profile "tts") or
   # Piper with Russian (`tts-ru`, profile "tts-ru", TTS_LOCAL_MODEL=piper) — else the OpenAI
-  # provider, else the browser's voice. Empty TTS_URL = no local service.
+  # provider. Empty TTS_URL = no local service.
   TTS_URL: ${TTS_URL-}
   TTS_LOCAL_MODEL: ${TTS_LOCAL_MODEL:-kokoro}
   TTS_LOCAL_VOICE: ${TTS_LOCAL_VOICE:-af_heart}
   TTS_LOCAL_LANGUAGES: ${TTS_LOCAL_LANGUAGES-}  # empty = the engine's own languages
-  TTS_LOCAL_ROLE_VOICE: ${TTS_LOCAL_ROLE_VOICE-}  # empty = on for Piper, off for Kokoro
   TTS_PROVIDER_MODEL: ${TTS_PROVIDER_MODEL:-gpt-4o-mini-tts}
   TTS_PROVIDER_VOICE: ${TTS_PROVIDER_VOICE:-coral}
   TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
@@ -225,7 +224,6 @@ x-backend-env: &backend-env
   CHESS_CHESSCOM_URL: ${CHESS_CHESSCOM_URL:-https://api.chess.com}
   STT_MODEL: ${STT_MODEL:-large-v3-turbo}
   STT_TIMEOUT_SECONDS: ${STT_TIMEOUT_SECONDS:-900}
-  VOICE_UPLOAD_MAX_BYTES: ${VOICE_UPLOAD_MAX_BYTES:-200000000}
   CHAT_SUMMARY_ENABLED: ${CHAT_SUMMARY_ENABLED:-true}
   CHAT_HISTORY_MAX_CHARS: ${CHAT_HISTORY_MAX_CHARS:-60000}
   CHAT_HISTORY_CONTEXT_SHARE: ${CHAT_HISTORY_CONTEXT_SHARE:-0.4}
@@ -237,9 +235,6 @@ x-backend-env: &backend-env
   CHAT_RECALL_MAX_CHARS: ${CHAT_RECALL_MAX_CHARS:-3000}
   CHAT_RECALL_TIMEOUT_SECONDS: ${CHAT_RECALL_TIMEOUT_SECONDS:-2}
   CHAT_RECALL_TYPES: ${CHAT_RECALL_TYPES:-memory,episode,attachment,task,chat_message,agent_message}
-  CHAT_VOICE_MODEL: ${CHAT_VOICE_MODEL-sonnet}
-  CHAT_VOICE_RECALL_TIMEOUT_SECONDS: ${CHAT_VOICE_RECALL_TIMEOUT_SECONDS:-0.5}
-  TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-gpt-4o-mini-transcribe}
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
   EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
   SEARCH_CHUNK_CHARS: ${SEARCH_CHUNK_CHARS:-1200}
@@ -526,10 +521,10 @@ services:
       retries: 5
     logging: *logging
 
-  # Speech-to-text for voice input on this server's CPU, OpenAI-compatible API (apps/stt):
-  # GigaAM v4 for Russian and English (~0.15 s a phrase, always loaded); Whisper (faster-whisper,
-  # int8) for video-caption word timings and other languages, loaded on demand and unloaded
-  # after STT_WHISPER_IDLE_SECONDS. Internal network only — no internet, no port.
+  # Speech-to-text on this server's CPU, OpenAI-compatible API (apps/stt), now used only for
+  # the video studio's caption word timings: Whisper (faster-whisper, int8), loaded on demand
+  # and unloaded after STT_WHISPER_IDLE_SECONDS. GigaAM v4 (STT_RU_ENGINE=gigaam) served the
+  # removed dictation; word timings never go to it. Internal network only — no internet, no port.
   stt:
     build:
       context: .
@@ -563,8 +558,7 @@ services:
     mem_limit: ${STT_MEMORY:-4g}
     networks: [internal]
     healthcheck:
-      # Healthy = the service answers; whether the model is loaded is in /health's
-      # "status" (the backend uses the provider until it is "ready").
+      # Healthy = the service answers; whether the model is loaded is in /health's "status".
       test:
         - CMD
         - python
@@ -576,11 +570,11 @@ services:
       start_period: 20s
     logging: *logging
 
-  # Speech output (Sprint 15, optional): Kokoro-FastAPI (Apache-2.0) on the CPU with an
+  # Video voice-over synthesis (optional): Kokoro-FastAPI (Apache-2.0) on the CPU with an
   # OpenAI-compatible /v1/audio/speech. Internal network only, no port. Turn it on with
   # COMPOSE_PROFILES=tts and TTS_URL=http://tts:8880 in .env (install.sh --tts does both).
-  # Kokoro has no Russian: Russian text is read by the provider or the device instead
-  # (or by the Piper service below, profile tts-ru).
+  # Kokoro has no Russian: Russian text goes to the provider instead (or to the Piper service
+  # below, profile tts-ru).
   tts:
     image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
     profiles: ["tts"]
@@ -598,15 +592,14 @@ services:
       start_period: 120s
     logging: *logging
 
-  # Russian speech output (#117, optional): Piper (piper-tts, GPL-3.0, run unmodified as its own
-  # process) on the CPU behind the same OpenAI-compatible /v1/audio/speech as Kokoro
-  # (apps/tts-piper). Russian voice for Cyrillic sentences, English voice for Latin-only ones;
-  # the role's voice (coral, onyx…) picks a female or male voice. Voices are baked into the
-  # image (voices.lock, SHA-256 checked). Internal network only, no port, no internet.
-  # Turn it on with COMPOSE_PROFILES=tts-ru, TTS_URL=http://tts-ru:8890,
-  # TTS_LOCAL_MODEL=piper, TTS_LOCAL_VOICE=auto, TTS_LOCAL_LANGUAGES=ru,en and
-  # TTS_LOCAL_ROLE_VOICE=true in .env (docs/deployment.md). It replaces Kokoro in TTS_URL;
-  # the `tts` service stays available for whoever prefers Kokoro's English.
+  # Russian video voice-over (#117, optional): Piper (piper-tts, GPL-3.0, run unmodified as its
+  # own process) on the CPU behind the same OpenAI-compatible /v1/audio/speech as Kokoro
+  # (apps/tts-piper). Russian voice for Cyrillic sentences, English voice for Latin-only ones.
+  # Voices are baked into the image (voices.lock, SHA-256 checked). Internal network only, no
+  # port, no internet. Turn it on with COMPOSE_PROFILES=tts-ru, TTS_URL=http://tts-ru:8890,
+  # TTS_LOCAL_MODEL=piper, TTS_LOCAL_VOICE=auto and TTS_LOCAL_LANGUAGES=ru,en in .env
+  # (docs/deployment.md). It replaces Kokoro in TTS_URL; the `tts` service stays available for
+  # whoever prefers Kokoro's English.
   tts-ru:
     build:
       context: .
@@ -840,7 +833,6 @@ services:
     environment:
       CLAUDE_CODE_SERVICE_TOKEN: ${CLAUDE_CODE_SERVICE_TOKEN:-}
       CLAUDE_CODE_RUN_TIMEOUT_SECONDS: ${CLAUDE_CODE_RUN_TIMEOUT_SECONDS:-3600}
-      CLAUDE_CODE_SPARE_SECONDS: ${CLAUDE_CODE_SPARE_SECONDS:-600}
       # Agents' tasks run in a per-task copy of this container that sees only that task's folder
       # (the sandbox runner starts it: app/sandbox/cli_runs.py); here only the chat calls run.
       CLAUDE_CODE_WORKSPACES: /claude-home/chat

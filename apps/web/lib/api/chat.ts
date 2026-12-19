@@ -67,8 +67,6 @@ export type StreamHandlers = {
   /** `assistant` is null for a message sent while an answer is still being written: it waits
    * in line and is answered right after (the answer then streams like one from another device). */
   onCreated?: (user: MessageOut, assistant: MessageOut | null) => void;
-  /** Voice mode: moloko speaks first — its message, no question before it. */
-  onInitiated?: (assistant: MessageOut) => void;
   onSnapshot?: (text: string) => void;
   onDelta?: (text: string) => void;
   onFinished?: (message: MessageOut) => void;
@@ -77,8 +75,6 @@ export type StreamHandlers = {
   /** The chat gave the message to the agents (its answer is removed; theirs comes later). */
   /** `run_id` is null while the task waits in line for the Orchestrator (linked once it starts). */
   onHandedOff?: (handoff: { message_id: string; task_id: string; run_id: string | null }) => void;
-  /** Voice mode (issue #104): the feeling of the answer from offset `at` (the server strips the tags). */
-  onEmotion?: (mark: { at: number; emotion: string }) => void;
 };
 
 /** The chat's streams send a heartbeat every 15 s (app/api/sse.py); silence this long = a dead link. */
@@ -88,9 +84,7 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
   if (!response.body) return;
   for await (const { event, data } of readSse(response.body, { idleMs: CHAT_STREAM_IDLE_MS })) {
     const d = data as Record<string, unknown>;
-    if (event === "message.created" && !d.user_message) {
-      handlers.onInitiated?.(d.assistant_message as MessageOut);
-    } else if (event === "message.created") {
+    if (event === "message.created") {
       handlers.onCreated?.(d.user_message as MessageOut, (d.assistant_message as MessageOut | null) ?? null);
     } else if (event === "message.snapshot") {
       handlers.onSnapshot?.(String(d.text ?? ""));
@@ -100,8 +94,6 @@ async function consume(response: Response, handlers: StreamHandlers): Promise<vo
       handlers.onFinished?.(d.message as MessageOut);
     } else if (event === "message.memory_op") {
       handlers.onMemoryOp?.(d as unknown as MemoryOpOut);
-    } else if (event === "message.emotion") {
-      handlers.onEmotion?.({ at: Number(d.at) || 0, emotion: String(d.emotion ?? "") });
     } else if (event === "message.handed_off") {
       handlers.onHandedOff?.({ message_id: String(d.message_id), task_id: String(d.task_id), run_id: d.run_id ? String(d.run_id) : null });
     }
@@ -115,31 +107,12 @@ export async function sendMessage(
     content: string;
     model_config_id?: string | null;
     attachment_ids?: string[];
-    emotion_tags?: boolean;
-    /** Voice mode: a spoken answer (short, from the voice model; the chat's model stays). */
-    voice?: boolean;
   },
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
   const response = await api.stream(`/chats/${chatId}/messages`, { method: "POST", body, signal });
   await consume(response, handlers);
-}
-
-/** Voice mode: moloko speaks first (a greeting or a follow-up after a silence); streams it like an answer. */
-export async function speakFirst(
-  chatId: string,
-  body: { kind: "greet" | "nudge"; model_config_id?: string | null; emotion_tags?: boolean },
-  handlers: StreamHandlers,
-  signal?: AbortSignal,
-): Promise<void> {
-  const response = await api.stream(`/chats/${chatId}/voice/speak-first`, { method: "POST", body, signal });
-  await consume(response, handlers);
-}
-
-/** Voice mode opened: the server gets its model ready (Claude Code starts a process ahead). */
-export function warmVoice(chatId: string, modelConfigId: string | null): Promise<{ provider_kind: string; model: string; warmed: boolean }> {
-  return api.request(`/chats/${chatId}/voice/warm`, { method: "POST", body: { model_config_id: modelConfigId } });
 }
 
 /** Re-attach to an answer that is still being generated (e.g. opened on another device). */
@@ -162,12 +135,4 @@ export function uploadAttachment(chatId: string, file: File, opts: UploadOptions
   const form = new FormData();
   form.append("file", file, file.name);
   return api.upload<AttachmentOut>(`/chats/${chatId}/attachments`, form, opts);
-}
-
-/** Voice input: the recording goes to the speech-to-text engine (local model or provider), text comes back. */
-export function transcribeAudio(audio: Blob, filename: string, language: string): Promise<{ text: string }> {
-  const form = new FormData();
-  form.append("audio", audio, filename);
-  form.append("language", language);
-  return api.request<{ text: string }>("/ai/transcribe", { method: "POST", body: form });
 }

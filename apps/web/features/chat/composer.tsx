@@ -4,35 +4,18 @@ import { ComposerPrimitive, ThreadPrimitive, useAui, useAuiState } from "@assist
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore, type ClipboardEvent, type ReactNode } from "react";
 
-import { ArrowUp, AudioLines, Paperclip, Plus, Square } from "@/components/icons";
+import { ArrowUp, Paperclip, Plus, Square } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { AgentAvatar, AvatarArt } from "@/features/agents/agent-avatar";
 import { BOSS_LOOK } from "@/features/agents/agent-looks";
-import { MicButton, type VoiceMessage } from "@/features/voice/mic-button";
 import { cn } from "@/lib/utils";
 
 import { mentionSuggestions, parseAgentMention } from "./agent-mention";
 import { useMentionAgents } from "./use-agent-task";
 
-/** Voice input appends the spoken text to what is already typed, or is sent as a voice message. */
-function ComposerMic({ disabled, onVoice }: { disabled?: boolean; onVoice?: (voice: VoiceMessage) => Promise<void> }) {
-  const aui = useAui();
-  return (
-    <MicButton
-      disabled={disabled}
-      onVoice={onVoice}
-      onText={(text) => {
-        const composer = aui.composer();
-        const current = composer.getState().text;
-        composer.setText(current ? `${current.trimEnd()} ${text}` : text);
-      }}
-    />
-  );
-}
-
 /** Send; during an answer it appears once something is typed (the message waits in line). */
-function SendButton({ voice, label }: { voice: boolean; label?: string }) {
+function SendButton({ label }: { label?: string }) {
   const t = useTranslations("chat");
   const running = useAuiState((s) => s.thread.isRunning);
   const empty = useAuiState((s) => s.composer.isEmpty);
@@ -44,8 +27,7 @@ function SendButton({ voice, label }: { voice: boolean; label?: string }) {
         size="icon"
         aria-label={name}
         title={label ?? (running ? t("sendQueued") : undefined)}
-        // Phones: a round button; with nothing typed the voice button stands in its place.
-        className={cn("shrink-0 max-sm:rounded-full", voice && empty && "max-sm:hidden")}
+        className="shrink-0 max-sm:rounded-full"
       >
         <ArrowUp />
       </Button>
@@ -100,28 +82,6 @@ const onPhoneChange = (cb: () => void) => {
 /** A phone-width screen (the one-line composer). Only the placeholder depends on it; the layout is CSS. */
 function useNarrow() {
   return useSyncExternalStore(onPhoneChange, () => window.matchMedia?.(PHONE).matches ?? false, () => false);
-}
-
-/** Phones, with nothing typed: the round voice-mode button (ChatGPT's), moloko's main colour. */
-function VoiceModeButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  const tv = useTranslations("voiceMode");
-  const running = useAuiState((s) => s.thread.isRunning);
-  const empty = useAuiState((s) => s.composer.isEmpty);
-  if (!empty || running) return null;
-  return (
-    <Button
-      type="button"
-      size="icon"
-      disabled={disabled}
-      aria-label={tv("open")}
-      title={tv("openHint")}
-      onClick={onClick}
-      className="shrink-0 rounded-full sm:hidden [&_svg]:size-5"
-      data-testid="voice-mode-open"
-    >
-      <AudioLines />
-    </Button>
-  );
 }
 
 /**
@@ -188,10 +148,9 @@ function PlusMenu({
 /**
  * The message box, the same in a new and an open chat and in a task (there without the model:
  * its text goes to the agent, its «stop» cancels the task).
- * Desktop: text on top, then one toolbar — files on the left; model, voice and send on the
- * right. Phones (owner's reference: ChatGPT on iPhone): one line at the bottom —
- * «+» (files, model), the text, dictation and the round voice-mode button, which turns
- * into «send» once something is typed.
+ * Desktop: text on top, then one toolbar — files on the left; model and send on the right.
+ * Phones (owner's reference: ChatGPT on iPhone): one line at the bottom — «+» (files, model),
+ * the text and «send».
  */
 export function Composer({
   disabled,
@@ -201,8 +160,6 @@ export function Composer({
   model,
   menu,
   onPaste,
-  onVoice,
-  onVoiceMode,
   placeholder,
   placeholderShort,
   sendLabel,
@@ -223,10 +180,6 @@ export function Composer({
   menu?: ReactNode;
   /** A paste with files in it (screenshots, copied files) attaches them. */
   onPaste?: (e: ClipboardEvent) => void;
-  /** Send a recording at once as a voice message (its text plus the audio file). */
-  onVoice?: (voice: VoiceMessage) => Promise<void>;
-  /** Open the hands-free voice conversation (called inside the tap: iOS unlocks sound there). */
-  onVoiceMode?: () => void;
   /** A task's box says what its text does (a note to the agent, a reply, …). */
   placeholder?: string;
   /** …and in a word or two on a phone's one-line box. */
@@ -238,7 +191,6 @@ export function Composer({
   className?: string;
 }) {
   const t = useTranslations("chat");
-  const tv = useTranslations("voiceMode");
   const narrow = useNarrow();
   return (
     <div className={cn("flex flex-col gap-1.5", className)} data-composer>
@@ -249,9 +201,7 @@ export function Composer({
         {chips}
         {mentions && <AgentMentions />}
         <div className="flex flex-col max-sm:flex-row max-sm:items-end max-sm:gap-0.5 max-sm:p-1.5">
-          <span className="contents group-has-data-[testid=mic-recording]/composer:hidden">
-            <PlusMenu onAttach={onAttach} model={menu ?? model} disabled={disabled} />
-          </span>
+          <PlusMenu onAttach={onAttach} model={menu ?? model} disabled={disabled} />
           <ComposerPrimitive.Input
             rows={1}
             autoFocus
@@ -259,29 +209,13 @@ export function Composer({
             placeholder={(narrow ? placeholderShort : placeholder) ?? t("placeholder")}
             // The «@agent» tip lives here and under the box, not in a placeholder too long for a phone.
             title={mentions && !placeholder ? t("mentionTip") : undefined}
-            className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6 group-has-data-[testid=mic-recording]/composer:max-sm:hidden"
+            className="max-h-60 min-h-14 w-full resize-none bg-transparent px-4 pt-4 pb-1 text-base outline-none placeholder:text-muted-foreground max-sm:max-h-36 max-sm:min-h-9 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1.5 max-sm:py-1.5 max-sm:leading-6"
           />
           <div className="flex flex-wrap items-center gap-1 px-2 pb-2 max-sm:shrink-0 max-sm:flex-nowrap max-sm:p-0">
             {/* Phones: these live in the «+» menu (the file input stays here, mounted). */}
             {attach && <span className="contents max-sm:[&>button]:hidden">{attach}</span>}
             <div className="min-w-0 flex-1 max-sm:hidden" />
             {model && <div className="flex min-w-0 items-center gap-1 max-sm:hidden">{model}</div>}
-            {onVoiceMode && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                disabled={disabled}
-                aria-label={tv("open")}
-                title={tv("openHint")}
-                onClick={onVoiceMode}
-                className="max-sm:hidden"
-                data-testid="voice-mode-open-desktop"
-              >
-                <AudioLines />
-              </Button>
-            )}
-            <ComposerMic disabled={disabled} onVoice={onVoice} />
             <ThreadPrimitive.If running>
               <ComposerPrimitive.Cancel asChild>
                 <Button size="icon" variant="outline" aria-label={stopLabel ?? t("stop")} title={stopLabel} className="shrink-0 max-sm:rounded-full">
@@ -289,9 +223,8 @@ export function Composer({
                 </Button>
               </ComposerPrimitive.Cancel>
             </ThreadPrimitive.If>
-            {onVoiceMode && <VoiceModeButton onClick={onVoiceMode} disabled={disabled} />}
             {/* While an answer is written a typed message goes in line (answered right after). */}
-            <SendButton voice={Boolean(onVoiceMode)} label={sendLabel} />
+            <SendButton label={sendLabel} />
           </div>
         </div>
       </ComposerPrimitive.Root>

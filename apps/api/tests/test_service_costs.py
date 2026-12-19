@@ -49,7 +49,6 @@ def openai_target(embedding_model: str = "text-embedding-3-small") -> ai_service
         kind="openai",
         name="OpenAI",
         base_url=None,
-        transcription_model="whisper-1",
         embedding_model=embedding_model,
         embedding_dimensions=8,
         semantic_search=True,
@@ -94,9 +93,7 @@ async def test_an_unpriced_paid_embedding_model_is_refused_under_the_stop(
     assert CountingMock.calls == 0
 
 
-async def test_paid_speech_over_the_limit_falls_back_to_the_device_voice(
-    app: FastAPI, owner: User
-) -> None:
+async def test_paid_speech_is_priced_and_stopped_by_the_limit(app: FastAPI, owner: User) -> None:
     async with app.state.db.sessionmaker() as db:
         db.add(Provider(user_id=owner.id, kind="openai", name="OpenAI", api_key_encrypted=None))
         await set_budget(db, owner.id, Budget(monthly_limit_usd=Decimal(5), hard_stop=True))

@@ -176,7 +176,6 @@ Plan format and limits: see `docs/decisions.md` (Sprint 4). Subtasks are tasks w
 | GET / POST | `/ide/context`, `/ide/search`, `/ide/remember`, `/ide/session`, `/ide/ask`, `/ide/tasks` | The IDE bridge (Bearer token only, no cookies, no CSRF): who the owner is, search, save, session log, ask, hand off / list tasks |
 | POST | `/chat-mcp` | GitHub read tools for a Claude Code chat answer over MCP (JSON-RPC; Bearer `mcc_…` key minted for that answer, no cookies, no CSRF) |
 | — | `/learning/*` | Removed 2026-12-02: teacher mode moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) |
-| POST | `/voice/speak` | `{message_id}` or `{text}` → MP3 (`X-Voice-Engine: local|provider`); 409 `tts_unavailable` = use the device's voice |
 | GET | `/outreach` | moloko writes first: settings, sent today, last check, its chat, Telegram status |
 | PUT | `/outreach/settings` | `{enabled, timezone, interval_minutes, quiet_start, quiet_end, daily_cap, digest_enabled, digest_time, telegram, pause_until}` |
 | POST | `/outreach/check-now` / `/outreach/digest-now` | One heartbeat / the digest now → `{sent, message}` |
@@ -246,10 +245,7 @@ Realtime: `approval.required` / `approval.resolved` with `{approval}`; `agent.me
 | POST | `/chats/{id}/attachments` | (2026-11-02) **any type, size and number**: the body is streamed to disk; `kind: text\|image\|pdf\|file` (`file` = any other type, described to the model by name/type/size); optional limits `CHAT_ATTACHMENT_MAX_BYTES` → `413 attachment_too_large`, `CHAT_ATTACHMENTS_PER_MESSAGE` (0 = none); `507 insufficient_storage` when the disk would fall below `CHAT_UPLOAD_MIN_FREE_BYTES` |
 
 Realtime: `budget.warning` with `{month, percent, spent_usd, limit_usd, hard_stop}`.
-| GET / PUT | `/ai/settings` | Voice & search: `{provider_id?, transcription_model?, embedding_model?, embedding_dimensions?, semantic_search}`; GET also `{active_provider_id, active_provider_name, available}` |
-| POST | `/ai/transcribe` | multipart `audio` (+ `language`) → `{text}`; `409 ai_service_unavailable` without an OpenAI-type provider, `413 audio_too_large` |
-| GET | `/ai/settings` | (2026-11-02) also `voice_available`, `voice_engine: local\|provider\|null`, `voice_model`, `local_stt_status: off\|ready\|loading\|missing\|error\|unreachable`, `local_stt_model`; `available` is for search by meaning |
-| POST | `/ai/transcribe` | (2026-11-02) the local Whisper service first (`STT_URL`), then the provider; `language` "" = detect, `ru`/`en` = hint; ≤ `VOICE_UPLOAD_MAX_BYTES`; the provider path also ≤ `TRANSCRIPTION_PROVIDER_MAX_BYTES` (25 MB); `503 voice_unavailable` when the local model is still loading and there is no provider; `422 audio_unreadable` |
+| GET / PUT | `/ai/settings` | Search: `{provider_id?, embedding_model?, embedding_dimensions?, semantic_search}`; GET also `{active_provider_id, active_provider_name, available, search_engine, search_model, local_embed_status, local_embed_model}` |
 | GET | `/search?q&types=memory,episode,file,attachment,task,agent_message,chat_message&limit` | `{query, hits[{source_type, source_id, title, snippet, score, mode: semantic\|words, agent_id?, workspace_id?, conversation_id?, peer_agent_id?, run_id?, source_at?, status?, role?, message_type?, task_id?, agent_name?, peer_agent_name?}]}` (default types: memory, file, attachment) |
 | GET | `/search/status` | `{chunks, with_vectors, sources}` |
 | GET | `/tasks/{id}/export.md` | The task and its result as Markdown (download) |

@@ -13,7 +13,6 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useComposerAttachments } from "@/features/chat/attachments";
 import { useTaskError } from "@/features/tasks/task-error";
 import { withTaskFiles } from "@/features/tasks/task-files";
-import { MicButton } from "@/features/voice/mic-button";
 import { agentKeys, continueTask, listAgentTasks, messageTaskAgent, retryTask, taskKeys, uploadTaskFile } from "@/lib/api/agents";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
@@ -100,7 +99,6 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
           <Send /> {t("send")}
         </Button>
         {files.button({ disabled: send.isPending })}
-        <MicButton onText={(spoken) => setText((cur) => (cur ? `${cur.trimEnd()} ${spoken}` : spoken))} />
         {sent && (
           <span role="status" className="text-xs text-muted-foreground">
             {t("messageSent")}

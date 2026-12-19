@@ -13,7 +13,6 @@ import { MadeHere } from "@/features/artifacts/artifact-card";
 import { ChatActions } from "@/features/chat/chat-actions";
 import { ChatFrame } from "@/features/chat/chat-frame";
 import { MarkdownBody } from "@/features/chat/markdown";
-import { ReadAloudButton } from "@/features/chat/read-aloud-button";
 import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { getTask, taskEvents, taskKeys } from "@/lib/api/agents";
@@ -140,7 +139,7 @@ function AgentAnswer({
   );
 }
 
-/** The answer's words and, under them, what a chat answer has: copy, read aloud, export. */
+/** The answer's words and, under them, what a chat answer has: copy, export. */
 function AnswerText({ task }: { task: TaskOut }) {
   const t = useTranslations("chat");
   const [copied, setCopied] = useState(false);
@@ -161,7 +160,6 @@ function AnswerText({ task }: { task: TaskOut }) {
         >
           {copied ? <Check /> : <Copy />}
         </Button>
-        <ReadAloudButton id={task.id} text={text} />
         <ExportMenu taskId={task.id} title={task.title} />
       </div>
     </>
@@ -309,7 +307,7 @@ export function TaskChat({ taskId }: { taskId: string }) {
 
       {/* The chat's message box: to the working agent, or continuing the task. */}
       <footer className="mx-auto w-full max-w-3xl pt-2" data-testid="task-composer">
-        <TaskComposer task={task} chatId={run?.conversation_id} />
+        <TaskComposer task={task} />
       </footer>
     </ChatFrame>
   );

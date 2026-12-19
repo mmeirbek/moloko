@@ -13,29 +13,28 @@ export const SHELL_NAMESPACES: readonly Namespace[] = [
 ];
 
 export const ROUTE_NAMESPACES = {
-  agents: ["agents", "animals", "approvals", "pages", "tasks", "tools", "voice"],
+  agents: ["agents", "animals", "approvals", "pages", "tasks", "tools"],
   approvals: ["approvals", "tools"],
   artifacts: ["artifacts", "chess", "pages"],
   chat: [
     "agents", "approvals", "artifacts", "chess", "ownerProfile", "pages", "personas", "schedules", "settings",
-    "start", "tasks", "tools", "voice", "voiceMode", "workspaces",
+    "start", "tasks", "tools", "workspaces",
   ],
   chess: ["chess", "pages"],
   runs: [],
   schedules: ["pages", "planner", "schedules"],
-  search: ["search", "voice"],
+  search: ["search"],
   settings: [
     "agents", "aiServices", "approvals", "audit", "backups", "costs", "episodes", "helpPrefs", "ide",
     "integrations", "outreach", "ownerProfile", "ownerSettings", "pages", "passkeys", "personas",
-    "profile", "settings", "skills", "sleep", "system", "tasks", "tools", "voice", "voiceMode",
-    "workspaces",
+    "profile", "settings", "skills", "sleep", "system", "tasks", "tools", "workspaces",
   ],
   tasks: [
     "agents", "approvals", "artifacts", "chess", "export", "pages", "schedules", "settings", "skills", "tasks",
-    "tools", "voice", "voiceMode", "workspaces",
+    "tools", "workspaces",
   ],
-  videos: ["pages", "videos", "voice"],
-  island: ["agents", "approvals", "island", "tasks", "tools", "voice"],
+  videos: ["pages", "videos"],
+  island: ["agents", "approvals", "island", "tasks", "tools"],
   login: ["passkeys"],
   quick: ["approvals", "chess", "quick", "tools"],
 } satisfies Record<string, readonly Namespace[]>;

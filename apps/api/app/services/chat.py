@@ -7,7 +7,6 @@ import base64
 import logging
 import mimetypes
 import os
-import time
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
@@ -35,8 +34,6 @@ from app.services import (
     chat_mcp_memory,
     chat_memory,
     owner_settings,
-    voice_chat,
-    voice_emotions,
 )
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
@@ -642,8 +639,6 @@ class ChatService:
         streams: ChatStreamManager,
         attachment_ids: list[uuid.UUID] | None = None,
         queue: TaskEnqueuer | None = None,
-        emotion_tags: bool = False,
-        voice: bool = False,
         wait_in_line: bool = True,
         cite: bool = True,
     ) -> tuple[Message, Message | None, StreamState | None]:
@@ -651,11 +646,8 @@ class ChatService:
         (owner: several messages in a row — status ``queued``) and is answered by itself
         right after it (``answer_next``); then the assistant message and stream are None.
         ``wait_in_line=False`` (Telegram, which must get its own answer back): refused with
-        ``GenerationInProgress`` instead. ``emotion_tags``: voice mode wants the feeling of
-        the answer (issue #104); a message that waits in line is answered without them.
-        ``voice``: a spoken answer (services/voice_chat.py), likewise only when answered at
-        once. ``cite``: [n] source marks (the web renders them; Telegram would not)."""
-        started = time.monotonic()
+        ``GenerationInProgress`` instead. ``cite``: [n] source marks (the web renders them;
+        Telegram would not)."""
         # Row lock: two concurrent sends to one conversation are serialised here.
         conv = await self._lock_conversation(user_id, conversation_id)
         files = (
@@ -693,14 +685,8 @@ class ChatService:
             await bus.commit(self.db)
             return waiting, None, None
 
-        target = (
-            await voice_chat.target(
-                self.db, self.gateway, self.settings, user_id, conv, model_config_id
-            )
-            if voice
-            else await self.gateway.resolve(
-                self.db, user_id, model_config_id or conv.model_config_id
-            )
+        target = await self.gateway.resolve(
+            self.db, user_id, model_config_id or conv.model_config_id
         )
         from app.services.usage import ensure_within_budget
 
@@ -719,16 +705,11 @@ class ChatService:
             user_msg,
             files,
             target,
-            None if voice else model_config_id,  # voice mode leaves the chat's model as it was
+            model_config_id,
             streams,
             queue,
-            emotion_tags,
-            voice,
             cite,
         )
-        if voice:
-            ms = round((time.monotonic() - started) * 1000)
-            logger.info("voice_answer_prepared", extra={"ms": ms, "model": target.model})
         return user_msg, assistant_msg, state
 
     async def answer_next(
@@ -826,8 +807,6 @@ class ChatService:
         model_config_id: uuid.UUID | None,
         streams: ChatStreamManager,
         queue: TaskEnqueuer | None,
-        emotion_tags: bool = False,
-        voice: bool = False,
         cite: bool = True,
     ) -> tuple[Message, StreamState]:
         """Answer one owner message (new, or the next in line): history, recall and memory,
@@ -860,7 +839,6 @@ class ChatService:
             chat_memory.recall_queries(
                 [m.content for m in history_messages if m.role == "user"] + [content]
             ),
-            time_box=self.settings.chat_voice_recall_timeout_seconds if voice else None,
         )
         # Work goes to the agents by itself, with the message's files (task_files.py).
         mine = await owner_settings.effective(self.db, user_id, self.settings)
@@ -870,7 +848,6 @@ class ChatService:
             self.settings,
             conv,
             target.provider_kind,
-            voice=voice,
             mcp=streams.redis is not None,
         )
         github = await chat_github.for_answer(
@@ -879,7 +856,6 @@ class ChatService:
             user_id,
             target.provider_kind,
             tool_loop=tools is not None,
-            voice=voice,
             hand_off=hand_off,
         )
         now = datetime.now(UTC)
@@ -897,7 +873,7 @@ class ChatService:
             message=content,
             cite=cite,
             github=github.instruction,
-            rich=cite and not voice and self.settings.chat_rich_answers,
+            rich=cite and self.settings.chat_rich_answers,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,
@@ -958,16 +934,8 @@ class ChatService:
                     images=tuple(parts[a.id] for a in files if a.id in parts),
                 ),
             ),
-            system=chat_memory.chat_system(
-                built.system,
-                voice_chat.instruction(emotion_tags)
-                if voice
-                else voice_emotions.INSTRUCTION
-                if emotion_tags
-                else "",
-            ),
+            system=chat_memory.chat_system(built.system),
             tools=memory.tools() if memory else (),
-            voice=voice,
             chat=True,
             remote_tools=RemoteTools(self.settings.chat_mcp_url.strip(), mcp_key)
             if mcp_key
@@ -990,7 +958,5 @@ class ChatService:
                 else None
             ),
             memory=memory,
-            emotion_tags=emotion_tags,
-            voice=voice,
         )
         return assistant_msg, state

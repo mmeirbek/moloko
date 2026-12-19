@@ -19,7 +19,6 @@ const MODEL_JOBS = [
   "chess_coach_model",
   "chess_review_model",
   "video_script_model",
-  "chat_voice_model",
 ] as const;
 const SWITCHES = [
   "chat_auto_handoff",

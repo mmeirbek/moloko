@@ -23,8 +23,8 @@ flowchart TB
     worker["worker<br/>ARQ: agent runs, cron jobs"] --> pg
     worker --> valkey
     worker -- "HTTP + token" --> sandbox["sandbox runner<br/>→ fresh containers"]
-    backend --> stt["stt<br/>Whisper"]
-    backend -.-> tts["tts (optional)<br/>Kokoro"]
+    worker --> stt["stt<br/>Whisper: video captions"]
+    worker -.-> tts["tts / tts-ru (optional)<br/>video voice-over"]
     worker -.-> codex["codex (optional)"]
     worker -.-> claudecode["claude-code (optional)"]
     worker -.-> chess["chess (optional)<br/>chess.js + Stockfish + Lc0/Maia"]
@@ -177,8 +177,8 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 - **Search** (`app/search/`): `index.py` keeps `search_chunks` in step with memories, workspace files and chat files (worker cron); `query.py` searches by meaning (pgvector) or by words. Agents use the `knowledge_search` tool within their own scope.
 - **Work memory** (owner request): every agent's prompt ends with "Your recent work" (its last `WORK_HISTORY_ITEMS` finished tasks; a part of a plan also sees the other parts' outcomes) built in `app/memory/context.py`, fenced as data, at most `WORK_HISTORY_CONTEXT_CHARS`. Finished tasks, agent↔agent messages and chat messages are indexed for search too; every agent has the read-only `work_search` / `work_read` tools (`ALWAYS_ALLOWED` in `app/tools/policy.py`, records read by `app/memory/work.py`). A task run by Codex or Claude Code gets them as moloko's task MCP (`api/v1/chat_mcp.py` with the task key, GitHub connected or not), through the same `authorize()`, `tool_calls` row and audit (`services/agent_github.py`).
 - **Costs** (`app/services/usage.py`): every model call writes a `usage_records` row; the monthly budget emits `budget.warning` and can stop new model calls.
-- **Voice & search provider** (`app/services/ai_services.py`): speech-to-text and embeddings through the owner's OpenAI-type provider.
-- **Local speech-to-text** (`apps/stt`, compose services `stt` + `stt-models`): Whisper (faster-whisper, int8, CPU) behind an OpenAI-compatible API on the internal network; the backend's `app/services/stt.py` uses it first and falls back to the provider. `stt-models` downloads the pinned model once into a volume over its own network; `stt` has no internet.
+- **Search provider** (`app/services/ai_services.py`): embeddings (and the video studio's provider voice-over) through the owner's OpenAI-type provider.
+- **Local speech-to-text** (`apps/stt`, compose services `stt` + `stt-models`): Whisper (faster-whisper, int8, CPU) behind an OpenAI-compatible API on the internal network; only the video render (`app/videos/pipeline.py` through `app/services/stt.py`) asks it, for caption word timings. `stt-models` downloads the pinned model once into a volume over its own network; `stt` has no internet. moloko has no voice chat, dictation or reading aloud (owner's decision, 2026-12-19).
 - **Chess** (`apps/chess`, `app/chess/`, compose profile `chess`): a Node service with chess.js, the Stockfish binary and Lc0 with the Maia networks (the human-like opponent), both over UCI, on the internal network; the backend holds PGN/FEN as text and does the classification and the checked review. The worker's `chess_tick` imports from lichess / chess.com and analyses one game at a time under a Valkey lock.
 - **Chat files** (`app/services/files.py`, `attachments.py`, `images.py`): uploads are parsed as they stream in and written straight to `FILE_STORAGE_ROOT` (`files` volume, backed up with the workspaces); the row keeps metadata and the text for prompts and search. Prompts get text within a character budget (newest message first, cut text marked), pictures within a picture budget (big ones as a downscaled copy made by PyAV in a child process), other files as a one-line description.
 - **Browser** (`app/sandbox/runner.py` `/v1/browse`, `app/sandbox/egress.py`, `app/tools/builtin/browser.py`) and **export** (`app/services/export.py`).
@@ -205,7 +205,7 @@ flowchart LR
 | Profile (12) | `app/memory/profile.py`, `api/v1/profile.py` | Five always-in-prompt blocks; owner edits and locks; `profile_update` tool; hourly rewrite from facts |
 | Roles (13) | `app/personas/`, `api/v1/personas.py` | Built-in and own personas; the chat's role is the first instruction of its prompt |
 | Writes first (14) | `app/outreach/` | Heartbeat and digest (worker, every minute decides if due), delivery to chat / push / Telegram, Telegram polling |
-| Voice (15) | `app/services/tts.py`, `api/v1/speech.py` | Speech output: local Kokoro → provider → device |
+| Speech (15) | `app/services/tts.py` | The video studio's synthesized voice-over: local Kokoro / Piper → provider |
 | Teacher (16) | moved to [moloko learn](https://github.com/mmeirbek/moloko-learn) (2026-12-02) | — |
 | IDE (17) | `app/ide/`, `api/v1/{tokens,ide,skills}.py`, `apps/mcp/` | Personal access tokens, the token-only `/api/v1/ide/*` API, the stdio MCP bridge, skills |
 | Spec first (18) | `orchestrator/plan.py`, `plan_approval.py`, `runtime.py` | A coding plan carries a spec; it waits for the owner's approval before parts are created |
