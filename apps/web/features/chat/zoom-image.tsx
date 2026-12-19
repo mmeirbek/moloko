@@ -32,8 +32,9 @@ export function ZoomImage({ src, alt }: { src: string; alt: string }) {
         createPortal(
       <Dialog
         open
+        bare
         onClose={() => setOpen(false)}
-        className="m-auto max-h-dvh w-auto max-w-[100vw] overflow-hidden bg-transparent shadow-none max-sm:m-auto max-sm:max-h-dvh max-sm:w-auto max-sm:max-w-[100vw] max-sm:rounded-none max-sm:border-0 max-sm:pb-0 sm:m-auto sm:w-auto sm:rounded-none"
+        className="m-auto max-h-dvh w-auto max-w-[100vw] overflow-hidden bg-transparent max-sm:m-auto max-sm:max-h-dvh max-sm:w-auto max-sm:max-w-[100vw] max-sm:rounded-none max-sm:border-0 max-sm:pb-0 sm:m-auto sm:w-auto sm:rounded-none"
       >
         <button
           type="button"
