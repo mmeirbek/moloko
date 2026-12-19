@@ -39,7 +39,6 @@ MODEL_FIELDS = (
     "chess_coach_model",
     "chess_review_model",
     "video_script_model",
-    "chat_voice_model",
 )
 SWITCH_FIELDS = (
     "chat_auto_handoff",

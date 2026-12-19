@@ -13,13 +13,11 @@ class BuiltinPersona:
     emoji: str
     summary: str
     instructions: str
-    voice: str = ""  # Sprint 15: OpenAI TTS voice name
 
 
 BUILTIN_PERSONAS: tuple[BuiltinPersona, ...] = (
     BuiltinPersona(
         key="friend",
-        voice="coral",
         name="Friend",
         emoji="🐄",
         summary="Warm, honest, on your side; talks like a person, not a manual.",
@@ -34,7 +32,6 @@ Example: "Nice, you shipped it! How did the demo go — did the payment bug show
     ),
     BuiltinPersona(
         key="mentor",
-        voice="onyx",
         name="Mentor",
         emoji="🧭",
         summary="Senior engineer who helps you grow: trade-offs, career, decisions.",
@@ -51,7 +48,6 @@ plan that first.\"""",
     ),
     BuiltinPersona(
         key="reviewer",
-        voice="ash",
         name="Code reviewer",
         emoji="🔍",
         summary="Direct, thorough review: bugs first, then design, then style.",

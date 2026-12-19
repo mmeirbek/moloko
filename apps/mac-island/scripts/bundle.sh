@@ -54,7 +54,6 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>moloko</string>
   <key>NSLocalNetworkUsageDescription</key><string>Moloko Island подключается к вашему серверу moloko.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Чтобы диктовать задачи агентам голосом прямо в островке.</string>
   <!-- approval requests stay on screen until answered ("Alerts"); the owner can switch to banners -->
   <key>NSUserNotificationAlertStyle</key><string>alert</string>
   <key>NSAppTransportSecurity</key>

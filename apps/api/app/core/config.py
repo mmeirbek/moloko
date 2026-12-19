@@ -186,12 +186,6 @@ class Settings(BaseSettings):
     chat_recall_top_k: int = Field(5, ge=1, le=20)
     chat_recall_max_chars: int = Field(3000, ge=200, le=20_000)
     chat_recall_timeout_seconds: float = Field(2.0, gt=0, le=30)
-    # Voice mode: a spoken answer starts within a second or so. VOICE_MODEL = the model voice
-    # mode uses when the device asks for the fastest (the name of one of your models; the
-    # first enabled one with this name, else the chat's own). VOICE_RECALL_TIMEOUT_SECONDS =
-    # the recall's time box for a spoken answer.
-    chat_voice_model: str = "sonnet"
-    chat_voice_recall_timeout_seconds: float = Field(0.5, gt=0, le=30)
     chat_recall_types: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "memory",
@@ -499,8 +493,8 @@ class Settings(BaseSettings):
     # --- Integrations ----------------------------------------------------------------
     integration_timeout_seconds: float = Field(20.0, gt=0, le=120)
     mcp_timeout_seconds: float = Field(30.0, gt=0, le=600)
-    # --- Voice input: the local Whisper service first (no key, no cost), else the
-    # owner's OpenAI provider. Empty STT_URL = no local service.
+    # --- Video caption timing: the local Whisper service (`stt`). Empty STT_URL = none
+    # (captions are spread over the voice by word length).
     stt_url: str | None = None
     # --- Semantic search: the local embedding model first (service `embed`, profile `embed`:
     # text-embeddings-inference serving BAAI/bge-m3 on the CPU; no key, no cost), else the
@@ -564,7 +558,6 @@ class Settings(BaseSettings):
     stt_model: str = "large-v3-turbo"  # must match the `stt` service's STT_MODEL
     stt_timeout_seconds: float = Field(900.0, gt=0, le=7200)  # a 15-minute recording
     stt_connect_timeout_seconds: float = Field(3.0, gt=0, le=60)
-    stt_health_cache_seconds: float = Field(15.0, ge=0, le=600)
     # Must match the `embed` service's model; its vectors' size (bge-m3: 1024).
     embed_model: str = Field("BAAI/bge-m3", min_length=1, max_length=100)
     embed_dimensions: int = Field(1024, ge=64, le=4096)
@@ -573,25 +566,15 @@ class Settings(BaseSettings):
     embed_health_cache_seconds: float = Field(15.0, ge=0, le=600)
     # Texts per request to the local model (the service accepts at most 32).
     embed_batch_size: int = Field(16, ge=1, le=32)
-    # Largest recording accepted, and the provider API's own cap (OpenAI: 25 MB).
-    voice_upload_max_bytes: int = Field(200_000_000, ge=10_000, le=2_000_000_000)
-    transcription_provider_max_bytes: int = Field(25_000_000, ge=10_000)
-    # --- Semantic search and provider voice (through the owner's OpenAI provider) ----
-    # Model names are defaults; the owner can change them in Settings → Voice & search.
-    transcription_model: str = "gpt-4o-mini-transcribe"
-    # --- Speech output (Sprint 15): the local service first (no key; its languages only),
-    # else the owner's OpenAI provider, else the browser's own voice (in the app). The local
-    # service is Kokoro (`tts`, model "kokoro") or Piper with Russian (`tts-ru`, #117, model
-    # "piper").
+    # --- Speech synthesis for the video studio's synthesized voice-over: the local service
+    # first (no key; its languages only), else the owner's OpenAI provider. The local service
+    # is Kokoro (`tts`, model "kokoro") or Piper with Russian (`tts-ru`, #117, model "piper").
     tts_url: str | None = None
     tts_local_model: str = "kokoro"
     tts_local_voice: str = "af_heart"
     # The local service's languages (ISO codes); text in another language goes to the
     # provider. Empty = the engine's own: Kokoro en,es,fr,hi,it,ja,pt,zh; Piper ru,en.
     tts_local_languages: Annotated[list[str], NoDecode] = Field(default_factory=list)
-    # Send the role's voice (coral, onyx…) to the local service, which picks a female or male
-    # voice by it. Empty = only for Piper (Kokoro does not know those names).
-    tts_local_role_voice: bool | None = None
     tts_provider_model: str = "gpt-4o-mini-tts"
     tts_provider_voice: str = "coral"
     tts_max_chars: int = Field(4000, ge=100, le=20_000)
@@ -692,7 +675,6 @@ class Settings(BaseSettings):
         "claude_code_service_token",
         "chess_url",
         "chess_service_token",
-        "tts_local_role_voice",
         "default_monthly_limit_usd",
         mode="before",
     )

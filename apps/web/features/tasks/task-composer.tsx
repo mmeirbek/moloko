@@ -18,9 +18,6 @@ import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useComposerAttachments } from "@/features/chat/attachments";
 import { Composer } from "@/features/chat/composer";
-import { useChatThread } from "@/features/chat/use-chat-thread";
-import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
-import type { VoiceMessage } from "@/features/voice/mic-button";
 import { agentKeys, cancelTask, continueTask, messageTaskAgent, retryTask, taskKeys, uploadTaskFile } from "@/lib/api/agents";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
@@ -66,10 +63,9 @@ function DraftRestorer({ draft, onRestored }: { draft: string | null; onRestored
  * cancels the task. A stopped task continues from where it stopped with the text; after a
  * result the text is the owner's reply and the agent goes on from its answer (a new attempt,
  * opened right away). Files — the button, a paste, a drop, as in the chat — land in the task's
- * folder at once, the text names them, and the photos go to the agent's model with it. Voice
- * mode talks in the chat the task came from, when it came from one.
+ * folder at once, the text names them, and the photos go to the agent's model with it.
  */
-export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string | null }) {
+export function TaskComposer({ task }: { task: TaskOut }) {
   const t = useTranslations("tasks.composer");
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -80,7 +76,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
   const [sent, setSent] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const clearDraft = useCallback(() => setDraft(null), []);
-  const [uploadError, setUploadError] = useState<unknown>(null);
   const files = useComposerAttachments({ upload: (file, opts) => uploadTaskFile(task.id, file, opts) });
 
   const refresh = () => {
@@ -107,7 +102,7 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
   const over = useMutation({ mutationFn: () => retryTask(task.id), onSuccess: open });
   const stop = useMutation({ mutationFn: () => cancelTask(task.id), onSuccess: refresh });
   const busy = message.isPending || goOn.isPending || over.isPending;
-  const error = message.error ?? goOn.error ?? over.error ?? stop.error ?? uploadError;
+  const error = message.error ?? goOn.error ?? over.error ?? stop.error;
 
   /** Sends the text with the files uploaded for it (waits for those still going up). */
   async function send(body: string) {
@@ -116,18 +111,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
     if (!out.body) return;
     const mutation = note ? message : goOn;
     mutation.mutate(out, { onError: () => files.restore(kept) });
-  }
-
-  /** A recording: its file goes to the task's folder, its words are the note. */
-  async function sendVoice(voice: VoiceMessage) {
-    setUploadError(null);
-    try {
-      const saved = await uploadTaskFile(task.id, new File([voice.audio], voice.filename, { type: voice.audio.type }));
-      await send(`${t("voiceNote", { path: saved.path })}\n${voice.text}`);
-    } catch (e) {
-      setUploadError(e);
-      setDraft(voice.text); // the words are not lost
-    }
   }
 
   function submit(m: AppendMessage) {
@@ -169,9 +152,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
     onCancel: async () => stop.mutate(),
   });
 
-  const linked = useChatThread(chatId ?? "");
-  const voice = useVoiceMode({ chatId: chatId ?? "", thread: linked, model: null, title: task.title });
-
   if (!mode) return null;
   const sendLabel = note ? t("send") : mode === "continue" ? t("continue") : t("reply");
   const sentLabel = mode === "inLine" ? t("sentInLine") : mode === "orchestrator" ? t("sentOrchestrator") : t("sent");
@@ -206,8 +186,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
           onAttach={files.pick}
           chips={files.chips}
           onPaste={files.onPaste}
-          onVoice={sendVoice}
-          onVoiceMode={chatId && voice.available ? voice.open : undefined}
         />
         {/* the placeholder says it already; the longer hint only where there is room */}
         {files.notice}
@@ -223,7 +201,6 @@ export function TaskComposer({ task, chatId }: { task: TaskOut; chatId?: string 
           </p>
         )}
         <DraftRestorer draft={draft} onRestored={clearDraft} />
-        {voice.screen}
       </div>
     </AssistantRuntimeProvider>
   );

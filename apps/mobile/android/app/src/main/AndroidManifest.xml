@@ -54,7 +54,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Voice mode (getUserMedia in the web view) and photos for attachments. -->
+    <!-- Recording the voice for a video (getUserMedia in the web view) and photos for attachments. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />

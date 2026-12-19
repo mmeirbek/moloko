@@ -3,7 +3,6 @@
 import type { ProviderOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +12,8 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { listProviders, providerKeys } from "@/lib/api/providers";
 import { useFormEdits } from "@/lib/form-edits";
 import { getAiServices, searchKeys, searchStatus, updateAiServices } from "@/lib/api/search";
-import { VoiceModeSettingsBlock } from "@/features/voice/conversation/settings-block";
-import { autoReadEnabled, setAutoRead } from "@/features/voice/read-aloud";
 
-/** Settings → Voice & search: which provider turns speech into text and builds the search index. */
+/** Settings → Search: which provider builds the search index. */
 export function AiServicesSection() {
   const t = useTranslations("aiServices");
   const ai = useQuery({ queryKey: searchKeys.ai, queryFn: ({ signal }) => getAiServices(signal) });
@@ -26,39 +23,6 @@ export function AiServicesSection() {
 }
 
 type AiServices = NonNullable<Awaited<ReturnType<typeof getAiServices>>>;
-
-/** Who turns speech into text: the local models on the server (GigaAM for Russian and English when
- *  the service routes them there, Whisper for the rest), the provider, or nobody. */
-function VoiceStatus({ data }: { data: AiServices }) {
-  const t = useTranslations("aiServices");
-  const local = data.local_stt_status;
-  const model = data.local_stt_model ?? "";
-  const ruEn = data.local_stt_ru_en_model ?? null;
-  // The model the service loads first: GigaAM when it handles Russian and English.
-  const primary = ruEn ?? model;
-  return (
-    <div className="flex flex-col gap-1 text-sm" data-testid="voice-engine">
-      <p>
-        {data.voice_engine === "local"
-          ? ruEn
-            ? t("voiceLocalSplit", { ruEn, model })
-            : t("voiceLocal", { model: data.voice_model ?? model })
-          : data.voice_engine === "provider"
-            ? t("voiceProvider", { name: data.active_provider_name ?? "", model: data.voice_model ?? "" })
-            : t("voiceNone")}
-      </p>
-      {local !== "off" && local !== "ready" && (
-        <p className="text-xs text-muted-foreground">
-          {local === "missing"
-            ? t("localMissing", { model: primary })
-            : local === "loading"
-              ? t("localLoading", { model: primary })
-              : t("localDown", { model: primary })}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** Who embeds texts for search by meaning: the local model on the server, the provider, or nobody. */
 function SearchStatus({ data }: { data: AiServices }) {
@@ -92,17 +56,15 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
   const status = useQuery({ queryKey: searchKeys.status, queryFn: ({ signal }) => searchStatus(signal) });
   const form = useFormEdits({
     provider: data.provider_id ?? "",
-    voiceModel: data.transcription_model,
     embedModel: data.embedding_model,
     semantic: data.semantic_search,
   });
-  const { provider, voiceModel, embedModel, semantic } = form.values;
+  const { provider, embedModel, semantic } = form.values;
   const capable = (providers.data ?? []).filter((p: ProviderOut) => p.kind === "openai" || p.kind === "mock");
   const save = useMutation({
     mutationFn: () =>
       updateAiServices({
         provider_id: provider || null,
-        transcription_model: voiceModel.trim() || null,
         embedding_model: embedModel.trim() || null,
         semantic_search: semantic,
       }),
@@ -125,9 +87,8 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
             save.mutate();
           }}
         >
-          <VoiceStatus data={data} />
           <SearchStatus data={data} />
-          <div className="grid gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-provider">{t("provider")}</Label>
               <select
@@ -143,10 +104,6 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ai-voice">{t("voiceModel")}</Label>
-              <Input id="ai-voice" value={voiceModel} onChange={(e) => form.set("voiceModel", e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ai-embed">{t("embedModel")}</Label>
@@ -171,29 +128,7 @@ function AiServicesForm({ data, title }: { data: AiServices; title: string }) {
             {save.isSuccess ? t("saved") : t("save")}
           </Button>
         </form>
-        <AutoReadSwitch />
-        <VoiceModeSettingsBlock />
       </CardContent>
     </Card>
-  );
-}
-
-/** Sprint 15: answers to spoken questions are read aloud (this device only). */
-function AutoReadSwitch() {
-  const t = useTranslations("voice");
-  const [on, setOn] = useState(true);
-  useEffect(() => setOn(autoReadEnabled()), []); // eslint-disable-line react-hooks/set-state-in-effect
-  return (
-    <label className="mt-4 flex items-center gap-2 border-t pt-4 text-sm">
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(e) => {
-          setAutoRead(e.target.checked);
-          setOn(e.target.checked);
-        }}
-      />
-      {t("autoRead")}
-    </label>
   );
 }

@@ -127,10 +127,8 @@ async def chat_with_claude_code(client: httpx.AsyncClient) -> str:
     return str(chat.json()["id"])
 
 
-async def ask(client: httpx.AsyncClient, chat: str, text: str, voice: bool = False) -> None:
+async def ask(client: httpx.AsyncClient, chat: str, text: str) -> None:
     body: dict[str, Any] = {"content": text}
-    if voice:
-        body["voice"] = True
     path = f"/api/v1/chats/{chat}/messages"
     async with client.stream("POST", path, json=body, headers=await csrf_headers(client)) as resp:
         await read_sse(resp)
@@ -267,25 +265,6 @@ async def test_the_chat_mcp_endpoint_takes_only_a_live_key_of_this_server(
         assert (await mcp(app, "mlk_" + "x" * 40, "tools/list")).status_code == 401
     assert chat_github.key_owner(settings, good) is not None
     assert chat_github.key_owner(settings, "mcc_not.a.key") is None
-
-
-async def test_a_spoken_answer_gets_no_tools_but_never_says_no_access(
-    app_factory: AppFactory,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    github: FakeGitHub,
-) -> None:
-    runs: list[dict[str, Any]] = []
-    transport = _fake_service(runs, [_streamed("Да.")], SIGNED_IN)
-    app = await _app(app_factory, tmp_path, monkeypatch, transport)
-    async with logged_in_client(app) as client:
-        await connect(client)
-        chat = await chat_with_claude_code(client)
-        await ask(client, chat, "что в моих репозиториях?", voice=True)
-    [run] = runs
-    assert run["fast"] and "mcp" not in run
-    assert "@octo" in run["prompt"] and "text chat" in run["prompt"]
-    assert "[[agents]]" in run["prompt"]
 
 
 async def test_without_github_the_chat_says_where_to_connect_it(

@@ -141,8 +141,7 @@
     "push_unavailable": "Push is unavailable: APP_ENCRYPTION_KEY is not set on the server.",
     "invalid_subscription": "This push subscription cannot be saved.",
     "budget_exceeded": "The monthly budget is used up. Raise it in Settings → Costs.",
-    "ai_service_unavailable": "Voice and smart search need an OpenAI provider (Settings → AI providers).",
-    "audio_too_large": "The recording is too long.",
+    "ai_service_unavailable": "Smart search needs an OpenAI provider (Settings → AI providers).",
     "pdf_unavailable": "PDF is not available on the server: build the sandbox browser. Printing opens instead — choose “Save as PDF”.",
     "nothing_to_export": "This task has no result yet.",
     "invalid_password": "That password is not right.",
@@ -224,13 +223,11 @@
     "ritual_blocked": "moloko writing first is off or paused, so it cannot write now.",
     "skill_invalid": "This skill is not valid.",
     "sleep_item_changed": "This changed after the tidy-up, so it cannot be undone here. Edit it in Memory.",
-    "speak_needs_input": "Say which message or text to read aloud.",
     "standing_not_offered": "This action can only be approved once (you asked to approve every use).",
     "task_not_finished": "Only a finished task can become a skill.",
     "telegram_token_invalid": "Telegram did not accept this bot token. Copy it again from @BotFather.",
-    "tts_empty": "There is nothing to read aloud.",
-    "tts_unavailable": "No speech service is set up; the device's own voice reads it.",
-    "voice_unavailable": "Speech recognition is not available right now. Try again in a minute.",
+    "tts_empty": "There is nothing to speak.",
+    "tts_unavailable": "No speech synthesis is set up on the server, and there is no OpenAI provider.",
     "workspace_busy": "An agent is working in this folder. Stop or wait for it, then go back.",
     "provider_auth_failed": "The provider rejected the API key. Check it in settings.",
     "provider_rate_limited": "The provider is rate limiting requests. Try again a bit later.",
@@ -473,7 +470,6 @@
     "composing": "Working out the answer",
     "stillThinking": "Still thinking",
     "writing": "Writing",
-    "readAloud": "Read aloud",
     "stopReading": "Stop reading",
     "feedback": {
       "good": "Good answer",
@@ -578,7 +574,6 @@
     "providerTurnOn": "Turn on {name}",
     "providerSettings": "AI settings",
     "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent.",
-    "initiative": "moloko spoke first",
     "openPicture": "Open the picture {name}",
     "closePicture": "Close the picture",
     "copyCode": "Copy",
@@ -1090,7 +1085,6 @@
       "sentInLine": "Sent — the agent reads it as soon as it takes the task",
       "sentOrchestrator": "Sent — the agents doing the parts and the Orchestrator get it",
       "filesNote": "Files in the task's folder: {paths}",
-      "voiceNote": "Voice message (recording: {path}):",
       "continueAsIs": "Continue as it was",
       "short": {
         "message": "Message the agent",
@@ -2324,91 +2318,6 @@
     "estimated": "Includes {amount} estimated for answers stopped mid-way.",
     "backfill": "Not counted against the limit: {amount} for older calls priced later (already paid before the limit applied)."
   },
-  "voice": {
-    "start": "Speak",
-    "stop": "Stop recording",
-    "denied": "No microphone access: allow it in the browser settings.",
-    "nothing": "No speech recognised. Try again.",
-    "needsProvider": "Voice input is not set up yet: turn on speech recognition in the settings.",
-    "openSettings": "Open the settings",
-    "closeHint": "Close the hint",
-    "recording": "Recording",
-    "cancel": "Cancel the recording",
-    "done": "Done — turn it into text",
-    "sendVoice": "Send as a voice message",
-    "voiceMessage": "Voice message",
-    "transcribing": "Recognising speech…",
-    "language": "Speech language",
-    "langs": {
-      "auto": "Auto",
-      "ru": "RU",
-      "en": "EN"
-    },
-    "autoRead": "Read answers to spoken questions aloud on this device"
-  },
-  "voiceMode": {
-    "open": "Voice mode",
-    "openHint": "Talk by voice: speak, and moloko answers aloud. You can interrupt.",
-    "end": "End conversation",
-    "resume": "Continue",
-    "codeNote": "The code is on the screen.",
-    "phase": {
-      "off": "Off",
-      "listening": "Listening…",
-      "hearing": "I hear you",
-      "transcribing": "Recognising…",
-      "thinking": "Thinking…",
-      "speaking": "Speaking — you can interrupt",
-      "paused": "Paused"
-    },
-    "notices": {
-      "interrupted": "The conversation was interrupted: a call, Siri or the screen went off. Tap Continue.",
-      "tapToStart": "The browser did not allow sound. Tap Continue.",
-      "micDenied": "No access to the microphone: allow it in the browser settings. Meanwhile you can type below.",
-      "sttFailed": "Could not recognise the speech. Say it again.",
-      "sendFailed": "The message was not sent. Say it again.",
-      "answerFailed": "The answer failed — details in the chat.",
-      "handedOff": "This is work for the agents: they are on it, the answer will be in the chat.",
-      "micDeniedIos": "No access to the microphone. Allow it in iPhone Settings → Safari → Microphone. Meanwhile you can type below."
-    },
-    "timings": "to first sound {total} s · end of phrase {pause} · speech {stt} · model {model} · phrase {clause} · voice {voice}",
-    "settings": {
-      "title": "Voice mode",
-      "hint": "A hands-free voice conversation, like a call. These settings are for this device only.",
-      "enabled": "Show the voice mode button in the chat",
-      "silence": "Pause that always ends your turn: {seconds} s",
-      "voice": "Voice",
-      "voiceRole": "The role's voice (server: Kokoro or your provider)",
-      "voiceDevice": "This device's voice",
-      "deviceVoice": "Device voice",
-      "deviceDefault": "Default for the language",
-      "timings": "Show the delay from end of speech to first word",
-      "orb": "Animated orb (off: a simple circle)",
-      "emotionColors": "Show emotion colours",
-      "emotionColorsHint": "The orb takes the colour of the answer's feeling: grey is calm, yellow joy, light blue fear, red anger, violet sadness, orange surprise, green care.",
-      "smartEnd": "Answer at once when the phrase sounds finished",
-      "smartEndHint": "After a short pause moloko looks at the recognised text: if the phrase is finished it answers right away, otherwise it waits for the pause above.",
-      "model": "Model for voice",
-      "modelAuto": "Fastest (recommended)",
-      "filler": "Say «One moment…» when the answer is slow",
-      "greet": "moloko starts the conversation",
-      "greetHint": "When you open voice mode, moloko greets you first: by the time of day, today's plan or what is waiting for you.",
-      "nudge": "Go on if I stay silent",
-      "nudgeSeconds": "After {seconds} s of silence",
-      "nudgeMax": "Max in a row",
-      "nudgeHint": "One short line after a silence: a question about the conversation, a suggestion or «Anything else?». Then moloko waits until you speak."
-    },
-    "ask": "Ask…",
-    "askLabel": "Type instead of speaking",
-    "askSend": "Send",
-    "mute": "Mute microphone",
-    "unmute": "Unmute microphone",
-    "muted": "Microphone off",
-    "settingsOpen": "Voice mode settings",
-    "settingsClose": "Done",
-    "retryMic": "Try again",
-    "filler": "One moment."
-  },
   "search": {
     "title": "Search",
     "description": "Agents' memory, files, the agents' work and chats — by meaning, not only by words.",
@@ -2440,14 +2349,8 @@
     "placeholderHint": "For example: how much milk costs at the farm"
   },
   "aiServices": {
-    "title": "Voice & search",
-    "description": "Speech is recognised by a local model on your server (GigaAM for Russian and English, Whisper for other languages), or by your OpenAI provider when there is none. Search by meaning works the same way: the local model on the server, else the provider.",
-    "voiceLocal": "Voice: the local Whisper model {model} on your server — free, the recording stays there.",
-    "voiceProvider": "Voice: {name} ({model}) — the recording is sent to the provider.",
-    "voiceNone": "Voice is unavailable: no local model and no suitable provider.",
-    "localMissing": "The speech model {model} is still downloading to the server — until then voice goes through the provider.",
-    "localLoading": "The speech model {model} is loading — in a minute speech will be recognised on the server.",
-    "localDown": "The local speech model {model} is not answering (see the stt service log).",
+    "title": "Search",
+    "description": "Search by meaning uses a local model on your server, or your OpenAI provider when there is none.",
     "active": "Search by meaning: {name}.",
     "searchLocal": "Search by meaning. Local model ({model}) — free, on the server.",
     "embedLoading": "The local search model {model} is still downloading or loading — until then search by meaning uses the provider or words only.",
@@ -2456,13 +2359,11 @@
     "unavailable": "Search by meaning is unavailable: add OpenAI in AI providers. Search by words works without it.",
     "provider": "Provider",
     "auto": "Automatic",
-    "voiceModel": "Provider's speech-to-text model",
     "embedModel": "Search (embedding) model",
     "semantic": "Search by meaning (texts are sent to the provider for embeddings)",
     "index": "In the index: {sources} sources, {chunks} chunks, {vectors} by meaning.",
     "save": "Save",
-    "saved": "Saved",
-    "voiceLocalSplit": "Voice: on your server — {ruEn} for Russian and English, Whisper {model} for other languages. Free, the recording stays there."
+    "saved": "Saved"
   },
   "export": {
     "link": "Link",
@@ -2794,9 +2695,6 @@
     "delete": "Delete",
     "deleteConfirm": "Delete the role \"{name}\"? Chats that use it continue without a role.",
     "show": "Show the full text",
-    "voice": "Voice for reading aloud",
-    "voiceDefault": "Server default",
-    "voiceHint": "Used when your OpenAI provider reads answers in this role aloud.",
     "role": "Role"
   },
   "outreach": {
@@ -3677,10 +3575,6 @@
       "video_script_model": {
         "label": "Video scripts",
         "hint": "Fallback: your default model."
-      },
-      "chat_voice_model": {
-        "label": "Voice mode",
-        "hint": "A fast model for spoken answers; without it, the chat's model."
       }
     },
     "switch": {

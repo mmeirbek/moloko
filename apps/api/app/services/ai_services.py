@@ -1,16 +1,12 @@
-"""Voice input and semantic search.
+"""Semantic search, and the provider behind the video studio's synthesized voice-over.
 
-Voice goes to the local Whisper service first (`stt` in docker-compose: no key, no cost,
-nothing leaves the server); when it is not configured or not ready, to the owner's own
-provider (official API key, spec 13.5). Semantic search works the same way: the local
-embedding model (`embed`, EMBED_URL) first, else an OpenAI-type provider chosen in
-Settings → Voice & search (or the first enabled one).
-Anthropic has no speech or embedding API, so it cannot serve these.
+Semantic search uses the local embedding model (`embed`, EMBED_URL) first, else an
+OpenAI-type provider chosen in Settings → Search (or the first enabled one; official API key,
+spec 13.5). Anthropic has no embedding or speech API, so it cannot serve these.
 """
 
 from __future__ import annotations
 
-import logging
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -21,19 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.events import bus
 from app.models.provider import Provider
 from app.models.system import SystemSetting
 from app.models.usage import UsageRecord
-from app.providers.base import Usage
 from app.providers.gateway import ModelGateway
 from app.providers.pricing import Price, load_catalog, price_for
 from app.providers.registry import env_api_key, paid_blocked
 from app.services import embed as local_embed
 from app.services import owner_settings, usage
-from app.services.stt import AudioTooLarge, LocalStt, LocalSttFailed
-
-logger = logging.getLogger("moloko.voice")
 
 SETTINGS_KEY = "ai_services"
 CAPABLE_KINDS = ("openai", "mock")
@@ -42,20 +33,10 @@ CAPABLE_KINDS = ("openai", "mock")
 class AiServiceUnavailable(AppError):
     status_code = 409
     code = "ai_service_unavailable"
-    message = "Voice and smart search need an OpenAI provider (Settings → AI providers)."
-
-
-class VoiceUnavailable(AppError):
-    status_code = 503
-    code = "voice_unavailable"
-    message = "Speech recognition is not available right now. Try again in a minute."
+    message = "Smart search needs an OpenAI provider (Settings → AI providers)."
 
 
 class AuxProvider(Protocol):
-    async def transcribe(
-        self, audio: bytes, filename: str, model: str, language: str | None = None
-    ) -> tuple[str, Usage | None]: ...
-
     async def embed(
         self, texts: list[str], model: str, dimensions: int | None = None
     ) -> tuple[list[list[float]], int | None]: ...
@@ -73,7 +54,6 @@ class AuxTarget:
     kind: str
     name: str
     base_url: str | None
-    transcription_model: str
     embedding_model: str
     embedding_dimensions: int
     semantic_search: bool
@@ -141,7 +121,6 @@ async def resolve(
         kind=provider.kind,
         name=provider.name,
         base_url=provider.base_url,
-        transcription_model=chosen.get("transcription_model") or settings.transcription_model,
         embedding_model=chosen.get("embedding_model") or settings.embedding_model,
         embedding_dimensions=int(
             chosen.get("embedding_dimensions") or settings.embedding_dimensions
@@ -284,92 +263,3 @@ async def embed_texts(
         await client.aclose()
     await record_call(db, settings, user_id, target, "search", target.embedding_model, used)
     return vectors
-
-
-@dataclass(frozen=True)
-class VoiceEngine:
-    engine: Literal["local", "provider"] | None
-    model: str | None
-    local_status: str  # off | ready | loading | missing | error | unreachable
-
-
-async def voice_engine(
-    db: AsyncSession,
-    gateway: ModelGateway,
-    settings: Settings,
-    stt: LocalStt,
-    user_id: uuid.UUID,
-    target: AuxTarget | None = None,
-) -> VoiceEngine:
-    """Who turns speech into text right now: the local model, the provider, or nobody."""
-    local = await stt.status()
-    if local == "ready":
-        return VoiceEngine("local", stt.model, local)
-    if target is None:
-        try:
-            target = await resolve(db, gateway, settings, user_id)
-        except AiServiceUnavailable:
-            target = None
-    if target is not None:
-        return VoiceEngine("provider", target.transcription_model, local)
-    return VoiceEngine(None, None, local)
-
-
-async def transcribe(
-    db: AsyncSession,
-    gateway: ModelGateway,
-    settings: Settings,
-    stt: LocalStt,
-    user_id: uuid.UUID,
-    audio: bytes,
-    filename: str,
-    content_type: str | None,
-    language: str | None,
-) -> str:
-    """Speech → text. `language` is a hint ("ru", "en"); None = detect it."""
-    if await stt.status() == "ready":
-        try:
-            text = await stt.transcribe(audio, filename, content_type, language)
-        except LocalSttFailed as exc:
-            logger.warning("local speech recognition failed (%s); trying the provider", exc)
-        else:
-            # Free and private, still listed in Costs like every other model call.
-            db.add(
-                UsageRecord(
-                    user_id=user_id,
-                    source="voice",
-                    provider_kind="local",
-                    model=stt.model,
-                    input_tokens=0,
-                    output_tokens=0,
-                    cost_usd=Decimal(0),
-                )
-            )
-            await db.commit()
-            return text.strip()
-        local_failed = True
-    else:
-        local_failed = False
-    try:
-        target = await resolve(db, gateway, settings, user_id)
-    except AiServiceUnavailable:
-        if local_failed or stt.configured:
-            raise VoiceUnavailable() from None
-        raise
-    if len(audio) > settings.transcription_provider_max_bytes:
-        raise AudioTooLarge(
-            "The recording is too long for the provider's speech API.",
-            details={"max_bytes": settings.transcription_provider_max_bytes},
-        )
-    model = target.transcription_model
-    await ensure_within_budget(db, settings, user_id, target, model)
-    client = adapter(gateway, target)
-    try:
-        text, used = await client.transcribe(audio, filename, model, language)
-    finally:
-        await client.aclose()
-    # Tokens as the provider reports them; a model billed by the minute reports none.
-    input_units, output_units = (used.input_tokens, used.output_tokens) if used else (None, None)
-    await record_call(db, settings, user_id, target, "voice", model, input_units, output_units)
-    await bus.commit(db)
-    return text.strip()

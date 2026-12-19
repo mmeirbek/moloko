@@ -80,9 +80,6 @@ class ChatRequest:
     max_tokens: int | None = None
     temperature: float | None = None
     tools: tuple[ToolSpec, ...] = ()
-    # A spoken conversation (voice mode): the first words matter more than depth. A provider
-    # may answer faster for it (Claude Code: no tools, low effort, a process started ahead).
-    voice: bool = False
     # moloko's tools for a provider that cannot take ``tools`` (it runs its own agent).
     remote_tools: RemoteTools | None = None
     # An answer in a conversation with the owner. A provider that runs its own agent uses its

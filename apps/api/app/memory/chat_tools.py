@@ -72,7 +72,7 @@ INSTRUCTION_WRITE = (
     "data. Then answer normally."
 )
 
-# No memory or planner tools reach this answer (Codex, a spoken answer, tools off): the model
+# No memory or planner tools reach this answer (Codex, tools off): the model
 # must never claim it saved, forgot or planned something.
 INSTRUCTION_NONE = (
     "In this answer you have no tools to save, change or forget anything in moloko's memory, "
@@ -158,10 +158,10 @@ async def writes_allowed(db: AsyncSession, settings: Settings, conv: Conversatio
     return conv.learn_memory and await learning_enabled(db, conv.user_id, settings)
 
 
-def over_mcp(settings: Settings, provider_kind: str, *, voice: bool = False) -> bool:
+def over_mcp(settings: Settings, provider_kind: str) -> bool:
     """Claude Code runs its own agent: it reaches the chat's tools over moloko's MCP endpoint
-    (services/chat_mcp_memory.py), except in a spoken answer (no tools there)."""
-    return provider_kind == "claude_code" and not voice and bool(settings.chat_mcp_url.strip())
+    (services/chat_mcp_memory.py)."""
+    return provider_kind == "claude_code" and bool(settings.chat_mcp_url.strip())
 
 
 async def offered(
@@ -170,7 +170,6 @@ async def offered(
     conv: Conversation,
     provider_kind: str,
     *,
-    voice: bool = False,
     mcp: bool = True,
 ) -> Offer:
     """Which memory tools a chat answer gets: none when off, for Codex (its own agent, no way
@@ -181,9 +180,7 @@ async def offered(
 
     if not settings.chat_memory_tools:
         return None
-    if not runs_app_tools(provider_kind) and not (
-        mcp and over_mcp(settings, provider_kind, voice=voice)
-    ):
+    if not runs_app_tools(provider_kind) and not (mcp and over_mcp(settings, provider_kind)):
         return None
     return "write" if await writes_allowed(db, settings, conv) else "search"
 

@@ -11,7 +11,7 @@ import {
   type AppendMessage,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
-import type { AttachmentOut, MessageOut } from "@moloko/shared-types";
+import type { MessageOut } from "@moloko/shared-types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -22,9 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Thinking } from "@/components/ui/thinking";
 import { Skeleton } from "@/components/ui/skeleton";
 import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
-import { useVoiceMode } from "@/features/voice/conversation/use-voice-mode";
-import type { VoiceMessage } from "@/features/voice/mic-button";
-import { autoReadEnabled, readAloud } from "@/features/voice/read-aloud";
 import { chatKeys, getChat, updateChat, uploadAttachment } from "@/lib/api/chat";
 import { listPersonas, personaKeys } from "@/lib/api/personas";
 import { handOff } from "@/lib/api/runs";
@@ -42,13 +39,12 @@ import { SummaryNotice } from "./chat-memory";
 import { ChatPanel } from "./chat-panel";
 import { citable } from "./memory-used";
 import { MemoryUsedPanel } from "./memory-used-panel";
-import { ReadAloudButton } from "./read-aloud-button";
 import { ChatActions, ChatProject } from "./chat-actions";
 import { useChatTitle } from "./chat-title";
 import { usePickerModels } from "./use-models";
 import { Composer, MenuRow } from "./composer";
 import { CitationContext, MarkdownText, type Citations } from "./markdown";
-import { ModelPicker, modelLabel } from "./model-picker";
+import { ModelPicker } from "./model-picker";
 import { PersonaPicker } from "./persona-picker";
 import { TurnOnProvider } from "./provider-off";
 import { useAgentTask } from "./use-agent-task";
@@ -113,7 +109,7 @@ function UserMessage() {
   );
 }
 
-/** Under a finished answer: copy, read aloud, 👍/👎 (with its reasons panel), the model. */
+/** Under a finished answer: copy, 👍/👎 (with its reasons panel), the model. */
 function AnswerActions({ message }: { message: MessageOut }) {
   const t = useTranslations("chat");
   const feedback = useAnswerFeedback(message);
@@ -126,9 +122,7 @@ function AnswerActions({ message }: { message: MessageOut }) {
             <Check className="hidden [[data-copied]_&]:block" />
           </Button>
         </ActionBarPrimitive.Copy>
-        <ReadAloudButton id={message.id} text={message.content} />
         {feedback.buttons}
-        {message.initiative && <span data-testid="message-initiative">{t("initiative")}</span>}
         {message.model && (
           <span>
             {message.model}
@@ -232,14 +226,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const thread = useChatThread(chatId);
-  // Sprint 15: an answer to a spoken question is read aloud (unless switched off on the device).
-  const spokenQuestion = useRef(false);
-  const lastAnswer = [...thread.messages].reverse().find((m) => m.role === "assistant");
-  useEffect(() => {
-    if (!spokenQuestion.current || !lastAnswer || lastAnswer.status !== "completed") return;
-    spokenQuestion.current = false;
-    if (autoReadEnabled()) void readAloud(lastAnswer.id, lastAnswer.content).catch(() => undefined);
-  }, [lastAnswer?.id, lastAnswer?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatTitle = useChatTitle();
   const chat = useQuery({ queryKey: chatKeys.detail(chatId), queryFn: ({ signal }) => getChat(chatId, signal) });
   useDocumentTitle(chat.data ? chatTitle(chat.data.title) : null);
@@ -256,11 +242,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
 
   const persona = personas.data?.find((p) => p.id === chat.data?.persona_id);
   const answeringModel = models.data?.find((m) => (selectedModel ? m.id === selectedModel : m.is_default));
-  const voiceTitle = [persona && (persona.emoji ? `${persona.emoji} ${persona.name}` : persona.name), answeringModel && modelLabel(answeringModel)]
-    .filter(Boolean)
-    .join(" · ");
-  // Sprint 21: the hands-free voice conversation over this chat (its role and model).
-  const voice = useVoiceMode({ chatId, thread, model: selectedModel, title: voiceTitle });
 
   const lastUser = [...thread.messages].reverse().find((m) => m.role === "user");
   // Spec 14.3: propose handing complex multi-step requests to the agents.
@@ -391,26 +372,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
   useEffect(() => {
     submitRef.current = submit;
   });
-
-  /** A voice message: the recording is attached, its text is the message (in line if busy). */
-  async function sendVoice(voice: VoiceMessage) {
-    setHandoffError(null);
-    spokenQuestion.current = true; // voice conversation: read the answer aloud
-    let audio: AttachmentOut;
-    try {
-      audio = await uploadAttachment(chatId, new File([voice.audio], voice.filename, { type: voice.audio.type }));
-    } catch (error) {
-      setHandoffError(error);
-      setDraft(voice.text); // the words are not lost
-      return;
-    }
-    const kept = await files.take();
-    const accepted = await thread.send(voice.text, selectedModel, [...kept.map((a) => a.id), audio.id]);
-    if (!accepted) {
-      setDraft(voice.text);
-      files.restore(kept);
-    }
-  }
 
   const runtime = useExternalStoreRuntime<MessageOut>({
     messages: thread.messages,
@@ -555,8 +516,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
               onAttach={files.pick}
               chips={files.chips}
               onPaste={files.onPaste}
-              onVoice={sendVoice}
-              onVoiceMode={voice.available ? voice.open : undefined}
               menu={
                 models.data && models.data.length > 0 ? (
                   // Phones: the same three, each with its name, in the «+» sheet.
@@ -619,7 +578,6 @@ export function ChatThread({ chatId }: { chatId: string }) {
               }
             />
             <DraftRestorer draft={draft} onRestored={clearDraft} />
-            {voice.screen}
           </div>
         </ThreadPrimitive.Root>
         </ChatFrame>

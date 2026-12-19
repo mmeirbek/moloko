@@ -85,7 +85,7 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await page.goto(`/chat/${chat.id}`);
   await expect(page.getByText("Wide content check.").last()).toBeVisible();
   await expectFits(page, "the chat");
-  // Phones: one line at the bottom; with text the round voice button becomes «send».
+  // Phones: one line at the bottom, «send» on it.
   await page.getByPlaceholder("Спросить moloko").fill("Набрано");
   await expectTappable(page.getByRole("button", { name: "Отправить" }).first());
   // Files and the model live in the «+» menu.

@@ -202,15 +202,6 @@ class MockProvider:
             model=req.model,
         )
 
-    async def transcribe(
-        self, audio: bytes, filename: str, model: str, language: str | None = None
-    ) -> tuple[str, Usage | None]:
-        """Offline stand-in: a fixed phrase, so tests can check the round trip."""
-        if not audio:
-            raise ProviderError("bad_request", "empty audio", provider="mock")
-        text = "Привет, moloko" if (language or "ru").startswith("ru") else "Hello, moloko"
-        return text, Usage(input_tokens=len(audio), output_tokens=_count_words(text))
-
     async def speak(
         self, text: str, model: str, voice: str, instructions: str | None = None
     ) -> bytes:

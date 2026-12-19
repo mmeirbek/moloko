@@ -59,7 +59,6 @@ class OwnerSettingsIn(BaseModel):
     chess_coach_model: ModelName = Field(None, max_length=200)
     chess_review_model: ModelName = Field(None, max_length=200)
     video_script_model: ModelName = Field(None, max_length=200)
-    chat_voice_model: ModelName = Field(None, max_length=200)
     chat_auto_handoff: bool | None = None
     projects_auto_enabled: bool | None = None
     chat_recall_enabled: bool | None = None

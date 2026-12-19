@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -32,8 +31,6 @@ from app.services import chat_memory
 from app.services.chat_handoff import Handoff, hand_to_agents, wants_agents, without_marker
 from app.services.chat_tools_loop import Hooks, add_usage
 from app.services.chat_tools_loop import answer as answer_with_tools
-from app.services.voice_emotions import EmotionFilter
-from app.services.voice_emotions import strip as strip_emotions
 from app.tasks.queue import TaskEnqueuer
 
 logger = logging.getLogger("moloko.chat")
@@ -81,10 +78,6 @@ class StreamState:
     # ledger, and where the current step's text starts (for a cut-off estimate).
     earlier: Usage = field(default_factory=Usage)
     step_start: int = 0
-    # Voice mode asked for emotion tags (issue #104): they are cut out of the text here.
-    emotions: EmotionFilter | None = None
-    # Voice mode: when the answer started, to log how long its first words took.
-    voice_started: float | None = None
 
     @property
     def text(self) -> str:
@@ -145,8 +138,6 @@ class ChatStreamManager:
         request: ChatRequest,
         handoff: Handoff | None = None,
         memory: chat_tools.ChatMemory | None = None,
-        emotion_tags: bool = False,
-        voice: bool = False,
     ) -> StreamState:
         state = StreamState(
             message_id=message_id,
@@ -154,9 +145,7 @@ class ChatStreamManager:
             user_id=user_id,
             handoff=handoff,
             memory=memory,
-            emotions=EmotionFilter() if emotion_tags else None,
             prompt_chars=len(request.system or "") + sum(len(m.content) for m in request.messages),
-            voice_started=time.monotonic() if voice else None,
         )
         self._streams[message_id] = state
         state.task = asyncio.create_task(
@@ -328,30 +317,7 @@ class ChatStreamManager:
             except Exception:  # noqa: BLE001 — fan-out is best effort
                 logger.warning("chat_hook_failed", extra={"message_id": str(state.message_id)})
 
-    async def _text(self, state: StreamState, text: str) -> None:
-        if state.emotions is None:
-            await self._append(state, text)
-            return
-        for kind, piece in state.emotions.feed(text):
-            if kind == "text":
-                await self._append(state, piece)
-            else:  # the colour of what follows; `at` = where it starts in the clean text
-                await self._emit(
-                    state,
-                    (
-                        "message.emotion",
-                        {
-                            "message_id": str(state.message_id),
-                            "emotion": piece,
-                            "at": len(state.text),
-                        },
-                    ),
-                )
-
     async def _append(self, state: StreamState, text: str) -> None:
-        if state.voice_started is not None and not state.parts:
-            ms = round((time.monotonic() - state.voice_started) * 1000)
-            logger.info("voice_first_text", extra={"ms": ms})
         first = not state.parts
         state.parts.append(text)
         await self._emit(
@@ -412,7 +378,7 @@ class ChatStreamManager:
             await self._step_done(state, target, result, nxt)
 
         async def on_text(text: str) -> None:
-            await self._text(state, text)
+            await self._append(state, text)
 
         return await answer_with_tools(
             lambda req: self.gateway.stream(target, req),
@@ -541,13 +507,7 @@ class ChatStreamManager:
         error: tuple[str, str, str] | None = None,
     ) -> None:
         now = datetime.now(UTC)
-        if state.emotions is not None:
-            rest = state.emotions.flush()  # held back as a possible tag: it was text after all
-            if rest:
-                await self._append(state, rest)
         text = state.text if result is None or not result.text else result.text
-        if state.emotions is not None:
-            text = strip_emotions(text)
         if status == "completed" and state.handoff is not None and wants_agents(text):
             if await self._hand_off(state, target, result):
                 return

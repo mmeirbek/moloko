@@ -8,11 +8,10 @@ import { useRef } from "react";
 import { Check, Mic, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { clock } from "@/features/voice/mic-button";
 import { mediaUrl, updateVideoProject, uploadVideoMedia, videoKeys } from "@/lib/api/videos";
 import { cn } from "@/lib/utils";
 
-import { useRecorder, type Recording } from "./use-recorder";
+import { clock, useRecorder, type Recording } from "./use-recorder";
 
 const MODES = ["own", "tts", "none"] as const;
 

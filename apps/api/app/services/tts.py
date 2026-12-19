@@ -1,10 +1,10 @@
-"""Speech output (Sprint 15): moloko reads answers aloud.
+"""Speech synthesis for the video studio's synthesized voice-over (voice_mode ``tts``, #68).
 
 Order: the local service (``TTS_URL``; CPU, internal network only) for the languages it
 has — Kokoro (Kokoro-FastAPI, Apache-2.0; no Russian) or Piper with Russian and English
 (apps/tts-piper, #117; ``TTS_LOCAL_MODEL=piper``) — else the owner's OpenAI provider
-(``TTS_PROVIDER_MODEL``, the role's voice and manner); else ``TtsUnavailable`` and the app
-uses the browser's own voice. Markdown is stripped first; text is clipped to ``TTS_MAX_CHARS``.
+(``TTS_PROVIDER_MODEL``); else ``TtsUnavailable``. Markdown is stripped first; text is clipped
+to ``TTS_MAX_CHARS``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from app.services.usage import BudgetExceeded, ModelUnpriced
 class TtsUnavailable(AppError):
     status_code = 409
     code = "tts_unavailable"
-    message = "No speech service is set up; the app reads it with the device's own voice."
+    message = "No speech service is set up (TTS_URL or an OpenAI provider)."
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ _EMPHASIS = re.compile(r"[*_~]{1,3}")
 
 
 def speakable(text: str, max_chars: int) -> str:
-    """Markdown → plain text worth reading aloud (code blocks are skipped)."""
+    """Markdown → plain text worth speaking (code blocks are skipped)."""
     text = _CODE.sub(" ", text)
     text = _LINK.sub(r"\1", text)
     text = _INLINE.sub(r"\1", text)
@@ -82,20 +82,10 @@ def local_languages(settings: Settings) -> tuple[str, ...]:
     return PIPER_LANGUAGES if _is_piper(settings) else KOKORO_LANGUAGES
 
 
-def local_voice(settings: Settings, role_voice: str | None) -> str:
-    """Piper maps a role's voice (coral, onyx…) to its female/male voices; Kokoro does not
-    know those names, so it gets ``TTS_LOCAL_VOICE`` unless told otherwise."""
-    use_role = settings.tts_local_role_voice
-    if use_role is None:
-        use_role = _is_piper(settings)
-    return (role_voice if use_role and role_voice else None) or settings.tts_local_voice
-
-
 async def _local(
     settings: Settings,
     text: str,
     transport: httpx2.AsyncBaseTransport | None,
-    voice: str | None = None,
 ) -> bytes:
     assert settings.tts_url
     async with httpx2.AsyncClient(
@@ -107,7 +97,7 @@ async def _local(
             "/v1/audio/speech",
             json={
                 "model": settings.tts_local_model,
-                "voice": voice or settings.tts_local_voice,
+                "voice": settings.tts_local_voice,
                 "input": text,
                 "response_format": "mp3",
             },
@@ -123,19 +113,17 @@ async def speak(
     user_id: uuid.UUID,
     text: str,
     *,
-    voice: str | None = None,
-    manner: str | None = None,
     transport: httpx2.AsyncBaseTransport | None = None,
 ) -> Speech:
     from app.services import ai_services
 
     clean = speakable(text, settings.tts_max_chars)
     if not clean:
-        raise TtsUnavailable("There is nothing to read aloud.", code="tts_empty", status_code=422)
+        raise TtsUnavailable("There is nothing to speak.", code="tts_empty", status_code=422)
     lang = language_of(clean)
     if settings.tts_url and lang in local_languages(settings):
         try:
-            audio = await _local(settings, clean, transport, local_voice(settings, voice))
+            audio = await _local(settings, clean, transport)
             return Speech(audio, "audio/mpeg", "local")
         except httpx2.HTTPError:
             pass  # fall through to the provider
@@ -147,21 +135,12 @@ async def speak(
     try:
         await ai_services.ensure_within_budget(db, settings, user_id, target, model)
     except (BudgetExceeded, ModelUnpriced) as exc:
-        raise TtsUnavailable(
-            f"{exc.message} The app reads it with the device's own voice."
-        ) from None
+        raise TtsUnavailable(exc.message) from None
     client = ai_services.adapter(gateway, target)
     try:
-        audio = await client.speak(
-            clean,
-            model,
-            voice or settings.tts_provider_voice,
-            manner,
-        )
+        audio = await client.speak(clean, model, settings.tts_provider_voice)
     except ProviderError:
-        raise TtsUnavailable(
-            "The speech service did not answer; the app reads it with the device's own voice."
-        ) from None
+        raise TtsUnavailable("The speech service did not answer.") from None
     finally:
         await client.aclose()
     # Speech is priced per character of text: the provider reports no tokens for it.

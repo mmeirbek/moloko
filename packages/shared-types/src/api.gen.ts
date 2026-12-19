@@ -356,28 +356,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Voice input and semantic search */
+        /** Semantic search */
         get: operations["get_settings_api_v1_ai_settings_get"];
         /** Put Settings */
         put: operations["put_settings_api_v1_ai_settings_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/transcribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Speech to text (voice input) */
-        post: operations["transcribe_api_v1_ai_transcribe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -990,40 +973,6 @@ export interface paths {
         get: operations["get_chat_summary_api_v1_chats__chat_id__summary_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chats/{chat_id}/voice/speak-first": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** moloko speaks first: a greeting or a follow-up after a silence (streams it) */
-        post: operations["speak_first_api_v1_chats__chat_id__voice_speak_first_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/chats/{chat_id}/voice/warm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Voice mode opened: get its model ready (Claude Code starts a process ahead) */
-        post: operations["warm_api_v1_chats__chat_id__voice_warm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3829,23 +3778,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/voice/speak": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Text to speech: MP3 (409 tts_unavailable = use the device's voice) */
-        post: operations["speak_endpoint_api_v1_voice_speak_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/workspaces": {
         parameters: {
             query?: never;
@@ -4454,8 +4386,6 @@ export interface components {
              * @default true
              */
             semantic_search?: boolean;
-            /** Transcription Model */
-            transcription_model?: string | null;
         };
         /** AiServicesOut */
         AiServicesOut: {
@@ -4476,15 +4406,6 @@ export interface components {
              * @enum {string}
              */
             local_embed_status: "off" | "ready" | "loading" | "unreachable";
-            /** Local Stt Model */
-            local_stt_model: string | null;
-            /** Local Stt Ru En Model */
-            local_stt_ru_en_model?: string | null;
-            /**
-             * Local Stt Status
-             * @enum {string}
-             */
-            local_stt_status: "off" | "ready" | "loading" | "missing" | "error" | "unreachable";
             /** Provider Id */
             provider_id: string | null;
             /** Search Engine */
@@ -4493,14 +4414,6 @@ export interface components {
             search_model: string | null;
             /** Semantic Search */
             semantic_search: boolean;
-            /** Transcription Model */
-            transcription_model: string;
-            /** Voice Available */
-            voice_available: boolean;
-            /** Voice Engine */
-            voice_engine: ("local" | "provider") | null;
-            /** Voice Model */
-            voice_model: string | null;
         };
         /** AnswerUndoOut */
         AnswerUndoOut: {
@@ -4928,13 +4841,6 @@ export interface components {
             status?: ("planned" | "done" | "skipped") | null;
             /** Title */
             title?: string | null;
-        };
-        /** Body_transcribe_api_v1_ai_transcribe_post */
-        Body_transcribe_api_v1_ai_transcribe_post: {
-            /** Audio */
-            audio: string;
-            /** Language */
-            language?: string | null;
         };
         /** BudgetIn */
         BudgetIn: {
@@ -6759,18 +6665,8 @@ export interface components {
             attachment_ids?: string[];
             /** Content */
             content: string;
-            /**
-             * Emotion Tags
-             * @default false
-             */
-            emotion_tags?: boolean;
             /** Model Config Id */
             model_config_id?: string | null;
-            /**
-             * Voice
-             * @default false
-             */
-            voice?: boolean;
         };
         /**
          * MessageFeedbackOut
@@ -6818,8 +6714,6 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Initiative */
-            initiative?: ("greet" | "nudge") | null;
             /** Input Tokens */
             input_tokens: number | null;
             memory_used?: components["schemas"]["MemoryUsedOut"] | null;
@@ -7296,8 +7190,6 @@ export interface components {
             chat_recall_enabled?: boolean | null;
             /** Chat Summary Model */
             chat_summary_model?: string | null;
-            /** Chat Voice Model */
-            chat_voice_model?: string | null;
             /** Chess Coach Enabled */
             chess_coach_enabled?: boolean | null;
             /** Chess Coach Model */
@@ -7504,11 +7396,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            /**
-             * Voice
-             * @default
-             */
-            voice?: string;
         };
         /** PersonaUpdate */
         PersonaUpdate: {
@@ -7525,11 +7412,6 @@ export interface components {
             name?: string | null;
             /** Summary */
             summary?: string | null;
-            /**
-             * Voice
-             * @description Voice for reading aloud
-             */
-            voice?: string | null;
         };
         /** PlacementOut */
         PlacementOut: {
@@ -8654,43 +8536,6 @@ export interface components {
              */
             stopped: string | null;
         };
-        /**
-         * SpeakFirstIn
-         * @description Voice mode: moloko speaks without a question — a greeting when the conversation opens,
-         *     or one short follow-up after the owner stayed silent.
-         */
-        SpeakFirstIn: {
-            /**
-             * Emotion Tags
-             * @default false
-             */
-            emotion_tags?: boolean;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "greet" | "nudge";
-            /** Model Config Id */
-            model_config_id?: string | null;
-        };
-        /** SpeakIn */
-        SpeakIn: {
-            /**
-             * Chat Id
-             * @description With `text`: speak it in this chat's role voice (voice mode)
-             */
-            chat_id?: string | null;
-            /**
-             * Message Id
-             * @description Read this chat message
-             */
-            message_id?: string | null;
-            /**
-             * Text
-             * @description …or this text
-             */
-            text?: string | null;
-        };
         /** SpecGateIn */
         SpecGateIn: {
             /** Enabled */
@@ -9208,11 +9053,6 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
         };
-        /** Transcript */
-        Transcript: {
-            /** Text */
-            text: string;
-        };
         /**
          * TurnOut
          * @description One turn of a run (sprint 22): a model call, or one turn of an agent CLI.
@@ -9391,23 +9231,6 @@ export interface components {
             id: string;
             /** Username */
             username: string;
-        };
-        /** VoiceWarmIn */
-        VoiceWarmIn: {
-            /** Model Config Id */
-            model_config_id?: string | null;
-        };
-        /**
-         * VoiceWarmOut
-         * @description The model voice mode will use; ``warmed``: the provider got ready ahead (Claude Code).
-         */
-        VoiceWarmOut: {
-            /** Model */
-            model: string;
-            /** Provider Kind */
-            provider_kind: string;
-            /** Warmed */
-            warmed: boolean;
         };
         /** WorkProjectCreate */
         WorkProjectCreate: {
@@ -10371,39 +10194,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiServicesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    transcribe_api_v1_ai_transcribe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_transcribe_api_v1_ai_transcribe_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Transcript"];
                 };
             };
             /** @description Validation Error */
@@ -11678,77 +11468,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationSummaryOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    speak_first_api_v1_chats__chat_id__voice_speak_first_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                chat_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpeakFirstIn"];
-            };
-        };
-        responses: {
-            /** @description Server-Sent Events: message.created, message.delta, message.completed | message.failed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                    "text/event-stream": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    warm_api_v1_chats__chat_id__voice_warm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                chat_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VoiceWarmIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VoiceWarmOut"];
                 };
             };
             /** @description Validation Error */
@@ -17739,40 +17458,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    speak_endpoint_api_v1_voice_speak_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpeakIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                    "audio/mpeg": unknown;
                 };
             };
             /** @description Validation Error */
