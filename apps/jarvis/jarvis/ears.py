@@ -1,6 +1,6 @@
 """Jarvis listens: the default microphone through PipeWire (``pw-record``), an energy VAD that
-cuts phrases, GigaAM v4 (MIT, onnx-asr, int8 on the CPU) for the text. Muted while Jarvis
-speaks, so it never hears itself."""
+cuts phrases, GigaAM v4 (MIT, onnx-asr, int8 on the CPU) for the text. It keeps listening while
+Jarvis speaks; such phrases are marked so only «Джарвис…» counts in them."""
 
 from __future__ import annotations
 
@@ -69,7 +69,9 @@ class Segmenter:
 
 
 class Ears:
-    def __init__(self, cfg: Config, muted: threading.Event, on_text: Callable[[str], None]) -> None:
+    def __init__(
+        self, cfg: Config, speaking: threading.Event, on_text: Callable[[str, bool], None]
+    ) -> None:
         import onnx_asr
         import onnxruntime as rt
 
@@ -80,7 +82,7 @@ class Ears:
         self.model = onnx_asr.load_model(
             "gigaam-v4-e2e-rnnt", str(cfg.asr_models), quantization="int8", sess_options=options
         )
-        self.muted = muted
+        self.speaking = speaking
         self.on_text = on_text
         threading.Thread(target=self._run, name="ears", daemon=True).start()
 
@@ -102,22 +104,24 @@ class Ears:
         )
         assert proc.stdout is not None
         seg = Segmenter()
-        was_muted = False
+        # Jarvis keeps listening while it speaks, so «Джарвис» can cut it off; such a phrase
+        # is marked, and only the name counts in it (the rest is likely its own voice).
+        over_voice = False
         try:
             while chunk := proc.stdout.read(FRAME * 2):
                 if len(chunk) < FRAME * 2:
                     continue
-                if self.muted.is_set():
-                    was_muted = True
-                    continue
-                if was_muted:  # drop the tail of our own voice
-                    seg.reset()
-                    was_muted = False
+                over_voice = over_voice or self.speaking.is_set()
                 frame = np.frombuffer(chunk, dtype=np.int16).astype(np.float32) / 32768.0
                 phrase = seg.push(frame)
-                if phrase is not None:
-                    text = str(self.model.recognize(phrase)).strip()
-                    if text:
-                        self.on_text(text)
+                if phrase is None:
+                    if not seg.active:
+                        over_voice = self.speaking.is_set()
+                    continue
+                text = str(self.model.recognize(phrase)).strip()
+                log.info("phrase %.1f s → %d chars", len(phrase) / RATE, len(text))
+                if text:
+                    self.on_text(text, over_voice)
+                over_voice = self.speaking.is_set()
         finally:
             proc.terminate()

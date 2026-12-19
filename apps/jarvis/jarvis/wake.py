@@ -30,5 +30,14 @@ def find_command(text: str) -> str | None:
     return None
 
 
+def addressed(text: str, over_voice: bool, saying: str) -> str | None:
+    """The command in a phrase, or None. A phrase heard while Jarvis spoke counts only when it
+    has the name and Jarvis was not saying its own name (that would be its own voice)."""
+    command = find_command(text)
+    if over_voice and find_command(saying) is not None:
+        return None
+    return command
+
+
 def is_stop(text: str) -> bool:
     return bool(_STOP.match(text.strip()))

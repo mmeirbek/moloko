@@ -17,7 +17,7 @@ from jarvis.face import Face
 from jarvis.memory import Alarms, Diary, Moloko, context_text
 from jarvis.mouth import Mouth
 from jarvis.rules import Observation, State, evaluate
-from jarvis.wake import find_command
+from jarvis.wake import addressed
 
 log = logging.getLogger("jarvis")
 FOLLOW_UP = 8.0  # after a bare «Джарвис», the next phrase is the command
@@ -56,8 +56,12 @@ class Jarvis:
         )
 
     # --- hearing --------------------------------------------------------------------------
-    def heard(self, text: str) -> None:
-        command = find_command(text)
+    def heard(self, text: str, over_voice: bool = False) -> None:
+        command = addressed(text, over_voice, self.mouth.saying)
+        if over_voice:
+            if command is None:
+                return  # its own voice, or the room, while it spoke
+            self.mouth.stop()  # «Джарвис…» cuts it off
         if command is None:
             if time.monotonic() > self.awaiting_until:
                 return  # not for Jarvis
