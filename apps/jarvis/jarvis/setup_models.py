@@ -63,7 +63,9 @@ def main() -> None:
         if not target.exists():
             print(f"Downloading {url}…")
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(httpx.get(url, follow_redirects=True, timeout=60).raise_for_status().content)
+            target.write_bytes(
+                httpx.get(url, follow_redirects=True, timeout=60).raise_for_status().content
+            )
     for repo, rev, where, files in MODELS:
         target = cfg.asr_models if where == "asr" else cfg.data_dir / "models" / where
         if target.exists() and any(target.iterdir()):

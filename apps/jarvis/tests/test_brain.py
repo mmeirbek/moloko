@@ -92,3 +92,53 @@ def test_today_says_only_what_is_there() -> None:
     assert "ничего не запланировано" in today_summary([], {}, now)
     said = today_summary([Alarm("2026-12-19T08:30", "зарядка"), Alarm("2026-12-20T07:00")], {}, now)
     assert said == "Сегодня: в 08:30 зарядка."
+
+
+def _brain(monkeypatch, order: str, local, cloud):
+    import dataclasses
+    from datetime import datetime
+
+    from jarvis import brain as b
+    from jarvis.config import Config
+
+    brain = b.Brain(dataclasses.replace(Config(), brain=order))
+    calls: list[str] = []
+
+    def fake_local(system, user, as_json):
+        calls.append("local")
+        return local()
+
+    def fake_claude(cfg, system, user, schema=None):
+        calls.append("claude")
+        return cloud()
+
+    monkeypatch.setattr(brain, "_chat", fake_local)
+    monkeypatch.setattr(b.claude, "chat", fake_claude)
+    return brain, calls, datetime(2026, 12, 19, 12, 0)
+
+
+def test_local_brain_answers_first(monkeypatch):
+    brain, calls, now = _brain(monkeypatch, "local", lambda: '{"say": "С Mac"}', lambda: None)
+    assert brain.decide("как дела", "", "", now).say == "С Mac"
+    assert calls == ["local"]
+
+
+def test_sleeping_mac_falls_back_to_claude(monkeypatch):
+    import httpx
+
+    def asleep():
+        raise httpx.ConnectTimeout("mac is asleep")
+
+    brain, calls, now = _brain(monkeypatch, "local", asleep, lambda: {"say": "С Claude"})
+    assert brain.decide("как дела", "", "", now).say == "С Claude"
+    assert calls == ["local", "claude"]
+
+
+def test_no_brain_says_so(monkeypatch):
+    import httpx
+
+    def asleep():
+        raise httpx.ConnectError("down")
+
+    brain, _, now = _brain(monkeypatch, "claude", asleep, lambda: None)
+    assert "не отвечают" in brain.decide("как дела", "", "", now).say

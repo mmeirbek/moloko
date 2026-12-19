@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from typing import Literal
 
 import httpx2
@@ -36,6 +37,7 @@ def runs_app_tools(kind: str) -> bool:
 
 
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "host.docker.internal", "ollama")
+_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
 def on_this_network(base_url: str) -> bool:
@@ -44,14 +46,14 @@ def on_this_network(base_url: str) -> bool:
     from urllib.parse import urlparse
 
     host = (urlparse(base_url).hostname or "").lower()
-    if host in _LOCAL_HOSTS or host.endswith(".local"):
+    if host in _LOCAL_HOSTS or host.endswith((".local", ".ts.net")):
         return True
     try:
-        import ipaddress
-
-        return ipaddress.ip_address(host).is_private
+        address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    # 100.64.0.0/10 is where Tailscale puts the owner's other devices (a Mac serving a model).
+    return address.is_private or address in _TAILSCALE
 
 
 def is_paid(kind: str, base_url: str | None, model: str | None = None) -> bool:
