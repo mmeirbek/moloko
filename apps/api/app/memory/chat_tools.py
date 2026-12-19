@@ -142,15 +142,13 @@ SPECS: dict[str, ToolSpec] = {
 }
 
 
-def instruction(writes: bool) -> str:
-    return (
-        INSTRUCTION_SEARCH
-        + (INSTRUCTION_WRITE if writes else "")
-        + "\n\n"
-        + planner_tools.INSTRUCTION
-        + "\n\n"
-        + chat_artifacts.INSTRUCTION
-    )
+def instruction(writes: bool, lean: bool = False) -> str:
+    """``lean``: the memory tools only (a model on the owner's hardware: every 1,000 prompt
+    tokens cost it ~7 s, and the planner and artifacts need a stronger model anyway)."""
+    memory = INSTRUCTION_SEARCH + (INSTRUCTION_WRITE if writes else "")
+    if lean:
+        return memory
+    return memory + "\n\n" + planner_tools.INSTRUCTION + "\n\n" + chat_artifacts.INSTRUCTION
 
 
 async def writes_allowed(db: AsyncSession, settings: Settings, conv: Conversation) -> bool:
@@ -196,6 +194,7 @@ class ChatMemory:
     writes_offered: bool
     message_id: uuid.UUID | None = None  # the answer (None until saved: Telegram)
     github: bool = False  # GitHub read tools ride along (services/chat_github.py)
+    lean: bool = False  # the memory tools only (``instruction``)
     writes: int = 0
     ops: list[dict[str, Any]] = field(default_factory=list)  # → messages.memory_used.ops
     op_ids: list[uuid.UUID] = field(default_factory=list)  # memory_ops rows
@@ -207,6 +206,8 @@ class ChatMemory:
         from app.services import chat_github
 
         memory = (SPECS[SEARCH],) if not self.writes_offered else tuple(SPECS.values())
+        if self.lean:
+            return memory
         github = chat_github.SPECS if self.github else ()
         return memory + planner_tools.SPECS + chat_artifacts.SPECS + github
 
