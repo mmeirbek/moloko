@@ -114,7 +114,8 @@ function TaskRow({ task, now }: { task: TaskOut; now: Date }) {
   );
 }
 
-export function TasksView() {
+/** /tasks: the one list of all tasks (the agents page links here, `?agent=<id>` for one agent's). */
+export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) {
   const t = useTranslations("tasks");
   const tc = useTranslations("common");
   const toMessage = useErrorMessage();
@@ -122,10 +123,13 @@ export function TasksView() {
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim());
   const [creating, setCreating] = useState(false);
+  const [agentId, setAgentId] = useState(initialAgent);
+  const agents = useQuery({ queryKey: agentKeys.all, queryFn: ({ signal }) => listAgents(signal) });
+  const shown = (agents.data ?? []).filter((a) => !a.archived_at);
   const now = useNow({ updateInterval: 60_000 }); // "5 minutes ago" stays true
   const tasks = useInfiniteQuery({
-    queryKey: taskKeys.list(filter, query),
-    queryFn: ({ pageParam, signal }) => listTasks(filter, query, pageParam, signal),
+    queryKey: taskKeys.list(filter, query, agentId),
+    queryFn: ({ pageParam, signal }) => listTasks(filter, query, pageParam, signal, agentId),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     placeholderData: keepPreviousData, // no blank list while the next filter or search loads
@@ -163,16 +167,33 @@ export function TasksView() {
         )}
       </div>
       {creating && <NewTaskForm onDone={() => setCreating(false)} />}
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          aria-label={t("search")}
-          placeholder={t("search")}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="pl-12"
-        />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <select
+          aria-label={t("agent")}
+          value={agentId}
+          onChange={(e) => setAgentId(e.target.value)}
+          className="h-11 shrink-0 bg-background px-2 text-base md:text-sm card-frame"
+          data-testid="tasks-agent"
+        >
+          <option value="">{t("allAgents")}</option>
+          {shown.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+          {agentId && agents.data && !shown.some((a) => a.id === agentId) && <option value={agentId}>{t("otherAgent")}</option>}
+        </select>
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label={t("search")}
+            placeholder={t("search")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-12"
+          />
+        </div>
       </div>
       {tasks.isError && !tasks.data ? (
         <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
@@ -196,8 +217,8 @@ export function TasksView() {
           {items?.length === 0 && (
             <li>
               <EmptyState
-                title={query || filter !== "all" ? t("emptyFiltered") : t("empty")}
-                hint={query || filter !== "all" ? undefined : t("emptyHint")}
+                title={query || filter !== "all" || agentId ? t("emptyFiltered") : t("empty")}
+                hint={query || filter !== "all" || agentId ? undefined : t("emptyHint")}
                
               />
             </li>

@@ -10,12 +10,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function TasksPage() {
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
+  const { agent } = await searchParams;
   const t = await getTranslations("pages.tasks");
   return (
     <Page>
       <PageHeader title={t("title")} description={t("description")} />
-      <TasksView />
+      <TasksView agentId={typeof agent === "string" ? agent : ""} />
     </Page>
   );
 }

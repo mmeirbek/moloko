@@ -345,10 +345,11 @@ Coming next: view stats and a learning loop, automatic posting, music.
 ## 🤖 Agents and tasks
 
 **Where:** the sidebar (your work list), *Агенты*, the agents chip at the top; a task opens like a chat.
+All tasks are on one page, *Задачи* (`/tasks`): filter by state, by agent, search, start a new one.
 
 - **Two agents: Claude Code and Codex.** They are there from the start; you do not create or set
   them up. *Агенты* shows one card each: its state and current task, the model (pick any model of
-  its own CLI), *Пауза* / *Продолжить* / *Стоп*, a box to give it a task, its last tasks and what
+  its own CLI), *Пауза* / *Продолжить* / *Стоп*, a box to give it a task, a link to its tasks (*Задачи* filtered to it) and what
   it may do without asking (*Разрешено без вопросов*, each with *Убрать*). A CLI you have not
   signed in to says «Не подключён» with a link to Settings → AI models; a task given to it fails
   and says the same.
