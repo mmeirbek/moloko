@@ -56,6 +56,12 @@ def on_this_network(base_url: str) -> bool:
     return address.is_private or address in _TAILSCALE
 
 
+def on_owners_hardware(kind: str, base_url: str | None) -> bool:
+    """A model the owner serves himself (Ollama on his laptop or Mac): small and slow, so it is
+    asked not to think first and the chat gives it a lean prompt (services/chat.py)."""
+    return kind == "openai" and bool(base_url) and on_this_network(base_url or "")
+
+
 def is_paid(kind: str, base_url: str | None, model: str | None = None) -> bool:
     """A provider billed per token through an API key: Anthropic, and the OpenAI-type
     API unless it is one of the free platforms or a model running on this network. With
@@ -106,14 +112,13 @@ def build_provider(
 
         raise ProviderError("auth_failed", "no API key configured", provider=kind)
     if kind == "openai":
-        # A model on the owner's own hardware is small and slow: thinking first would cost him
-        # 10-15 s before every answer (gemma4:12b on his Mac), so it is asked not to.
+        # Thinking first would cost 10-15 s before every answer of gemma4:12b on the Mac.
         return OpenAIProvider(
             api_key,
             base_url=base_url,
             timeout=timeout,
             http_client=http_client,
-            thinking=not (base_url and on_this_network(base_url)),
+            thinking=not on_owners_hardware(kind, base_url),
         )
     if kind == "anthropic":
         return AnthropicProvider(

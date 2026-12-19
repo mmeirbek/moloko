@@ -516,3 +516,35 @@ async def test_search_finds_events_in_their_time(app_factory: AppFactory, model:
             app, client, chat, ask + directive("memory_search", query="Kaspi", since="2026-12-01")
         )
         assert tool_results(model.chat[-1]) == ["Nothing found in memory."]
+
+
+async def test_a_model_on_the_owners_hardware_gets_a_lean_prompt(
+    app_factory: AppFactory, model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """gemma4:12b on the owner's Mac reads ~140 prompt tokens a second: it gets the memory
+    tools only — no planner, artifacts or GitHub tools and no chart instructions."""
+    from app.services import chat as chat_service
+
+    monkeypatch.setattr(chat_service, "on_owners_hardware", lambda kind, base_url: True)
+    app = await app_factory(**TOOLS)
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        await say(app, client, chat, "hello")
+    (req,) = model.chat
+    assert [t.name for t in req.tools] == list(chat_tools.SPECS)
+    system = req.system or ""
+    assert "memory_remember" in system
+    assert planner_tools.INSTRUCTION not in system
+    assert chat_artifacts.INSTRUCTION not in system
+
+
+def test_which_models_are_on_the_owners_hardware() -> None:
+    from app.providers.registry import on_owners_hardware
+
+    assert on_owners_hardware("openai", "http://100.77.167.2:11434/v1")  # the Mac
+    assert on_owners_hardware("openai", "http://172.25.0.1:11434/v1")  # this laptop
+    assert not on_owners_hardware("openai", None)  # the OpenAI API
+    assert not on_owners_hardware("openai", "https://openrouter.ai/api/v1")
+    assert not on_owners_hardware("anthropic", "http://localhost:8080")

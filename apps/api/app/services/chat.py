@@ -26,6 +26,7 @@ from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
 from app.providers.base import ChatMessage, ChatRequest, ImagePart, RemoteTools
 from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
+from app.providers.registry import on_owners_hardware
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
@@ -88,13 +89,15 @@ async def chat_system_prompt(
     cite: bool = False,
     github: str = "",
     rich: bool = False,
+    lean: bool = False,
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
     the agents, when to use the memory tools (``no_tools_note``: that this answer has none),
     what it can do on GitHub (``github``:
     services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
-    system prompt), ``rich``: how the web chat draws answers (charts). History and
-    attachments stay in the messages, fenced as data."""
+    system prompt), ``rich``: how the web chat draws answers (charts), ``lean``: the memory
+    tools only (a model on the owner's hardware). History and attachments stay in the
+    messages, fenced as data."""
     from app.models.persona import Persona
     from app.personas.service import ensure_personas, persona_instruction
 
@@ -107,7 +110,7 @@ async def chat_system_prompt(
         role,
         await owner_address_instruction(db, user_id),
         HANDOFF_INSTRUCTION if hand_off else "",
-        chat_tools.instruction(memory_tools == "write")
+        chat_tools.instruction(memory_tools == "write", lean)
         if memory_tools
         else chat_tools.INSTRUCTION_NONE
         if no_tools_note
@@ -136,6 +139,7 @@ async def chat_prompt(
     cite: bool = False,
     github: str = "",
     rich: bool = False,
+    lean: bool = False,
 ) -> prompt.BuiltPrompt:
     """The prompt of a chat answer, the same for the web chat, Telegram and the IDE: the
     instructions (system), and the clock with what moloko knows (fenced data), which opens
@@ -173,6 +177,7 @@ async def chat_prompt(
                 cite=cite and bool(owner.facts or sources),
                 github=github,
                 rich=rich,
+                lean=lean,
             ),
             now=now_local,
             owner=owner.text,
@@ -850,13 +855,20 @@ class ChatService:
             target.provider_kind,
             mcp=streams.redis is not None,
         )
-        github = await chat_github.for_answer(
-            self.db,
-            self.settings,
-            user_id,
-            target.provider_kind,
-            tool_loop=tools is not None,
-            hand_off=hand_off,
+        # A model the owner serves himself reads ~140 prompt tokens a second: memory tools
+        # only, no GitHub, no charts (each 1,000 tokens left out saves him ~7 s an answer).
+        lean = on_owners_hardware(target.provider_kind, target.base_url)
+        github = (
+            chat_github.ChatGitHub()
+            if lean
+            else await chat_github.for_answer(
+                self.db,
+                self.settings,
+                user_id,
+                target.provider_kind,
+                tool_loop=tools is not None,
+                hand_off=hand_off,
+            )
         )
         now = datetime.now(UTC)
         built = await chat_prompt(
@@ -873,7 +885,8 @@ class ChatService:
             message=content,
             cite=cite,
             github=github.instruction,
-            rich=cite and self.settings.chat_rich_answers,
+            rich=cite and self.settings.chat_rich_answers and not lean,
+            lean=lean,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,
@@ -913,6 +926,7 @@ class ChatService:
                 writes_offered=tools == "write",
                 message_id=assistant_msg.id,
                 github=github.tools,
+                lean=lean,
             )
             if tools
             else None

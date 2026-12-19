@@ -29,11 +29,10 @@ SPECS: tuple[ToolSpec, ...] = tuple(
 NAMES = frozenset(tools.NAMES)
 
 INSTRUCTION = (
-    "Artifacts: when the owner asks for a page, chart, dashboard, report, small app or "
-    "document — or one would show the answer much better than text — make it with "
-    "artifact_create; it appears under your answer and the owner opens it in moloko. When "
-    "they ask to change one, call artifact_list / artifact_read, then artifact_update with "
-    "the full new content. Say in a sentence what you made; don't repeat its content."
+    "Artifacts: for a page, chart, dashboard, report, small app or document the owner asks "
+    "for (or that shows the answer much better than text), call artifact_create. To change "
+    "one: artifact_list / artifact_read, then artifact_update with the full new content. Say "
+    "in a sentence what you made; don't repeat it."
 )
 
 
