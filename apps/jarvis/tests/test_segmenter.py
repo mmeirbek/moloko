@@ -26,8 +26,16 @@ def test_silence_and_clicks_are_not_phrases() -> None:
     assert feed(seg, frames(3, 0.001) + click + frames(2, 0.001)) == []
 
 
-def test_a_long_monologue_is_cut_at_fifteen_seconds() -> None:
+def test_a_long_monologue_is_cut_at_eight_seconds() -> None:
     seg = Segmenter()
-    out = feed(seg, frames(1, 0.001) + frames(20, 0.1))
+    out = feed(seg, frames(1, 0.001) + frames(12, 0.1))
     assert len(out) == 1
-    assert len(out[0]) >= 15 * RATE
+    assert len(out[0]) >= 8 * RATE
+
+
+def test_a_phrase_over_a_noisy_room_ends_when_the_voice_stops() -> None:
+    """A TV or chatter keeps the room loud; the floor rises to it, so the phrase still ends."""
+    seg = Segmenter()
+    out = feed(seg, frames(30, 0.03) + frames(1.5, 0.3) + frames(3, 0.03))
+    assert out, "the phrase never ended"
+    assert len(out[-1]) < 4 * RATE

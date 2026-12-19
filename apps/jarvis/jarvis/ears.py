@@ -20,12 +20,16 @@ FRAME = 480  # 30 ms
 START_FRAMES = 4  # 120 ms of voice starts a phrase
 END_FRAMES = 25  # 750 ms of quiet ends it
 PREROLL = 10  # keep 300 ms before the start
-MAX_SECONDS = 15
+MAX_SECONDS = 8
 MIN_SECONDS = 0.35
 
 
 class Segmenter:
-    """Energy VAD with an adaptive noise floor. ``push`` a frame; get a phrase or None."""
+    """Energy VAD with an adaptive noise floor. ``push`` a frame; get a phrase or None.
+
+    The floor follows the quiet dips of the room: it drops at once to a quieter frame and creeps
+    up (doubling in about 10 s) while it stays loud, so a TV or chatter in the room raises it
+    and phrases still end."""
 
     def __init__(self) -> None:
         self.floor = 0.003
@@ -44,8 +48,8 @@ class Segmenter:
     def push(self, frame: np.ndarray) -> np.ndarray | None:
         rms = float(np.sqrt(np.mean(frame * frame)) + 1e-9)
         loud = rms > max(self.floor * 3.0, 0.006)
+        self.floor = 0.9 * self.floor + 0.1 * rms if rms < self.floor else self.floor * 1.002
         if not self.active:
-            self.floor = 0.995 * self.floor + 0.005 * rms if not loud else self.floor
             self.pre.append(frame)
             self.voiced = self.voiced + 1 if loud else 0
             if self.voiced >= START_FRAMES:
@@ -90,7 +94,9 @@ class Ears:
 
     def _listen(self) -> None:
         proc = subprocess.Popen(
-            ["pw-record", "--rate", str(RATE), "--channels", "1", "--format", "s16", "-"],
+            # --raw: to stdout pw-record otherwise writes a Sun AU stream (a header and
+            # big-endian samples), which reads as loud noise.
+            ["pw-record", "--raw", "--rate", str(RATE), "--channels", "1", "--format", "s16", "-"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
         )

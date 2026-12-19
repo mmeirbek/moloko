@@ -1,23 +1,33 @@
-"""The wake word: GigaAM writes "Джарвис" in several ways; anything after it is the command."""
+"""The wake word: GigaAM writes "Джарвис" in many ways (Дарвис, Жарвис, Джеррис…), so any word
+close enough to it counts; anything after it is the command."""
 
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
-_WAKE = re.compile(
-    r"(?:^|[\s,.!?])(?:эй[,\s]+)?(?:джарвис|джервис|жарвис|джарвиз|джарви|jarvis|чарвис)"
-    r"(?:[,.!?:\s]+|$)",
-    re.IGNORECASE,
-)
+_WORD = re.compile(r"[a-zа-яё]+", re.IGNORECASE)
+# The name's own sound at the end (с or з, maybe with a case ending): keeps out «Дарвин», «джарв».
+_ENDING = re.compile(r"[сзs](?:а|у|ом|е)?$")
+_KNOWN = {"джеррис", "jarvis"}
 _STOP = re.compile(r"^(?:стоп|хватит|замолчи|тихо|отмена|stop)[.!]*$", re.IGNORECASE)
+
+
+def _is_name(word: str) -> bool:
+    word = word.lower()
+    if word in _KNOWN:
+        return True
+    if not 5 <= len(word) <= 9 or not _ENDING.search(word):
+        return False
+    return SequenceMatcher(None, word, "джарвис").ratio() >= 0.75
 
 
 def find_command(text: str) -> str | None:
     """None when the wake word is not in ``text``; else what follows it ("" = just the name)."""
-    match = _WAKE.search(text)
-    if match is None:
-        return None
-    return text[match.end() :].strip(" ,.!?")
+    for match in _WORD.finditer(text):
+        if _is_name(match.group()):
+            return text[match.end() :].strip(" ,.!?:")
+    return None
 
 
 def is_stop(text: str) -> bool:
