@@ -43,11 +43,11 @@ test("tools: every action is approved once, runs in the sandbox, is visible and 
 
   await page.goto(taskHref!);
   await expect(page.getByText("Готово").first()).toBeVisible({ timeout: 60_000 });
-  // The agent's steps, folded once done («2 шага»): a tap opens them; each line has its box —
-  // IN the command, OUT what it printed.
+  // The agent's steps, folded once done («2 шага»): a tap opens them; a command is a small
+  // terminal — `$ command`, then what it printed.
   await page.getByTestId("steps-fold").first().click();
   const call = page.getByTestId("step-tool").filter({ hasText: "Скрипт python" }); // what it is for, not the command
-  const box = call.getByTestId("step-box");
+  const box = call.getByTestId("terminal-box");
   await expect(box).toContainText("python hello.py"); // the command itself
   await expect(box).toContainText("hi from sandbox");
   await expect(page.getByTestId("file-browser").getByText("hello.py")).toBeVisible();
