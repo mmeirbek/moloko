@@ -28,6 +28,9 @@ class Config:
     moloko_url: str = os.environ.get("MOLOKO_URL", "http://127.0.0.1:8080")
     moloko_token: str = os.environ.get("MOLOKO_TOKEN", "")
     chat_model: str = os.environ.get("JARVIS_CHAT_MODEL", "haiku")
+    # Who answers first: "claude" (fast, online) or "local" (Ollama at JARVIS_OLLAMA_URL,
+    # e.g. the Mac over Tailscale). The other one answers when the first does not.
+    brain: str = os.environ.get("JARVIS_BRAIN", "claude")
     claude_bin: str = os.environ.get("JARVIS_CLAUDE", str(Path.home() / ".local/bin/claude"))
     desktop_mcp: Path = _path("JARVIS_DESKTOP_MCP", DATA / "desktop-mcp.json")
     speaker_model: Path = _path(
@@ -44,6 +47,10 @@ class Config:
     city: str = os.environ.get("JARVIS_CITY", "")  # for the weather
     owner_name: str = os.environ.get("JARVIS_OWNER_NAME", "")
     extra: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def brain_order(self) -> tuple[str, str]:
+        return ("local", "claude") if self.brain == "local" else ("claude", "local")
 
     @property
     def state_dir(self) -> Path:

@@ -141,17 +141,42 @@ def parse_decision(content: str) -> Decision:
     return Decision(str(data.get("say") or "").strip(), _action(data.get("action")))
 
 
+def _json_or_text(text: str) -> object:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
 class Brain:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
-        self.http = httpx.Client(timeout=120)
+        # A sleeping Mac must not hold up an answer: give up on connecting fast.
+        self.http = httpx.Client(timeout=httpx.Timeout(60, connect=3))
+
+    def _ask(self, system: str, user: str, schema: dict[str, object] | None) -> object:
+        """The first brain in cfg.brain order that answers; None if none did."""
+        for name in self.cfg.brain_order:
+            if name == "claude":
+                reply = claude.chat(self.cfg, system, user, schema)
+                if reply is not None:
+                    return reply
+                continue
+            try:
+                text = self._chat(system, user, as_json=schema is not None)
+            except httpx.HTTPError as exc:
+                log.warning("local model unavailable: %s", type(exc).__name__)
+                continue
+            return text if schema is None else _json_or_text(text)
+        return None
 
     def _chat(self, system: str, user: str, as_json: bool) -> str:
         body: dict[str, object] = {
             "model": self.cfg.local_model,
             "stream": False,
             "think": False,
-            "keep_alive": "30m",
+            # Loading takes seconds: a model that is Jarvis's main brain stays loaded.
+            "keep_alive": -1 if self.cfg.brain == "local" else "30m",
             "options": {"temperature": 0.7, "num_predict": 160},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
@@ -165,14 +190,12 @@ class Brain:
         # What never changes goes first (persona, rules, who the owner is): Ollama reuses it.
         system = f"{ROUTER}\n\n<data>\n{about}\n</data>"
         user = f"{_now_line(now)}\n<data>\n{live}\n</data>\nКоманда владельца: {command}"
-        quick = claude.chat(self.cfg, system, user, DECISION_SCHEMA)
-        if isinstance(quick, dict):
-            return parse_decision(json.dumps(quick, ensure_ascii=False))
-        try:  # Claude is unreachable: the local model, slow but offline
-            return parse_decision(self._chat(system, user, as_json=True))
-        except httpx.HTTPError as exc:
-            log.warning("local model unavailable: %s", exc)
-            return Decision("Мой локальный мозг сейчас недоступен: Ollama не отвечает.")
+        reply = self._ask(system, user, DECISION_SCHEMA)
+        if reply is None:
+            return Decision("Не могу думать: ни Claude, ни локальная модель не отвечают.")
+        if isinstance(reply, dict):
+            return parse_decision(json.dumps(reply, ensure_ascii=False))
+        return parse_decision(str(reply))
 
     def compose(
         self, event: str, about: str, live: str, said_before: list[str], now: datetime
@@ -186,13 +209,10 @@ class Brain:
         )
         facts = f"{_now_line(now)}\n{about}\n{live}"
         for attempt in range(2):
-            reply = claude.chat(self.cfg, system, user)
-            if not isinstance(reply, str):
-                try:  # Claude is unreachable: the local model, slow but offline
-                    reply = self._chat(system, user, as_json=False).strip()
-                except httpx.HTTPError as exc:
-                    log.warning("local model unavailable: %s", exc)
-                    break
+            answer = self._ask(system, user, None)
+            if not isinstance(answer, str):
+                break
+            reply = answer.strip()
             if not invented_times(reply, facts):
                 return reply
             log.info("a made-up time in attempt %d; asking again", attempt + 1)
