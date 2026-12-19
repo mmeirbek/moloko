@@ -87,7 +87,7 @@ export function Notifier() {
       {toasts.map((toast) => (
         <div
           key={toast.key}
-          className="pointer-events-auto flex items-start gap-3 bg-card p-3 pixel-frame"
+          className="pointer-events-auto flex items-start gap-3 rounded-2xl p-3 glass-strong"
           data-toast={toast.kind}
         >
           <Link

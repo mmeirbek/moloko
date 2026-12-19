@@ -7,7 +7,7 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       // min-w-0: a card never widens its grid/flex parent (long names wrap or truncate inside it).
-      className={cn("min-w-0 bg-card text-card-foreground pixel-frame", className)}
+      className={cn("min-w-0 rounded-2xl bg-surface text-card-foreground pixel-frame", className)}
       {...props}
     />
   );

@@ -9,7 +9,7 @@ import "./globals.css";
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="ru">
-      <body style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, sans-serif", background: "#faf9f7", color: "#1c1b19" }}>
+      <body style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, sans-serif", background: "#f2f2f5", color: "#1c1c1e" }}>
         <title>moloko — ошибка</title>
         <div style={{ maxWidth: 360, padding: 16, textAlign: "center", display: "flex", flexDirection: "column", gap: 12 }}>
           <h1 style={{ fontSize: 18, fontWeight: 600 }}>moloko не смог открыть страницу</h1>
@@ -20,7 +20,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
             </button>
             {/* A full load, not a client navigation: the app around this page is broken. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/chat" style={{ minHeight: 44, padding: "0 16px", borderRadius: 8, background: "#1c1b19", color: "white", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+            <a href="/chat" style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, background: "#1c1c1e", color: "white", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
               Открыть чат
             </a>
           </div>

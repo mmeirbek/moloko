@@ -28,8 +28,8 @@ export const viewport: Viewport = {
   // Lets the safe-area insets (iPhone home indicator) reach CSS: the tab bar pads itself with them.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf9f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#141414" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0e" },
   ],
 };
 
