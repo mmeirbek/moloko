@@ -76,7 +76,7 @@ export function AgentBudget({ agentId, busy }: { agentId: string; busy: boolean 
           {other ? (
             <>
               {t("countsAgainst")}{" "}
-              <Link href={`/office/agents/${b.budget_agent_id}`} className="underline underline-offset-2">
+              <Link href={`/agents/${b.budget_agent_id}`} className="underline underline-offset-2">
                 {b.budget_agent_name}
               </Link>
               {limit ? ` · ${t("percent", { percent })}` : ""}

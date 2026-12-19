@@ -32,7 +32,7 @@ export function LocaleSwitcher({ className, wide = false }: { className?: string
       role="group"
       aria-label={t("language")}
       className={cn(
-        wide ? "grid grid-cols-2 gap-1 border p-1 text-sm" : "inline-flex border p-0.5 text-xs",
+        wide ? "grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm" : "inline-flex rounded-full bg-muted p-0.5 text-xs",
         className,
       )}
     >
@@ -45,10 +45,10 @@ export function LocaleSwitcher({ className, wide = false }: { className?: string
           lang={locale}
           onClick={() => choose(locale)}
           className={cn(
-            "font-medium transition-colors",
-            wide ? "min-h-10 px-2" : "min-h-7 min-w-8 px-2 py-1",
+            "rounded-full font-medium transition-colors",
+            wide ? "min-h-9 px-2" : "min-h-7 min-w-8 px-2 py-1",
             locale === active
-              ? "bg-primary text-primary-foreground"
+              ? "bg-card text-foreground shadow-sm dark:bg-input"
               : "text-muted-foreground hover:text-foreground",
           )}
         >

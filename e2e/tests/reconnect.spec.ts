@@ -7,7 +7,7 @@ type Task = { id: string; status: string };
 
 test("an answer whose stream dropped mid-way arrives in full after the network returns", async ({ page, context, request }) => {
   const errors = watchErrors(page);
-  await page.goto("/office/agents");
+  await page.goto("/agents");
   await page.getByTestId("new-chat-sidebar").click();
   await page.waitForURL(/\/chat\/new$/);
   const input = page.getByPlaceholder("Спросить moloko");

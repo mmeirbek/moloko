@@ -1,0 +1,163 @@
+"""What Jarvis knows: the owner's context from moloko (the source of truth for memory, via the
+IDE API and a personal access token), today's diary and the alarms (small local files: Jarvis is
+a host app, and these are its own working notes, not the owner's memory)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+
+from jarvis.config import Config
+
+log = logging.getLogger("jarvis.memory")
+CONTEXT_TTL = 600
+
+
+class Diary:
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.lock = threading.Lock()
+
+    def _file(self, day: str) -> Path:
+        return self.folder / f"{day}.jsonl"
+
+    def add(self, who: str, text: str, now: datetime | None = None) -> None:
+        now = now or datetime.now()
+        self.folder.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(
+            {"t": now.isoformat(timespec="seconds"), "who": who, "text": text}, ensure_ascii=False
+        )
+        with self.lock, self._file(now.date().isoformat()).open("a") as f:
+            f.write(line + "\n")
+
+    def day(self, day: str) -> list[dict[str, str]]:
+        try:
+            lines = self._file(day).read_text().splitlines()
+        except OSError:
+            return []
+        out = []
+        for line in lines:
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+        return out
+
+    def days(self) -> list[str]:
+        return sorted((p.stem for p in self.folder.glob("*.jsonl")), reverse=True)
+
+    def jarvis_said(self, limit: int = 20) -> list[str]:
+        today = datetime.now().date().isoformat()
+        return [e["text"] for e in self.day(today) if e.get("who") == "jarvis"][-limit:]
+
+
+@dataclass
+class Alarm:
+    at: str
+    label: str = ""
+
+
+class Alarms:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.lock = threading.Lock()
+
+    def _load(self) -> list[Alarm]:
+        try:
+            return [Alarm(**a) for a in json.loads(self.path.read_text())]
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def _save(self, alarms: list[Alarm]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps([a.__dict__ for a in alarms], ensure_ascii=False))
+
+    def add(self, at: str, label: str = "") -> None:
+        with self.lock:
+            alarms = [a for a in self._load() if a.at != at]
+            self._save(sorted([*alarms, Alarm(at, label)], key=lambda a: a.at))
+
+    def upcoming(self) -> list[Alarm]:
+        return self._load()
+
+    def due(self, now: datetime) -> list[Alarm]:
+        """Alarms whose time has come; they are removed (an alarm rings once)."""
+        with self.lock:
+            alarms = self._load()
+            ring = [a for a in alarms if datetime.fromisoformat(a.at) <= now]
+            if ring:
+                self._save([a for a in alarms if a not in ring])
+            return ring
+
+
+class Moloko:
+    """``GET /api/v1/ide/context`` and ``/tasks`` with the owner's token; cached for 10 min.
+    moloko down or no token → Jarvis works without it and says less about the plan."""
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.http = httpx.Client(timeout=10)
+        self._cache: tuple[float, dict[str, object]] | None = None
+
+    def _get(self, path: str) -> object:
+        r = self.http.get(
+            f"{self.cfg.moloko_url}/api/v1/ide{path}",
+            headers={"Authorization": f"Bearer {self.cfg.moloko_token}"},
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def snapshot(self) -> dict[str, object]:
+        if not self.cfg.moloko_token:
+            return {}
+        if self._cache and time.monotonic() - self._cache[0] < CONTEXT_TTL:
+            return self._cache[1]
+        try:
+            data = {"context": self._get("/context"), "tasks": self._get("/tasks")}
+        except (httpx.HTTPError, ValueError) as exc:
+            log.warning("moloko unavailable: %s", exc)
+            return self._cache[1] if self._cache else {}
+        self._cache = (time.monotonic(), data)
+        return data
+
+
+def context_text(
+    snapshot: dict[str, object], alarms: list[Alarm], diary: list[dict[str, str]], window: str = ""
+) -> str:
+    """The DATA block for the model: short, newest first where it matters."""
+    parts: list[str] = []
+    ctx = snapshot.get("context")
+    if isinstance(ctx, dict):
+        if ctx.get("profile"):
+            parts.append(f"Профиль владельца:\n{str(ctx['profile'])[:1500]}")
+        facts = [str(f) for f in ctx.get("facts", [])][:25]
+        if facts:
+            parts.append("Факты и планы:\n" + "\n".join(f"- {f[:200]}" for f in facts))
+    tasks = snapshot.get("tasks")
+    if isinstance(tasks, list) and tasks:
+        lines = [
+            f"- {t.get('title', '')} ({t.get('status', '')})"
+            for t in tasks[:8]
+            if isinstance(t, dict)
+        ]
+        parts.append("Задачи агентов moloko:\n" + "\n".join(lines))
+    if alarms:
+        parts.append("Будильники: " + ", ".join(f"{a.at} {a.label}".strip() for a in alarms))
+    if diary:
+        parts.append(
+            "Сегодня в дневнике:\n"
+            + "\n".join(
+                f"- {e.get('t', '')[11:16]} {e.get('who')}: {e.get('text', '')[:160]}"
+                for e in diary[-10:]
+            )
+        )
+    if window:
+        parts.append(f"Сейчас на экране: {window[:160]}")
+    return "\n\n".join(parts) or "Данных о владельце пока нет."

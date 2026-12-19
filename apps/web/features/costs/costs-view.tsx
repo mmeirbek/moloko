@@ -109,7 +109,7 @@ export function CostsView() {
             rows={(data.by_agent ?? []).map((r) => ({
               key: `${r.agent_id ?? r.source}-${r.name}`,
               name: r.source === "chat" ? t("chat") : r.name,
-              href: r.agent_id && r.source !== "chat" ? `/office/agents/${r.agent_id}` : undefined,
+              href: r.agent_id && r.source !== "chat" ? `/agents/${r.agent_id}` : undefined,
               hint:
                 [
                   r.source === "orchestrator" ? t("orchestrator") : null,

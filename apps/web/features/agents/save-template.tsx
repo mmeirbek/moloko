@@ -15,7 +15,7 @@ import { saveAgentAsTemplate } from "@/lib/api/agents";
 
 /**
  * «Save as template»: the agent's configuration (not its memory or history) becomes an own
- * template in the office palette, next to the built-in ones.
+ * template in «Добавить агента», next to the built-in ones.
  */
 export function SaveTemplateButton({ agent }: { agent: { id: string; name: string } }) {
   const t = useTranslations("agents.saveTemplate");
@@ -51,8 +51,8 @@ export function SaveTemplateButton({ agent }: { agent: { id: string; name: strin
       {saved && (
         <p role="status" className="text-sm text-grass">
           {t("saved", { name: saved })}{" "}
-          <Link href="/office/agents" className="underline underline-offset-2">
-            {t("openOffice")}
+          <Link href="/agents" className="underline underline-offset-2">
+            {t("openAgents")}
           </Link>
         </p>
       )}

@@ -144,7 +144,7 @@ export function PixelCow({
   );
 }
 
-/** The office cow walking in place — used for loading screens. */
+/** The cow walking in place — used for loading screens. */
 export function WalkingCow({ size = 72, className }: { size?: number; className?: string }) {
   const [frame, setFrame] = useState(0);
   useEffect(() => {

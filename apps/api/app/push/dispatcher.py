@@ -130,7 +130,7 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
             "budget",
             f"budget:{payload.get('month')}:{agent_id}:{percent}",
             f"${payload.get('spent_usd')} / ${payload.get('limit_usd')}",
-            f"/office/agents/{agent_id}",
+            f"/agents/{agent_id}",
             percent,
             title="agentBudget",
             name=str(payload.get("agent_name", ""))[:100],

@@ -59,9 +59,9 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
     "/tasks",
     `/tasks/${started.task.id}`,
     "/approvals",
-    "/office/agents",
-    `/office/agents/${agent.id}`,
-    "/office/agents/new",
+    "/agents",
+    `/agents/${agent.id}`,
+    "/agents/new",
     "/schedules",
     "/search",
     "/settings",
@@ -97,7 +97,13 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await expect(menu).not.toBeVisible();
   const nav = page.getByRole("navigation", { name: "Основная навигация" }).last();
   await expectTappable(page.getByTestId("work-tab"));
-  await expectTappable(nav.getByRole("link", { name: "Офис агентов" }));
+  await expectTappable(nav.getByRole("link", { name: "Агенты" }));
+  // The agents chip sits in the top bar; its panel is a sheet that closes with its own button.
+  await expectTappable(page.getByTestId("agents-chip"));
+  await page.getByTestId("agents-chip").click();
+  await expectTappable(page.getByTestId("agents-panel-close"));
+  await page.getByTestId("agents-panel-close").click();
+  await expect(page.getByTestId("agents-panel")).not.toBeVisible();
 
   // «Работа» closes with its own button.
   await page.getByTestId("work-tab").click();

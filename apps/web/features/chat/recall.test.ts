@@ -18,7 +18,7 @@ describe("recalled sources", () => {
   it("open tasks, agents' memory and shared memory", () => {
     expect(recallHref({ ...base, type: "task", id: "t1" })).toBe("/tasks/t1");
     expect(recallKind({ ...base, type: "task", id: "t1" })).toBe("task");
-    expect(recallHref({ ...base, agent_id: "ag" })).toBe("/office/agents/ag");
+    expect(recallHref({ ...base, agent_id: "ag" })).toBe("/agents/ag");
     expect(recallHref(base)).toBe("/settings/memory");
     expect(recallKind(base)).toBe("memory");
     expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/settings/memory#episodes");
@@ -27,7 +27,7 @@ describe("recalled sources", () => {
 
   it("have no link when there is nowhere to go", () => {
     expect(recallHref({ ...base, type: "agent_message", id: "x" })).toBeNull();
-    expect(recallHref({ ...base, type: "agent_message", id: "x", agent_id: "ag" })).toBe("/office/agents/ag");
+    expect(recallHref({ ...base, type: "agent_message", id: "x", agent_id: "ag" })).toBe("/agents/ag");
     expect(recallKind({ ...base, type: "file", id: "f" })).toBe("other");
   });
 });

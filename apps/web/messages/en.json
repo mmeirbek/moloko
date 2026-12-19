@@ -11,8 +11,7 @@
   "nav": {
     "label": "Main navigation",
     "chat": "Chat",
-    "agentOffice": "Agent Office",
-    "agentOfficeShort": "Office",
+    "agents": "Agents",
     "tasks": "Tasks",
     "schedules": "Schedule",
     "integrations": "Integrations",
@@ -25,7 +24,6 @@
     "pendingCount": "waiting for you: {count}",
     "groups": {
       "work": "Work",
-      "office": "Office",
       "system": "System"
     },
     "hints": {
@@ -34,7 +32,7 @@
       "schedules": "Tasks the agents do on their own, on a schedule",
       "approvals": "Agent actions waiting for your yes",
       "search": "Find things in agent memory and files",
-      "agentOffice": "Your permanent agents at their desks",
+      "agents": "Your permanent agents and what they are doing",
       "integrations": "GitHub, MCP servers and agent tools",
       "settings": "AI providers, integrations, theme and language, backups",
       "chess": "Your lichess and chess.com games, analysed by the engine",
@@ -50,7 +48,6 @@
     "expand": "Unfold the sidebar",
     "chess": "Chess",
     "videos": "Videos",
-    "officeShort": "Office",
     "artifacts": "Artifacts"
   },
   "auth": {
@@ -153,8 +150,8 @@
     "invalid_profile_text": "No line breaks or control characters, please.",
     "profile_text_too_long": "That is too long.",
     "agent_not_restorable": "This agent cannot be brought back.",
-    "agent_not_archived": "The agent is already in the office.",
-    "agent_name_taken": "An agent with this name is already in the office.",
+    "agent_not_archived": "The agent is already in the team.",
+    "agent_name_taken": "Another agent already has this name.",
     "invalid_contacts": "“Who it may talk to” can only list your own agents (not the Orchestrator).",
     "agent_budget_exceeded": "The agent's monthly budget is used up. Raise it on the agent's page (\"Monthly budget, $\").",
     "template_name_taken": "You already have a template with this name. Choose another one.",
@@ -259,7 +256,7 @@
       "label": "Style",
       "classic": {
         "name": "Classic",
-        "hint": "Calm warm white and graphite"
+        "hint": "Calm white and graphite, with glass"
       },
       "neon": {
         "name": "Neon",
@@ -289,9 +286,9 @@
       "title": "Chat",
       "description": "Conversations with AI models, with streaming and history."
     },
-    "agentOffice": {
-      "title": "Agent Office",
-      "description": "Your persistent autonomous agents at their desks."
+    "agents": {
+      "title": "Agents",
+      "description": "Your permanent agents. The chip at the top shows who is working right now."
     },
     "tasks": {
       "title": "Tasks",
@@ -874,7 +871,7 @@
         "memory_save": "Remembers: {title}",
         "agent_ask": "Asks the agent {agent}",
         "agent_tell": "Messages the agent {agent}",
-        "agents_list": "Looks who is in the office",
+        "agents_list": "Looks who is in the team",
         "other": "Tool “{tool}”",
         "github_checkout": "Downloads {repo} into the work folder",
         "github_commit_files": "Saves the changes in {repo} ({branch})",
@@ -941,7 +938,7 @@
         "memory_save": "Remembered: {title}",
         "agent_ask": "Asked the agent {agent}",
         "agent_tell": "Wrote to the agent {agent}",
-        "agents_list": "Looked at who is in the office",
+        "agents_list": "Looked at who is in the team",
         "other": "Used the tool «{tool}»",
         "cmd_tests": "Tests",
         "cmd_browserTests": "Browser tests",
@@ -1182,7 +1179,7 @@
         "work_read": "Work history",
         "agent_ask": "Agent",
         "agent_tell": "Agent",
-        "agents_list": "Office",
+        "agents_list": "Team",
         "other": "Tool",
         "view_image": "Picture"
       },
@@ -1228,9 +1225,9 @@
       "newDescription": "A persistent agent: its own model, instructions, autonomy level and memory.",
       "profile": "Profile",
       "animal": "Animal",
-      "animalHint": "The agent's face and its character in the office. «Random» takes a species the office has fewest of.",
+      "animalHint": "The agent's face. «Random» takes a species the team has fewest of.",
       "description": "Description",
-      "descriptionHint": "In a few words: what this agent does. Shown in the office and the list.",
+      "descriptionHint": "In a few words: what this agent does. Shown in the list.",
       "specialization": "Specialization",
       "specializationHint": "For example: development, research, finance.",
       "modelHint": "If empty, the agent uses the default model from Settings.",
@@ -1330,28 +1327,27 @@
       "noTasks": "This agent has had no tasks yet.",
       "delete": "Delete",
       "deleteBusy": "Stop the agent first.",
-      "deleteConfirm": "Delete the agent \"{name}\"? It leaves the office and the lists. Its task history and memory are kept.",
+      "deleteConfirm": "Delete the agent \"{name}\"? It leaves the lists. Its task history and memory are kept.",
       "subagentReadOnly": "A temporary subagent from older runs (before 2 November 2026) — it cannot be changed.",
       "subagentNoMemory": "Subagents have no memory of their own: the Orchestrator passes them their context.",
       "archived": "This agent was deleted. Its task history is kept.",
       "dangerTitle": "Delete this agent",
-      "dangerHint": "The agent leaves the office. Its task history and memory are kept.",
+      "dangerHint": "The agent leaves the lists. Its task history and memory are kept.",
       "moreTasks": "Show more tasks"
     },
     "templates": {
-      "title": "Add to the office",
-      "hint": "Drag a card onto the office map or press its button. The agent rests until it gets a task.",
+      "title": "Add an agent",
+      "hint": "Press a card's button. The agent rests until it gets a task.",
       "add": "Add",
       "close": "Close",
-      "removed": "Removed from the office — can come back",
+      "removed": "Removed — can come back",
       "restore": "Bring back",
-      "dragHint": "Drag onto the office map",
       "own": "yours",
       "ownHint": "Your template: the settings of a saved agent.",
       "delete": "Delete",
       "deleteLabel": "Delete template \"{name}\"",
       "deleteConfirm": "Delete template \"{name}\"?",
-      "deleteHint": "Agents already made from it stay in the office.",
+      "deleteHint": "Agents already made from it stay.",
       "own_new": "Your own agent"
     },
     "confirmStop": "Stop {name} and cancel its task?",
@@ -1372,8 +1368,8 @@
       "description": "The template keeps the agent's settings: model, instructions, autonomy, tools, limits and budget. Memory and task history are not included.",
       "name": "Template name",
       "save": "Save",
-      "saved": "Template \"{name}\" saved — it is in the \"Add to office\" palette.",
-      "openOffice": "Open the office"
+      "saved": "Template \"{name}\" saved — it is in \"Add an agent\".",
+      "openAgents": "Open the agents"
     },
     "budget": {
       "title": "Monthly budget",
@@ -1464,7 +1460,7 @@
     },
     "fullAccessAll": {
       "title": "Full access for all agents",
-      "body": "Every agent of the office does everything itself, without approvals: commands, files, GitHub, the internet. New agents — yours and the ones the Orchestrator creates — get full access right away. Everything is logged.",
+      "body": "Every agent does everything itself, without approvals: commands, files, GitHub, the internet. New agents — yours and the ones the Orchestrator creates — get full access right away. Everything is logged.",
       "exceptions": "An exception for one agent is on its page under «Tools»: «block» or «always ask» for a tool.",
       "off": "Off: agents ask for permission according to their autonomy level.",
       "onSince": "On since {date}. Agents no longer ask for permission.",
@@ -1476,61 +1472,42 @@
       "pending": "Actions already waiting for approval stay in their tasks — approve them once."
     }
   },
-  "office": {
-    "canvasLabel": "Pixel office with {count} agents",
-    "list": "Agents in the office",
-    "failed": "The office art did not load. The list below shows the same state.",
-    "emptyAgents": "No one at the desks yet. Hire an agent: it comes to the office and waits for a task.",
-    "hud": {
-      "step": "step {step}",
-      "approval": "needs approval"
+  "agentActivity": {
+    "chip": {
+      "running": "{count} working",
+      "waiting": "{count, plural, one {# needs you} other {# need you}}",
+      "failed": "{count, plural, one {# failed} other {# failed}}",
+      "idle": "Agents are free"
     },
-    "inspector": {
-      "label": "Agent {name}",
-      "close": "Close",
-      "task": "Task",
-      "model": "Model",
-      "defaultModel": "Default model",
-      "autonomy": "Autonomy",
-      "autonomyLevels": {
-        "supervised": "Supervised",
-        "balanced": "Balanced",
-        "restricted": "Restricted"
-      },
-      "tools": "Tools",
-      "noTools": "none",
-      "viewTask": "View task",
-      "logs": "Logs",
-      "settings": "Settings",
-      "giveTask": "Give a task",
-      "giveTaskHint": "The agent is waiting for work. Describe a task and it starts.",
-      "giveTaskPlaceholder": "For example: compare three hosting plans and pick the best",
-      "openTask": "Open the task",
-      "doingNow": "Now: {what}"
-    },
-    "dropHere": "Drop — the agent walks into the office",
+    "close": "Close",
+    "nowTitle": "Working now",
+    "quiet": "Nobody is working right now.",
+    "failedTitle": "Failed recently",
+    "free": "Free",
+    "freePick": "Free — tap to give the task",
+    "needsYou": "{count, plural, one {# thing waits for your answer} other {# things wait for your answer}}",
+    "openApprovals": "Open",
+    "allAgents": "All agents",
+    "allTasks": "All tasks",
+    "untitled": "Untitled",
+    "noAgent": "no agent",
+    "now": "Now: {what}",
+    "waitsFor": "Waits for: {what}",
+    "parts": "{done} of {all} parts",
+    "step": "step {step}",
+    "minutes": "{m} min",
+    "hours": "{h} h {m} min",
+    "lessThanMinute": "<1 min",
     "state": {
       "needsOwner": "needs you",
-      "working": "working",
+      "running": "working",
+      "blocked": "waits for others",
       "paused": "paused",
-      "done": "done, resting",
-      "idle": "free"
-    },
-    "summary": {
-      "agents": "{count, plural, one {# agent} other {# agents}}",
-      "working": "{count} working",
-      "waiting": "{count, plural, one {# needs you} other {# need you}}"
-    },
-    "ownerDesk": "Your desk",
-    "ownerDeskWaiting": "Your desk · {count} waiting",
-    "newAgent": "New agent",
-    "hire": "Hire an agent",
-    "rosterHint": "Drag an agent onto the map to give it a task.",
-    "rosterItemHint": "Tap for settings; drag onto the map for a task",
-    "dropTitle": "What should {name} do?",
-    "dropPlaceholder": "For example: sort the new issues",
-    "dropAssign": "Assign",
-    "dropNoTask": "No task"
+      "queued": "in line",
+      "done": "done",
+      "failed": "failed",
+      "cancelled": "cancelled"
+    }
   },
   "memory": {
     "sharedTitle": "Memory",
@@ -2265,7 +2242,7 @@
     "bottleDone": "Done!",
     "settings": {
       "title": "Mascot",
-      "description": "The moloko pixel cow lives in the office and the interface. These settings are for this device.",
+      "description": "The moloko pixel cow lives in the interface. These settings are for this device.",
       "seasonal": "Seasonal outfits (New Year, Halloween, spring)",
       "sound": "Sounds (\"Moo!\")",
       "hint": "Sound is only turned on here, and only on this device."
@@ -2516,7 +2493,7 @@
     "agent": {
       "title": "Hire a permanent agent",
       "hint": "Researcher, programmer, reviewer or translator — from a ready template.",
-      "action": "To the office"
+      "action": "To the agents"
     }
   },
   "profile": {
@@ -2529,7 +2506,7 @@
   "island": {
     "title": "Island",
     "agents": "Agents",
-    "openOffice": "Open the office",
+    "openAgents": "Open the agents",
     "approvals": "Approvals",
     "noApprovals": "Nothing to approve",
     "working": "{count, plural, one {# agent working} other {# agents working}}",
@@ -2545,7 +2522,7 @@
       "busy": "{name} is busy — you can start when it is free.",
       "sent": "Sent: “{title}”.",
       "open": "Open the task",
-      "pickHint": "Click an agent on the map to give the task to it."
+      "pickHint": "Tap a free agent below to give the task to it."
     }
   },
   "quick": {

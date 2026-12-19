@@ -1,0 +1,33 @@
+import numpy as np
+
+from jarvis.ears import FRAME, RATE, Segmenter
+
+
+def frames(seconds: float, level: float) -> list[np.ndarray]:
+    rng = np.random.default_rng(1)
+    n = int(seconds * RATE / FRAME)
+    return [(rng.standard_normal(FRAME) * level).astype(np.float32) for _ in range(n)]
+
+
+def feed(seg: Segmenter, chunks: list[np.ndarray]) -> list[np.ndarray]:
+    return [p for f in chunks if (p := seg.push(f)) is not None]
+
+
+def test_a_phrase_between_silences_comes_out_once() -> None:
+    seg = Segmenter()
+    out = feed(seg, frames(2, 0.001) + frames(1.5, 0.1) + frames(1, 0.001))
+    assert len(out) == 1
+    assert 1.5 * RATE <= len(out[0]) <= 2.6 * RATE  # + 0.3 s before, 0.75 s after
+
+
+def test_silence_and_clicks_are_not_phrases() -> None:
+    seg = Segmenter()
+    click = frames(0.06, 0.2)
+    assert feed(seg, frames(3, 0.001) + click + frames(2, 0.001)) == []
+
+
+def test_a_long_monologue_is_cut_at_fifteen_seconds() -> None:
+    seg = Segmenter()
+    out = feed(seg, frames(1, 0.001) + frames(20, 0.1))
+    assert len(out) == 1
+    assert len(out[0]) >= 15 * RATE

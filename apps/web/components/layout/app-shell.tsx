@@ -11,6 +11,7 @@ import { Folders, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings,
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
+import { AgentsChip } from "@/features/agent-activity/agents-chip";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { PixelCow } from "@/features/mascot/pixel-cow";
 import { Notifier } from "@/features/notifications/notifier";
@@ -26,7 +27,7 @@ import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
 import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
-import { OFFICE, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
+import { AGENTS, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
 import { shortcutTarget } from "./shortcuts";
@@ -123,11 +124,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       {t("nav.skipToContent")}
     </a>
     <div className="flex min-h-dvh">
-      {/* Desktop / tablet sidebar: the owner drags its edge to resize it, or folds it into an icon rail. */}
+      {/* Desktop / tablet sidebar, a glass pane floating over the colour field: the owner drags its
+          edge to resize it, or folds it into an icon rail. */}
       <aside
         id="app-sidebar"
         aria-label={t("nav.sidebar")}
-        className="sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r bg-card md:flex sidebar-collapsed:w-16"
+        className="sticky top-2 my-2 ml-2 hidden h-[calc(100dvh-1rem)] w-(--sidebar-width) shrink-0 flex-col rounded-3xl glass-pane md:flex sidebar-collapsed:w-16"
       >
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-3 sidebar-collapsed:justify-center sidebar-collapsed:px-0">
           <Link href="/chat" aria-label="moloko" className="min-w-0 sidebar-collapsed:hidden">
@@ -136,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarToggle />
         </div>
         <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-2 sidebar-collapsed:items-center">
-          <Button asChild className="mb-1 w-full justify-start gap-2.5 px-3 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
+          <Button asChild className="mb-1 w-full justify-start gap-2.5 px-3.5 sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0">
             <Link href="/chat/new" data-testid="new-chat-sidebar" title={`${t("work.new")} · ⌘⇧O / Ctrl+Shift+O`}>
               <SquarePen />
               <span className="sidebar-collapsed:sr-only">{t("work.new")}</span>
@@ -153,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setProjects(true)}
             title={t("work.projectsHint")}
             aria-haspopup="dialog"
-            className="flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
+            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
             data-testid="projects-open"
           >
             <Folders className="size-4 shrink-0" />
@@ -167,13 +169,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
         {/* The owner's work, like Claude's sidebar: what waits for them, what runs, recent chats and tasks. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t px-2 pt-3 pb-2 sidebar-collapsed:hidden">
+        <div className="mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-(--glass-line) pt-3 pb-2 sidebar-collapsed:hidden">
           <WorkList />
         </div>
         <div className="hidden flex-1 sidebar-collapsed:block" />
         {/* Who is signed in and the live connection in one line; settings, theme and sign-out next to it. */}
         <div
-          className="flex shrink-0 items-center gap-1 border-t py-2 pr-2 pl-4 sidebar-collapsed:flex-col sidebar-collapsed:px-2"
+          className="mx-2 flex shrink-0 items-center gap-1 border-t border-(--glass-line) py-2 pl-2 sidebar-collapsed:flex-col sidebar-collapsed:mx-0 sidebar-collapsed:px-2"
           data-testid="sidebar-account"
         >
           <p
@@ -197,8 +199,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phone top bar: brand, what needs you, search. Everything else lives under "More". */}
-        <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b bg-card pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:hidden">
+        {/* Phone top bar: brand, (the agents chip, below), search. Everything else lives under «Работа». */}
+        <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-2 glass pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:hidden">
           <Link href="/chat" aria-label="moloko">
             <Logo size="sm" />
           </Link>
@@ -211,6 +213,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
+        {/* The agents chip, one for every width: on a phone in the top bar left of search, on a
+            desktop in the top right corner, over the page's top padding. */}
+        <div className="fixed top-[calc(env(safe-area-inset-top)+0.625rem)] right-[calc(max(1rem,env(safe-area-inset-right))+2.5rem)] z-20 md:top-3 md:right-6">
+          <AgentsChip />
+        </div>
+
         <ConnectionBanner />
 
         <main
@@ -221,32 +229,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        {/* Phone bar, one-handed: the work list, «Новое» (the cow) in the middle, the office. */}
+        {/* Phone bar, one-handed, a glass capsule floating over the page: the work list, «Новое»
+            (the cow) in the middle, the agents. */}
         <nav
           aria-label={t("nav.label")}
-          className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden keyboard-open:hidden"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-10 mx-auto grid max-w-md grid-cols-3 rounded-full glass md:hidden keyboard-open:hidden"
         >
           <WorkTab open={work} onOpen={() => setWork(true)} />
           <Link
             href="/chat/new"
             data-testid="new-cow"
             aria-current={pathname === "/chat/new" ? "page" : undefined}
-            className="relative flex min-h-14 flex-col items-center justify-end gap-0.5 px-1 pb-2 text-xs leading-tight font-medium"
+            className="relative flex min-h-14 flex-col items-center justify-end gap-0.5 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium"
           >
-            <span className="-mt-5 flex size-12 items-center justify-center rounded-2xl bg-[#10142b] shadow-lg ring-1 ring-black/20 active:scale-95">
-              <PixelCow mood="happy" size={36} />
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#10142b] ring-1 ring-white/15 active:scale-95">
+              <PixelCow mood="happy" size={26} />
             </span>
             <span>{t("work.new")}</span>
           </Link>
-          <TabLink item={OFFICE} active={isActive(pathname, OFFICE.match ?? OFFICE.href)} />
+          <TabLink item={AGENTS} active={isActive(pathname, AGENTS.match ?? AGENTS.href)} />
         </nav>
       </div>
     </div>
     <Dialog open={work} onClose={() => setWork(false)} variant="sheet" labelledBy="work-title" data-testid="work-sheet">
-      <div className="flex max-h-[85dvh] flex-col gap-3 overflow-y-auto px-4 pb-4">
-        {/* Stays on top while the list scrolls; the sheet closes with its button, not only the strip above. */}
-        <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-2">
-          <p id="work-title" className="font-pixel text-lg">
+      <div className="flex max-h-[85dvh] flex-col">
+        {/* Stays on top while the list under it scrolls; the sheet closes with its button, not only the strip above. */}
+        <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-2">
+          <p id="work-title" className="font-pixel text-xl">
             {t("work.open")}
           </p>
           <div className="flex items-center gap-1">
@@ -266,26 +275,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </div>
-        {/* The places as tiles, then «Проекты», then the owner's chats and tasks (#128). */}
-        <nav aria-label={t("work.more")} className="flex flex-col gap-2" data-testid="work-sections">
-          <div className="grid grid-cols-5 gap-1.5">
-            {SECTIONS.map((item) => (
-              <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
-            ))}
-          </div>
-        </nav>
-        <Button
-          variant="outline"
-          className="justify-start gap-2"
-          onClick={() => {
-            setWork(false);
-            setProjects(true);
-          }}
-          data-testid="work-sheet-projects"
-        >
-          <Folders /> {t("work.projects")}
-        </Button>
-        <WorkList onNavigate={() => setWork(false)} className="border-t pt-3" />
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4">
+          {/* The places as tiles, then «Проекты», then the owner's chats and tasks (#128). */}
+          <nav aria-label={t("work.more")} className="flex flex-col gap-2" data-testid="work-sections">
+            <div className="grid grid-cols-5 gap-1.5">
+              {SECTIONS.map((item) => (
+                <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
+              ))}
+            </div>
+          </nav>
+          <Button
+            variant="outline"
+            className="justify-start gap-2 rounded-2xl"
+            onClick={() => {
+              setWork(false);
+              setProjects(true);
+            }}
+            data-testid="work-sheet-projects"
+          >
+            <Folders /> {t("work.projects")}
+          </Button>
+          <WorkList onNavigate={() => setWork(false)} className="border-t border-(--glass-line) pt-3" />
+        </div>
       </div>
     </Dialog>
     <ProjectsDialog open={projects} onClose={() => setProjects(false)} />
@@ -306,7 +317,7 @@ function SidebarLink({ item, active, title }: { item: NavItem; active: boolean; 
       aria-current={active ? "page" : undefined}
       title={title ?? `${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
       className={cn(
-        "flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
+        "flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
         active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
@@ -363,13 +374,13 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
       aria-label={t(item.labelKey)}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-xs leading-tight",
-        active ? "font-medium text-foreground" : "text-muted-foreground",
+        "flex min-h-14 flex-col items-center justify-end gap-1 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium",
+        active ? "text-sky" : "text-muted-foreground",
       )}
     >
       <Icon className="size-5" />
       <span className="line-clamp-1 text-center" aria-hidden="true">
-        {t(item.shortLabelKey ?? item.labelKey)}
+        {t(item.labelKey)}
       </span>
     </Link>
   );
@@ -387,12 +398,12 @@ function WorkTab({ open, onOpen }: { open: boolean; onOpen: () => void }) {
       aria-expanded={open}
       title={t("work.openHint")}
       data-testid="work-tab"
-      className="relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-xs leading-tight text-muted-foreground"
+      className="relative flex min-h-14 flex-col items-center justify-end gap-1 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium text-muted-foreground"
     >
       <Menu className="size-5" aria-hidden />
       <span>{t("work.open")}</span>
       {waiting > 0 && (
-        <span className="absolute top-1 right-[calc(50%-1.6rem)] bg-amber-400 px-1 text-xs leading-4 font-semibold text-amber-950 ring-2 ring-card">
+        <span className="absolute top-1 right-[calc(50%-1.6rem)] min-w-4 rounded-full bg-amber-400 px-1 text-center text-xs leading-4 font-semibold text-amber-950">
           {waiting}
           <span className="sr-only"> — {t("work.waiting")}</span>
         </span>
@@ -411,12 +422,12 @@ function SheetTile({ item, active, onNavigate }: { item: NavItem; active: boolea
       aria-current={active ? "page" : undefined}
       title={t(`hints.${item.labelKey}`)}
       className={cn(
-        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-center transition-colors",
-        active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
+        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-center transition-colors",
+        active ? "bg-primary text-primary-foreground" : "bg-foreground/5 hover:bg-foreground/10",
       )}
     >
       <Icon className={cn("size-5 shrink-0", active ? "" : "text-muted-foreground")} aria-hidden />
-      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.tileLabelKey ?? item.labelKey)}</span>
+      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.labelKey)}</span>
     </Link>
   );
 }

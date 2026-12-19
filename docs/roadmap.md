@@ -27,7 +27,7 @@
 | 20 | Psychologist role | Needs memory first; needs the most care |
 | 21 | Hands-free voice | Talking like on a call is what makes a friend feel present |
 | 22 | Agents on the T3 Code architecture | Reliable, resumable agent work |
-| 23 | Pixel office, redone | Convenience and a bit of dopamine; the current one gives no "wow" |
+| 23 | Agents at a glance | Always see which agent works right now, without opening a page |
 | 24 | Avatar | A face for the voice |
 | 25 | Desktop companion window | moloko one hotkey away, outside the browser |
 | 26 | Mobile wrapper | Reliable notifications, background microphone, widgets |
@@ -115,20 +115,21 @@ to any checkpoint.
 Status (2026-12-03): threads and turns (#98), outbox (#99), git checkpoints (#100), `codex
 app-server` with mid-turn notes (#101) in review; Claude Code mid-turn notes — follow-up.
 
-## Sprint 23 — Pixel office, redone
+## Sprint 23 — Agents at a glance
 
-Why: the office exists for convenience and a bit of dopamine. The current one does not give a
-"wow" and the owner did not like it. Draft PR #52 (agents live like coworkers) is the starting
-point to review, not the answer.
+Why: the owner never looked at the pixel office. What he wants is what Claude Code has: a chip
+with a dot that always says how many agents work, and one tap to see what each does and how the
+work is linked.
 
-- Start from references the owner picks (games and pixel-art offices they like), then mockups,
-  then code. Reuse open projects with a fitting licence before drawing by hand.
-- It must stay useful: who is working on what, what waits for the owner, one click to act.
+- A chip in the top bar of every page, desktop and phone: green = working, amber = waits for the
+  owner, red = failed and not seen, grey = idle.
+- Its panel: each piece of work with its agent, state, current step and time; the Orchestrator's
+  parts under its task and who waits for whom; links to the tasks and the approvals.
+- The pixel office is removed.
 
-Done when: the owner looks at it and says "wow".
+Done when: the owner can tell at a glance, from any page, which agent is working right now.
 
-Status (2026-12-03): the owner chose Pixel Agents from the comparison of open offices; the office
-is rebuilt on its art and a Canvas 2D renderer (issue #106, draft PR). Waiting for the owner's look.
+Status (2026-12-19): built on branch `feat/agents-chip`; waiting for the owner's look.
 
 ## Sprint 24 — Avatar
 

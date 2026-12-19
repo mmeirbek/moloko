@@ -105,7 +105,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
       setTouched(false);
       setSaved(true);
       if (onSaved) onSaved(result);
-      else if (!agent) router.push(`/office/agents/${result.id}`);
+      else if (!agent) router.push(`/agents/${result.id}`);
     },
   });
 
@@ -376,7 +376,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
           {agent ? t("save") : ta("create")}
         </Button>
         {!agent && (
-          <Button type="button" variant="ghost" onClick={() => router.push("/office/agents")}>
+          <Button type="button" variant="ghost" onClick={() => router.push("/agents")}>
             {ta("cancelForm")}
           </Button>
         )}

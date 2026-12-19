@@ -7,22 +7,23 @@
 @custom-variant keyboard-open (&:where([data-keyboard] *));
 
 /*
- * A calm, clean palette (owner's decision 2026-11-03): warm white by day, graphite at night —
- * neutral greys like Claude or Linear, the logo's milk as the accent. Pixel art stays where it
- * is art: the office, the cow and the logo.
- * Tokens follow shadcn/ui naming so components stay drop-in compatible.
+ * A calm, clean palette (owner's decision 2026-11-03): neutral greys like Claude or Linear, the
+ * logo's milk as the accent at night. Since 2026-12 the shell is glass, like iOS: the bars, the
+ * sidebar, the sheets and the chip float as translucent panes over a soft, still colour field
+ * (--ambient-*, painted once by body::before). Content stays on near-opaque surfaces, so text keeps
+ * its contrast. Tokens follow shadcn/ui naming so components stay drop-in compatible.
  */
 :root {
-  --background: #faf9f7;
-  --foreground: #1c1b19;
+  --background: #f2f2f5;
+  --foreground: #1c1c1e;
   --card: #ffffff;
-  --card-foreground: #1c1b19;
-  --muted: #f3f2ef;
-  --muted-foreground: #6b6862; /* ≥4.5:1 on card, background and muted */
-  --primary: #1c1b19;
-  --primary-foreground: #faf9f7;
-  --accent: #efede9;
-  --accent-foreground: #1c1b19;
+  --card-foreground: #1c1c1e;
+  --muted: #ececf0;
+  --muted-foreground: #5c5c63; /* ≥4.5:1 on card, background, muted and the glass panes */
+  --primary: #1c1c1e;
+  --primary-foreground: #fafafa;
+  --accent: #e8e8ed; /* opaque: a hovered menu button covers the row's text with it */
+  --accent-foreground: #1c1c1e;
   /* Sky and grass are also text colours (status badges, links, "saved"): WCAG AA (≥4.5:1)
      on card, background, muted and their own 15 % tint. */
   --sky: #1f62c4;
@@ -30,12 +31,25 @@
   --chart-bar: #3b7ddd; /* ≥3:1 on the card surface */
   --destructive: #c93a32;
   --destructive-foreground: #ffffff;
-  --border: #e6e3de;
-  --input: #dad6cf;
+  --border: #e3e3e8;
+  --input: #d6d6dc;
   --ring: #1f62c4; /* focus ring ≥3:1 on every light surface */
   /* The thin frame of boxes (pixel-frame — the name stays from the pixel style). */
-  --frame: var(--border);
-  --shade: rgb(28 27 25 / 0.06);
+  --frame: rgb(60 60 67 / 0.1);
+  --shade: rgb(20 20 30 / 0.06);
+  /* Glass (the glass-* utilities): the pane's tint, its light edge and its soft lift. */
+  /* Derived from --card, so every style (data-style) gets its own tint. */
+  --glass: color-mix(in srgb, var(--card) 66%, transparent);
+  --glass-strong: color-mix(in srgb, var(--card) 86%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-line: rgb(60 60 67 / 0.1);
+  --glass-shadow: 0 10px 30px -12px rgb(20 20 40 / 0.18), 0 1px 3px rgb(20 20 40 / 0.06);
+  /* Content cards: nearly opaque, a hint of the colour field shows through. */
+  --surface: color-mix(in srgb, var(--card) 82%, transparent);
+  /* The still colour field behind everything. */
+  --ambient-a: rgb(95 150 255 / 0.2);
+  --ambient-b: rgb(255 196 140 / 0.2);
+  --ambient-c: rgb(190 150 255 / 0.16);
   /* Desktop sidebar width; the owner drags it (sidebar-prefs.ts sets it on <html>). */
   --sidebar-width: 256px;
   /* Room around a framed box inside a scroller (the frame is drawn outside the box). */
@@ -47,28 +61,41 @@
 
 .dark {
   /* Graphite (owner's choice): neutral, never blue; milk for the main buttons. */
-  --background: #141414;
-  --foreground: #ececec;
+  --background: #0c0c0e;
+  --foreground: #f2f2f4;
   --card: #1c1c1e;
-  --card-foreground: #ececec;
-  --muted: #232325;
-  --muted-foreground: #9a9aa0; /* ≥4.5:1 on card and muted */
+  --card-foreground: #f2f2f4;
+  --muted: #242427;
+  --muted-foreground: #a1a1a8; /* ≥4.5:1 on card, muted and the glass panes */
   --primary: #f2e6c9;
   --primary-foreground: #141414;
-  --accent: #2a2a2d;
-  --accent-foreground: #ececec;
+  --accent: #2c2c30;
+  --accent-foreground: #f2f2f4;
   --sky: #74aefc;
   --grass: #66c98a;
   --destructive: #ff6f66;
   --destructive-foreground: #141414;
-  --border: #2c2c2f;
+  --border: #2a2a2e;
   --input: #3a3a3e;
   --ring: #74aefc;
   --chart-bar: #5f9cf3;
-  --frame: var(--border);
+  --frame: rgb(235 235 245 / 0.09);
   --shade: rgb(0 0 0 / 0.3);
+  --glass-edge: rgb(255 255 255 / 0.09);
+  --glass-line: rgb(235 235 245 / 0.1);
+  --glass-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.3);
+  --ambient-a: rgb(70 120 255 / 0.2);
+  --ambient-b: rgb(242 200 140 / 0.09);
+  --ambient-c: rgb(150 90 255 / 0.13);
   --code-bg: #101011;
   --code-fg: #e8e6e1;
+}
+
+/* The other styles tint the colour field with their own colours. */
+:root[data-style] {
+  --ambient-a: color-mix(in srgb, var(--sky) 18%, transparent);
+  --ambient-b: color-mix(in srgb, var(--chart-bar) 12%, transparent);
+  --ambient-c: color-mix(in srgb, var(--grass) 10%, transparent);
 }
 
 /*
@@ -266,10 +293,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Content cards over the colour field (Card, the settings lists). */
+  --color-surface: var(--surface);
+  /* Rounder than Tailwind's defaults, like iOS: fields and buttons ~12 px, cards ~20 px, sheets 28 px. */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.75rem;
   /* The agent's step box in the chat (IN / OUT), a shade off the page in every theme. */
   --color-step-box: color-mix(in oklab, var(--muted) 65%, var(--background));
   /* The system font of each device (SF Pro on Apple, Segoe UI on Windows, Roboto on Android):
-     sharp at every size. Ark Pixel stays for the office's captions only (--font-body). */
+     sharp at every size. */
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-pixel: var(--font-sans);
@@ -282,11 +317,55 @@
  */
 @utility pixel-frame {
   border-radius: var(--radius-xl);
-  --tw-shadow: 0 0 0 1px var(--frame-color, var(--frame)), 0 1px 2px 0 var(--shade);
+  --tw-shadow: 0 0 0 1px var(--frame-color, var(--frame)), 0 1px 2px 0 var(--shade), 0 8px 24px -16px var(--shade);
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
+/*
+ * Glass, like iOS: a translucent pane that blurs what scrolls under it, with a light top edge and a
+ * soft lift. Only for things that float over content (bars, the chip, sheets, menus): every
+ * blurred layer costs a phone GPU time, so content cards use bg-surface instead. With "reduce
+ * transparency" asked by the system, or without backdrop-filter, the pane is solid.
+ */
+@utility glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--card);
+  }
+}
+/* Thicker glass for sheets and menus: text sits right on it. */
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--card);
+  }
+}
+/* A pane over the still colour field only (the desktop sidebar): no blur needed, nothing moves under it. */
+@utility glass-pane {
+  background-color: var(--glass);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--card);
+  }
+}
+
 /*
  * A finger needs about 44×44 px (Apple HIG). On touch screens a small control gets an invisible
  * hit area of at least that size around it; it looks the same. Needs a positioned element
@@ -327,6 +406,23 @@
   html.dark {
     color-scheme: dark;
   }
+  /* The still colour field the glass lies on: painted once, fixed, never animated. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 45% at 0% 0%, var(--ambient-a), transparent 70%),
+      radial-gradient(45% 40% at 100% 5%, var(--ambient-c), transparent 70%),
+      radial-gradient(60% 50% at 85% 100%, var(--ambient-b), transparent 70%);
+  }
+  @media print {
+    body::before {
+      display: none;
+    }
+  }
   body {
     background: var(--color-background);
     color: var(--color-foreground);
@@ -352,7 +448,7 @@
   h1,
   .font-pixel {
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
   ::selection {
     background: color-mix(in srgb, var(--color-sky) 30%, transparent);

@@ -1,0 +1,43 @@
+[project]
+name = "moloko-jarvis"
+version = "0.1.0"
+description = "Jarvis: moloko's voice on the owner's laptop (wake word, local speech, desktop actions)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx==0.28.1",
+    "numpy>=1.26,<2.3",
+    "soundfile==0.13.1",
+    # GigaAM v4 is on onnx-asr's main branch, not in a PyPI release: pinned like apps/stt.
+    "onnx-asr[cpu]",
+    "huggingface-hub>=0.36",
+    # MOSS-TTS-Nano (Apache-2.0): its ONNX CPU runtime; torch only for resampling the reference.
+    "moss-tts-nano",
+    "torch==2.7.0",
+    "torchaudio==2.7.0",
+]
+
+[tool.uv.sources]
+onnx-asr = { git = "https://github.com/istupakov/onnx-asr", rev = "0f2e6efc380e4eeef6f63df97fff3f7cc6813cff" }
+moss-tts-nano = { git = "https://github.com/OpenMOSS/MOSS-TTS-Nano", rev = "dc75ef9" }
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.3"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "RUF", "SIM"]
+ignore = ["S101", "S603", "S607", "RUF001", "RUF003", "RUF009", "E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

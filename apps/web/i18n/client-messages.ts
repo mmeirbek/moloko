@@ -8,11 +8,12 @@ export type Namespace = keyof typeof messages;
  * client-messages.test.ts checks these lists against the namespaces the code uses.
  */
 export const SHELL_NAMESPACES: readonly Namespace[] = [
-  "auth", "chat", "common", "errorPage", "errors", "mascot", "memory", "nav", "notifications",
+  "agentActivity", "auth", "chat", "common", "errorPage", "errors", "mascot", "memory", "nav", "notifications",
   "preferences", "projects", "realtime", "status", "work",
 ];
 
 export const ROUTE_NAMESPACES = {
+  agents: ["agents", "animals", "approvals", "pages", "tasks", "tools", "voice"],
   approvals: ["approvals", "tools"],
   artifacts: ["artifacts", "chess", "pages"],
   chat: [
@@ -20,7 +21,6 @@ export const ROUTE_NAMESPACES = {
     "start", "tasks", "tools", "voice", "voiceMode", "workspaces",
   ],
   chess: ["chess", "pages"],
-  office: ["agents", "animals", "approvals", "office", "pages", "tasks", "tools", "voice"],
   runs: [],
   schedules: ["pages", "planner", "schedules"],
   search: ["search", "voice"],
@@ -35,7 +35,7 @@ export const ROUTE_NAMESPACES = {
     "tools", "voice", "voiceMode", "workspaces",
   ],
   videos: ["pages", "videos", "voice"],
-  island: ["agents", "approvals", "island", "office", "tasks", "tools", "voice"],
+  island: ["agents", "approvals", "island", "tasks", "tools", "voice"],
   login: ["passkeys"],
   quick: ["approvals", "chess", "quick", "tools"],
 } satisfies Record<string, readonly Namespace[]>;

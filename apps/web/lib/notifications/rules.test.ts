@@ -134,7 +134,7 @@ describe("budget notices", () => {
       key: "budget:2026-11:a1:100",
       title: "budget",
       subject: "«Researcher»: 100% · $5.02 / $5.00",
-      url: "/office/agents/a1",
+      url: "/agents/a1",
     });
   });
 });

@@ -123,40 +123,31 @@ sequenceDiagram
 - `app/agents/state.py` — state machines; `app/agents/engine.py` — the only code that changes statuses (each change = event in the same transaction).
 - `app/events/bus.py` — ordered event log + publish-after-commit; `app/events/ws.py` — WS gateway; `app/events/snapshot.py`.
 - `app/agents/control.py` — cooperative cancel/pause; `app/runtimes/` — runtime contract + native runtime (`runtimes/turns.py`: a run is a thread of turns, see below), which prepares a run and hands its turns to a driver when one drives the model (`runtimes/drivers.py`: Codex and Claude Code; provider names appear only there; what they share is in `runtimes/cli_run.py`); `app/workers/` — ARQ settings, jobs, restart recovery, sweeper.
-- Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agent Office (cards with live status; Pixel Office in Sprint 5), Settings → kill switch.
+- Frontend: `lib/realtime/` — `RealtimeClient` (resume, heartbeat, backoff, watchdog), Zustand store (mirror of server state), provider (events → TanStack Query invalidation). Pages: Tasks (list/detail with live history), Agents (cards with live status), the agents chip in the shell, Settings → kill switch.
 
 ## Orchestrator (Sprint 4)
 
 `app/orchestrator/`: `plan.py` (schema + validation), `prompts.py`, `subagents.py` (creation with limits), `scheduler.py` (start ready subtasks within the active limit, pass results along dependencies, wake orchestrators), `messaging.py` (agent↔agent), `runtime.py` (`OrchestratorRuntime`, `SubagentRuntime`), `service.py` (start runs, chat hand-off, run trees), `mock_script.py` (scripted offline replies for tests). The executor's `after_task` hook runs a scheduling pass after every job.
-Frontend: `features/runs/subagent-office.tsx` (runs, live subagents, messages, result); chat "Agents" mode and hand-off suggestion.
+Frontend: the task page (parts and their agents in its panel) and the agents chip; the chat hands work off.
 
-## Pixel Office (Sprint 5, redone 2026-12-03)
+## Agents chip (2026-12-19; replaced the Pixel Office)
 
-```mermaid
-flowchart LR
-    ws["WebSocket events"] --> store["realtime store<br/>Zustand"]
-    store --> view["OfficeView<br/>React"] --> state["model/state.ts<br/>status → office state → behaviour"]
-    state --> sim["model/sim.ts<br/>places, A* walks"] --> canvas["OfficeCanvas<br/>Canvas 2D + DOM tags"]
-    view --> sheet["Agent panel / bottom sheet"] -- "approve · pause · stop · give task" --> rest["REST API"]
-```
-
-`apps/web/features/office/`: `model/` is pure and unit-tested — `state.ts` (server status, approvals
-and the latest task → needs-owner / working / paused / done / idle → place, pose, bubble), `layout.ts`
-(wide and tall floor plans from Pixel Agents' furniture, walkability, draw order), `path.ts` (A*),
-`sim.ts` (desks kept per agent, lounge seats, the owner's line, walking), `look.ts` (character =
-`fnv1a(id) % 12`), `labels.ts` (name tags without overlaps), `sheet.ts` (bottom-sheet drag).
-`render/` draws a frame (`draw.ts`), loads and recolours the art (`assets.ts`, `colorize.ts`).
-`office-canvas.tsx` runs the frame loop and moves the DOM buttons and name tags over the
-characters; `office-view.tsx` derives states from the store; `agent-sheet.tsx` +
-`agent-inspector.tsx` are the panel. The office only renders: it never changes agent state.
-Art: `apps/web/public/office/` (see its CREDITS.md).
+`apps/web/features/agent-activity/`: the chip in the app shell (one instance for every width, so
+the shell and the island never hold two copies of its state) and the panel it opens, also shown
+by the island. `model.ts` is pure and unit-tested: it reads only the realtime store (snapshot +
+events, resumed by sequence number) — no requests of its own, no polling — and derives the dot,
+the counts and the work tree (live tasks as roots, sub-tasks under `parent_task_id`, "waits for"
+from `depends_on`). The one thing kept in the browser is when the owner last opened the panel
+(`seen.ts`, localStorage): it only decides whether a failure still makes the dot red. The tree
+shows only what the snapshot carries (active tasks and the 50 most recent finished ones); the
+task page shows the rest.
 
 ## Autonomous agents & memory (Sprint 6)
 
 `app/memory/context.py` builds the memory block for one agent (scope, order, size budget, data fence); `app/services/memories.py` is CRUD + history + scope rules; `NativeRuntime.setup` builds it with the agent's recent work (`RunSetup.memory`), and every request of an agent run or of the Orchestrator opens its first user message with it (`with_context`); it is never part of the system prompt, which holds only moloko's instructions, and it is not saved in the run's transcript. Subagents get none.
 
 `app/services/addressing.py` holds the owner's form of address (`users.address_as`): `normalize_profile_text` (one line, no control/invisible characters, at most `ADDRESS_AS_MAX_CHARS`) for the API and CLI, and `address_instruction`, the one quoted line put into the *instruction* part of the chat system prompt (`services/chat.py`), agent runs (`runtimes/native.py`) and the Orchestrator's planning/synthesis prompts. It is the owner's own setting, so it may be an instruction; memory and tool/web text never are.
-Frontend: `features/agents/agent-form.tsx` (+ `agent-form-model.ts`, pure and unit-tested), `features/agents/agent-detail.tsx` (`/office/agents/[id]`), `features/memory/memory-panel.tsx` (agent memory with a "what the model sees" preview; shared memory in Settings).
+Frontend: `features/agents/agent-form.tsx` (+ `agent-form-model.ts`, pure and unit-tested), `features/agents/agent-detail.tsx` (`/agents/[id]`), `features/memory/memory-panel.tsx` (agent memory with a "what the model sees" preview; shared memory in Settings).
 
 ## Tools, approvals, sandbox (Sprint 7)
 
@@ -191,7 +182,7 @@ Frontend: `features/approvals/` (card, badge, page), `features/integrations/` (t
 - **Chess** (`apps/chess`, `app/chess/`, compose profile `chess`): a Node service with chess.js, the Stockfish binary and Lc0 with the Maia networks (the human-like opponent), both over UCI, on the internal network; the backend holds PGN/FEN as text and does the classification and the checked review. The worker's `chess_tick` imports from lichess / chess.com and analyses one game at a time under a Valkey lock.
 - **Chat files** (`app/services/files.py`, `attachments.py`, `images.py`): uploads are parsed as they stream in and written straight to `FILE_STORAGE_ROOT` (`files` volume, backed up with the workspaces); the row keeps metadata and the text for prompts and search. Prompts get text within a character budget (newest message first, cut text marked), pictures within a picture budget (big ones as a downscaled copy made by PyAV in a child process), other files as a one-line description.
 - **Browser** (`app/sandbox/runner.py` `/v1/browse`, `app/sandbox/egress.py`, `app/tools/builtin/browser.py`) and **export** (`app/services/export.py`).
-- **Mascot** (`apps/web/features/mascot/`): one art file (`cow-art.json`) for the UI, the office (`engine/cow.ts`) and the icons.
+- **Mascot** (`apps/web/features/mascot/`): one art file (`cow-art.json`) for the UI and the icons.
 - **Scheduled tasks** (`app/schedules/recurrence.py` rules → next run, `app/services/schedules.py`): the worker's `schedules` cron (every minute and at start-up) locks due rows (`FOR UPDATE SKIP LOCKED`) and starts each occurrence in one transaction through `prepare_start`, like a manual start; missed runs collapse into one catch-up run.
 
 ## Companion features (Sprints 9–18)

@@ -82,10 +82,10 @@ export function RowMenu({
         data-testid="row-menu"
         className={cn(
           "relative hit-area flex size-8 shrink-0 items-center justify-center rounded-md",
-          current ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+          current ? "text-foreground" : "text-muted-foreground hover:text-foreground",
           // With a mouse it floats over the row's end (the title keeps its width), like ChatGPT's.
           "[@media(hover:hover)]:absolute [@media(hover:hover)]:right-1",
-          current ? "[@media(hover:hover)]:bg-primary" : "[@media(hover:hover)]:bg-accent",
+          "[@media(hover:hover)]:bg-accent",
           // Hidden until hover only where there is hover: touch screens always see it.
           !at && "focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
         )}
@@ -98,7 +98,7 @@ export function RowMenu({
           role="menu"
           aria-label={title}
           style={{ ...at, width: MENU_WIDTH }}
-          className="fixed z-50 flex flex-col rounded-xl border bg-card p-1 text-card-foreground shadow-xl"
+          className="fixed z-50 flex flex-col rounded-2xl p-1.5 text-card-foreground glass-strong"
           data-testid="row-menu-list"
         >
           <button

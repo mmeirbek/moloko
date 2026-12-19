@@ -4,7 +4,7 @@ import { api, unique, watchErrors } from "./helpers";
 
 test("orchestrator: gives the parts to agents (creating them when none fits), merges, answers simple requests directly, chat hand-off", async ({ page, request }) => {
   const errors = watchErrors(page);
-  await page.goto("/office/agents");
+  await page.goto("/agents");
   /** «Новое» → «@Оркестратор …» in the message box → the work runs in that chat; its line
    *  under the message opens the task's own page. */
   const startTask = async (text: string) => {
@@ -43,7 +43,7 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await expect(page.getByTestId("step-plan")).toBeVisible();
   await page.getByTestId("chat-panel-toggle").click();
   await expect(bar).toBeVisible();
-  // No temporary subagents: the agents it needed are ordinary agents of the office.
+  // No temporary subagents: the agents it needed are ordinary persistent agents.
   const agents = await api<{ name: string; agent_type: string; archived_at: string | null }[]>(request, "GET", "/agents");
   expect(agents.some((a) => a.agent_type === "subagent")).toBe(false);
   for (const name of ["Researcher", "Analyst"]) {
@@ -53,11 +53,12 @@ test("orchestrator: gives the parts to agents (creating them when none fits), me
   await startTask("What time zone is Almaty in?");
   await expect(page.getByText(/^Direct answer:/)).toBeVisible({ timeout: 60_000 });
 
-  // The old Subagent Office address leads to the office.
+  // The old office addresses lead to the agents.
   await page.goto("/office/subagents");
-  await page.waitForURL(/\/office\/agents$/);
-
+  await page.waitForURL(/\/agents$/);
   await page.goto("/office/agents");
+  await page.waitForURL(/\/agents$/);
+
   await page.getByTestId("new-chat-sidebar").click();
   await page.waitForURL(/\/chat\/new$/);
   // The chat hands work to the agents by itself, and says so under the message.
