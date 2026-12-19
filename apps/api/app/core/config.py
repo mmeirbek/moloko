@@ -193,21 +193,10 @@ class Settings(BaseSettings):
             "attachment",
             "task",
             "chat_message",
-            "agent_message",
         ]
     )
 
     # --- Agent execution limits (spec 7.2; enforced in code, not prompts) -------
-    # Parts of one Orchestrator plan running at the same time (each on one of the agents).
-    max_active_parts_per_run: int = Field(5, ge=1, le=50)
-    # Plans the Orchestrator runs at once (it is free while the agents do the parts); more
-    # tasks wait in line and start by themselves.
-    orchestrator_max_tasks_at_once: int = Field(5, ge=1, le=50)
-    # New agents the Orchestrator may create in one plan when none of the owner's fits
-    # (they join the office and stay); 0 = it only uses the owner's agents.
-    orchestrator_max_new_agents: int = Field(3, ge=0, le=10)
-    # How many of the owner's models the Orchestrator sees when it plans (strongest first).
-    orchestrator_max_models_listed: int = Field(40, ge=0, le=500)
     max_steps_per_run: int = Field(50, ge=1, le=1000)
     run_timeout_seconds: int = Field(1800, ge=10)
     max_retries_per_step: int = Field(2, ge=0, le=10)
@@ -216,35 +205,19 @@ class Settings(BaseSettings):
     # A call whose arguments are longer than this (JSON characters) is refused instead of
     # asking: nobody can review it, and the approval card would show only part of it.
     approval_max_args_chars: int = Field(100_000, ge=10_000, le=1_000_000)
-    # A coding plan unanswered this long is cancelled (it can be continued or started over).
-    plan_approval_ttl_hours: int = Field(24, ge=1)
-    max_subtasks_per_plan: int = Field(8, ge=1, le=50)
     # Longest reply an agent's model may write in one step (a model's own `max_tokens` param
     # wins). Code and documents need room: 4096 cut files off mid-way. A reply that still
     # hits the limit is not executed; the agent is told to continue in smaller parts, at
     # most AGENT_MAX_CUT_OFFS times in a row before the task fails with `output_truncated`.
     agent_max_output_tokens: int = Field(16_000, ge=256, le=200_000)
     agent_max_cut_offs: int = Field(3, ge=0, le=20)
-    # Replying in a finished task's chat continues it: an agent without a saved conversation
-    # (the Orchestrator) gets its earlier answers (fenced as data) and the owner's replies —
+    # Replying in a finished task's chat continues it: a run without a saved conversation
+    # gets its earlier answers (fenced as data) and the owner's replies —
     # at most this many turns, each answer cut to this many characters.
     task_followup_turns: int = Field(5, ge=1, le=50)
     # A working agent's progress bar: half full after this many steps (an estimate).
     task_progress_half_steps: int = Field(4, ge=1, le=100)
     task_followup_answer_max_chars: int = Field(8000, ge=500, le=200_000)
-    # Per-agent monthly budgets: the owner is warned when an agent has spent this share of
-    # its own limit; at 100 % its new model calls are refused.
-    agent_budget_warn_percent: int = Field(80, ge=10, le=99)
-    # How many own templates ("Save as template") the owner may keep.
-    agent_templates_max: int = Field(50, ge=1, le=1000)
-    # Agents talking to each other directly (agent_ask / agent_tell, no Orchestrator):
-    # how long an asking agent waits for the answer, how deep a chain A→B→C… may go,
-    # how many questions one task may ask, and the size of one message and its files.
-    agent_ask_timeout_minutes: int = Field(30, ge=1, le=24 * 60)
-    agent_ask_max_hops: int = Field(3, ge=1, le=10)
-    agent_asks_per_task: int = Field(10, ge=1, le=100)
-    agent_message_max_chars: int = Field(20_000, ge=500, le=200_000)
-    agent_message_max_files: int = Field(10, ge=0, le=100)
 
     # --- Memory (spec 17) ---------------------------------------------------------
     # Max characters of saved memory put into one agent's prompt (per-agent may be lower).
@@ -340,9 +313,6 @@ class Settings(BaseSettings):
     # «Сделать навык из задачи»: how much of the task the model reads, and the longest draft.
     skill_draft_input_max_chars: int = Field(30_000, ge=1000, le=200_000)
     skill_draft_max_tokens: int = Field(2000, ge=200, le=16_000)
-    # Sprint 18: a coding plan (one with a spec) waits for the owner's yes before any code.
-    # The owner switches it per account; full access for all agents also skips it.
-    coding_spec_gate: bool = True
     # "Your recent work" in every agent's prompt (owner request: agents remember what they
     # did): how many of its last finished tasks, and at most how many characters in all.
     # 0 = off.

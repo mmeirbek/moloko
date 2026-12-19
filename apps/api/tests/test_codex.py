@@ -230,10 +230,7 @@ async def _codex_app(
 
 
 async def _codex_agent(client: httpx.AsyncClient) -> dict[str, Any]:
-    """An agent working with a Codex model: it needs full access (check_cli_model)."""
-    from tests.test_full_access import full_access_for_all
-
-    assert (await full_access_for_all(client)).status_code == 200
+    """The owner's Codex agent, signed in."""
     headers = await csrf_headers(client)
     provider = await client.post(
         "/api/v1/providers", json={"kind": "codex", "name": "Codex (ChatGPT)"}, headers=headers
@@ -245,14 +242,9 @@ async def _codex_agent(client: httpx.AsyncClient) -> dict[str, Any]:
     )
     assert synced.json()["added"] == 1, synced.text
     models = (await client.get("/api/v1/models")).json()
-    codex_model = next(m for m in models if m["provider_kind"] == "codex")
-    agent = await client.post(
-        "/api/v1/agents",
-        json={"name": "Кодер", "model_config_id": codex_model["id"]},
-        headers=headers,
-    )
-    assert agent.status_code == 201, agent.text
-    return dict(agent.json())
+    assert any(m["provider_kind"] == "codex" for m in models)
+    agents = (await client.get("/api/v1/agents")).json()
+    return dict(next(a for a in agents if a["runtime"] == "codex"))
 
 
 async def test_an_agent_with_a_codex_model_has_its_task_done_by_codex(

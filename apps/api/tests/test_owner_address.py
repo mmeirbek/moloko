@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app import cli
 from app.core.config import get_settings
 from app.models import AuditLog, User
-from app.orchestrator.prompts import PROTOCOL_PLAN, PROTOCOL_SYNTHESIS
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.services.addressing import (
@@ -262,56 +261,14 @@ async def test_agent_run_uses_the_form_of_address_before_data(
     assert "<memory " not in system and "<memory " in seen[-1].messages[0].content
 
 
-async def test_orchestrator_and_subagents_use_the_form_of_address(
-    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app.orchestrator.mock_script import scripted
-
-    seen = capturing(monkeypatch, scripted)
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        await set_address(client)
-        resp = await client.post(
-            "/api/v1/memories",
-            json={"memory_type": "user", "title": "Budget", "content": "The budget is small."},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 201, resp.text
-        resp = await client.post(
-            "/api/v1/runs",
-            json={"title": "Compare options", "description": "[[mock:plan:2]]"},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 200, resp.text
-        await drain(app, queue)
-        task = (await client.get(f"/api/v1/tasks/{resp.json()['task']['id']}")).json()
-    assert task["task"]["status"] == "completed"
-    systems = [r.system or "" for r in seen]
-    plan = next(s for s in systems if PROTOCOL_PLAN in s)
-    synthesis = next(s for s in systems if PROTOCOL_SYNTHESIS in s)
-    workers = [s for s in systems if PROTOCOL_PLAN not in s and PROTOCOL_SYNTHESIS not in s]
-    assert workers
-    for system in (plan, synthesis, *workers):
-        assert LINE in system
-    # The Orchestrator's protocol first, then the address; memory (data) is not in there.
-    assert plan.index(PROTOCOL_PLAN) < plan.index(LINE)
-    assert all("budget is small" not in s for s in (plan, synthesis, *workers))
-
-
 async def test_without_a_form_of_address_prompts_are_unchanged(
     app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.orchestrator.mock_script import scripted
-
-    seen = capturing(monkeypatch, scripted)
+    seen = capturing(monkeypatch)
     async with logged_in_client(app) as client:
         await add_mock_model(client)
         agent = await create_agent(client)
         assert (await run_agent(client, agent["id"], "Plain")).status_code == 200
-        resp = await client.post(
-            "/api/v1/runs", json={"title": "Direct"}, headers=await csrf_headers(client)
-        )
-        assert resp.status_code == 200, resp.text
         await drain(app, queue)
     assert seen and all("address the owner" not in (r.system or "") for r in seen)
 

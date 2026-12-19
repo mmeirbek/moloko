@@ -1,7 +1,6 @@
 """ORM models. Import every model here so Alembic sees the full metadata."""
 
-from app.models.agent import Agent, AgentRun, AgentTurn, SavedAgentTemplate
-from app.models.agent_message import AgentMessage
+from app.models.agent import Agent, AgentRun, AgentTurn
 from app.models.artifact import Artifact, ArtifactVersion
 from app.models.audit_log import AuditLog
 from app.models.base import Base
@@ -44,7 +43,6 @@ __all__ = [
     "AccessToken",
     "Agent",
     "AgentEvent",
-    "AgentMessage",
     "AgentRun",
     "AgentTurn",
     "Approval",
@@ -86,7 +84,6 @@ __all__ = [
     "Project",
     "Provider",
     "PushSubscription",
-    "SavedAgentTemplate",
     "Schedule",
     "SearchChunk",
     "Session",

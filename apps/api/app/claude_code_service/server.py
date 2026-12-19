@@ -52,7 +52,7 @@ must not wait behind an agent's task that runs for an hour. They keep no session
 (``--no-session-persistence``): a transcript of every chat answer in the CLI's home would be
 a second copy of the owner's chats and memory that forgetting and deleting a chat never
 reach. ``own_tools: false``: a
-plain model reply (an Orchestrator's plan, a summary) — the CLI gets no tools of its own
+plain model reply (a summary, a title) — the CLI gets no tools of its own
 (``--tools ""``).
 """
 

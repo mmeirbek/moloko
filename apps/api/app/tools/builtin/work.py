@@ -1,10 +1,10 @@
 """The office's work history for agents (owner request: agents can always check what was
 done — their own work, other agents' and subagents' work, and the owner's chats).
 
-* ``work_search`` (read) — find finished tasks, agent↔agent messages and chat messages by
+* ``work_search`` (read) — find finished tasks and chat messages by
   words or meaning, with source type, title, date, agent, a snippet and ids.
 * ``work_read`` (read) — the full record of one task (request, result, error, subtasks,
-  agent messages, tool calls by name and status, files), one message, or a chat (paged).
+  tool calls by name and status, files), one chat message, or a chat (paged).
 
 Both are read-only, owner-scoped, and always allowed for every agent (``ALWAYS_ALLOWED`` in
 ``app/tools/policy.py``); the owner can switch them off or block them per agent. Everything
@@ -30,10 +30,10 @@ from app.tools.base import (
 )
 
 SCOPES = {
-    "mine": ("task", "agent_message"),
-    "all_agents": ("task", "agent_message"),
+    "mine": ("task",),
+    "all_agents": ("task",),
     "chats": ("chat_message",),
-    "everything": ("task", "agent_message", "chat_message"),
+    "everything": ("task", "chat_message"),
 }
 ID_PROP = {"type": "string", "maxLength": 64}
 
@@ -43,8 +43,8 @@ class WorkSearch(BaseTool):
     title = "Search work history"
     description = (
         "Search the office's work history: finished tasks of all agents (with their results "
-        "and errors), messages between agents, and the owner's chats. scope: 'mine' = your "
-        "own tasks and messages, 'all_agents' = every agent's tasks and messages, 'chats' = "
+        "and errors) and the owner's chats. scope: 'mine' = your "
+        "own tasks, 'all_agents' = every agent's tasks, 'chats' = "
         "the owner's chats, 'everything' (default) = all of it. Returns matches with ids; "
         "read one in full with work_read."
     )
@@ -83,7 +83,7 @@ class WorkSearch(BaseTool):
     def describe(self, args: dict[str, Any]) -> OperationInfo:
         return OperationInfo(
             summary=f"Search work history: {args['query'][:80]}",
-            resources=["tasks", "agent messages", "chats"],
+            resources=["tasks", "chats"],
             consequences="Read-only.",
         )
 
@@ -128,15 +128,6 @@ class WorkSearch(BaseTool):
                     "status": meta.get("status"),
                     "run_id": h.run_id,
                 }
-            elif h.source_type == "agent_message":
-                attrs |= {
-                    "message_id": h.source_id,
-                    "from": meta.get("agent_name"),
-                    "to": meta.get("peer_agent_name"),
-                    "message_type": meta.get("message_type"),
-                    "task_id": meta.get("task_id"),
-                    "run_id": h.run_id,
-                }
             else:
                 attrs |= {
                     "message_id": h.source_id,
@@ -156,8 +147,8 @@ class WorkRead(BaseTool):
     title = "Read a work record"
     description = (
         "Read one record of the work history in full. Give exactly one of: task_id (the "
-        "request, result or error, subtasks with outcomes, agent messages, tool calls, "
-        "files), message_id (a message between agents or a chat message), or "
+        "request, result or error, subtasks with outcomes, tool calls, "
+        "files), message_id (a chat message), or "
         "conversation_id (the chat's messages; page with offset and limit)."
     )
     group = "history"
@@ -165,7 +156,7 @@ class WorkRead(BaseTool):
     input_schema = object_schema(
         {
             "task_id": {**ID_PROP, "description": "A task id"},
-            "message_id": {**ID_PROP, "description": "An agent message or chat message id"},
+            "message_id": {**ID_PROP, "description": "A chat message id"},
             "conversation_id": {**ID_PROP, "description": "A chat id"},
             "offset": {"type": "integer", "minimum": 0, "description": "Chat: skip messages"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 100},

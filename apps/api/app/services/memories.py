@@ -14,7 +14,6 @@ from app.core.config import Settings
 from app.core.errors import AppError, NotFound
 from app.events import bus
 from app.memory.chat_tools import mark_undone
-from app.memory.context import MemoryContext, build_memory_context
 from app.memory.learn import learning_enabled
 from app.models.agent import Agent
 from app.models.chat import Message
@@ -459,7 +458,3 @@ class MemoryService:
             .order_by(MemoryRevision.revision.desc())
         )
         return list(rows.scalars())
-
-    async def context_for(self, user_id: uuid.UUID, agent_id: uuid.UUID) -> MemoryContext:
-        agent = await self._agent(user_id, agent_id)
-        return await build_memory_context(self.db, agent, self.settings)

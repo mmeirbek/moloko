@@ -1,8 +1,8 @@
 """Work handed over from a chat posts its outcome back into that conversation.
 
-Any agent's top-level run that a chat started (the Orchestrator's, or one agent's after
-«@Кодер …») ends with its answer — or its failure — as an assistant message linked to the
-run, so the work and its result stay in the one chat where the owner asked for it."""
+Any agent's top-level run that a chat started (a hand-off, or «@Codex …») ends with its
+answer — or its failure — as an assistant message linked to the run, so the work and its
+result stay in the one chat where the owner asked for it."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.state import AgentType, TaskStatus
+from app.agents.state import TaskStatus
 from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.chat import Conversation, Message
@@ -40,7 +40,6 @@ async def report_to_chat(
         if exists.first() is not None:
             return
         agent = await db.get(Agent, task.agent_id) if task.agent_id else None
-        orchestrator = agent is None or agent.agent_type == AgentType.ORCHESTRATOR.value
         now = datetime.now(UTC)
         ok = task.status == TaskStatus.COMPLETED.value
         message = Message(
@@ -51,7 +50,8 @@ async def report_to_chat(
             status="completed" if ok else "failed",
             agent_run_id=run.id,
             provider_kind="agents",
-            model="orchestrator" if orchestrator or agent is None else agent.name,
+            # the agent that did it; "orchestrator" on answers from before 2026-12-20
+            model=agent.name if agent is not None else "agents",
             error_code=None if ok else task.error_code,
             error_message=None if ok else task.error_message,
             error_id=None if ok else task.error_id,

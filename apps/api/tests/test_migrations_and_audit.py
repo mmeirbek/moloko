@@ -216,7 +216,7 @@ async def test_migration_remembers_the_template_of_older_agents(scratch_database
                         "CAST(:d AS jsonb) FROM a"
                     ).bindparams(u=user_id, n=name, d=details)
                 )
-        await run_alembic(scratch_database_url, command.upgrade, "head")
+        await run_alembic(scratch_database_url, command.upgrade, "0051_agent_template_key")
         async with engine.connect() as conn:
             found = (
                 await conn.execute(text("SELECT name, template_key, template_version FROM agents"))
@@ -265,7 +265,7 @@ async def test_migration_gives_file_writers_fs_edit_with_the_owners_rule(
                         "CAST(:t AS jsonb), CAST(:p AS jsonb))"
                     ).bindparams(u=user_id, n=name, t=tools, p=permissions)
                 )
-        await run_alembic(scratch_database_url, command.upgrade, "head")
+        await run_alembic(scratch_database_url, command.upgrade, "0055_file_edit_tools")
         async with engine.connect() as conn:
             found = {
                 r.name: (r.allowed_tools, r.permissions)
@@ -291,3 +291,110 @@ async def test_migration_gives_file_writers_fs_edit_with_the_owners_rule(
         ("fs_edit", ""),
     ]
     assert always[2]["id"] not in ("1", "2")
+
+
+async def test_migration_leaves_claude_code_and_codex_and_keeps_the_history(
+    scratch_database_url: str,
+) -> None:
+    # 0059: own agents and the Orchestrator are archived (their tasks stay theirs), Claude
+    # Code and Codex take over the newest matching agent's model and rules, schedules follow.
+    await run_alembic(scratch_database_url, command.upgrade, "0058_drop_voice")
+    engine = create_async_engine(scratch_database_url)
+
+    async def one(conn: object, sql: str, **params: object) -> object:
+        return (await conn.execute(text(sql).bindparams(**params))).scalar_one()  # type: ignore[attr-defined]
+
+    try:
+        async with engine.begin() as conn:
+            u = await one(
+                conn,
+                "INSERT INTO users (id, username, password_hash, display_name) "
+                "VALUES (gen_random_uuid(), 'o', 'x', 'O') RETURNING id",
+            )
+            models = {}
+            for kind in ("codex", "openai"):
+                p = await one(
+                    conn,
+                    "INSERT INTO model_providers (id, user_id, kind, name) "
+                    "VALUES (gen_random_uuid(), :u, :k, :k) RETURNING id",
+                    u=u,
+                    k=kind,
+                )
+                models[kind] = await one(
+                    conn,
+                    "INSERT INTO model_configs (id, user_id, provider_id, model) "
+                    "VALUES (gen_random_uuid(), :u, :p, 'm') RETURNING id",
+                    u=u,
+                    p=p,
+                )
+            agents = {}
+            for name, kind, runtime in (
+                ("Coder", "codex", "native"),
+                ("Writer", "openai", "native"),
+                ("Orchestrator", "openai", "orchestrator"),
+            ):
+                agents[name] = await one(
+                    conn,
+                    "INSERT INTO agents (id, user_id, name, agent_type, runtime, model_config_id, "
+                    "permissions, contacts, animal) VALUES (gen_random_uuid(), :u, :n, "
+                    "'autonomous', :r, :m, CAST(:p AS jsonb), '{}'::jsonb, 'cow') RETURNING id",
+                    u=u,
+                    n=name,
+                    r=runtime,
+                    m=models[kind],
+                    p='{"tools": {"github_merge": "deny"}}' if name == "Coder" else "{}",
+                )
+            task = await one(
+                conn,
+                "INSERT INTO tasks (id, user_id, agent_id, title, status, task_type) "
+                "VALUES (gen_random_uuid(), :u, :a, 'Old work', 'completed', 'user') RETURNING id",
+                u=u,
+                a=agents["Writer"],
+            )
+            for title, agent, target in (
+                ("Code", agents["Coder"], "agent"),
+                ("Write", agents["Writer"], "agent"),
+                ("Plan", None, "orchestrator"),
+            ):
+                await conn.execute(
+                    text(
+                        "INSERT INTO schedules (id, user_id, title, target, agent_id, kind, "
+                        "timezone) VALUES (gen_random_uuid(), :u, :t, :g, :a, 'daily', 'UTC')"
+                    ).bindparams(u=u, t=title, g=target, a=agent)
+                )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            live = {
+                r.name: (r.runtime, r.model_config_id, r.permissions, r.full_access_since)
+                for r in await conn.execute(
+                    text(
+                        "SELECT name, runtime, model_config_id, permissions, full_access_since "
+                        "FROM agents WHERE archived_at IS NULL"
+                    )
+                )
+            }
+            archived = set(
+                (
+                    await conn.execute(
+                        text("SELECT name FROM agents WHERE archived_at IS NOT NULL")
+                    )
+                ).scalars()
+            )
+            schedules = {
+                r.title: r.name
+                for r in await conn.execute(
+                    text(
+                        "SELECT s.title, a.name FROM schedules s JOIN agents a ON a.id = s.agent_id"
+                    )
+                )
+            }
+            old_task = await one(conn, "SELECT agent_id FROM tasks WHERE id = :t", t=task)
+    finally:
+        await engine.dispose()
+    assert set(live) == {"Claude Code", "Codex"}
+    assert live["Codex"][:3] == ("codex", models["codex"], {"tools": {"github_merge": "deny"}})
+    assert live["Claude Code"][:3] == ("claude_code", None, {})
+    assert all(v[3] is not None for v in live.values())  # full access
+    assert archived == {"Coder", "Writer", "Orchestrator"}
+    assert schedules == {"Code": "Codex", "Write": "Claude Code", "Plan": "Claude Code"}
+    assert old_task == agents["Writer"]  # the history stays with the agent that did it

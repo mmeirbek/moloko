@@ -52,10 +52,7 @@ class Executor:
         self.after_task = after_task
 
     def runtime_for(self, agent: Agent) -> AgentRuntime:
-        native = self.runtimes["native"]
-        if agent.agent_type == "orchestrator" or agent.runtime == "orchestrator":
-            return self.runtimes.get("orchestrator", native)
-        return self.runtimes.get(agent.runtime, native)
+        return self.runtimes.get(agent.runtime, self.runtimes["native"])
 
     async def _claim(self, task_id: uuid.UUID) -> tuple[RunContext, AgentRuntime] | None:
         async with self.sessionmaker() as db:
@@ -75,6 +72,14 @@ class Executor:
                 await bus.commit(db)
                 return None
             agent = await lock_agent(db, task.agent_id)
+            if agent.archived_at is not None:
+                # An agent of before 2026-12-20 (the Orchestrator, an own agent): it no
+                # longer works. Its task ends honestly; «Начать заново» gives it to Claude Code.
+                from app.services.tasks import TaskService  # services → agents at import
+
+                await TaskService(db, None)._cancel_tree(task, "agent_removed")
+                await bus.commit(db)
+                return None
             run = await lock_run(db, task.run_id)
             if AgentStatus(agent.status) == AgentStatus.PAUSED:
                 # e.g. approved while paused: the task waits for resume (which queues it again)

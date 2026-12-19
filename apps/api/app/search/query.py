@@ -45,13 +45,13 @@ class Scope:
     types: tuple[str, ...] = ("memory", "file", "attachment")
     memory_filter: ColumnElement[bool] | None = None
     workspace_ids: tuple[uuid.UUID, ...] | None = None  # None = any
-    # Work sources (task, agent_message, chat_message): only the work of these agents —
-    # tasks they did, messages they sent or received (None = any agent) — and since when.
+    # Work sources (task, chat_message): only the tasks of these agents (None = any agent)
+    # — and since when.
     work_agent_ids: tuple[uuid.UUID, ...] | None = None
     since: datetime | None = None
 
 
-WORK_TYPES = ("task", "agent_message", "chat_message")
+WORK_TYPES = ("task", "chat_message")
 ALL_TYPES = ("memory", "episode", "file", "attachment", *WORK_TYPES)
 
 
@@ -92,10 +92,7 @@ def _where(user_id: uuid.UUID, scope: Scope) -> list[ColumnElement[bool]]:
         clause: ColumnElement[bool] = SearchChunk.source_type == kind
         if scope.work_agent_ids is not None and kind != "chat_message":
             ids = scope.work_agent_ids or (uuid.uuid4(),)
-            mine: ColumnElement[bool] = SearchChunk.agent_id.in_(ids)
-            if kind == "agent_message":
-                mine = or_(mine, SearchChunk.peer_agent_id.in_(ids))
-            clause = and_(clause, mine)
+            clause = and_(clause, SearchChunk.agent_id.in_(ids))
         if scope.since is not None:
             clause = and_(clause, SearchChunk.source_at >= scope.since)
         parts.append(clause)

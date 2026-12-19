@@ -27,6 +27,7 @@ from tests.conftest import (
     csrf_headers,
     logged_in_client,
     run_agent,
+    set_agent,
 )
 
 ALMATY = "Asia/Almaty"
@@ -171,6 +172,10 @@ def body(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
+async def codex(client: httpx.AsyncClient) -> Any:
+    return (await client.get("/api/v1/agents")).json()[1]
+
+
 async def create(client: httpx.AsyncClient, **overrides: Any) -> httpx.Response:
     return await client.post(
         "/api/v1/schedules", json=body(**overrides), headers=await csrf_headers(client)
@@ -182,7 +187,8 @@ async def test_crud_with_computed_next_run(app: FastAPI, owner: User) -> None:
         resp = await create(client)
         assert resp.status_code == 201, resp.text
         created = resp.json()
-        assert created["target"] == "orchestrator" and created["enabled"] is True
+        claude = (await client.get("/api/v1/agents")).json()[0]
+        assert created["agent_id"] == claude["id"] and created["enabled"] is True  # the default
         assert created["recurrence"] == {
             "kind": "daily",
             "time": "08:00",
@@ -258,14 +264,15 @@ async def test_validation_errors_have_codes(app: FastAPI, owner: User) -> None:
         assert (resp.status_code, resp.json()["error"]["code"]) == (422, "schedule_in_past")
         resp = await create(client, recurrence={"kind": "daily", "time": "25:00"})
         assert resp.json()["error"]["code"] == "validation_error"
-        resp = await create(client, target="agent")
-        assert resp.json()["error"]["code"] == "invalid_schedule_target"
         await add_mock_model(client)
-        resp = await create(client, target="agent", agent_id=str(uuid.uuid4()))
+        resp = await create(client, agent_id=str(uuid.uuid4()))
         assert resp.status_code == 404
-        agent = await create_agent(client)
-        await client.delete(f"/api/v1/agents/{agent['id']}", headers=await csrf_headers(client))
-        resp = await create(client, target="agent", agent_id=agent["id"])
+        # only Claude Code or Codex can take a schedule
+        other = await create_agent(client)
+        resp = await create(client, agent_id=other["id"])
+        assert (resp.status_code, resp.json()["error"]["code"]) == (422, "invalid_schedule_target")
+        await set_agent(client, other["id"], runtime="codex", archived_at=datetime.now(UTC))
+        resp = await create(client, agent_id=other["id"])
         assert (resp.status_code, resp.json()["error"]["code"]) == (409, "agent_archived")
 
 
@@ -307,7 +314,7 @@ async def test_preview_lists_the_next_runs(app: FastAPI, owner: User) -> None:
         assert resp.json()["error"]["code"] == "schedule_in_past"
 
 
-async def test_run_now_starts_a_task_through_the_orchestrator(
+async def test_run_now_starts_a_task_for_the_default_agent(
     app: FastAPI, owner: User, queue: RecordingQueue
 ) -> None:
     async with logged_in_client(app) as client:
@@ -326,15 +333,13 @@ async def test_run_now_starts_a_task_through_the_orchestrator(
         assert started["schedule"]["last_outcome"] == "started"
         assert started["schedule"]["next_run_at"] == planned  # the plan stays
         assert queue.enqueued == [uuid.UUID(task["id"])]
-        # the Orchestrator now has that task: a second start is refused like a manual one
+        # Claude Code now has that task: a second start is refused like a manual one
         resp = await client.post(
             f"/api/v1/schedules/{sid}/run-now", headers=await csrf_headers(client)
         )
         assert (resp.status_code, resp.json()["error"]["code"]) == (409, "agent_busy")
         listed = (await client.get("/api/v1/schedules")).json()["items"][0]
         assert listed["last_task_status"] == "queued"
-        runs = (await client.get("/api/v1/runs")).json()
-        assert [r["task_id"] for r in runs] == [task["id"]]  # visible in the Subagent Office
 
 
 # --- the worker -----------------------------------------------------------------------------
@@ -364,8 +369,8 @@ async def test_due_schedule_starts_once_and_plans_the_next(
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        sid = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        sid = (await create(client, agent_id=agent["id"])).json()["id"]
     due = (await load(app, sid)).next_run_at
     assert due is not None
     assert await due_pass(app, queue, due - timedelta(seconds=1)) == 0  # not yet
@@ -422,8 +427,8 @@ async def test_busy_agent_waits_then_the_run_is_skipped(
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        sid = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        sid = (await create(client, agent_id=agent["id"])).json()["id"]
         assert (await run_agent(client, agent["id"], "Something long")).status_code == 200
     due = (await load(app, sid)).next_run_at
     assert due is not None
@@ -446,8 +451,8 @@ async def test_busy_agent_that_frees_up_in_time_gets_the_run(
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        sid = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        sid = (await create(client, agent_id=agent["id"])).json()["id"]
         busy = (await run_agent(client, agent["id"], "Short job")).json()["task"]["id"]
         due = (await load(app, sid)).next_run_at
         assert due is not None
@@ -471,8 +476,8 @@ async def test_no_wait_setting_skips_a_busy_run_at_once(app_factory: Any) -> Non
         await UserService(session).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        sid = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        sid = (await create(client, agent_id=agent["id"])).json()["id"]
         await run_agent(client, agent["id"], "Busy")
     due = (await load(app, sid)).next_run_at
     assert due is not None
@@ -481,57 +486,25 @@ async def test_no_wait_setting_skips_a_busy_run_at_once(app_factory: Any) -> Non
     assert (s.last_outcome, s.last_reason) == ("skipped", "agent_busy")
 
 
-async def test_an_orchestrator_with_all_plans_under_way_waits_instead_of_failing(
-    app_factory: Any,
-) -> None:
-    app = await app_factory(orchestrator_max_tasks_at_once=1)
-    queue = RecordingQueue()
-    app.state.queue = queue
-    async with app.state.db.sessionmaker() as session:
-        from app.services.users import UserService
-        from tests.conftest import OWNER_PASSWORD, OWNER_USERNAME, executor_for
-
-        await UserService(session).create_owner(OWNER_USERNAME, OWNER_PASSWORD, "Owner")
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        sid = (await create(client)).json()["id"]
-        plan = await client.post(
-            "/api/v1/runs",
-            json={"title": "Plan", "description": "[[mock:plan:1]]"},
-            headers=await csrf_headers(client),
-        )
-        # Only the Orchestrator plans: its plan waits for its part, the Orchestrator is free
-        # but its one plan slot is taken.
-        task_id = uuid.UUID(plan.json()["task"]["id"])
-        queue.enqueued.remove(task_id)
-        await executor_for(app).execute(task_id)
-    due = (await load(app, sid)).next_run_at
-    assert due is not None
-    await due_pass(app, queue, due + timedelta(seconds=1))
-    s = await load(app, sid)
-    assert s.last_outcome is None and s.busy_since is not None  # waits for the slot
-    assert await tasks_of(app, sid) == []
-
-
 async def test_kill_switch_skips_and_deleted_agent_switches_off(
     app: FastAPI, owner: User, queue: RecordingQueue
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        orch = (await create(client)).json()["id"]
-        own = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        claude = (await create(client)).json()["id"]
+        own = (await create(client, agent_id=agent["id"])).json()["id"]
         await client.post("/api/v1/system/stop-all", headers=await csrf_headers(client))
-        due = (await load(app, orch)).next_run_at
+        due = (await load(app, claude)).next_run_at
         assert due is not None
         assert await due_pass(app, queue, due + timedelta(seconds=1)) == 0
-        for sid in (orch, own):
+        for sid in (claude, own):
             s = await load(app, sid)
             assert (s.last_outcome, s.last_reason, s.enabled) == ("skipped", "engine_stopped", True)
             assert s.next_run_at == due + timedelta(days=1)
         await client.post("/api/v1/system/start", headers=await csrf_headers(client))
-        await client.delete(f"/api/v1/agents/{agent['id']}", headers=await csrf_headers(client))
-    assert await due_pass(app, queue, due + timedelta(days=1, seconds=1)) == 1  # the Orchestrator
+        await set_agent(client, agent["id"], archived_at=datetime.now(UTC))  # removed
+    assert await due_pass(app, queue, due + timedelta(days=1, seconds=1)) == 1  # Claude Code
     s = await load(app, own)
     assert (s.last_reason, s.enabled, s.next_run_at) == ("agent_archived", False, None)
     async with app.state.db.sessionmaker() as db:
@@ -576,8 +549,8 @@ async def test_saving_the_same_rule_keeps_a_waiting_run(
 ) -> None:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        sid = (await create(client, target="agent", agent_id=agent["id"])).json()["id"]
+        agent = await codex(client)
+        sid = (await create(client, agent_id=agent["id"])).json()["id"]
         await run_agent(client, agent["id"], "Busy")
         due = (await load(app, sid)).next_run_at
         assert due is not None
@@ -587,7 +560,7 @@ async def test_saving_the_same_rule_keeps_a_waiting_run(
         # the form sends everything again; only the title is new
         resp = await client.patch(
             f"/api/v1/schedules/{sid}",
-            json={**body(title="Другое"), "target": "agent", "agent_id": agent["id"]},
+            json={**body(title="Другое"), "agent_id": agent["id"]},
             headers=await csrf_headers(client),
         )
         assert resp.status_code == 200, resp.text
@@ -615,7 +588,7 @@ async def test_concurrent_workers_start_an_occurrence_once(
     assert due is not None
     now = due + timedelta(seconds=1)
     results = await asyncio.gather(*(due_pass(app, queue, now) for _ in range(4)))
-    # One Orchestrator: the first occurrence starts it, the other two wait for it (busy).
+    # One Claude Code: the first occurrence starts it, the other two wait for it (busy).
     assert sum(results) == 1
     assert sum([len(await tasks_of(app, sid)) for sid in ids]) == 1
     assert len(queue.enqueued) == 1

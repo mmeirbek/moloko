@@ -57,17 +57,7 @@ export type ModelUpdate = Schemas["ModelUpdate"];
 
 // Sprint 3 — agents, tasks, runs, events
 export type AgentOut = Schemas["AgentOut"];
-export type AgentTemplateOut = Schemas["AgentTemplateOut"];
-export type AgentFromTemplate = Schemas["AgentFromTemplate"];
-export type AgentRestore = Schemas["AgentRestore"];
-export type AgentFullAccessUpdate = Schemas["AgentFullAccessUpdate"];
-export type FullAccessForAllOut = Schemas["FullAccessForAllOut"];
-export type SaveAsTemplate = Schemas["SaveAsTemplate"];
-export type AgentTemplateUpdateOut = Schemas["AgentTemplateUpdateOut"];
-export type AgentTemplateUpdateApply = Schemas["AgentTemplateUpdateApply"];
-export type AgentBudgetOut = Schemas["AgentBudgetOut"];
-export type AgentCreate = Schemas["AgentCreate"];
-export type AgentUpdate = Schemas["AgentUpdate"];
+export type AgentModelUpdate = Schemas["AgentModelUpdate"];
 export type AgentRunRequest = Schemas["AgentRunRequest"];
 export type StartedRun = Schemas["StartedRun"];
 export type RunOut = Schemas["RunOut"];
@@ -89,18 +79,10 @@ export type StopAllResult = Schemas["StopAllResult"];
 export type * from "./events";
 
 // Sprint 4 — orchestrated runs
-export type RunCreate = Schemas["RunCreate"];
 export type RunTree = Schemas["RunTree"];
-export type AgentMessageOut = Schemas["AgentMessageOut"];
-// Agents talking directly (agent_ask / agent_tell): contacts and the agent's correspondence
-export type AgentContacts = Schemas["AgentContacts"];
-export type AgentMessageItem = Schemas["AgentMessageItem"];
-export type AgentMessagePage = Schemas["Page_AgentMessageItem_"];
 export type HandoffRequest = Schemas["HandoffRequest"];
 
 // Sprint 6 — autonomous agents, memory
-export type AgentLimits = Schemas["AgentLimits"];
-export type MemorySettings = Schemas["MemorySettings"];
 export type MemoryType = MemoryCreate["memory_type"];
 export type MemoryOut = Schemas["MemoryOut"];
 export type MemoryLearning = Schemas["MemoryLearning"];
@@ -140,7 +122,6 @@ export type SkillDraft = Schemas["SkillDraft"];
 export type MemoryCreate = Schemas["MemoryCreate"];
 export type MemoryUpdate = Schemas["MemoryUpdate"];
 export type MemoryRevisionOut = Schemas["MemoryRevisionOut"];
-export type MemoryContextOut = Schemas["MemoryContextOut"];
 // «Что я использовал» under an answer, and its one-tap fixes
 export type MemoryWrong = Schemas["MemoryWrong"];
 export type MemoryUsedOut = Schemas["MemoryUsedOut"];

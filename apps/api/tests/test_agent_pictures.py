@@ -1,7 +1,7 @@
 """The owner sends photos into the chats with agents: they land in the task's inbox/ and reach
 the agent's model as images — from the chat (a task, [[agents]], a hand-off), with a note to a
-working task and with a reply — for moloko's own loop, the Orchestrator and its parts, Claude
-Code and Codex. Only paths are stored; the bytes are read for the request."""
+working task and with a reply — for moloko's own loop, Claude Code and
+Codex. Only paths are stored; the bytes are read for the request."""
 
 from __future__ import annotations
 
@@ -162,29 +162,14 @@ async def test_handing_a_chat_message_with_a_photo_to_the_agents_takes_the_photo
     tool_app: FastAPI,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.orchestrator.mock_script import scripted
-    from app.orchestrator.prompts import PROTOCOL_PLAN
-
     seen: list[ChatRequest] = []
-
-    def plan_with_pictures(req: ChatRequest) -> ChatResult | None:
-        seen.append(req)
-        result = scripted(req)
-        if result is None or PROTOCOL_PLAN not in (req.system or ""):
-            return result
-        # the Orchestrator gives the part the picture it needs
-        plan = json.loads(result.text)
-        for part in plan["subtasks"]:
-            part["pictures"] = ["inbox/photo.png", "../outside.png"]
-        return ChatResult(text=json.dumps(plan), model=req.model)
-
-    monkeypatch.setattr(mock_provider, "_handlers", [plan_with_pictures])
+    monkeypatch.setattr(mock_provider, "_handlers", [recorder(seen)])
     async with logged_in_client(tool_app) as client:
-        await tool_agent(client, tools=["fs_read"])  # a model for the Orchestrator
+        await tool_agent(client, tools=["fs_read"])  # a mock model to run on
         chat, photo = await chat_file(client)
         resp = await client.post(
             f"/api/v1/chats/{chat['id']}/handoff",
-            json={"content": "Опиши фото [[mock:plan:1]]", "attachment_ids": [photo["id"]]},
+            json={"content": "Опиши фото", "attachment_ids": [photo["id"]]},
             headers=await csrf_headers(client),
         )
         assert resp.status_code == 200, resp.text
@@ -195,12 +180,8 @@ async def test_handing_a_chat_message_with_a_photo_to_the_agents_takes_the_photo
         await drain(tool_app, tool_app.state.queue)
     task = await task_of(tool_app, task_id)
     assert task.extra["pictures"] == ["inbox/photo.png"]
-    [plan] = [r for r in seen if PROTOCOL_PLAN in (r.system or "")]
-    assert pictures(plan) == [RED] and "inbox/photo.png" in (plan.system or "")
-    [part] = [
-        r for r in seen if r.messages and re.search(r"^# Task: Part", r.messages[0].content, re.M)
-    ]
-    assert pictures(part) == [RED]
+    [first] = [r for r in seen if re.search(r"^# Task", r.messages[0].content, re.M)]
+    assert pictures(first) == [RED]
 
 
 async def test_work_the_chat_hands_to_the_agents_by_itself_keeps_its_photo(
@@ -286,17 +267,6 @@ async def test_a_request_carries_the_newest_pictures_within_its_limits(tmp_path:
     )
     [big] = msg.images
     assert big.media_type == "image/jpeg" and big.ref == "inbox/big.png"
-
-
-def test_a_plan_part_keeps_only_pictures_named_in_the_inbox() -> None:
-    from app.orchestrator.plan import SubtaskSpec
-
-    spec = SubtaskSpec(
-        key="a",
-        title="A",
-        pictures=["inbox/a.png", "inbox/a.png", "/etc/passwd", "inbox/x/y.png", "photo.png"],
-    )
-    assert spec.pictures == ["inbox/a.png"]
 
 
 # --- Claude Code and Codex ------------------------------------------------------------------

@@ -352,10 +352,7 @@ async def _app(
 
 
 async def _agent(client: httpx.AsyncClient) -> dict[str, Any]:
-    """An agent working with a Claude Code model: it needs full access (check_cli_model)."""
-    from tests.test_full_access import full_access_for_all
-
-    assert (await full_access_for_all(client)).status_code == 200
+    """The owner's Claude Code agent, signed in, working with opus."""
     headers = await csrf_headers(client)
     provider = await client.post(
         "/api/v1/providers", json={"kind": "claude_code", "name": "Claude Code"}, headers=headers
@@ -367,10 +364,12 @@ async def _agent(client: httpx.AsyncClient) -> dict[str, Any]:
     assert synced.json()["added"] == 4, synced.text  # the CLI's aliases
     models = (await client.get("/api/v1/models")).json()
     model = next(m for m in models if m["model"] == "opus")
-    agent = await client.post(
-        "/api/v1/agents", json={"name": "Кодер", "model_config_id": model["id"]}, headers=headers
+    agents = (await client.get("/api/v1/agents")).json()
+    claude = next(a for a in agents if a["runtime"] == "claude_code")
+    agent = await client.patch(
+        f"/api/v1/agents/{claude['id']}", json={"model_config_id": model["id"]}, headers=headers
     )
-    assert agent.status_code == 201, agent.text
+    assert agent.status_code == 200, agent.text
     return dict(agent.json())
 
 
@@ -449,6 +448,25 @@ async def test_the_owners_note_continues_the_session_and_a_plan_limit_is_named(
     assert len(runs) == 2
     assert runs[1]["session_id"] == "ses-1" and "И обнови README" in runs[1]["prompt"]
     assert (task.status, task.error_code) == ("failed", "provider_rate_limited")
+
+
+async def test_claude_code_gets_the_owners_skills(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The built-in agent has full access, which covers ``skill_read``: no tool list needed."""
+    runs: list[dict[str, Any]] = []
+    app = await _app(app_factory, tmp_path, monkeypatch, _fake_service(runs, [TURN], SIGNED_IN))
+    async with logged_in_client(app) as client:
+        skill = "---\nname: deploy\ndescription: Ship to the server\n---\nRun deploy.sh"
+        resp = await client.post(
+            "/api/v1/skills", json={"markdown": skill}, headers=await csrf_headers(client)
+        )
+        assert resp.status_code == 201, resp.text
+        agent = await _agent(client)
+        assert (await run_agent(client, agent["id"], "Выложи")).status_code == 200
+        await drain(app, app.state.queue)
+    [call] = runs
+    assert "deploy" in call["prompt"] and "Ship to the server" in call["prompt"]
 
 
 @pytest.mark.parametrize(

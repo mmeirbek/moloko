@@ -17,7 +17,7 @@ task's short-lived key goes along as a header for that URL only, through Codex's
 ``shell_environment_policy.set`` (the same settings the claude-code service gives Claude Code,
 docs/decisions.md «Private repositories for Claude Code tasks»). ``mcp``: moloko's tools for
 this run (GitHub reads; a task's pull requests and new repositories), one HTTP MCP server with
-that key. ``own_tools: false``: a plain model reply (an Orchestrator's plan, a summary) — no
+that key. ``own_tools: false``: a plain model reply (a summary, a title) — no
 shell, no web search, a read-only sandbox.
 
 API (all but /v1/health need ``Authorization: Bearer $CODEX_SERVICE_TOKEN``):

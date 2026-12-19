@@ -32,7 +32,15 @@ from app.integrations import github as gh
 from app.integrations import github_git
 from app.models.tooling import Approval, ToolCall
 from app.services import agent_github
-from tests.conftest import AppFactory, csrf_headers, drain, logged_in_client, make_client, run_agent
+from tests.conftest import (
+    AppFactory,
+    csrf_headers,
+    drain,
+    logged_in_client,
+    make_client,
+    run_agent,
+    set_agent,
+)
 from tests.test_claude_code import AUTH, SIGNED_IN, TURN, _agent, _app, _run
 from tests.test_claude_code import service as service
 
@@ -259,20 +267,12 @@ async def connect(client: httpx.AsyncClient, repos: list[str]) -> None:
 
 
 async def coder(client: httpx.AsyncClient, tools: list[str]) -> dict[str, Any]:
-    """A Claude Code agent with ``tools`` and without full access: the gate as it stands for an
-    agent whose full access is taken away while its task runs (its key stays good until the
+    """The Claude Code agent with ``tools`` and without full access: the gate as it stands for
+    an agent whose full access is taken away while its task runs (its key stays good until the
     run ends; git_app lets the run start without full access)."""
-    from tests.test_full_access import full_access_for_all
-
     agent = await _agent(client)
-    assert (await full_access_for_all(client, enabled=False)).status_code == 200
-    resp = await client.patch(
-        f"/api/v1/agents/{agent['id']}",
-        json={"allowed_tools": tools},
-        headers=await csrf_headers(client),
-    )
-    assert resp.status_code == 200, resp.text
-    return dict(resp.json())
+    await set_agent(client, agent["id"], full_access_since=None, allowed_tools=tools)
+    return dict((await client.get(f"/api/v1/agents/{agent['id']}")).json())
 
 
 async def pending(client: httpx.AsyncClient) -> list[dict[str, Any]]:

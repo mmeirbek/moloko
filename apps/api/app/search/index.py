@@ -1,14 +1,13 @@
 """Keeps `search_chunks` in step with its sources (worker job, every few seconds).
 
 Sources: memories, episodes, text files in workspaces, and text/PDF files sent in chats — and the
-work history (owner request: agents can always check what was done): finished tasks of all
-agents (subagents and the Orchestrator included), delivered agent↔agent messages and
-completed chat messages. Each source is split into chunks; when semantic search is on, the
-chunks also get embeddings (pgvector) from the local model (EMBED_URL) or, without one, an
-OpenAI-type provider. Without either, chunks are still stored and found by words. Only
-changed sources are re-indexed (content hash, or the embedding model changed: chunks carry
-their model's tag), deleted ones are removed (a deleted chat leaves the search with its
-messages). At most ``SEARCH_EMBED_CHUNKS_PER_PASS`` chunks are embedded per pass.
+work history (owner request: agents can always check what was done): finished tasks of all agents
+(also those no longer in moloko) and completed chat messages. Each source is split into chunks;
+when semantic search is on, the chunks also get embeddings (pgvector) from the local model
+(EMBED_URL) or, without one, an OpenAI-type provider. Without either, chunks are still stored and
+found by words. Only changed sources are re-indexed (content hash, or the embedding model changed:
+chunks carry their model's tag), deleted ones are removed (a deleted chat leaves the search with
+its messages). At most ``SEARCH_EMBED_CHUNKS_PER_PASS`` chunks are embedded per pass.
 
 Files and chat files are compared by their stored sha256: a pass reads the text of only the
 changed ones (from disk or the database), never of all of them.
@@ -30,13 +29,11 @@ from typing import Any
 
 from sqlalchemy import Text, bindparam, cast, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from sqlalchemy.orm import aliased
 
 from app.agents.state import TERMINAL_TASK
 from app.core.config import Settings
 from app.memory.episodes import date_span
 from app.models.agent import Agent
-from app.models.agent_message import AgentMessage
 from app.models.chat import Attachment, Conversation, Message
 from app.models.episode import Episode
 from app.models.memory import Memory
@@ -78,7 +75,7 @@ class Source:
 _NO_TEXT: set[tuple[str, uuid.UUID, str]] = set()
 
 
-WORK_TYPES = ("task", "agent_message", "chat_message")
+WORK_TYPES = ("task", "chat_message")
 # Bump when the indexed text of work sources changes shape: everything is re-indexed.
 WORK_FORMAT = "work-v1"
 Versions = dict[tuple[str, uuid.UUID], tuple[str, datetime | None]]  # key -> (hash, date)
@@ -249,13 +246,6 @@ async def work_versions(db: AsyncSession, user_id: uuid.UUID) -> Versions:
     )
     for task_id, status, updated, completed in tasks.all():
         out[("task", task_id)] = (_hash(WORK_FORMAT, status, _iso(updated)), completed or updated)
-    messages = await db.execute(
-        select(AgentMessage.id, AgentMessage.created_at).where(
-            AgentMessage.user_id == user_id, AgentMessage.status == "delivered"
-        )
-    )
-    for message_id, created in messages.all():
-        out[("agent_message", message_id)] = (_hash(WORK_FORMAT, "delivered"), created)
     chats = await db.execute(
         select(Message.id, Message.updated_at, Message.created_at, Conversation.title)
         .join(Conversation, Conversation.id == Message.conversation_id)
@@ -320,49 +310,6 @@ async def _task_sources(
     return out
 
 
-async def _agent_message_sources(
-    db: AsyncSession, user_id: uuid.UUID, ids: list[uuid.UUID], versions: Versions, cap: int
-) -> list[Source]:
-    sender, receiver = aliased(Agent), aliased(Agent)
-    rows = await db.execute(
-        select(AgentMessage, sender.name, receiver.name)
-        .outerjoin(sender, sender.id == AgentMessage.sender_agent_id)
-        .outerjoin(receiver, receiver.id == AgentMessage.receiver_agent_id)
-        .where(AgentMessage.user_id == user_id, AgentMessage.id.in_(ids))
-    )
-    out = []
-    for m, from_name, to_name in rows.all():
-        version = versions.get(("agent_message", m.id))
-        if version is None:
-            continue
-        content = m.content or {}
-        summary = str(content.get("summary") or "")
-        who = f"{from_name or '?'} → {to_name or '?'}"
-        body = [f"{who} ({m.message_type})", summary, str(content.get("result") or "")]
-        body.extend(str(n) for n in content.get("notes") or [])
-        out.append(
-            Source(
-                "agent_message",
-                m.id,
-                f"{who}: {summary}" if summary else who,
-                "\n\n".join(p for p in body if p.strip()),
-                version[0],
-                agent_id=m.sender_agent_id,
-                peer_agent_id=m.receiver_agent_id,
-                run_id=m.run_id,
-                source_at=version[1],
-                meta={
-                    "message_type": m.message_type,
-                    "agent_name": from_name,
-                    "peer_agent_name": to_name,
-                    "task_id": str(m.task_id) if m.task_id else None,
-                },
-                max_chunks=cap,
-            )
-        )
-    return out
-
-
 async def _chat_message_sources(
     db: AsyncSession, user_id: uuid.UUID, ids: list[uuid.UUID], versions: Versions, cap: int
 ) -> list[Source]:
@@ -406,8 +353,6 @@ async def load_work_sources(
     out: list[Source] = []
     if ids["task"]:
         out += await _task_sources(db, user_id, ids["task"], versions, cap)
-    if ids["agent_message"]:
-        out += await _agent_message_sources(db, user_id, ids["agent_message"], versions, cap)
     if ids["chat_message"]:
         out += await _chat_message_sources(db, user_id, ids["chat_message"], versions, cap)
     return out

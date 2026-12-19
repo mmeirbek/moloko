@@ -1,7 +1,7 @@
 """Scheduled tasks (owner request): CRUD, "run now" and the worker's due-run pass.
 
-A due schedule starts exactly like a manual start (``POST /runs`` for the Orchestrator,
-``POST /agents/{id}/run`` for a persistent agent): a new top-level task + run through
+A due schedule starts exactly like a manual start (``POST /agents/{id}/run``, Claude Code or
+Codex): a new top-level task + run through
 ``prepare_start``, with the same checks — kill switch, budget hard stop, archived or busy
 agent. The task is marked ``created_by="schedule"`` and ``extra.schedule_id``.
 
@@ -30,7 +30,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.engine import lock_agent, task_payload
-from app.agents.state import AgentType, TaskStatus, TaskType
+from app.agents.roster import default_agent
+from app.agents.state import TaskStatus, TaskType
 from app.agents.waiting import has_room
 from app.core.config import Settings
 from app.core.errors import AppError, Conflict, NotFound
@@ -38,7 +39,6 @@ from app.events import bus
 from app.models.agent import Agent, AgentRun
 from app.models.schedule import Schedule
 from app.models.task import Task
-from app.orchestrator.service import ensure_orchestrator
 from app.schedules.recurrence import (
     RecurrenceError,
     Rule,
@@ -97,7 +97,7 @@ class ScheduleInPast(AppError):
 class InvalidScheduleTarget(AppError):
     status_code = 422
     code = "invalid_schedule_target"
-    message = "Choose the Orchestrator or one of your persistent agents."
+    message = "Choose Claude Code or Codex."
 
 
 class TooManySchedules(Conflict):
@@ -110,10 +110,6 @@ _RULE_ERRORS: dict[str, type[AppError]] = {
     "invalid_timezone": InvalidTimezone,
     "interval_too_short": IntervalTooShort,
 }
-
-
-class _NoOrchestrator(Exception):
-    """The owner has no Orchestrator yet: create it outside the schedule's transaction."""
 
 
 def _rule_error(exc: RecurrenceError) -> AppError:
@@ -183,7 +179,6 @@ def schedule_out(s: Schedule, last_task_status: str | None) -> ScheduleOut:
             "id": s.id,
             "title": s.title,
             "description": s.description,
-            "target": s.target,
             "agent_id": s.agent_id,
             "recurrence": recurrence_out(s),
             "timezone": s.timezone,
@@ -246,22 +241,6 @@ def _advance(s: Schedule, rule: Rule, now: datetime) -> None:
 
 async def _target_agent(db: AsyncSession, s: Schedule) -> Agent:
     """The schedule's agent, row-locked."""
-    if s.target == "orchestrator":
-        agent_id = (
-            await db.execute(
-                select(Agent.id)
-                .where(
-                    Agent.user_id == s.user_id,
-                    Agent.agent_type == AgentType.ORCHESTRATOR.value,
-                    Agent.archived_at.is_(None),
-                )
-                .order_by(Agent.created_at)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        if agent_id is None:
-            raise _NoOrchestrator()
-        return await lock_agent(db, agent_id)
     if s.agent_id is None:
         raise AgentArchived()
     agent = await lock_agent(db, s.agent_id)
@@ -277,7 +256,7 @@ async def check_start(db: AsyncSession, s: Schedule) -> Agent:
     agent = await _target_agent(db, s)
     if not await model_config_is_free(db, s.user_id, agent.model_config_id):
         await ensure_within_budget(db, s.user_id)  # a free model runs whatever the limit
-    if not await has_room(db, agent):  # busy, or an Orchestrator with all its plans under way
+    if not await has_room(db, agent):  # busy with another task
         raise AgentBusy()
     return agent
 
@@ -373,7 +352,7 @@ async def _skip(
 
 # --- the worker's pass ---------------------------------------------------------------------
 
-Outcome = Literal["started", "waiting", "skipped", "failed", "retry"]
+Outcome = Literal["started", "waiting", "skipped", "failed"]
 
 
 async def _lock_due(db: AsyncSession, now: datetime) -> Schedule | None:
@@ -399,11 +378,6 @@ async def _handle_due(
         return "skipped"
     try:
         agent = await check_start(db, s)
-    except _NoOrchestrator:
-        user_id = s.user_id
-        await db.rollback()
-        await ensure_orchestrator(db, user_id)
-        return "retry"
     except AgentBusy:
         wait = timedelta(minutes=settings.schedule_busy_wait_minutes)
         if now - (s.busy_since or now) < wait:
@@ -563,19 +537,17 @@ class ScheduleService:
             raise NotFound("Schedule not found.")
         return s
 
-    async def _target(
-        self, user_id: uuid.UUID, target: str, agent_id: uuid.UUID | None
-    ) -> uuid.UUID | None:
-        if target == "orchestrator":
-            return None
+    async def _target(self, user_id: uuid.UUID, agent_id: uuid.UUID | None) -> uuid.UUID:
+        """Claude Code or Codex (none given: the one the chat would pick). May commit (it
+        makes the two agents the first time): call it before taking any lock."""
         if agent_id is None:
-            raise InvalidScheduleTarget(details={"field": "agent_id"})
+            return (await default_agent(self.db, user_id)).id
         agent = await self.db.get(Agent, agent_id)
         if agent is None or agent.user_id != user_id:
             raise NotFound("Agent not found.")
         if agent.archived_at is not None:
             raise AgentArchived()
-        if agent.agent_type != AgentType.AUTONOMOUS.value:
+        if agent.runtime not in ("claude_code", "codex"):
             raise InvalidScheduleTarget(details={"field": "agent_id"})
         return agent.id
 
@@ -601,14 +573,12 @@ class ScheduleService:
         if count >= self.settings.schedules_max_per_user:
             raise TooManySchedules(details={"max": self.settings.schedules_max_per_user})
         rule = self._rule(data.recurrence, data.timezone)
-        if data.target == "orchestrator":
-            await ensure_orchestrator(self.db, user_id)  # may commit: before any lock
+        agent_id = await self._target(user_id, data.agent_id)  # may commit: before any lock
         s = Schedule(
             user_id=user_id,
             title=data.title,
             description=data.description,
-            target=data.target,
-            agent_id=await self._target(user_id, data.target, data.agent_id),
+            agent_id=agent_id,
             enabled=data.enabled,
             weekdays=[],
         )
@@ -625,7 +595,7 @@ class ScheduleService:
             user_id=user_id,
             resource_type="schedule",
             resource_id=str(s.id),
-            details={"title": s.title, "kind": s.kind, "target": s.target},
+            details={"title": s.title, "kind": s.kind, "agent_id": str(s.agent_id)},
         )
         await bus.commit(self.db)
         return schedule_out(s, None)
@@ -639,10 +609,11 @@ class ScheduleService:
         now: datetime | None = None,
     ) -> ScheduleOut:
         now = now or _utcnow()
-        if data.target == "orchestrator":
-            await ensure_orchestrator(self.db, user_id)  # may commit: before the lock
-        s = await self._lock(user_id, schedule_id)
         fields = data.model_fields_set
+        new_agent_id = (
+            await self._target(user_id, data.agent_id) if "agent_id" in fields else None
+        )  # may commit: before the lock
+        s = await self._lock(user_id, schedule_id)
         changed: list[str] = []
         if data.title is not None and data.title != s.title:
             s.title = data.title
@@ -650,13 +621,9 @@ class ScheduleService:
         if data.description is not None and data.description != s.description:
             s.description = data.description
             changed.append("description")
-        if "target" in fields or "agent_id" in fields:
-            target = data.target or s.target
-            agent_id = data.agent_id if "agent_id" in fields else s.agent_id
-            new_agent_id = await self._target(user_id, target, agent_id)
-            if (target, new_agent_id) != (s.target, s.agent_id):
-                s.target, s.agent_id = target, new_agent_id
-                changed.append("target")
+        if new_agent_id is not None and new_agent_id != s.agent_id:
+            s.agent_id = new_agent_id
+            changed.append("agent_id")
         replan = False
         if data.recurrence is not None or data.timezone is not None:
             recurrence = data.recurrence or RecurrenceIn.model_validate(
@@ -731,17 +698,12 @@ class ScheduleService:
         """Start it now, outside the plan (``next_run_at`` stays as it is). Refusals are the
         same errors as a manual start (409 agent_busy, engine_stopped, budget_exceeded…)."""
         now = now or _utcnow()
-        s = await self.get(user_id, schedule_id)
-        if s.target == "orchestrator":
-            await ensure_orchestrator(self.db, user_id)
+        await self.get(user_id, schedule_id)
         # Rows loaded so far may be stale: the locking reads below must refresh them, or the
         # busy check could see an agent as it was before another start committed.
         self.db.expire_all()
         s = await self._lock(user_id, schedule_id)
-        try:
-            agent = await check_start(self.db, s)
-        except _NoOrchestrator:  # pragma: no cover — created just above
-            raise NotFound("Agent not found.") from None
+        agent = await check_start(self.db, s)
         task, run = await start_occurrence(
             self.db, s, agent, trigger="run_now", now=now, actor_id=user_id
         )

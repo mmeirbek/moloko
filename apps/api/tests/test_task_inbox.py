@@ -1,6 +1,5 @@
 """The owner writes to a task at any time before it ends and sends it files: a task still
-waiting in line reads the notes first thing; the Orchestrator passes them to the parts at
-work and reads them when it plans and merges; files land in the task's workspace."""
+waiting in line reads the notes first thing; files land in the task's workspace."""
 
 from __future__ import annotations
 
@@ -10,13 +9,10 @@ from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select
 
-from app.models.agent import AgentRun
-from app.models.task import Task
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
-from tests.conftest import csrf_headers, drain, executor_for, logged_in_client, run_agent
+from tests.conftest import csrf_headers, drain, logged_in_client, run_agent
 from tests.test_tools_engine import task_of, tool_app, ws_file  # noqa: F401 — fixture
 from tests.tools_helpers import tool_agent
 
@@ -58,67 +54,6 @@ async def test_a_note_to_a_task_in_line_is_read_before_its_first_step(
     [first_step] = [r for r in seen if re.search(r"^# Task: Two", r.messages[0].content, re.M)]
     assert "Message from the owner" in texts(first_step)
     assert "Use short words" in texts(first_step) and "And add a title" in texts(first_step)
-
-
-async def test_a_note_to_the_orchestrator_reaches_its_plan_its_parts_and_its_merge(
-    tool_app: FastAPI,  # noqa: F811
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from app.orchestrator.mock_script import scripted
-    from app.orchestrator.prompts import PROTOCOL_PLAN
-
-    seen: list[ChatRequest] = []
-
-    def capture(req: ChatRequest) -> ChatResult | None:
-        seen.append(req)
-        return None
-
-    monkeypatch.setattr(mock_provider, "_handlers", [capture, scripted])
-    async with logged_in_client(tool_app) as client:
-        headers = await csrf_headers(client)
-        await tool_agent(client, tools=["fs_write"])  # a model for the Orchestrator
-        started = await client.post(
-            "/api/v1/runs", json={"title": "Improve the site [[mock:plan:2]]"}, headers=headers
-        )
-        assert started.status_code == 200, started.text
-        task_id = started.json()["task"]["id"]
-
-        async def say(text: str) -> None:
-            resp = await client.post(
-                f"/api/v1/tasks/{task_id}/message", json={"text": text}, headers=headers
-            )
-            assert resp.status_code == 200, resp.text
-
-        await say("Keep it in Russian")  # before it plans
-        queue = tool_app.state.queue
-        queue.enqueued.remove(uuid.UUID(task_id))
-        await executor_for(tool_app).execute(uuid.UUID(task_id))  # plans, starts the parts
-        async with tool_app.state.db.sessionmaker() as db:
-            parts = list(
-                (
-                    await db.execute(select(Task).where(Task.parent_task_id == uuid.UUID(task_id)))
-                ).scalars()
-            )
-        assert len(parts) == 2
-        await say("Mention the price")  # while the parts work
-        for part in parts:
-            fresh = await task_of(tool_app, str(part.id))
-            if fresh.run_id is None:
-                assert fresh.extra["pending_inbox"][0]["text"] == "Mention the price"
-            else:
-                async with tool_app.state.db.sessionmaker() as db:
-                    run = await db.get(AgentRun, fresh.run_id)
-                    assert run is not None
-                    assert run.state["owner_inbox"][0]["text"] == "Mention the price"
-        await drain(tool_app, queue)
-
-    assert (await task_of(tool_app, task_id)).status == "completed"
-    [plan] = [r for r in seen if PROTOCOL_PLAN in (r.system or "")]
-    assert "Keep it in Russian" in texts(plan) and "Mention the price" not in texts(plan)
-    part_steps = [r for r in seen if re.search(r"^# Task: Part", r.messages[0].content, re.M)]
-    assert part_steps and all("Mention the price" in texts(r) for r in part_steps)
-    merge = seen[-1]
-    assert "Mention the price" in texts(merge) and "Keep it in Russian" not in texts(merge)
 
 
 async def test_files_sent_to_a_task_land_in_its_workspace_inbox(

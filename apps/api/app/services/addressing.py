@@ -6,7 +6,7 @@
   zero-width characters) rejected with 422, empty → NULL, at most
   ``ADDRESS_AS_MAX_CHARS``.
 * Prompts get it only through ``address_instruction``: one quoted line in the
-  *instruction* part of the chat, agent-run and Orchestrator system prompts. This is
+  *instruction* part of the chat and agent-run system prompts. This is
   allowed because it is the owner's own setting (not memory, not tool or web text);
   memory still goes only through ``app.memory.context``.
 """

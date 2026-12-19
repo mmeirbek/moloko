@@ -35,7 +35,6 @@ PUSH_TYPES = frozenset(
         "task.failed",
         "budget.warning",
         "moloko.reached_out",
-        "plan.approval_required",
     }
 )
 BATCH = 50
@@ -81,9 +80,7 @@ def add_for(db: AsyncSession, event: AgentEvent) -> None:
 
     notice = notice_for(event, event.created_at or datetime.now(UTC))
     if notice is not None:
-        # A plan sent back and proposed again is a new question, not a repeat.
-        again = f":{event.id}" if event.type == "plan.approval_required" else ""
-        _add(db, event, "push", notice.key + again)
+        _add(db, event, "push", notice.key)
 
 
 def retry_delay(attempts: int) -> timedelta:

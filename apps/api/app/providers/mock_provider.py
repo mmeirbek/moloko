@@ -49,7 +49,7 @@ _TOOL_RE = re.compile(r"\[\[mock:tool:([A-Za-z0-9_\-]+):(\{.*?\})\]\]", re.DOTAL
 # → one tool call per turn, then a final answer that quotes the last tool result.
 _TOOLS_RE = re.compile(r"\[\[mock:tools\]\](.*?)\[\[/mock:tools\]\]", re.DOTALL)
 
-# Handlers registered by other modules (e.g. the orchestrator) to script replies.
+# Handlers registered by tests to script replies.
 ScriptedHandler = Callable[[ChatRequest], ChatResult | None]
 _handlers: list[ScriptedHandler] = []
 

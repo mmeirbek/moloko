@@ -1,4 +1,4 @@
-"""What both agent CLIs (Codex, Claude Code) share as runs of moloko: who may use them, a
+"""What both agent CLIs (Codex, Claude Code) share as runs of moloko: their models, a
 restart or a pause in the middle of a turn, a stop while the CLI is silent, and the run's time.
 """
 
@@ -15,18 +15,14 @@ import httpx
 import httpx2
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select
 
-from app.models import Agent, Task
+from app.models import Task
 from app.models.agent import AgentRun
-from app.models.provider import ModelConfig
-from app.orchestrator.parts import allowed_pick, cli_agents, owner_agents, owner_models
 from app.runtimes.cli_run import RESUME_NOTE
 from app.workers.recovery import recover
 from tests import test_claude_code as cc
 from tests import test_codex as cx
-from tests.conftest import AppFactory, csrf_headers, drain, logged_in_client, run_agent
-from tests.test_full_access import full_access, full_access_for_all
+from tests.conftest import AppFactory, csrf_headers, drain, logged_in_client, run_agent, set_agent
 
 
 class WorkerDied(BaseException):
@@ -245,59 +241,60 @@ async def test_the_time_a_cli_ran_is_kept_when_it_is_stopped(
     assert run.state.get("elapsed_seconds", 0) > 0
 
 
-# --- a CLI model only for an agent with full access ----------------------------------------
+# --- the two agents and their models ------------------------------------------------------
 
 
-async def _plain_and_codex_models(client: httpx.AsyncClient) -> tuple[str, str]:
+async def _models(client: httpx.AsyncClient, *kinds: str) -> dict[str, str]:
     headers = await csrf_headers(client)
-    provider = await client.post(
-        "/api/v1/providers", json={"kind": "codex", "name": "Codex (ChatGPT)"}, headers=headers
-    )
-    assert provider.status_code == 201, provider.text
-    await client.post(f"/api/v1/providers/{provider.json()['id']}/sync-models", headers=headers)
+    for kind in kinds:
+        provider = await client.post(
+            "/api/v1/providers", json={"kind": kind, "name": kind}, headers=headers
+        )
+        assert provider.status_code == 201, provider.text
+        await client.post(f"/api/v1/providers/{provider.json()['id']}/sync-models", headers=headers)
     models = (await client.get("/api/v1/models")).json()
-    codex = next(m["id"] for m in models if m["provider_kind"] == "codex")
-    plain = await client.post(
-        "/api/v1/providers", json={"kind": "mock", "name": "Mock"}, headers=headers
-    )
-    assert plain.status_code == 201, plain.text
-    await client.post(f"/api/v1/providers/{plain.json()['id']}/sync-models", headers=headers)
-    models = (await client.get("/api/v1/models")).json()
-    mock = next(m["id"] for m in models if m["provider_kind"] == "mock")
-    return mock, codex
+    return {m["provider_kind"]: m["id"] for m in models}
 
 
-async def test_a_cli_model_works_only_for_an_agent_with_full_access(
+async def _codex(client: httpx.AsyncClient) -> dict[str, Any]:
+    agents = (await client.get("/api/v1/agents")).json()
+    return dict(next(a for a in agents if a["runtime"] == "codex"))
+
+
+async def test_an_agent_works_only_with_its_own_clis_models(
     app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A CLI model gave any agent its own shell, files and web, whatever its allowed tools
-    and autonomy level said."""
+    app = await cx._codex_app(app_factory, tmp_path, monkeypatch, _service([], []))
+    async with logged_in_client(app) as client:
+        models = await _models(client, "codex", "mock")
+        agent = await _codex(client)
+        headers = await csrf_headers(client)
+        refused = await client.patch(
+            f"/api/v1/agents/{agent['id']}",
+            json={"model_config_id": models["mock"]},
+            headers=headers,
+        )
+        assert refused.status_code == 409, refused.text
+        chosen = await client.patch(
+            f"/api/v1/agents/{agent['id']}",
+            json={"model_config_id": models["codex"]},
+            headers=headers,
+        )
+        assert chosen.status_code == 200, chosen.text
+        assert chosen.json()["model_config_id"] == models["codex"]
+
+
+async def test_without_full_access_the_cli_never_runs(
+    app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A CLI has its own shell, files and web, whatever allowed_tools and the autonomy level
+    say: an agent whose full access was taken away fails honestly, Codex is never called."""
     runs: list[dict[str, Any]] = []
     app = await cx._codex_app(app_factory, tmp_path, monkeypatch, _service(runs, [_done]))
     async with logged_in_client(app) as client:
-        mock, codex = await _plain_and_codex_models(client)
-        headers = await csrf_headers(client)
-        refused = await client.post(
-            "/api/v1/agents", json={"name": "Кодер", "model_config_id": codex}, headers=headers
-        )
-        assert refused.status_code == 409
-        assert refused.json()["error"]["code"] == "cli_model_needs_full_access"
-        agent = (
-            await client.post(
-                "/api/v1/agents", json={"name": "Кодер", "model_config_id": mock}, headers=headers
-            )
-        ).json()
-        to_codex = await client.patch(
-            f"/api/v1/agents/{agent['id']}", json={"model_config_id": codex}, headers=headers
-        )
-        assert to_codex.json()["error"]["code"] == "cli_model_needs_full_access"
-        assert (await full_access(client, agent["id"])).status_code == 200
-        to_codex = await client.patch(
-            f"/api/v1/agents/{agent['id']}", json={"model_config_id": codex}, headers=headers
-        )
-        assert to_codex.status_code == 200, to_codex.text
-        # full access taken away again: the run refuses honestly, Codex is never called
-        assert (await full_access(client, agent["id"], enabled=False)).status_code == 200
+        await _models(client, "codex")
+        agent = await _codex(client)
+        await set_agent(client, agent["id"], full_access_since=None)
         task_id = (await run_agent(client, agent["id"], "Почини")).json()["task"]["id"]
         await drain(app, app.state.queue)
     task, _ = await _task(app, task_id)
@@ -305,36 +302,16 @@ async def test_a_cli_model_works_only_for_an_agent_with_full_access(
     assert runs == []
 
 
-async def test_the_orchestrator_gives_a_cli_model_only_to_agents_with_full_access(
+async def test_a_cli_that_is_not_signed_in_fails_honestly(
     app_factory: AppFactory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """No Codex model: the task fails with what to do — never a mock or another model (the
+    mock stands in only on a server with the offline mock switched on and no mock model
+    is there either here)."""
     app = await cx._codex_app(app_factory, tmp_path, monkeypatch, _service([], []))
     async with logged_in_client(app) as client:
-        mock, codex = await _plain_and_codex_models(client)
-        headers = await csrf_headers(client)
-        plain = await client.post(
-            "/api/v1/agents", json={"name": "Писатель", "model_config_id": mock}, headers=headers
-        )
-        trusted = await client.post(
-            "/api/v1/agents", json={"name": "Кодер", "model_config_id": mock}, headers=headers
-        )
-        user_id = None
-        async with app.state.db.sessionmaker() as db:
-            config = await db.get(ModelConfig, uuid.UUID(codex))
-            assert config is not None
-            user_id = config.user_id
-            roster = await owner_agents(db, user_id)
-            listed = await owner_models(db, user_id, 40, await cli_agents(db, user_id, roster))
-        assert all("gpt-6-sol" not in name for name in listed)  # nobody may use it
-        assert (await full_access(client, trusted.json()["id"])).status_code == 200
-        async with app.state.db.sessionmaker() as db:
-            roster = await owner_agents(db, user_id)
-            listed = await owner_models(db, user_id, 40, await cli_agents(db, user_id, roster))
-            [line] = [line for line, model_id in listed.values() if model_id == codex]
-            assert line.endswith("runs only for agents with full access: Кодер")
-            by_id = {str(a.id): a for a in (await db.execute(select(Agent))).scalars()}
-            assert await allowed_pick(db, by_id[plain.json()["id"]], codex) == ""
-            assert await allowed_pick(db, by_id[trusted.json()["id"]], codex) == codex
-        assert (await full_access_for_all(client)).status_code == 200
-        async with app.state.db.sessionmaker() as db:
-            assert await cli_agents(db, user_id, roster) == ["*"]
+        agent = await _codex(client)
+        task_id = (await run_agent(client, agent["id"], "Почини")).json()["task"]["id"]
+        await drain(app, app.state.queue)
+    task, _ = await _task(app, task_id)
+    assert (task.status, task.error_code) == ("failed", "cli_not_connected")

@@ -37,8 +37,6 @@ OPS: dict[str, dict[str, str]] = {
         "github_api": "Запрос к GitHub API: {method} {path}",
         "memory_save": "Сохранить в память: {title}",
         "browser_screenshot": "Открыть страницу {host}",
-        "agent_ask": "Спросить агента {agent}",
-        "agent_tell": "Написать агенту {agent}",
         "other": "Действие: {tool}",
     },
     "en": {
@@ -63,8 +61,6 @@ OPS: dict[str, dict[str, str]] = {
         "github_api": "GitHub API request: {method} {path}",
         "memory_save": "Save to memory: {title}",
         "browser_screenshot": "Open the page {host}",
-        "agent_ask": "Ask the agent {agent}",
-        "agent_tell": "Message the agent {agent}",
         "other": "Action: {tool}",
     },
 }
@@ -77,9 +73,7 @@ REASONS: dict[str, dict[str, str]] = {
         "max_steps_exceeded": "закончились шаги",
         "run_timeout": "вышло время",
         "subtasks_failed": "не удались части задачи",
-        "invalid_plan": "не получилось составить план",
         "budget_exceeded": "достигнут месячный лимит расходов",
-        "agent_budget_exceeded": "агент израсходовал свой бюджет",
         "interrupted": "сервер перезапускался",
         "internal_error": "внутренняя ошибка",
     },
@@ -89,9 +83,7 @@ REASONS: dict[str, dict[str, str]] = {
         "max_steps_exceeded": "out of steps",
         "run_timeout": "out of time",
         "subtasks_failed": "parts of the task failed",
-        "invalid_plan": "no workable plan",
         "budget_exceeded": "the monthly cost limit was reached",
-        "agent_budget_exceeded": "the agent used up its budget",
         "interrupted": "the server restarted",
         "internal_error": "an internal error",
     },
@@ -213,8 +205,6 @@ def approval_text(locale: str, tool_name: str, args: dict[str, Any] | None) -> s
     if tool_name == "browser_screenshot":
         host = urlsplit(str(a.get("url", ""))).hostname or short_text(str(a.get("url", "")), 40)
         return ops[tool_name].format(host=host)
-    if tool_name in ("agent_ask", "agent_tell"):
-        return ops[tool_name].format(agent=short_text(str(a.get("agent", "")), 40))
     return ops["other"].format(tool=short_text(tool_name.replace("_", " "), 40))
 
 

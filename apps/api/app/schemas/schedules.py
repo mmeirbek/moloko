@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.tasks import RunOut, TaskOut
 
 ScheduleKind = Literal["once", "hourly", "daily", "weekly", "monthly"]
-ScheduleTarget = Literal["orchestrator", "agent"]
 Weekday = Annotated[int, Field(ge=1, le=7)]
 
 
@@ -47,8 +46,9 @@ class ScheduleCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=50_000)
-    target: ScheduleTarget = "orchestrator"
-    agent_id: uuid.UUID | None = None  # required when target = agent
+    agent_id: uuid.UUID | None = Field(
+        default=None, description="Claude Code or Codex; null = the one the chat would pick."
+    )
     recurrence: RecurrenceIn
     timezone: str = Field(min_length=1, max_length=64)  # IANA, e.g. Asia/Almaty
     enabled: bool = True
@@ -61,7 +61,6 @@ class ScheduleUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=50_000)
-    target: ScheduleTarget | None = None
     agent_id: uuid.UUID | None = None
     recurrence: RecurrenceIn | None = None
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
@@ -72,7 +71,6 @@ class ScheduleOut(BaseModel):
     id: uuid.UUID
     title: str
     description: str
-    target: ScheduleTarget
     agent_id: uuid.UUID | None
     recurrence: RecurrenceOut
     timezone: str

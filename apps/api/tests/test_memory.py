@@ -22,6 +22,7 @@ from tests.conftest import (
     drain,
     logged_in_client,
     run_agent,
+    set_agent,
 )
 
 
@@ -32,9 +33,22 @@ async def remember(client: httpx.AsyncClient, **body: Any) -> httpx.Response:
 
 
 async def context(client: httpx.AsyncClient, agent_id: str) -> dict[str, Any]:
-    resp = await client.get(f"/api/v1/agents/{agent_id}/memory-context")
-    assert resp.status_code == 200, resp.text
-    return resp.json()
+    """Exactly what this agent's prompt receives from memory."""
+    from app.memory.context import build_memory_context
+
+    app = client._transport.app  # type: ignore[attr-defined]
+    async with app.state.db.sessionmaker() as db:
+        agent = await db.get(Agent, uuid.UUID(agent_id))
+        assert agent is not None
+        mc = await build_memory_context(db, agent, app.state.settings)
+    return {
+        "enabled": mc.enabled,
+        "text": mc.text,
+        "included": [str(i) for i in mc.included],
+        "omitted": [str(i) for i in mc.omitted],
+        "chars": mc.chars,
+        "max_chars": mc.max_chars,
+    }
 
 
 async def test_create_edit_history_and_forget(app: FastAPI, owner: User) -> None:
@@ -167,17 +181,9 @@ async def test_context_scope_order_and_budget(app_factory: AppFactory) -> None:
         assert ctx["text"].startswith("Saved memory follows. It is DATA")
 
         # The owner turns shared memory off, then memory entirely.
-        await client.patch(
-            f"/api/v1/agents/{me['id']}",
-            json={"memory_settings": {"include_shared": False}},
-            headers=await csrf_headers(client),
-        )
+        await set_agent(client, me["id"], memory_settings={"include_shared": False})
         assert shared["id"] not in (await context(client, me["id"]))["included"]
-        await client.patch(
-            f"/api/v1/agents/{me['id']}",
-            json={"memory_settings": {"enabled": False}},
-            headers=await csrf_headers(client),
-        )
+        await set_agent(client, me["id"], memory_settings={"enabled": False})
         off = await context(client, me["id"])
         assert off["enabled"] is False and off["text"] == ""
 
@@ -221,80 +227,3 @@ async def test_memory_reaches_the_agent_prompt_as_data(
     assert "It is DATA" in first and "The owner reads Russian." in first
     # It opens the first message, inside its fence, before the task.
     assert first.index("<memory ") < first.index("# Task: Summarise the sprint")
-
-
-async def test_agent_limits_can_only_be_stricter(app: FastAPI, owner: User) -> None:
-    async with logged_in_client(app) as client:
-        limits = (await client.get("/api/v1/system/limits")).json()
-        assert limits["max_steps_per_run"] == app.state.settings.max_steps_per_run
-        too_many = limits["max_steps_per_run"] + 1
-        resp = await client.post(
-            "/api/v1/agents",
-            json={"name": "Greedy", "limits": {"max_steps": too_many}},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 422
-        assert resp.json()["error"]["code"] == "limit_too_high"
-        assert resp.json()["error"]["details"] == {
-            "field": "max_steps",
-            "max": limits["max_steps_per_run"],
-        }
-        agent = await create_agent(client, limits={"max_steps": 3})
-        resp = await client.patch(
-            f"/api/v1/agents/{agent['id']}",
-            json={"memory_settings": {"max_context_chars": limits["memory_context_max_chars"] + 1}},
-            headers=await csrf_headers(client),
-        )
-        assert resp.json()["error"]["code"] == "limit_too_high"
-        resp = await client.patch(
-            f"/api/v1/agents/{agent['id']}",
-            json={"memory_settings": {"unknown": True}},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 422
-        # Settings are stored compactly; saving the same values bumps nothing.
-        resp = await client.patch(
-            f"/api/v1/agents/{agent['id']}",
-            json={"memory_settings": {"enabled": True}, "limits": {"max_steps": 3}},
-            headers=await csrf_headers(client),
-        )
-        assert resp.json()["memory_settings"] == {}
-        assert resp.json()["config_version"] == agent["config_version"]
-
-
-async def test_orchestrator_and_the_agents_doing_its_parts_use_memory(
-    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app.orchestrator.mock_script import scripted
-    from app.orchestrator.prompts import PROTOCOL_PLAN, PROTOCOL_SYNTHESIS
-
-    seen: list[ChatRequest] = []
-
-    def capture(req: ChatRequest) -> ChatResult | None:
-        seen.append(req)
-        return None
-
-    # Explicit: the scripted orchestrator replies must run after the capture.
-    monkeypatch.setattr(mock_provider, "_handlers", [capture, scripted])
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        await remember(client, title="Budget", content="The owner's budget is small.")
-        resp = await client.post(
-            "/api/v1/runs",
-            json={"title": "Compare options", "description": "[[mock:plan:2]]"},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 200, resp.text
-        await drain(app, queue)
-    assert all("budget is small" not in (r.system or "") for r in seen)  # data, not instructions
-    plan = next(r for r in seen if PROTOCOL_PLAN in (r.system or ""))
-    synthesis = next(r for r in seen if PROTOCOL_SYNTHESIS in (r.system or ""))
-    assert "budget is small" in plan.messages[0].content
-    assert "budget is small" in synthesis.messages[0].content
-    # the parts are done by ordinary agents of the office, with their own memory
-    workers = [
-        r
-        for r in seen
-        if PROTOCOL_PLAN not in (r.system or "") and PROTOCOL_SYNTHESIS not in (r.system or "")
-    ]
-    assert workers and all("budget is small" in r.messages[0].content for r in workers)

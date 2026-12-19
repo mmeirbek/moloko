@@ -25,7 +25,6 @@ from app.api.v1 import (
     chess_coach,
     claude_code,
     codex,
-    coding,
     costs,
     episodes,
     events,
@@ -85,7 +84,6 @@ protected.include_router(memory_sleep.router)
 protected.include_router(personas.router)
 protected.include_router(projects.router)
 protected.include_router(outreach.router)
-protected.include_router(coding.router)
 protected.include_router(tokens.router)
 protected.include_router(skills.router)
 protected.include_router(push.router)

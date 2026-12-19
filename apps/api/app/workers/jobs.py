@@ -7,7 +7,7 @@ import logging
 import uuid
 from typing import Any
 
-from app.agents import team_sweep, waiting
+from app.agents import waiting
 from app.agents.executor import Executor
 from app.core.config import Settings
 from app.core.db import Database
@@ -15,11 +15,6 @@ from app.core.logging import configure_logging
 from app.core.redis import create_redis
 from app.events import outbox
 from app.events.bus import EventPublisher, set_publisher
-from app.orchestrator import mock_script  # noqa: F401 — registers offline mock replies
-from app.orchestrator.plan_approval import expire_plan_approvals
-from app.orchestrator.runtime import OrchestratorRuntime
-from app.orchestrator.scheduler import after_task as scheduler_after_task
-from app.orchestrator.scheduler import sweep_plans
 from app.providers.gateway import ModelGateway
 from app.push.dispatcher import push_sender
 from app.runtimes.native import NativeRuntime
@@ -51,25 +46,15 @@ def build_executor(
 ) -> Executor:
     """Executor with every runtime this server supports."""
 
-    waiting.configure(settings)
-
     async def after_task(task_id: uuid.UUID) -> None:
-        # Each hook on its own: a failing one must not stop the others. Plans and questions
-        # first, then tasks waiting in line for a now free agent.
-        for hook in (scheduler_after_task, team_sweep.after_task, waiting.after_task):
-            try:
-                await hook(db.sessionmaker, task_id, queue)
-            except Exception:
-                logger.exception("after_task_hook_failed", extra={"task_id": str(task_id)})
+        # Tasks waiting in line for a now free agent.
+        await waiting.after_task(db.sessionmaker, task_id, queue)
 
     return Executor(
         db.sessionmaker,
         gateway,
         settings,
-        runtimes={
-            "native": NativeRuntime(),
-            "orchestrator": OrchestratorRuntime(),
-        },
+        runtimes={"native": NativeRuntime()},
         after_task=after_task,
         sandbox=sandbox if sandbox is not None else make_sandbox(settings),
     )
@@ -160,15 +145,6 @@ async def sweep(ctx: dict[str, Any]) -> None:
     expired = await expire_due(ctx["db"].sessionmaker, ctx["queue"])
     if expired:
         logger.info("approvals_expired", extra={"count": expired})
-    plans = await expire_plan_approvals(ctx["db"].sessionmaker, settings)
-    if plans:
-        logger.info("plan_approvals_expired", extra={"count": plans})
-    # Agents asking agents: late questions withdrawn, answers delivered, waiting ones started.
-    moved = await team_sweep.sweep(ctx["db"].sessionmaker, ctx["queue"])
-    if moved:
-        logger.info("agent_questions_moved", extra={"count": moved})
-    # Plans waiting for parts that ended without a run, or for agents freed elsewhere.
-    await sweep_plans(ctx["db"].sessionmaker, ctx["queue"])
     # Tasks waiting in line for their agent (a missed hook, a restart): started when free.
     await waiting.advance(ctx["db"].sessionmaker, ctx["queue"])
 

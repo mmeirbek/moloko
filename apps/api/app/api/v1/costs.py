@@ -28,7 +28,6 @@ async def costs(
     return CostSummary.model_validate(
         {
             **data,
-            "agent_warn_percent": settings.agent_budget_warn_percent,
             "paid_provider": await paid_provider_enabled(db, ctx.user.id, settings),
         }
     )

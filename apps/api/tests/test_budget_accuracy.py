@@ -158,7 +158,7 @@ def _target(
 
 async def test_free_models_work_whatever_the_limit(app: FastAPI, owner: User) -> None:
     """Owner, 2026-12-01: the limit is about money — free models never stop."""
-    from app.services.usage import ModelUnpriced, ensure_within_agent_budget, is_free
+    from app.services.usage import ModelUnpriced, is_free
 
     await _row(app, owner, "9.00", "live")  # over the $5 limit
     free = [
@@ -174,7 +174,6 @@ async def test_free_models_work_whatever_the_limit(app: FastAPI, owner: User) ->
         await db.commit()
         for t in free:
             await ensure_within_budget(db, owner.id, t)
-            await ensure_within_agent_budget(db, owner.id, t)
         with pytest.raises(BudgetExceeded):
             await ensure_within_budget(db, owner.id, paid)
         with pytest.raises(ModelUnpriced):

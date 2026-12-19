@@ -431,12 +431,6 @@ async def test_built_in_tools_can_be_turned_off(tool_app: FastAPI) -> None:
             "/api/v1/tools/fs_read", json={"category": "read"}, headers=await csrf_headers(client)
         )
         assert resp.status_code == 422
-        bad = await client.post(
-            "/api/v1/agents",
-            json={"name": "X", "allowed_tools": ["rm_rf"]},
-            headers=await csrf_headers(client),
-        )
-        assert bad.status_code == 422 and bad.json()["error"]["code"] == "unknown_tool"
 
 
 async def test_audit_log_api_pages_and_filters(

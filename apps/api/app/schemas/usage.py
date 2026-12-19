@@ -48,8 +48,6 @@ class AgentCost(BaseModel):
     output_tokens: int
     calls: int
     subagents_cost_usd: Decimal = Field(description="Part of cost_usd spent by its subagents.")
-    monthly_budget_usd: Decimal | None = Field(description="The agent's own limit (today's).")
-    percent: float | None = Field(description="Of the agent's limit; current month only.")
 
 
 class ModelCost(BaseModel):
@@ -87,7 +85,6 @@ class CostSummary(BaseModel):
     paid_provider: bool = Field(
         False, description="A provider billed per call (paid API key) is enabled."
     )
-    agent_warn_percent: int = Field(description="Warning threshold of per-agent budgets.")
     by_agent: list[AgentCost]
     by_model: list[ModelCost]
     by_day: list[DayCost]
