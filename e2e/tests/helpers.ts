@@ -39,25 +39,4 @@ export async function newAgent(
   return api(request, "POST", "/agents", { system_prompt: "Be brief.", ...body });
 }
 
-/** The Pixel Office test hook: characters with status, office state, pose and screen position. */
-export async function officeState(
-  page: Page,
-): Promise<{ id: string; status: string; state: string; pose: string; x: number; y: number }[]> {
-  return page.evaluate(() => {
-    // office-canvas.tsx puts this on the canvas once the office is drawn
-    type Probe = HTMLCanvasElement & { officeState?: () => [] };
-    const c = document.querySelector<Probe>("[data-testid=pixel-office] canvas");
-    return c?.officeState?.() ?? [];
-  });
-}
-
-export async function waitForOffice(
-  page: Page,
-  predicate: (s: Awaited<ReturnType<typeof officeState>>) => boolean,
-  timeout = 30_000,
-) {
-  await expect.poll(async () => predicate(await officeState(page)), { timeout }).toBe(true);
-  return officeState(page);
-}
-
 export const unique = (prefix: string) => `${prefix} ${Date.now().toString().slice(-6)}`;

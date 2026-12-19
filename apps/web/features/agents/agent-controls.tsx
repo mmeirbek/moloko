@@ -28,7 +28,7 @@ export function useOrchestratorBusy(): boolean {
 
 /**
  * Pause / resume / stop for one agent — the same rules everywhere (agent list, agent page,
- * office inspector). Stop always asks first; buttons wait for the server; errors are shown.
+ * agents list). Stop always asks first; buttons wait for the server; errors are shown.
  * `children` are extra buttons for the same row.
  */
 export function AgentControls({

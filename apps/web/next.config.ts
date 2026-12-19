@@ -15,7 +15,8 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
   reactStrictMode: true,
-  // The subagents' office is gone (2026-11-02): old links open the run's task or the office.
+  // The subagents' office (2026-11-02) and the pixel office (2026-12-19) are gone: old links
+  // open the run, or the same agent page under /agents.
   async redirects() {
     return [
       {
@@ -24,11 +25,13 @@ const nextConfig: NextConfig = {
         destination: "/runs/:run",
         permanent: false,
       },
-      { source: "/office/subagents", destination: "/office/agents", permanent: false },
+      { source: "/office/subagents", destination: "/agents", permanent: false },
       // Integrations are a section of the settings; the schedule, a tab of the office for a day,
       // is its own section again (#128).
       { source: "/office/schedules", destination: "/schedules", permanent: false },
       { source: "/integrations", destination: "/settings/integrations", permanent: false },
+      { source: "/office", destination: "/agents", permanent: false },
+      { source: "/office/agents/:path*", destination: "/agents/:path*", permanent: false },
     ];
   },
   async rewrites() {

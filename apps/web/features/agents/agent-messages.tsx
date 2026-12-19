@@ -93,7 +93,7 @@ function MessageRow({ message: m }: { message: AgentMessageItem }) {
           <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
         )}
         <span className="text-muted-foreground">{incoming ? t("from") : t("to")}</span>
-        <Link href={`/office/agents/${otherId}`} className="truncate underline-offset-2 hover:underline">
+        <Link href={`/agents/${otherId}`} className="truncate underline-offset-2 hover:underline">
           {otherName}
         </Link>
         <span className={cn("px-1.5 text-xs", typeClass(m.message_type))}>{t(`types.${m.message_type}`)}</span>

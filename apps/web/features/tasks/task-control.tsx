@@ -119,7 +119,7 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
 /**
  * A stopped task: continue from where it stopped (the agent keeps everything it did and is
  * told why it stopped; the owner may add an instruction) — or start over from scratch.
- * `navigate`: open the new attempt's page afterwards (the task page does; the office stays).
+ * `navigate`: open the new attempt's page afterwards (the task page does; other places stay).
  */
 export function ContinueTask({ task, navigate = true }: { task: TaskLike; navigate?: boolean }) {
   const t = useTranslations("tasks.control");
@@ -181,7 +181,7 @@ export function ContinueTask({ task, navigate = true }: { task: TaskLike; naviga
 }
 
 /**
- * Control for an agent (office inspector, agent page): write to it while it works, or —
+ * Control for an agent (agent page): write to it while it works, or —
  * when its last task stopped — continue that task from where it stopped.
  */
 export function AgentTaskControl({ agentId, currentTaskId }: { agentId: string; currentTaskId: string | null }) {

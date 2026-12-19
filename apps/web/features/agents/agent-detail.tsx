@@ -10,7 +10,6 @@ import { ArrowLeft, Send, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
-import { PixelPortrait } from "@/features/office/pixel-portrait";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { MemoryPanel } from "@/features/memory/memory-panel";
 import { agentKeys, deleteAgent, getAgent, listAgentTasks, runAgent, taskKeys } from "@/lib/api/agents";
@@ -22,6 +21,7 @@ import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { useDocumentTitle } from "@/lib/hooks";
 import { useTaskError } from "@/features/tasks/task-error";
 
+import { AgentAvatar } from "./agent-avatar";
 import { AgentBudget } from "./agent-budget";
 import { AgentControls, isAgentBusy } from "./agent-controls";
 import { AgentForm } from "./agent-form";
@@ -117,7 +117,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
     onSuccess: () => {
       invalidate();
       void queryClient.invalidateQueries({ queryKey: memoryKeys.all });
-      router.push("/office/agents");
+      router.push("/agents");
     },
   });
 
@@ -126,7 +126,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
       <div className="flex flex-col items-start gap-3">
         <p className="text-sm text-muted-foreground">{td("notFound")}</p>
         <Button variant="outline" asChild>
-          <Link href="/office/agents">
+          <Link href="/agents">
             <ArrowLeft /> {td("back")}
           </Link>
         </Button>
@@ -139,7 +139,7 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
   if (agent.data.archived_at) {
     return (
       <div className="flex flex-col gap-4">
-        <Link href="/office/agents" className="flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link href="/agents" className="flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {td("back")}
         </Link>
         <h1 className="truncate font-sans text-2xl font-semibold">{agent.data.name}</h1>
@@ -157,11 +157,11 @@ export function AgentDetail({ agentId, initialTab }: { agentId: string; initialT
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <Link href="/office/agents" className="flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <Link href="/agents" className="flex items-center gap-1 text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="size-4" /> {td("back")}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <PixelPortrait agentId={live.id} size={52} />
+          <AgentAvatar agentId={live.id} size={52} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-sans text-2xl font-semibold">{live.name}</h1>
             <p className="text-sm text-muted-foreground">

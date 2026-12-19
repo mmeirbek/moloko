@@ -21,7 +21,7 @@ import { ISLAND_EVENT, focusRequestOf } from "./bridge";
 /** Who gets the task: the Orchestrator (splits it between agents) or one persistent agent. */
 export type TaskTarget = "orchestrator" | string;
 
-/** A task from the island: one line, to the Orchestrator or to an agent (also picked on the map). */
+/** A task from the island: one line, to the Orchestrator or to an agent (also picked among the free agents). */
 export function IslandTask({
   target,
   onTargetChange,

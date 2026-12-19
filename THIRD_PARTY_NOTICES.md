@@ -37,44 +37,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Pixel Agents
-
-The office art in `apps/web/public/office/` (furniture, floors, walls, and character sheets baked
-from its wardrobe by `infrastructure/scripts/office/bake-characters.mts`) comes from Pixel Agents —
-https://github.com/pixel-agents-hq/pixel-agents (commit `4dd14d6`). The Colorize algorithm in
-`apps/web/features/office/render/colorize.ts` is adapted from its `webview-ui/src/office/colorize.ts`,
-and the office renderer follows its conventions (tile size, draw order, seated offset). The licence
-text is also kept next to the art (`apps/web/public/office/LICENSE-pixel-agents.txt`).
-
-The character art is based on **Metro City** by **JIK-A-4**
-(https://jik-a-4.itch.io/metrocity-free-topdown-character-pack), released as CC0 — credited with
-thanks although no attribution is required.
-
-```
-MIT License
-
-Copyright (c) 2026 Pablo De Lucca
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-
 ## lucide-react
 
 The interface icons (`apps/web/components/icons.tsx`) come from the npm package
@@ -217,7 +179,7 @@ Copyright (c) 2021, TakWolf (https://takwolf.com). The fonts keep their names.
 
 ## Assets
 
-No third-party art assets. All Pixel Office art is original and drawn in code; every
+No third-party art assets. All art is original and drawn in code; every
 asset is listed with its source and license in `apps/web/assets/MANIFEST.md`
 (spec 18.2). The brand logo belongs to the owner. The heading font, Moloko Pixel, is our own:
 drawn for moloko after the logo's lettering (`apps/web/scripts/make-font.py`).

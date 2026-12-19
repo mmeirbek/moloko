@@ -254,6 +254,6 @@ def test_agent_budget_push_notice() -> None:
     notice = notice_for(event, now)
     assert notice is not None and notice.kind == "budget"
     assert notice.key == f"budget:2026-11:{agent_id}:100"
-    assert notice.url == f"/office/agents/{agent_id}"
+    assert notice.url == f"/agents/{agent_id}"
     title = TITLES["ru"][notice.title].format(percent=notice.percent, name=notice.name)
     assert title == "«Spender»: бюджет агента на месяц исчерпан"

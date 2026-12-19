@@ -26,10 +26,10 @@ server/devices; the steps are in `docs/deployment.md`. Status as of 2026-11-01.
 |---|---|---|
 | Orchestrator decomposes; creates subagents; passes context; merges results; respects concurrency/depth limits | ✅ | `e2e/tests/orchestrator.spec.ts`; `tests/test_orchestrator.py` (peak active subagents = limit, depth limit) |
 
-## Pixel Office
+## Agents at a glance (replaced the Pixel Office, 2026-12-19)
 | Item | Status | Evidence |
 |---|---|---|
-| Real agents; statuses synced; profile opens; current task visible; live updates | ✅ | `e2e/tests/office.spec.ts` (status after reload, inspector, pause freezes the character, subagents come and go) |
+| Real agents; statuses synced; current task visible; live updates; failures until seen | ✅ | `e2e/tests/agents-chip.spec.ts` (state after reload, the Orchestrator's parts as a tree, a failure until the panel is opened); `apps/web/features/agent-activity/model.test.ts` |
 
 ## Security
 | Item | Status | Evidence |
@@ -62,4 +62,3 @@ server/devices; the steps are in `docs/deployment.md`. Status as of 2026-11-01.
 | Orchestrator hands plan parts to the owner's own autonomous agents | ✅ | `tests/test_orchestrator.py` (assigned part runs as that agent's task, busy agent waits, unknown name = plan error) |
 | Official GitHub MCP server: read-only default, tools start disabled, token reused | ✅ · 👤 with your token | `tests/test_tools_integrations.py`; `e2e/tests/pwa.spec.ts` (block present) |
 | Web Push with the app closed: encryption (RFC 8291) + VAPID, allow-listed hosts, each event once, stale events skipped, dead subscriptions removed | ✅ · 👤 on your phone (install to Home Screen on iPhone) | `tests/test_push.py` (11 tests: decrypts with the receiver key, VAPID JWT verifies, cursor, 410 cleanup) |
-| Pixel office renders crisply and stays in sync | ✅ | `e2e/tests/office.spec.ts` (Canvas 2D since 2026-12-03, issue #106) |

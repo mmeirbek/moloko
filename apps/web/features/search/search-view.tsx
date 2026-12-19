@@ -46,14 +46,14 @@ export function hitHref(hit: SearchHitOut): string {
     case "chat_message":
       return hit.conversation_id ? `/chat/${hit.conversation_id}` : "/chat";
     case "memory":
-      return hit.agent_id ? `/office/agents/${hit.agent_id}` : "/settings";
+      return hit.agent_id ? `/agents/${hit.agent_id}` : "/settings";
     case "episode":
       return "/settings/memory#episodes";
     case "task":
       return `/tasks/${hit.source_id}`;
     case "agent_message":
-      if (hit.agent_id) return `/office/agents/${hit.agent_id}?tab=messages`;
-      return hit.task_id ? `/tasks/${hit.task_id}` : "/office";
+      if (hit.agent_id) return `/agents/${hit.agent_id}?tab=messages`;
+      return hit.task_id ? `/tasks/${hit.task_id}` : "/agents";
     default:
       return "/settings/integrations";
   }

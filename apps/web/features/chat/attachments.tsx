@@ -151,7 +151,7 @@ export function useComposerAttachments<T extends Uploaded>({ upload: send }: { u
   const uploading = items.some((i) => i.status === "uploading");
   const failed = items.filter((i) => i.status === "failed").length;
 
-  // Drop files anywhere on the chat; the office's own drag type is not files, so it is ignored.
+  // Drop files anywhere on the chat.
   const dropProps = {
     onDragEnter: (e: DragEvent) => {
       if (!hasFiles(e)) return;

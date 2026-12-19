@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { fullAccessBody } from "./agent-form-model";
 
-/** «Полный доступ» next to an agent's name (agent page, agents list, office inspector). */
+/** «Полный доступ» next to an agent's name (agent page, agents list). */
 export function FullAccessBadge({ className }: { className?: string }) {
   const t = useTranslations("agents.fullAccess");
   return (

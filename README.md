@@ -52,7 +52,7 @@ moloko runs on a machine you own — a home server, old laptop, or VPS. Your cha
 | 🎓 | **Learning** | Moved to its own product, [moloko learn](https://github.com/mmeirbek/moloko-learn): review cards, streaks, weekly plans. |
 | 🤖 | **Agents** | An Orchestrator plans, hands parts to your agents, merges the results. For code: a spec first, your approval, then the work. |
 | 🧩 | **In your IDE** | An MCP server for Claude Code, opencode, Cline, Cursor: your memory, search and "hand this to moloko" right in the editor. |
-| 🐄 | **Pixel office** | Every character is a real agent, moving according to its real state. |
+| 🟢 | **Agents at a glance** | A chip at the top of every page: who is working, who waits for you, what failed — open it for the tree of tasks and parts. |
 | 🔒 | **Safety** | Agents act through permission checks and approvals, in isolated containers; keys are encrypted; everything is audit-logged. |
 
 👉 A guided tour of every feature: **[docs/features.md](docs/features.md)**.
