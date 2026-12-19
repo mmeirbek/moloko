@@ -40,6 +40,24 @@ test("agents: the two agents, give one a task, pause/resume, its recent tasks; o
   expect(errors).toEqual([]);
 });
 
+test("chat hand-off to a busy Claude Code: the line says it waits in line, then the work runs", async ({ page, request }) => {
+  const errors = watchErrors(page);
+  const claude = await cliAgent(request);
+  await api(request, "POST", `/agents/${claude.id}/run`, { title: unique("Busy"), description: "[[mock:sleep:5]]" });
+  await page.goto("/chat/new");
+  const input = page.getByPlaceholder("Спросить moloko");
+  const title = unique("Wait a bit");
+  await input.fill(`${title} [[mock:work]]`);
+  await input.press("Enter");
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+  const line = page.getByTestId("handoff-line");
+  await expect(line).toContainText(`Передаю Claude Code: ${title}`, { timeout: 30_000 });
+  await expect(line.getByTestId("handoff-status")).toHaveText("В очереди");
+  // Once Claude Code is free the same line follows the work to its end.
+  await expect(line.getByTestId("handoff-status")).toHaveText("Готово", { timeout: 90_000 });
+  expect(errors).toEqual([]);
+});
+
 test("chat hand-off: work from the chat goes to Claude Code and its answer comes back", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/chat/new");

@@ -6,21 +6,23 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   const errors = watchErrors(page);
   const writer = await cliAgent(request);
 
+  const question = `${unique("Какой сайт нужен")}?`;
   // «@Wri…» suggests the agent; the message becomes its task, worked on and answered in the chat.
   await page.goto("/chat/new");
   const input = page.getByPlaceholder("Спросить moloko");
   await input.fill("@Cla");
   await page.getByRole("list", { name: "Кому поручить" }).getByRole("button", { name: writer.name }).click();
   await expect(input).toHaveValue(`@${writer.name} `);
-  await input.pressSequentially("Какой сайт нужен?");
+  await input.pressSequentially(question);
   await expect(page.getByTestId("mention-target")).toContainText(writer.name);
   await input.press("Enter");
   await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("handoff-line")).toContainText(`Передаю ${writer.name}: Какой сайт нужен?`);
-  await expect(page.getByText(/^Echo:.*Какой сайт нужен\?/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("handoff-line")).toContainText(`Передаю ${writer.name}: ${question}`);
+  // The mock echoes the agent's first message: its recent work, then the task (own paragraph).
+  await expect(page.getByRole("heading", { name: `Task: ${question}` }).first()).toBeVisible({ timeout: 60_000 });
   // Its answer ends with a question: the task waits for the owner, at the top of the list.
   const waiting = page.getByTestId("work-waiting");
-  await expect(waiting.getByTestId("work-task").filter({ hasText: "Какой сайт нужен?" })).toBeVisible();
+  await expect(waiting.getByTestId("work-task").filter({ hasText: question })).toBeVisible();
   await expect(waiting).toContainText("ждёт вашего ответа");
 
   // A plain request for work goes to the agents by itself; their answer comes into the chat.
@@ -31,7 +33,7 @@ test("work list: «@agent» makes a task, work from the chat goes to the agents,
   await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId("handoff-line")).toContainText("Передаю Claude Code: Почини форму входа", { timeout: 30_000 });
   await expect(page.getByText("[[agents]]")).toHaveCount(0); // the chat's marker answer is never shown
-  await expect(page.getByText(/^Echo:.*Почини форму входа/).first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("heading", { name: /^Task: Почини форму входа/ }).first()).toBeVisible({ timeout: 90_000 });
   // The chat stands for that work under «Сегодня» (no second entry for its task).
   await expect(page.getByTestId("work-today").getByTestId("work-chat").filter({ hasText: "Почини форму входа" })).toBeVisible();
   await expect(page.getByTestId("work-list").getByTestId("work-task").filter({ hasText: "Почини форму входа" })).toHaveCount(0);
