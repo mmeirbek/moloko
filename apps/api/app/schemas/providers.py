@@ -13,8 +13,11 @@ ProviderKindLiteral = Literal["openai", "anthropic", "mock", "codex", "claude_co
 def _check_base_url(value: str | None) -> str | None:
     if value is None or value == "":
         return None
-    if not value.startswith("https://") or len(value) > 512:
-        raise ValueError("base_url must be an https:// URL")
+    from app.providers.registry import on_this_network
+
+    plain_local = value.startswith("http://") and on_this_network(value)
+    if not (value.startswith("https://") or plain_local) or len(value) > 512:
+        raise ValueError("base_url must be an https:// URL (http:// only on this network)")
     return value.rstrip("/")
 
 
