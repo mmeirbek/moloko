@@ -19,8 +19,25 @@ log = logging.getLogger("jarvis.tts")
 MAX_CHARS = 600
 
 
+def _lean_sessions() -> None:
+    """ONNX Runtime's memory arena grew the voice from 1.4 to 3.4 GB in four phrases and pushed
+    the laptop into swap; without it the voice stays at ~1.7 GB at the same speed (measured)."""
+    import onnxruntime as ort
+
+    base = ort.SessionOptions
+
+    class Lean(base):  # type: ignore[misc,valid-type]
+        def __init__(self) -> None:
+            super().__init__()
+            self.enable_cpu_mem_arena = False
+            self.enable_mem_pattern = False
+
+    ort.SessionOptions = Lean  # the MOSS runtime makes its own options
+
+
 class Voice:
     def __init__(self, cfg: Config) -> None:
+        _lean_sessions()
         from onnx_tts_runtime import OnnxTtsRuntime
 
         if not cfg.voice_path.exists():

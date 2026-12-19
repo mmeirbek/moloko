@@ -27,11 +27,13 @@ class Config:
     local_model: str = os.environ.get("JARVIS_LOCAL_MODEL", "qwen3.5:4b")
     moloko_url: str = os.environ.get("MOLOKO_URL", "http://127.0.0.1:8080")
     moloko_token: str = os.environ.get("MOLOKO_TOKEN", "")
+    chat_model: str = os.environ.get("JARVIS_CHAT_MODEL", "haiku")
     claude_bin: str = os.environ.get("JARVIS_CLAUDE", str(Path.home() / ".local/bin/claude"))
     desktop_mcp: Path = _path("JARVIS_DESKTOP_MCP", DATA / "desktop-mcp.json")
     speaker_model: Path = _path(
         "JARVIS_SPEAKER_MODEL", DATA / "models/speaker/voxceleb_CAM++_LM.onnx"
     )
+    vad_model: Path = _path("JARVIS_VAD_MODEL", DATA / "models/vad/silero_vad.onnx")
     voice_match: float = float(os.environ.get("JARVIS_VOICE_MATCH", "0.45"))
     face_port: int = int(os.environ.get("JARVIS_FACE_PORT", "8792"))
     day_volume: float = float(os.environ.get("JARVIS_DAY_VOLUME", "0.70"))
@@ -39,6 +41,7 @@ class Config:
     night_from: int = int(os.environ.get("JARVIS_NIGHT_FROM", "23"))
     night_to: int = int(os.environ.get("JARVIS_NIGHT_TO", "7"))
     morning_from: int = int(os.environ.get("JARVIS_MORNING_FROM", "6"))
+    city: str = os.environ.get("JARVIS_CITY", "")  # for the weather
     owner_name: str = os.environ.get("JARVIS_OWNER_NAME", "")
     extra: dict[str, str] = field(default_factory=dict)
 

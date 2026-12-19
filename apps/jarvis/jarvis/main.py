@@ -6,6 +6,7 @@ import logging
 import random
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import numpy as np
@@ -16,13 +17,14 @@ from jarvis.commands import Action, parse, site_in
 from jarvis.config import Config
 from jarvis.ears import Ears
 from jarvis.face import Face
-from jarvis.memory import Alarms, Diary, Moloko, context_text
+from jarvis.memory import Alarms, Diary, Moloko, about_text, live_text, today_summary
 from jarvis.mouth import Mouth
 from jarvis.rules import Observation, State, evaluate
 from jarvis.voice_id import ENROLL_PHRASES, VoiceId
 from jarvis.wake import addressed
 
 log = logging.getLogger("jarvis")
+ACK_AFTER = 1.2  # seconds of thinking before «Секунду.»
 FOLLOW_UP = 8.0  # after a bare «Джарвис», the next phrase is the command
 WATCH_EVERY = 30
 ACKS = ("Секунду.", "Сейчас.", "Так, думаю.", "Минуту.")
@@ -41,6 +43,7 @@ class Jarvis:
         self.window = ""
         self.awaiting_until = 0.0
         self.busy = threading.Lock()
+        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="brain")
         self.voice = VoiceId(cfg.speaker_model, cfg.state_dir / "voiceprint.npy", cfg.voice_match)
         self.enrolling: list[np.ndarray] | None = None  # phrases for «запомни мой голос»
         self.enroll_until = 0.0
@@ -55,9 +58,12 @@ class Jarvis:
         self.face.set(line=text)
         self.mouth.say(text, volume)
 
-    def context(self) -> str:
+    def about(self) -> str:
+        return about_text(self.moloko.snapshot())
+
+    def live(self) -> str:
         today = datetime.now().date().isoformat()
-        return context_text(
+        return live_text(
             self.moloko.snapshot(), self.alarms.upcoming(), self.diary.day(today), self.window
         )
 
@@ -107,8 +113,12 @@ class Jarvis:
             self.face.set(state="idle")
             return
         if action is None:
-            self.say(random.choice(ACKS))  # noqa: S311  (the local model takes ~10 s here)
-            decision = self.brain.decide(command, self.context(), now)
+            pending = self.pool.submit(self.brain.decide, command, self.about(), self.live(), now)
+            try:
+                decision = pending.result(timeout=ACK_AFTER)
+            except TimeoutError:  # a slow answer: say something so he knows Jarvis heard
+                self.say(random.choice(ACKS))  # noqa: S311
+                decision = pending.result()
         else:
             decision = Decision("", action)
         self.act(decision)
@@ -119,7 +129,19 @@ class Jarvis:
         if a is None:
             self.say(decision.say or "Не расслышал. Повтори, пожалуйста.")
             return
-        if a.kind == "enroll":
+        if a.kind == "volume":
+            desktop.volume(a.value)
+            self.say("Громче." if a.value == "+" else "Тише.")
+        elif a.kind == "mute":
+            desktop.mute(a.value == "on")
+            if a.value == "off":
+                self.say("Звук включён.")
+        elif a.kind == "media":
+            if not desktop.media(a.value):
+                self.say("Сейчас ничего не играет.")
+        elif a.kind == "today":
+            self.say(today_summary(self.alarms.upcoming(), self.moloko.snapshot(), datetime.now()))
+        elif a.kind == "enroll":
             self.enrolling, self.enroll_until = [], time.monotonic() + 90
             self.say("Скажи четыре любые фразы, по одной, с паузами. Я послушаю.")
         elif a.kind == "forget_voice":
@@ -149,10 +171,11 @@ class Jarvis:
                 if a.kind == "desktop" and (site := site_in(a.value)):
                     desktop.open_url(site)
                     time.sleep(3)
+                where = f"Владелец сейчас в городе {self.cfg.city}. " if self.cfg.city else ""
                 outcome = (
                     claude.desktop(self.cfg, a.value)
                     if a.kind == "desktop"
-                    else claude.ask(self.cfg, a.value)
+                    else claude.ask(self.cfg, where + a.value)
                 )
                 self.diary.add("event", f"{'готово' if outcome.ok else 'не вышло'}: {a.value}")
                 self.say(outcome.say)
@@ -173,7 +196,7 @@ class Jarvis:
                     if event == "morning":
                         self.face.show()
                     text = self.brain.compose(
-                        event, self.context(), self.diary.jarvis_said(), datetime.now()
+                        event, self.about(), self.live(), self.diary.jarvis_said(), datetime.now()
                     )
                     self.diary.add(
                         "event", {"morning": "утро", "sleep": "ночь", "break": "перерыв"}[event]
@@ -181,6 +204,7 @@ class Jarvis:
                     self.say(text)
                 state.save(path)
                 for alarm in self.alarms.due(datetime.now()):
+                    desktop.mute(False)  # an alarm is heard even after «выключи звук»
                     self.face.show()
                     label = f" {alarm.label}." if alarm.label else ""
                     self.say(

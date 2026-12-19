@@ -141,10 +141,9 @@ def profile_text(profile: str) -> str:
     return "\n".join(f"{label}: {body}" for label, body in blocks)
 
 
-def context_text(
-    snapshot: dict[str, object], alarms: list[Alarm], diary: list[dict[str, str]], window: str = ""
-) -> str:
-    """The DATA block for the model: short, newest first where it matters."""
+def about_text(snapshot: dict[str, object]) -> str:
+    """Who the owner is (profile and facts): changes rarely, so it heads the prompt and the local
+    model reuses its cache instead of reading ~900 tokens again for every command."""
     parts: list[str] = []
     ctx = snapshot.get("context")
     if isinstance(ctx, dict):
@@ -152,7 +151,15 @@ def context_text(
             parts.append(f"Профиль владельца:\n{profile_text(str(ctx['profile']))[:1500]}")
         facts = [str(f) for f in ctx.get("facts", [])][:25]
         if facts:
-            parts.append("Факты и планы:\n" + "\n".join(f"- {f[:200]}" for f in facts))
+            parts.append("Факты:\n" + "\n".join(f"- {f[:200]}" for f in facts))
+    return "\n\n".join(parts) or "Данных о владельце пока нет."
+
+
+def live_text(
+    snapshot: dict[str, object], alarms: list[Alarm], diary: list[dict[str, str]], window: str = ""
+) -> str:
+    """What is going on now: tasks in work, alarms, today's last words, the screen. Short."""
+    parts: list[str] = []
     tasks = snapshot.get("tasks")
     active = (
         [t for t in tasks if isinstance(t, dict) and t.get("status") not in DONE]
@@ -162,16 +169,48 @@ def context_text(
     if active:
         lines = [f"- {t.get('title', '')} ({t.get('status', '')})" for t in active[:8]]
         parts.append("Задачи агентов moloko в работе:\n" + "\n".join(lines))
-    if alarms:
-        parts.append("Будильники: " + ", ".join(f"{a.at} {a.label}".strip() for a in alarms))
+    parts.append("Будильники: " + (", ".join(f"{a.at} {a.label}".strip() for a in alarms) or "нет"))
     if diary:
         parts.append(
             "Сегодня в дневнике:\n"
             + "\n".join(
                 f"- {e.get('t', '')[11:16]} {e.get('who')}: {e.get('text', '')[:160]}"
-                for e in diary[-10:]
+                for e in diary[-6:]
             )
         )
     if window:
         parts.append(f"Сейчас на экране: {window[:160]}")
-    return "\n\n".join(parts) or "Данных о владельце пока нет."
+    return "\n".join(parts)
+
+
+def context_text(
+    snapshot: dict[str, object], alarms: list[Alarm], diary: list[dict[str, str]], window: str = ""
+) -> str:
+    """Everything the model may know, as one DATA block."""
+    return f"{about_text(snapshot)}\n\n{live_text(snapshot, alarms, diary, window)}"
+
+
+def today_summary(alarms: list[Alarm], snapshot: dict[str, object], now: datetime) -> str:
+    """What is on today, from what is really there: today's alarms and tasks in work."""
+    today = now.date().isoformat()
+    todays = [a for a in alarms if a.at.startswith(today)]
+    tasks = snapshot.get("tasks")
+    active = (
+        [t for t in tasks if isinstance(t, dict) and t.get("status") not in DONE]
+        if isinstance(tasks, list)
+        else []
+    )
+    parts: list[str] = []
+    if todays:
+        parts.append(
+            "Сегодня: "
+            + ", ".join(f"в {a.at[11:16]}" + (f" {a.label}" if a.label else "") for a in todays)
+            + "."
+        )
+    if active:
+        parts.append(f"Агенты работают над задачами: {len(active)}.")
+    if not parts:
+        return (
+            "На сегодня ничего не запланировано: ни будильников, ни задач. Поставить напоминание?"
+        )
+    return " ".join(parts)

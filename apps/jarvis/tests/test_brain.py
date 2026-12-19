@@ -44,7 +44,9 @@ def test_alarm_rings_once(tmp_path) -> None:
 
 
 def test_context_without_moloko_still_says_something() -> None:
-    assert context_text({}, [], []) == "Данных о владельце пока нет."
+    text = context_text({}, [], [])
+    assert "Данных о владельце пока нет." in text
+    assert "Будильники: нет" in text
 
 
 def test_graph_groups_facts_by_topic() -> None:
@@ -79,3 +81,14 @@ def test_the_profile_loses_its_preamble_and_done_tasks_are_dropped() -> None:
     assert "Who I am: Мейрбек, Актау." in text
     assert "English rules" not in text
     assert "отчёт" in text and "старое" not in text
+
+
+def test_today_says_only_what_is_there() -> None:
+    from datetime import datetime
+
+    from jarvis.memory import Alarm, today_summary
+
+    now = datetime(2026, 12, 19, 7, 0)
+    assert "ничего не запланировано" in today_summary([], {}, now)
+    said = today_summary([Alarm("2026-12-19T08:30", "зарядка"), Alarm("2026-12-20T07:00")], {}, now)
+    assert said == "Сегодня: в 08:30 зарядка."

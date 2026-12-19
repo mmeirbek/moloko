@@ -55,3 +55,30 @@ def test_voice_commands() -> None:
     now = datetime(2026, 12, 19, 12, 0)
     assert parse("запомни мой голос", now) == Action("enroll")
     assert parse("забудь мой голос", now) == Action("forget_voice")
+
+
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("сделай громче", Action("volume", "+")),
+        ("тише", Action("volume", "-")),
+        ("выключи звук", Action("mute", "on")),
+        ("включи звук", Action("mute", "off")),
+        ("пауза", Action("media", "Pause")),
+        ("продолжи", Action("media", "Play")),
+        ("следующее видео", Action("media", "Next")),
+        ("что у меня сегодня?", Action("today")),
+    ],
+)
+def test_instant_commands(text: str, action: Action) -> None:
+    assert parse(text, datetime(2026, 12, 19, 12, 0)) == action
+
+
+def test_weather_goes_to_claude_at_once() -> None:
+    action = parse("какая погода?", datetime(2026, 12, 19, 12, 0))
+    assert action is not None and action.kind == "ask_claude"
+
+
+def test_a_reminder_keeps_what_comes_after_the_time() -> None:
+    action = parse("напомни через 10 минут выпить воды", datetime(2026, 12, 19, 12, 0))
+    assert action == Action("alarm", "2026-12-19T12:10", "выпить воды")
