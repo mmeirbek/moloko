@@ -54,3 +54,40 @@ def first_video(query: str) -> str:
         return url
     m = _VIDEO.search(html)
     return f"https://www.youtube.com/watch?v={m.group(1)}" if m else url
+
+
+def volume(step: str) -> None:
+    """Louder or quieter by 10 % (never above 100 %)."""
+    subprocess.run(
+        ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"10%{step}"], check=False
+    )
+
+
+def mute(on: bool) -> None:
+    subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if on else "0"], check=False)
+
+
+def media(method: str) -> bool:
+    """Play / Pause / Next / Previous on every MPRIS player (Firefox shows up while it plays)."""
+    names = subprocess.run(
+        ["busctl", "--user", "list", "--no-legend", "--no-pager"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.split()
+    players = [n for n in names if n.startswith("org.mpris.MediaPlayer2.")]
+    for name in players:
+        subprocess.run(
+            [
+                "busctl",
+                "--user",
+                "call",
+                name,
+                "/org/mpris/MediaPlayer2",
+                "org.mpris.MediaPlayer2.Player",
+                method,
+            ],
+            capture_output=True,
+            check=False,
+        )
+    return bool(players)

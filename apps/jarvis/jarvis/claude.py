@@ -14,6 +14,8 @@ from jarvis.config import Config
 log = logging.getLogger("jarvis.claude")
 DESKTOP_TIMEOUT = 420
 ASK_TIMEOUT = 180
+CHAT_TIMEOUT = 30
+NO_MCP = '{"mcpServers":{}}'
 
 DESKTOP_RULES = """\
 You are Jarvis's hands on the owner's Linux laptop (Hyprland, Wayland, Firefox). Do the task with \
@@ -109,3 +111,44 @@ def ask(cfg: Config, question: str) -> Outcome:
 def desktop_mcp_config(cul_bin: str) -> dict[str, object]:
     """The MCP config file for ``--mcp-config``: computer-use-linux over stdio, no shell tool."""
     return {"mcpServers": {"desktop": {"command": cul_bin, "args": ["mcp"], "env": {}}}}
+
+
+def chat(cfg: Config, system: str, user: str, schema: dict[str, object] | None = None) -> object:
+    """Jarvis's everyday brain: a quick Claude call (the owner's subscription, Haiku by default)
+    with Jarvis's own system prompt and no tools, ~3 s here against 13 to 37 s for the local model.
+    The structured output when ``schema`` is given, else the text; None when Claude fails."""
+    cmd = [
+        cfg.claude_bin,
+        "-p",
+        user,
+        "--model",
+        cfg.chat_model,
+        "--output-format",
+        "json",
+        "--system-prompt",
+        system,
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--mcp-config",
+        NO_MCP,
+        "--no-session-persistence",
+        "--setting-sources",
+        "",
+    ]
+    if schema is not None:
+        cmd += ["--json-schema", json.dumps(schema, ensure_ascii=False)]
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=CHAT_TIMEOUT, check=False
+        )
+        data = json.loads(proc.stdout)
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        log.warning("quick Claude call failed")
+        return None
+    if data.get("is_error"):
+        log.warning("quick Claude call returned an error")
+        return None
+    if schema is not None:
+        return data.get("structured_output")
+    return str(data.get("result") or "").strip() or None

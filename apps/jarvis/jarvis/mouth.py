@@ -1,5 +1,7 @@
 """Jarvis speaks: one queue, sentence by sentence (the next one is synthesised while the current
-one plays), at the day or night volume. While it speaks the ears are muted (no self-trigger)."""
+one plays), at the day or night volume. ``speaking`` is set only while sound plays, so a phrase
+said while an answer is still being synthesised is heard as a normal one. Common short phrases
+are synthesised once at start and come from memory at once."""
 
 from __future__ import annotations
 
@@ -19,6 +21,19 @@ from jarvis.rules import volume_for
 
 log = logging.getLogger("jarvis.mouth")
 _SENTENCE = re.compile(r"(?<=[.!?…])\s+")
+# Said often and right after the owner speaks: kept ready, so they cost no synthesis.
+READY = (
+    "Слушаю.",
+    "Секунду.",
+    "Сейчас.",
+    "Так, думаю.",
+    "Минуту.",
+    "Сейчас сделаю.",
+    "Открываю.",
+    "Готово.",
+    "Спрошу Claude, это непросто.",
+    "Не расслышал. Повтори, пожалуйста.",
+)
 
 
 def sentences(text: str) -> list[str]:
@@ -43,7 +58,17 @@ class Mouth:
         self._stop = threading.Event()
         self._player: subprocess.Popen[bytes] | None = None
         self._http = httpx.Client(timeout=60)
+        self._ready: dict[str, bytes] = {}
         threading.Thread(target=self._run, name="mouth", daemon=True).start()
+        threading.Thread(target=self._prepare, name="mouth-ready", daemon=True).start()
+
+    def _prepare(self) -> None:
+        for phrase in READY:
+            for _ in range(30):  # the voice service may still be loading
+                if wav := self._synth(phrase, quiet=True):
+                    self._ready[phrase] = wav
+                    break
+                self._stop.wait(2)
 
     def say(self, text: str, volume: float | None = None) -> None:
         if text.strip():
@@ -57,13 +82,16 @@ class Mouth:
         if self._player and self._player.poll() is None:
             self._player.terminate()
 
-    def _synth(self, text: str) -> bytes | None:
+    def _synth(self, text: str, quiet: bool = False) -> bytes | None:
+        if text in self._ready:
+            return self._ready[text]
         try:
             r = self._http.post(f"{self.cfg.tts_url}/v1/audio/speech", json={"input": text})
             r.raise_for_status()
             return r.content
         except httpx.HTTPError as exc:
-            log.warning("voice service unavailable: %s", exc)
+            if not quiet:
+                log.warning("voice service unavailable: %s", exc)
             return None
 
     def _synth_into(self, text: str, box: list[bytes | None]) -> None:
@@ -73,15 +101,18 @@ class Mouth:
         with tempfile.NamedTemporaryFile(suffix=".wav") as f:
             f.write(wav)
             f.flush()
-            self._player = subprocess.Popen(["pw-play", f"--volume={volume:.2f}", f.name])
-            self._player.wait()
+            self.speaking.set()
+            try:
+                self._player = subprocess.Popen(["pw-play", f"--volume={volume:.2f}", f.name])
+                self._player.wait()
+            finally:
+                self.speaking.clear()
 
     def _run(self) -> None:
         while True:
             text, volume = self._queue.get()
             self.saying = text
             self._stop.clear()
-            self.speaking.set()
             self.on_state("speaking")
             try:
                 parts = sentences(text)
@@ -105,7 +136,6 @@ class Mouth:
             finally:
                 if self._queue.empty():
                     self.saying = ""
-                    self.speaking.clear()
                     self.on_state("idle")
 
 

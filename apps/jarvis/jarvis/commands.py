@@ -59,7 +59,8 @@ NUMBERS = {
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # open_url | youtube | alarm | time | stop | desktop | enroll | forget_voice
+    kind: str  # open_url youtube alarm time stop desktop ask_claude enroll forget_voice
+    # volume mute media today
     value: str = ""
     label: str = ""
 
@@ -91,7 +92,8 @@ _ALARM_AT = re.compile(
     r"(?:\s+(утра|вечера|дня|ночи))?"
 )
 _ALARM_IN = re.compile(
-    r"(?:будильник|напомн\w*|напомин\w*|разбуди)(\D*?)\s*через\s+(?:(\d+|[а-я]+(?: [а-я]+)?)\s+)?(минут|час)"
+    r"(?:будильник|напомн\w*|напомин\w*|разбуди)(\D*?)\s*через\s+(?:(\d+|[а-я]+(?: [а-я]+)?)\s+)?"
+    r"(минут|час)\w*\s*(.*)$"
 )
 _CHESS_GAME = re.compile(r"(партию|партия|игру|сыграть|сыграем)")
 
@@ -110,10 +112,49 @@ def _alarm_at(match: re.Match[str], now: datetime) -> datetime | None:
     return at
 
 
+_LOUDER = re.compile(r"^(?:сделай\s+)?(?:громче|погромче|прибавь(?:\s+(?:громкость|звук))?)$")
+_QUIETER = re.compile(r"^(?:сделай\s+)?(?:тише|потише|убавь(?:\s+(?:громкость|звук))?)$")
+_MUTE = re.compile(r"^(?:выключи звук|без звука|отключи звук|замьють)$")
+_UNMUTE = re.compile(r"^(?:включи звук|верни звук)$")
+_PAUSE = re.compile(r"^(?:пауза|поставь на паузу|останови(?: видео| музыку)?|стоп видео)$")
+_PLAY = re.compile(r"^(?:продолжи|играй|сними с паузы|продолжай)$")
+_NEXT = re.compile(r"^(?:следующ\w+(?: видео| трек| песн\w+)?|дальше|переключи)$")
+_PREV = re.compile(r"^(?:предыдущ\w+(?: видео| трек| песн\w+)?|назад)$")
+_TODAY = re.compile(
+    r"(?:что у меня сегодня|какие (?:у меня )?планы|что на сегодня|план на сегодня)"
+)
+_WEATHER = re.compile(r"погод")
+
+
+def _instant(text: str) -> Action | None:
+    """Sound, media and «what's today»: answered at once, without any model."""
+    for pattern, kind, value in (
+        (_LOUDER, "volume", "+"),
+        (_QUIETER, "volume", "-"),
+        (_MUTE, "mute", "on"),
+        (_UNMUTE, "mute", "off"),
+        (_PAUSE, "media", "Pause"),
+        (_PLAY, "media", "Play"),
+        (_NEXT, "media", "Next"),
+        (_PREV, "media", "Previous"),
+    ):
+        if pattern.match(text):
+            return Action(kind, value)
+    if _TODAY.search(text):
+        return Action("today")
+    if _WEATHER.search(text):
+        return Action(
+            "ask_claude", "Какая сейчас погода и что будет сегодня? Одно-два предложения."
+        )
+    return None
+
+
 def parse(command: str, now: datetime) -> Action | None:
     text = _clean(command)
     if not text:
         return None
+    if action := _instant(text):
+        return action
     if re.fullmatch(r"(стоп|хватит|замолчи|отмена)", text):
         return Action("stop")
     if re.search(r"(запомни|выучи)\s+(мой\s+)?голос", text):
@@ -126,7 +167,10 @@ def parse(command: str, now: datetime) -> Action | None:
         amount = _num(m.group(2)) if m.group(2) else 1
         if amount is not None:
             minutes = amount * 60 if m.group(3).startswith("час") else amount
-            label = re.sub(r"^(?:мне|меня)$|^(?:мне|меня)\s+", "", m.group(1).strip())
+            said = (
+                m.group(1).strip() or m.group(4).strip()
+            )  # «напомни X через…» or «…через 10 минут X»
+            label = re.sub(r"^(?:мне|меня)$|^(?:мне|меня)\s+", "", said)
             at = (now + timedelta(minutes=minutes)).isoformat(timespec="minutes")
             return Action("alarm", at, label)
     if m := _ALARM_AT.search(text):
@@ -152,7 +196,9 @@ def youtube_search_url(query: str) -> str:
     return f"https://www.youtube.com/results?search_query={quote_plus(query)}"
 
 
-_ANY_DOMAIN = re.compile(r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|ru|kz|io|ai|app|dev|tv))\b")
+_ANY_DOMAIN = re.compile(
+    r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|ru|kz|io|ai|app|dev|tv))\b"
+)
 
 
 def site_in(task: str) -> str | None:
