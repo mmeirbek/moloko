@@ -80,6 +80,27 @@ def checklist_of(args: dict[str, Any]) -> list[dict[str, str]]:
     )
 
 
+def _diff(name: str, args: dict[str, Any]) -> str:
+    """A file change as the chat shows it: removed lines with «- », added ones with «+ »
+    (an Edit's old and new text, each edit of a MultiEdit, the start of a Write)."""
+
+    def mark(text: Any, sign: str) -> list[str]:
+        return [f"{sign} {line}" for line in str(text or "").split("\n")]
+
+    if name == "Edit":
+        lines = mark(args.get("old_string"), "-") + mark(args.get("new_string"), "+")
+    elif name == "MultiEdit" and isinstance(args.get("edits"), list):
+        lines = []
+        for edit in args["edits"]:
+            if isinstance(edit, dict):
+                lines += mark(edit.get("old_string"), "-") + mark(edit.get("new_string"), "+")
+    elif name == "Write":
+        lines = mark(args.get("content"), "+")
+    else:
+        return ""
+    return "\n".join(lines)[:EXCERPT]
+
+
 def step_of(name: str, args: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     """What one finished tool call of Claude Code shows in the task's chat."""
     ok = not result.get("is_error")
@@ -98,7 +119,7 @@ def step_of(name: str, args: dict[str, Any], result: dict[str, Any]) -> dict[str
             "runtime": PROVIDER,
             "kind": "files",
             "title": f"{name.lower()} {path}".strip()[:300],
-            "detail": "" if ok else output,
+            "detail": _diff(name, args) if ok else output,
             "ok": ok,
         }
     if name in _SEARCH:

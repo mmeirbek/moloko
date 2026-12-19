@@ -41,6 +41,7 @@ from app.services import (
 from app.services.addressing import owner_address_instruction
 from app.services.attachments import Shown
 from app.services.audit import AuditService
+from app.services.chat_format import RICH_INSTRUCTION
 from app.services.chat_handoff import HANDOFF_INSTRUCTION, Handoff
 from app.services.chat_stream import ChatStreamManager, StreamState
 from app.services.files import FileStore, Received
@@ -89,12 +90,14 @@ async def chat_system_prompt(
     no_tools_note: bool = False,
     cite: bool = False,
     github: str = "",
+    rich: bool = False,
 ) -> str | None:
     """The chat's instructions: the owner's form of address, when the chat may hand work to
     the agents, when to use the memory tools (``no_tools_note``: that this answer has none),
     what it can do on GitHub (``github``:
     services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
-    system prompt). History and attachments stay in the messages, fenced as data."""
+    system prompt), ``rich``: how the web chat draws answers (charts). History and
+    attachments stay in the messages, fenced as data."""
     from app.models.persona import Persona
     from app.personas.service import ensure_personas, persona_instruction
 
@@ -114,6 +117,7 @@ async def chat_system_prompt(
         else "",
         github,
         CITE_INSTRUCTION if cite else "",
+        RICH_INSTRUCTION if rich else "",
     ]
     return "\n\n".join(p for p in parts if p) or None
 
@@ -134,6 +138,7 @@ async def chat_prompt(
     message: str = "",
     cite: bool = False,
     github: str = "",
+    rich: bool = False,
 ) -> prompt.BuiltPrompt:
     """The prompt of a chat answer, the same for the web chat, Telegram and the IDE: the
     instructions (system), and the clock with what moloko knows (fenced data), which opens
@@ -170,6 +175,7 @@ async def chat_prompt(
                 no_tools_note=settings.chat_memory_tools and not memory_tools,
                 cite=cite and bool(owner.facts or sources),
                 github=github,
+                rich=rich,
             ),
             now=now_local,
             owner=owner.text,
@@ -891,6 +897,7 @@ class ChatService:
             message=content,
             cite=cite,
             github=github.instruction,
+            rich=cite and not voice and self.settings.chat_rich_answers,
         )
         assistant_msg = Message(
             conversation_id=conversation_id,

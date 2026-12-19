@@ -384,6 +384,7 @@ async def handoff(
         title_chars=settings.chat_title_max_chars,
         attachment_ids=body.attachment_ids,
         settings=settings,
+        agent_id=body.agent_id,
     )
     return StartedRun(
         task=TaskOut.model_validate(task),

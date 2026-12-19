@@ -1,10 +1,15 @@
 "use client";
 
 import { useMessagePartText } from "@assistant-ui/react";
+import { useTranslations } from "next-intl";
 import { createContext, lazy, memo, Suspense, useContext, useEffect, useMemo, useState, type ComponentProps } from "react";
 import ReactMarkdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Check, Copy } from "@/components/icons";
+
+import { ChartBlock } from "./chart-block";
+import { parseChart } from "./chart-spec";
 import { remarkCitations } from "./citations";
 import { webLink, workspacePicture } from "./markdown-image";
 import { ZoomImage } from "./zoom-image";
@@ -79,12 +84,13 @@ function textOf(node: HastNode | undefined): string {
   return (node.children ?? []).map(textOf).join("");
 }
 
-/** A ```fen / ```pgn code block → its language and text, or null (a normal code block). */
-function chessCode(pre: HastNode | undefined): { language: "fen" | "pgn"; code: string } | null {
+/** A fenced block's language (```python → "python") and its text; null when it is not one. */
+function fencedCode(pre: HastNode | undefined): { language: string; code: string } | null {
   const code = pre?.children?.find((c) => c.type === "element" && c.tagName === "code");
-  const classes: unknown[] = Array.isArray(code?.properties?.className) ? code.properties.className : [];
-  const language = classes.includes("language-fen") ? "fen" : classes.includes("language-pgn") ? "pgn" : null;
-  return language ? { language, code: textOf(code) } : null;
+  if (!code) return null;
+  const classes: unknown[] = Array.isArray(code.properties?.className) ? code.properties.className : [];
+  const language = classes.map(String).find((c) => c.startsWith("language-"))?.slice("language-".length) ?? "";
+  return { language, code: textOf(code) };
 }
 
 function Cite({ node, children, ...props }: ComponentProps<"sup"> & ExtraProps) {
@@ -107,14 +113,59 @@ function Cite({ node, children, ...props }: ComponentProps<"sup"> & ExtraProps) 
   );
 }
 
+function CopyCode({ code }: { code: string }) {
+  const t = useTranslations("chat");
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="relative hit-area inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--code-fg)]/70 hover:text-[var(--code-fg)]"
+      onClick={() => {
+        void navigator.clipboard?.writeText(code).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      data-testid="code-copy"
+    >
+      {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      {copied ? t("copied") : t("copyCode")}
+    </button>
+  );
+}
+
+/** A code block as in ChatGPT: the language and a copy button above the code. A ```chart block
+ *  is drawn as a chart, ```fen / ```pgn as a chess board, when their text is valid. */
 function Pre({ node, children, ...props }: ComponentProps<"pre"> & ExtraProps) {
-  const pre = <pre {...props}>{children}</pre>;
-  const chess = chessCode(node as HastNode | undefined);
-  if (!chess) return pre;
+  const fenced = fencedCode(node as HastNode | undefined);
+  const pre = (
+    <div className="code-block overflow-hidden rounded-[10px] bg-[var(--code-bg)]" data-testid="code-block">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 py-1 pr-1.5 pl-3.5 font-mono text-[11px] text-[var(--code-fg)]/60 select-none">
+        <span>{fenced?.language || "text"}</span>
+        {fenced && <CopyCode code={fenced.code.replace(/\n$/, "")} />}
+      </div>
+      <pre {...props}>{children}</pre>
+    </div>
+  );
+  if (fenced?.language === "chart") {
+    const spec = parseChart(fenced.code);
+    if (spec) return <ChartBlock spec={spec} />;
+    return pre;
+  }
+  if (fenced?.language !== "fen" && fenced?.language !== "pgn") return pre;
   return (
     <Suspense fallback={pre}>
-      <ChessCodeBlock language={chess.language} code={chess.code} fallback={pre} />
+      <ChessCodeBlock language={fenced.language} code={fenced.code} fallback={pre} />
     </Suspense>
+  );
+}
+
+/** A wide table scrolls sideways on its own (a phone), the text around it stays put. */
+function Table({ children }: ComponentProps<"table"> & ExtraProps) {
+  return (
+    <div className="table-wrap" data-testid="md-table">
+      <table>{children}</table>
+    </div>
   );
 }
 
@@ -127,13 +178,15 @@ const COMPONENTS: Components = {
   ),
   sup: Cite,
   pre: Pre,
+  table: Table,
   img: Img,
 };
 
 /**
  * Model output rendered as Markdown. Raw HTML in the output is NOT rendered
- * (react-markdown escapes it by default), so a model cannot inject markup. A ```fen or ```pgn
- * block is drawn as a chess board when chess.js accepts it, otherwise shown as code. [n] are
+ * (react-markdown escapes it by default), so a model cannot inject markup. A ```chart block is
+ * drawn as a chart (chart-spec.ts), a ```fen or ```pgn block as a chess board when chess.js
+ * accepts it; otherwise they are shown as code. [n] are
  * citations when a CitationContext around it knows them. Images: see markdown-image.ts.
  */
 export const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {

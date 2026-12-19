@@ -580,7 +580,17 @@
     "mentionTip": "Спросите или поручите работу. «@Кодер …» — задача агенту.",
     "initiative": "moloko начал сам",
     "openPicture": "Открыть картинку {name}",
-    "closePicture": "Закрыть картинку"
+    "closePicture": "Закрыть картинку",
+    "copyCode": "Копировать",
+    "copied": "Скопировано",
+    "chart": {
+      "other": "Другое",
+      "label": "Подпись",
+      "value": "Значение",
+      "showTable": "Таблица",
+      "showChart": "График"
+    },
+    "handingOffTo": "{agent} работает: {title}"
   },
   "settings": {
     "providers": {
@@ -1179,7 +1189,8 @@
       "minutes": "{count} мин",
       "seconds": "{count} с",
       "errors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
-      "openBox": "Показать полностью"
+      "openBox": "Показать полностью",
+      "moreLines": "{count, plural, one {ещё # строка} few {ещё # строки} other {ещё # строк}}"
     },
     "more": "Показать ещё",
     "edit": {

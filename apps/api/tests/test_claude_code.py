@@ -93,6 +93,7 @@ def test_each_tool_call_becomes_one_step_when_its_result_comes() -> None:
     assert command["title"] == "pytest -q" and command["detail"] == "3 passed"
     assert command["ok"] and command["runtime"] == "claude_code"
     assert shown[1][1]["title"] == "edit a.py"
+    assert shown[1][1]["detail"] == "- x\n+ y"  # the change, as a small diff
     assert reader.session_id == "ses-1" and reader.result == RESULT
     # a failed call, a result list of text blocks, an unknown tool, a result nobody asked for
     reader = StreamReader()

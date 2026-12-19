@@ -56,6 +56,7 @@ from app.providers.base import (
 from app.providers.gateway import ModelTarget, estimate_cost
 from app.runtimes import turns
 from app.runtimes.base import RunContext
+from app.runtimes.chat_report import report_to_chat
 from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
 from app.services.task_pictures import refs, with_pictures
@@ -917,6 +918,7 @@ class NativeRuntime:
                 reason="task_completed",
             )
             await bus.commit(db)
+        await report_to_chat(ctx.sessionmaker, ctx.run_id, ctx.task_id)
 
     async def _fail(
         self,
@@ -956,6 +958,7 @@ class NativeRuntime:
             if agent.current_task_id == task.id:
                 await release_agent(db, agent, to=AgentStatus.FAILED, reason=code)
             await bus.commit(db)
+        await report_to_chat(ctx.sessionmaker, ctx.run_id, ctx.task_id)
 
     async def _requeue_on_shutdown(self, ctx: RunContext) -> None:
         """Worker is stopping: as after a restart (workers/recovery.py), the task goes back to

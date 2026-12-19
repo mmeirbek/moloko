@@ -472,6 +472,42 @@ async def test_chat_handoff_posts_the_result_back(
     assert answer["content"].startswith("Final answer combining:")
 
 
+async def test_chat_handoff_to_one_agent_works_and_answers_in_the_same_chat(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    """«@Кодер …» in a chat: that agent's task, its steps under the message, its answer
+    posted back into the same chat (no separate place to follow it)."""
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        coder = await create_agent(client, name="Coder")
+        chat = (
+            await client.post("/api/v1/chats", json={}, headers=await csrf_headers(client))
+        ).json()
+        missing = await client.post(
+            f"/api/v1/chats/{chat['id']}/handoff",
+            json={"content": "Fix it", "agent_id": str(uuid.uuid4())},
+            headers=await csrf_headers(client),
+        )
+        assert missing.status_code == 404
+        resp = await client.post(
+            f"/api/v1/chats/{chat['id']}/handoff",
+            json={"content": "Fix the login form", "agent_id": coder["id"]},
+            headers=await csrf_headers(client),
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["task"]["agent_id"] == coder["id"]
+        run_id = resp.json()["run"]["id"]
+        await drain(app, queue)
+        page = (await client.get(f"/api/v1/chats/{chat['id']}/messages")).json()
+    assert [(m["role"], m["agent_run_id"]) for m in page["items"]] == [
+        ("user", run_id),
+        ("assistant", run_id),
+    ]
+    answer = page["items"][1]
+    assert answer["status"] == "completed" and answer["model"] == "Coder"
+    assert "Fix the login form" in answer["content"]
+
+
 # --- persistent agents take parts of a plan (spec 14.1) --------------------------------------
 
 

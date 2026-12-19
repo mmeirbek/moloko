@@ -324,6 +324,8 @@ class HandoffRequest(BaseModel):
     # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
     # its pictures go to the agent's model as images.
     attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
+    # «@Кодер …»: that agent does it in this chat (none: the Orchestrator).
+    agent_id: uuid.UUID | None = None
 
 
 class TaskContinue(BaseModel):

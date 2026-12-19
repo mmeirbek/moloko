@@ -88,8 +88,12 @@ async def start_orchestrated_run(
     conversation_id: uuid.UUID | None = None,
     attachment_ids: list[uuid.UUID] | None = None,
     settings: Settings | None = None,
+    agent_id: uuid.UUID | None = None,
 ) -> tuple[Task, AgentRun | None]:
-    orchestrator = await ensure_orchestrator(db, user_id)
+    """The Orchestrator's task (or, with ``agent_id``, that agent's own task: «@Кодер …» in
+    the chat), started; the run is None while the task waits in line."""
+    if agent_id is None:
+        agent_id = (await ensure_orchestrator(db, user_id)).id
     service = TaskService(db, queue, settings)
     from app.schemas.tasks import TaskCreate
 
@@ -98,7 +102,7 @@ async def start_orchestrated_run(
         TaskCreate(
             title=title,
             description=description,
-            agent_id=orchestrator.id,
+            agent_id=agent_id,
             start=False,
             attachment_ids=attachment_ids or [],
         ),
@@ -116,12 +120,13 @@ async def hand_off_chat(
     title_chars: int,
     attachment_ids: list[uuid.UUID] | None = None,
     settings: Settings | None = None,
+    agent_id: uuid.UUID | None = None,
 ) -> tuple[Message, Task, AgentRun | None]:
     """Chat → agents: the question is saved in the chat (with the files attached to it), the
-    Orchestrator takes it — the files copied into its task's inbox/, the pictures for its
-    model — and the final answer is posted back into the conversation when the run ends. The
-    run is None while the task waits in line for the Orchestrator (the message links to it
-    then)."""
+    Orchestrator (or the agent ``agent_id``: «@Кодер …») takes it — the files copied into
+    its task's inbox/, the pictures for its model — and the final answer is posted back into
+    the conversation when the run ends (runtimes/chat_report.py). The run is None while the
+    task waits in line (the message links to it then)."""
     conv = (
         await db.execute(
             select(Conversation).where(Conversation.id == conversation_id).with_for_update()
@@ -152,6 +157,7 @@ async def hand_off_chat(
         conversation_id=conversation_id,
         attachment_ids=[a.id for a in files],
         settings=settings,
+        agent_id=agent_id,
     )
     message = Message(
         conversation_id=conversation_id,

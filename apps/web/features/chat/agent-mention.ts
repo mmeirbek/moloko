@@ -47,12 +47,3 @@ export function mentionSuggestions(message: string, agents: MentionAgent[]): Men
   if (agents.some((a) => typed.startsWith(`${norm(a.name.trim())} `))) return [];
   return agents.filter((a) => norm(a.name.trim()).startsWith(typed.trimStart())).slice(0, 6);
 }
-
-/** A task title from its text: the first line, cut at a word. */
-export function taskTitle(text: string, max = 60): string {
-  const line = text.split("\n").find((l) => l.trim())?.trim() ?? text.trim();
-  if (line.length <= max) return line;
-  const cut = line.slice(0, max - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${space > max / 2 ? cut.slice(0, space) : cut}…`;
-}

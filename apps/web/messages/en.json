@@ -580,7 +580,17 @@
     "mentionTip": "Ask, or hand over work. «@Coder …» gives the task to an agent.",
     "initiative": "moloko spoke first",
     "openPicture": "Open the picture {name}",
-    "closePicture": "Close the picture"
+    "closePicture": "Close the picture",
+    "copyCode": "Copy",
+    "copied": "Copied",
+    "chart": {
+      "other": "Other",
+      "label": "Label",
+      "value": "Value",
+      "showTable": "Table",
+      "showChart": "Chart"
+    },
+    "handingOffTo": "{agent} is on it: {title}"
   },
   "settings": {
     "providers": {
@@ -1179,7 +1189,8 @@
       "minutes": "{count} min",
       "seconds": "{count} s",
       "errors": "{count, plural, one {# error} other {# errors}}",
-      "openBox": "Show in full"
+      "openBox": "Show in full",
+      "moreLines": "{count, plural, one {# more line} other {# more lines}}"
     },
     "more": "Show more",
     "edit": {

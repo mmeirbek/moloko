@@ -23,14 +23,13 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.engine import lock_agent, lock_run, lock_task, release_agent, set_task_status
 from app.agents.state import AgentStatus, TaskStatus, TaskType
 from app.events import bus
 from app.models.agent import Agent, AgentRun
-from app.models.chat import Conversation, Message
 from app.models.task import Task
 from app.orchestrator.messaging import format_inputs, inbox, send_message
 from app.orchestrator.parts import (
@@ -56,7 +55,6 @@ from app.runtimes.native import (
     task_prompt,
     with_context,
 )
-from app.schemas.chat import MessageOut
 from app.services.task_pictures import refs
 from app.tools.policy import ALWAYS_ALLOWED
 
@@ -458,77 +456,6 @@ class OrchestratorRuntime(NativeRuntime):
             run.phase = "done"
             await bus.commit(db)
         await super()._complete(ctx, final)
-        await self._report_to_chat(ctx)
-
-    async def _fail(
-        self,
-        ctx: RunContext,
-        code: str,
-        message: str,
-        *,
-        error_id: str | None = None,
-        result: str | None = None,
-    ) -> None:
-        await super()._fail(ctx, code, message, error_id=error_id, result=result)
-        await self._report_to_chat(ctx)
-
-    async def _report_to_chat(self, ctx: RunContext) -> None:
-        """A run handed off from the chat posts its outcome back into that conversation."""
-        async with ctx.sessionmaker() as db:
-            run = await db.get(AgentRun, ctx.run_id)
-            task = await db.get(Task, ctx.task_id)
-            if (
-                run is None
-                or task is None
-                or run.conversation_id is None
-                or task.parent_task_id is not None
-            ):
-                return
-            if task.status not in (TaskStatus.COMPLETED.value, TaskStatus.FAILED.value):
-                return
-            exists = await db.execute(
-                select(Message.id)
-                .where(Message.agent_run_id == run.id, Message.role == "assistant")
-                .limit(1)
-            )
-            if exists.first() is not None:
-                return
-            now = datetime.now(UTC)
-            ok = task.status == TaskStatus.COMPLETED.value
-            message = Message(
-                conversation_id=run.conversation_id,
-                user_id=task.user_id,
-                role="assistant",
-                content=(task.result or "") if ok else "",
-                status="completed" if ok else "failed",
-                agent_run_id=run.id,
-                provider_kind="agents",
-                model="orchestrator",
-                error_code=None if ok else task.error_code,
-                error_message=None if ok else task.error_message,
-                error_id=None if ok else task.error_id,
-                completed_at=now,
-                created_at=now,
-            )
-            db.add(message)
-            await db.execute(
-                update(Conversation)
-                .where(Conversation.id == run.conversation_id)
-                .values(last_message_at=now)
-            )
-            await db.flush()
-            await bus.emit(
-                db,
-                user_id=task.user_id,
-                type="chat.message_completed",
-                run_id=run.id,
-                task_id=task.id,
-                payload={
-                    "conversation_id": str(run.conversation_id),
-                    "message": MessageOut.model_validate(message).model_dump(mode="json"),
-                },
-            )
-            await bus.commit(db)
 
 
 __all__ = ["ModelTarget", "OrchestratorRuntime"]
