@@ -272,11 +272,6 @@
         "name": "Ocean",
         "hint": "Blue and sea green"
       }
-    },
-    "mobileApp": {
-      "title": "Server address in the app",
-      "hint": "The moloko phone app opens this server.",
-      "change": "Change address"
     }
   },
   "pages": {
@@ -2095,10 +2090,6 @@
       "pushError": "Could not turn it on: allow notifications in the browser settings and try again.",
       "pushStale": "Notifications stopped reaching this device. Turn them back on.",
       "pushFix": "Turn back on",
-      "inApp": {
-        "title": "No notifications in the moloko app",
-        "text": "The phone app cannot receive notifications. On an iPhone, add moloko to the Home Screen from Safari (Share → “Add to Home Screen”), open it from there and turn notifications on in Settings → Notifications. On Android, do the same in Chrome."
-      },
       "deviceTitle": "On this device",
       "homeScreen": {
         "title": "To get notifications on an iPhone or iPad:",
@@ -2414,20 +2405,6 @@
       "open": "Open the task",
       "pickHint": "Tap a free agent below to give the task to it."
     }
-  },
-  "quick": {
-    "title": "moloko — quick",
-    "approvals": "Approvals",
-    "empty": "Ask anything — the answer appears here.",
-    "label": "Message",
-    "placeholder": "Ask moloko",
-    "send": "Send",
-    "newChat": "New chat",
-    "openFull": "Open full",
-    "handedOff": "Handed to the agents — the answer comes in the task.",
-    "openRun": "Open the task",
-    "thinking": "Thinking…",
-    "failed": "The answer failed."
   },
   "schedules": {
     "new": "New schedule",

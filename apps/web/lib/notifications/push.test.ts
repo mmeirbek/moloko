@@ -39,11 +39,6 @@ describe("pushSupportState", () => {
     device({ ua: MAC, standalone: false, push: false });
     expect(pushSupportState()).toBe("no");
   });
-
-  it("inside the moloko phone app it says notifications come through the PWA, not the Home Screen steps", () => {
-    device({ ua: `${IPHONE} MolokoApp/0.1`, standalone: false, push: false });
-    expect(pushSupportState()).toBe("app");
-  });
 });
 
 const NEW_KEY_BYTES = [4, 16, 65]; // "BBBB" in base64url

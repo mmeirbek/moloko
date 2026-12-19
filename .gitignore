@@ -45,8 +45,3 @@ apps/mac-island/build/
 .offsite-test.*/
 .offsite-restore.*/
 apps/api/evals/runs/
-
-# Desktop app (Tauri) build output
-apps/desktop/src-tauri/target/
-apps/desktop/build/
-apps/desktop/src-tauri/gen/

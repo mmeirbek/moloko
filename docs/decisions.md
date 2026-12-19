@@ -1200,95 +1200,6 @@ choice below is the agent's and open to change.
 - **Commits** are split by layer only roughly: compose and the render service came in one commit,
   the script writer later with the pipeline.
 
-## Sprint 25 — Desktop companion window (issue #97, 2026-12-03)
-
-Design: `docs/superpowers/specs/2026-12-03-desktop-companion-design.md`. Built without the owner;
-every choice below is the agent's and open to change.
-
-- **Tauri 2, not Electron, not a port of mac-island.** One small Rust host (`apps/desktop`) over
-  the system web view; the UI is the server's web app, like the island. Electron would ship a
-  browser and a Node process; mac-island is AppKit-only.
-- **The window loads `/quick` from the server**, a page outside the `(app)` layout: the newest
-  chat's last question and answer, the waiting approvals, one input. Nothing about it is stored
-  in the app. Signing in is the normal session cookie in the web view (password; WebKitGTK has
-  no WebAuthn, so no passkeys) — no device token, the island has none either.
-- **Only `/quick` and `/login` of the configured origin stay in the window** (`src/nav.rs`);
-  everything else, including the rest of moloko, opens in the system browser. On `/quick`, clicks
-  on links that leave it become real navigations in the desktop window, so Next's client-side
-  `<Link>` cannot swap the full app into it.
-- **IPC is one command per page.** App commands are declared in `build.rs`, so each needs a
-  grant: the server's origin gets `notify` (a capability added at runtime, because the origin is
-  the owner's choice); the bundled first-run page gets `setup_info` and `save_server`. No core
-  plugins are exposed to the server's page. Tauri's IPC falls back to `postMessage` under the
-  server's `connect-src 'self'` CSP, which stays unchanged.
-- **Notifications come from the page**, not from a second connection in Rust: `/quick` already
-  holds the realtime socket and the session, and picks events with the same `noticeFor` as the
-  web app (kinds *moloko* and *approval*, this device's switches). Quiet hours are applied where
-  they already are — the server does not write first then. `notify-rust` shows them; on Linux a
-  click shows the window.
-- **Hotkey:** `tauri-plugin-global-shortcut` (X11, macOS, Windows). Wayland gives apps no global
-  keys, so `moloko-desktop --toggle` (single-instance hand-off) is bound in KDE's own shortcut
-  settings. Default Ctrl+Alt+Space (Alt+Space is KRunner); macOS Cmd+Shift+Space, because the
-  island already uses ⌥Space.
-- **Builds in Docker** (`apps/desktop/scripts/build-linux.sh`, Debian bookworm + WebKitGTK 4.1):
-  AppImage and .deb. Manjaro has no dpkg, so the README unpacks the .deb by hand when the
-  AppImage's bundled WebKitGTK misbehaves. macOS and Windows builds are configured, not tried.
-- **`WEBKIT_DISABLE_DMABUF_RENDERER=1`** is set unless the owner sets it: the DMA-BUF renderer
-  gives a blank window on NVIDIA/Wayland, and the cost for a small window is nothing.
-
-## Sprint 26 — Mobile wrapper (issue #105, 2026-12-03)
-
-Design: `docs/superpowers/specs/2026-12-03-mobile-wrapper-design.md`. Built without the owner;
-every choice below is the agent's and open to change.
-
-- **Capacitor 8.6.3, not Tauri 2 mobile, not "PWA only".** Ready iOS/Android projects, navigation
-  hooks for plugins (`shouldOverrideLoad`), SPM on iOS (no CocoaPods). Capacitor 9 (2026-12-02)
-  needs Node 24; the repository is on Node 22. Tauri mobile would share nothing useful with the
-  desktop window and makes the iOS build harder.
-- **Honest iPhone path without a Mac and without $99:** GitHub Actions (`macos-latest`, free for
-  public repositories) builds an **unsigned .ipa**; the owner signs it on the phone with
-  **SideStore** (set up once from Linux with iloader) and a free Apple ID: 7-day signatures that
-  SideStore refreshes, 3 apps at most, no push, no App Groups. TestFlight, push (APNs) and a real
-  share extension need the paid Apple Developer Program.
-- **Notifications stay with the PWA.** Web Push does not exist in WKWebView inside an app, and
-  native iOS push needs APNs (paid). Android FCM is free but needs a Firebase project and
-  server-side sending; Chrome's PWA already gets Web Push. Not in this sprint.
-- **The whole app is inside, not only `/quick`** (unlike the desktop window): the phone is a main
-  screen. `ShellRules` (Java and Swift, same tests): the saved origin and the bundled pages stay;
-  other `http(s)`, `mailto:`, `tel:`, `sms:` go to the system; other schemes are dropped in the
-  main frame; frames inside a page are left to the server's CSP. `target=_blank` on a moloko page
-  opens in the same window.
-- **The address is chosen at run time** (first-run page bundled in the app, default
-  `https://manjaro-server.tailcccf0b.ts.net`; http allowed for a LAN server, so cleartext is on
-  for web content). Only the origin is stored. Capacitor's `server.url` is not used: it is fixed
-  at build time.
-- **One channel for the server's page, `molokoShell`**, two messages: `theme` and `setup`. Android
-  adds it with `WebViewCompat.addWebMessageListener` for the saved origin only; iOS checks the
-  frame's origin and main-frame flag. Capacitor's own JS bridge is not given to the server on
-  Android (it is limited to the app origin); on iOS Capacitor injects it into every main-frame
-  page, so the server could call `MolokoShell.getServer/saveServer` and `SystemBars` — accepted:
-  it is the owner's own server and there are no other plugins.
-- **Status bar:** edge-to-edge with the web's `env(safe-area-inset-*)` (already there); the icons
-  follow moloko's resolved theme (`ShellTheme` posts it), not only the system's.
-- **Share:** Android `ACTION_SEND text/plain` and `moloko://share?text=…&title=…` (both
-  platforms) open `/chat/new?title=…&text=…`; the web fills the composer
-  (`features/chat/shared-draft.ts`). iOS share extension: not without App Groups (not available
-  to a free team) — an iOS Shortcut calls the `moloko://` link instead. The PWA manifest got the
-  same `share_target`. Photos/files are not shared yet.
-- **Microphone:** `NSMicrophoneUsageDescription` / `RECORD_AUDIO`; Capacitor grants WKWebView
-  media capture after the OS prompt. Camera usage text too (photo attachments). No background
-  audio mode: WKWebView stops capture in the background anyway.
-- **Builds:** Android in Docker (`apps/mobile/Dockerfile.android`: node 22.23.4-trixie-slim,
-  OpenJDK 21 from Debian, command-line tools 24.0 by SHA-256, platform 36, build-tools 35/36); the
-  debug key is kept in `apps/mobile/build/android-home` so updates install over. CI workflow
-  `mobile.yml` runs only by hand and for `apps/mobile/**` (push to main and PRs): macOS — Swift
-  rules tests, simulator build, unsigned .ipa; Ubuntu — JVM tests and the APK. Swift tests run
-  with plain `swiftc` (no XCTest target to maintain in the hand-edited Xcode project).
-- **Checked:** the iOS build only in CI (Xcode 26.6 on `macos-latest`: simulator and unsigned
-  device build); the APK in a headless Android 15 emulator (KVM, in Docker): the address page, then
-  the real server's sign-in page over Tailscale. **Not checked:** a real iPhone or Android phone,
-  signing in inside the app, voice, share into a signed-in chat.
-
 ## The pixel office is gone; the agents chip instead (2026-12-19)
 
 | Date | Decision | Reason |
@@ -1662,13 +1573,19 @@ version kept. The content is agent-written, so it is untrusted (invariant 13).
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-19 | **No voice in moloko**: voice mode (orb, hands-free talk, moloko speaking first), reading answers aloud, dictation and transcribing Telegram voice notes are gone from every client and from the API; roles lost their reading voice and messages their «spoke first» mark (columns dropped). A voice note to the Telegram bot gets a short honest reply asking for text. Old device settings in the browser's storage and old keys in stored settings (`chat_voice_model`, `transcription_model`) are left in place and ignored. | Owner: «Они мне просто не нужны». |
-| 2026-12-19 | **The video studio keeps its speech pieces**: the `stt` service (Whisper word timings for captions; without it captions are spread over the voice) and speech synthesis (`tts` / `tts-ru` or the OpenAI provider) for a synthesized draft voice-over, plus the microphone permission in the web and phone apps for recording a video's voice. The Mac island no longer asks for the microphone. | Videos are not voice chat; removing these would break a feature the owner did not ask to remove. Open question for the owner. |
+| 2026-12-19 | **The video studio keeps its speech pieces**: the `stt` service (Whisper word timings for captions; without it captions are spread over the voice) and speech synthesis (`tts` / `tts-ru` or the OpenAI provider) for a synthesized draft voice-over, plus the microphone permission in the web app for recording a video's voice. The Mac island no longer asks for the microphone. | Videos are not voice chat; removing these would break a feature the owner did not ask to remove. Open question for the owner. |
 
 ## The pixel cow removed (owner's decision, 2026-12-20)
 
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-20 | **No pixel cow mascot**: the cow art, its moods, seasonal outfits, the «Му!» easter egg and sound, Settings → Mascot, the walking cow on loading screens and the milk-bottle progress are gone. Only the owner's logo stays: the tile on the chat welcome, the phone bar's «Новое» button, the loading screens and the offline page; empty states are text only; progress is a plain bar. The Orchestrator's crowned-cow face among the agent faces stays (it is an agent face, not the mascot). The Android notification badge stays as it was generated. Old `moloko.mascot` device settings are left in the browser and ignored. Replaces the 2026-11-01 mascot rows. | Owner: «пиксельную корову убираем… оставляем только лого». |
+
+## Fewer parts (owner's decision, 2026-12-20)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-20 | **Removed:** the Linux desktop quick window (`apps/desktop`, the `/quick` page) and the iPhone/Android wrapper app (`apps/mobile`). On the phone moloko is the Home Screen PWA (manifest, service worker, Web Push and the Android share target stay). | Owner's questionnaire: «удалить совсем»; he uses moloko from the laptop's browser and the phone's Home Screen over Tailscale. |
 
 ## Dependency register
 
@@ -1798,22 +1715,6 @@ Versions are exact pins (npm `package.json` + `package-lock.json`; Python `uv.lo
 | ffmpeg (Debian trixie package in the `render` image) | trixie (7.1.x at build time) | GPL-2.0+ build (run as a separate program, not linked) | Probing, voice trimming, rendering | #68 | 2026-12-03 |
 | fonts-montserrat (Debian package in the `render` image) | trixie | SIL OFL 1.1 | Caption font | #68 | 2026-12-03 |
 | Pexels API, Pixabay API (optional, the owner's own keys) | — | external services; Pexels License / Pixabay Content License | Stock b-roll | #68 | 2026-12-03 |
-| **Desktop app (crates.io, `apps/desktop`)** | | | | | |
-| tauri / tauri-build / tauri-cli | 2.13.0 / 2.8.0 / 2.13.0 | MIT OR Apache-2.0 | Desktop window host and bundler | 25 | 2026-12-03 |
-| tauri-plugin-global-shortcut | 2.4.1 | MIT OR Apache-2.0 | Global hotkey | 25 | 2026-12-03 |
-| tauri-plugin-autostart | 2.7.0 | MIT OR Apache-2.0 | Start at login | 25 | 2026-12-03 |
-| tauri-plugin-opener | 2.7.3 | MIT OR Apache-2.0 | Links to the system browser | 25 | 2026-12-03 |
-| tauri-plugin-single-instance | 2.5.5 | MIT OR Apache-2.0 | One window; `--toggle` from a second launch | 25 | 2026-12-03 |
-| notify-rust | 4.19.0 | MIT OR Apache-2.0 | Desktop notifications | 25 | 2026-12-03 |
-| serde / serde_json / url | 1 / 1 / 2 (exact in `Cargo.lock`) | MIT OR Apache-2.0 | Config file, URL checks | 25 | 2026-12-03 |
-| rust (build image) | 1.100.1-bookworm | MIT OR Apache-2.0 | Builds the desktop app | 25 | 2026-12-03 |
-| **Mobile app (`apps/mobile`, own `package-lock.json`)** | | | | | |
-| @capacitor/core / @capacitor/android / @capacitor/ios / @capacitor/cli | 8.6.3 | MIT | Phone app shell, native projects, `cap sync` | 26 | 2026-12-03 |
-| AndroidX (appcompat, core, webkit, activity, coordinatorlayout, core-splashscreen; via Capacitor's template) | as in `android/variables.gradle` | Apache-2.0 | Android app libraries | 26 | 2026-12-03 |
-| Gradle wrapper / Android Gradle Plugin | 8.14.3 / 8.13.0 | Apache-2.0 | Android build | 26 | 2026-12-03 |
-| Android SDK command-line tools, platform 36, build-tools 35.0.0/36.0.0 (build image only) | 24.0 (SHA-256 `c71a5ad0…`) | Android SDK License | Building the APK; not redistributed | 26 | 2026-12-03 |
-| openjdk-21-jdk-headless (Debian trixie, build image only) | 21.0.13 | GPL-2.0 with Classpath Exception | Gradle and javac | 26 | 2026-12-03 |
-| swift (image, local test run only) | 6.4.3-noble | Apache-2.0 | Running the Swift rules tests on Linux | 26 | 2026-12-03 |
 | **Optional, not bundled** | | | | | |
 | SearXNG (separate service, if the owner runs it) | — | AGPL-3.0 (service, not linked) | web_search back-end | 7 | 2026-11-01 |
 | **Container images** | | | | | |

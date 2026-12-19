@@ -29,8 +29,6 @@
 | 22 | Agents on the T3 Code architecture | Reliable, resumable agent work |
 | 23 | Agents at a glance | Always see which agent works right now, without opening a page |
 | 24 | Avatar | A face for the voice |
-| 25 | Desktop companion window | moloko one hotkey away, outside the browser |
-| 26 | Mobile wrapper | Reliable notifications, background microphone, widgets |
 
 ## Sprint 19 — Memory v3: better than Letta, and learning from the owner
 
@@ -143,43 +141,6 @@ at the owner. With hands-free voice (sprint 21) it feels like talking to someone
 - Shown in the voice mode and the chat; light enough for the phone.
 
 Done when: in voice mode the avatar speaks in sync and its mood matches the answer.
-
-## Sprint 25 — Desktop companion window
-
-What it is: a small moloko window that lives on the desktop outside the browser: always on top
-when wanted, opened with a global hotkey for a quick question, showing notifications and the
-avatar. Mac Island (`apps/mac-island`) already does part of this on macOS.
-
-- One app for Linux (the owner's Manjaro machine), and macOS/Windows if cheap: Tauri (MIT /
-  Apache-2.0) wrapping the existing web app.
-- Hotkey → ask → answer in the small window; open the full app from it.
-- Native notifications from moloko writing first.
-
-Done when: on the owner's desktop, a hotkey opens moloko, a question gets an answer, and
-"moloko writes first" pops up as a desktop notification.
-
-Status (2026-12-03): built for Linux in issue #97 (`apps/desktop`, Tauri 2, page `/quick`);
-waits for the owner's try on the Manjaro laptop. Avatar in the window waits for sprint 24.
-
-## Sprint 26 — Mobile wrapper
-
-What it is: today moloko on the phone is a PWA (a site installed as an app). A wrapper turns it
-into a real app around the same web code, e.g. with Capacitor (MIT).
-
-Why: reliable push notifications (especially on iPhone), the microphone in the background for
-hands-free voice, home-screen widgets ("moloko wrote", today's plan), share-to-moloko from other
-apps.
-
-Done when: notifications arrive reliably with the app closed; hands-free voice keeps working with
-the screen locked; sharing a link or photo to moloko works.
-
-Status (2026-12-03): the wrapper is built in issue #105 (`apps/mobile`, Capacitor 8): address
-screen, only moloko pages inside, share text and links (Android share menu, iPhone Shortcut),
-microphone, status bar in the theme, Android back. Android debug APK builds in Docker; iOS
-builds unsigned in GitHub Actions and is installed with SideStore (free Apple ID, 7-day
-refresh). **Not done:** notifications in the app (iPhone needs APNs = the $99 Apple account;
-until then the PWA keeps Web Push), microphone with the screen locked (needs a native audio
-module), photos in shares, widgets. Waits for the owner's try on the iPhone.
 
 ---
 

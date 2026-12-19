@@ -36,7 +36,6 @@ export const ROUTE_NAMESPACES = {
   videos: ["pages", "videos"],
   island: ["agents", "approvals", "island", "tasks", "tools"],
   login: ["passkeys"],
-  quick: ["approvals", "chess", "quick", "tools"],
 } satisfies Record<string, readonly Namespace[]>;
 
 export type Route = keyof typeof ROUTE_NAMESPACES;

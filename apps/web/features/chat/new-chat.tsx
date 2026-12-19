@@ -38,7 +38,7 @@ function DraftRestorer({ draft }: { draft: string | null }) {
 }
 
 /**
- * Text shared from another app (phone app share, PWA share target: `?title=&text=&url=`) starts
+ * Text shared from another app (the PWA share target: `?title=&text=&url=`) starts
  * in the empty composer. The query stays in the address; the first message moves on to the chat.
  */
 function SharedTextFiller() {
