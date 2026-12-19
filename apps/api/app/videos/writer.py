@@ -13,7 +13,6 @@ import uuid
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -22,10 +21,9 @@ from app.core.fence import neutralise
 from app.events import bus
 from app.ide.skills import skill_guides
 from app.memory.context import build_owner_context
-from app.models.provider import ModelConfig, Provider
 from app.models.video import VideoProject
 from app.providers.base import ChatMessage, ChatRequest
-from app.providers.gateway import ModelGateway, ModelTarget
+from app.providers.gateway import ModelGateway
 from app.schemas.videos import Scene
 from app.services import owner_settings
 from app.services import usage as ledger
@@ -111,32 +109,6 @@ def parse_script(text: str, max_scenes: int, max_chars: int) -> tuple[str, list[
     return hook, scenes
 
 
-async def script_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """VIDEO_SCRIPT_MODEL (one of the owner's enabled models, by name), else the default."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = settings.video_script_model.strip()
-    if name:
-        config = (
-            await db.execute(
-                select(ModelConfig)
-                .join(Provider, ModelConfig.provider_id == Provider.id)
-                .where(
-                    ModelConfig.user_id == user_id,
-                    ModelConfig.model == name,
-                    ModelConfig.enabled.is_(True),
-                    Provider.enabled.is_(True),
-                )
-                .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        if config is not None:
-            return gateway.target_for(config)
-    return await gateway.resolve(db, user_id, None)
-
-
 def render_input(project: VideoProject, owner: str) -> str:
     language = LANGUAGES.get(project.language, project.language)
     parts = [f"Write the script in {language}."]
@@ -156,7 +128,7 @@ async def write_script(
 ) -> VideoProject:
     service = VideoService(db, settings)
     project = await service.get(user_id, project_id)
-    target = await script_target(db, gateway, settings, user_id)
+    target = await owner_settings.background_target(db, gateway, settings, user_id)
     await ledger.ensure_within_budget(db, user_id, target)
     owner = (await build_owner_context(db, user_id, settings)).text
     guides = await skill_guides(db, user_id, WRITER_SKILLS)

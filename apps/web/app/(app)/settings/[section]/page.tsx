@@ -9,16 +9,18 @@ import { Page } from "@/components/layout/page";
 import { AiServicesSection } from "@/features/settings/ai-services-section";
 import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
-import { BackgroundWorkCard, ServerOnlyCard } from "@/features/settings/background-work-card";
 import { CardBoundary } from "@/features/settings/card-boundary";
+import { Collapsed } from "@/features/settings/collapsed";
 import { HelpSection } from "@/features/settings/help-section";
-import { MemorySection } from "@/features/settings/memory-section";
+import { MemoryMoreCards, SharedMemoryCard } from "@/features/settings/memory-section";
+import { BackgroundModelCard, OwnerSwitchesCard, ServerOnlyCard } from "@/features/settings/owner-settings-cards";
 import { PersonasSection } from "@/features/settings/personas-section";
 import { ProfileSection } from "@/features/settings/profile-section";
 import { OutreachSection } from "@/features/settings/outreach-section";
 import { NotificationsSection } from "@/features/settings/notifications-section";
 import { PasskeysCard } from "@/features/settings/passkeys-card";
-import { ProvidersSection } from "@/features/settings/providers-section";
+import { ApiProvidersCard, ModelsCard, SignInCards } from "@/features/settings/providers-section";
+import { FreeProvidersSection } from "@/features/settings/free-providers";
 import { isSection, SECTIONS, type SectionId } from "@/features/settings/sections";
 import { SessionLifetimeCard } from "@/features/settings/session-lifetime";
 import { GitHubSection } from "@/features/integrations/github-section";
@@ -43,12 +45,33 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: isSection(section) ? t(`sections.${section}.title`) : t("title") };
 }
 
-const CONTENT: Record<SectionId, () => ReactNode> = {
-  ai: () => (
+type T = (key: string) => string;
+
+/** Everything besides the essentials, closed until the owner opens it. */
+function More({ t, children }: { t: T; children: ReactNode }) {
+  return (
+    <Collapsed title={t("more")} hint={t("moreHint")} testId="settings-more">
+      {children}
+    </Collapsed>
+  );
+}
+
+/*
+ * Each section: what the owner needs up front, the rest under «Дополнительно» (owner,
+ * 2026-12-20). Nothing is removed, only regrouped.
+ */
+const CONTENT: Record<SectionId, (t: T, ti: T) => ReactNode> = {
+  ai: (t) => (
     <>
-      <CardBoundary><ProvidersSection /></CardBoundary>
-      <CardBoundary><AiServicesSection /></CardBoundary>
-      <CardBoundary><BackgroundWorkCard /></CardBoundary>
+      <CardBoundary><SignInCards /></CardBoundary>
+      <CardBoundary><ModelsCard /></CardBoundary>
+      <CardBoundary><BackgroundModelCard /></CardBoundary>
+      <CardBoundary><ApiProvidersCard /></CardBoundary>
+      <More t={t}>
+        <CardBoundary><FreeProvidersSection /></CardBoundary>
+        <CardBoundary><AiServicesSection /></CardBoundary>
+        <CardBoundary><OwnerSwitchesCard /></CardBoundary>
+      </More>
     </>
   ),
   notifications: () => (
@@ -63,24 +86,30 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <CardBoundary><PersonasSection /></CardBoundary>
     </>
   ),
-  // What moloko knows about the owner: the profile every chat sees, the rules, the memory (owner, 2026-12-05).
-  memory: () => (
+  // What moloko knows about the owner: the profile every chat sees and the facts (with the
+  // learning switch) up front; rules, events and the tidy-up journal behind «Дополнительно».
+  memory: (t) => (
     <>
       <CardBoundary><ProfileSection /></CardBoundary>
-      <CardBoundary><HelpSection /></CardBoundary>
-      <CardBoundary><MemorySection /></CardBoundary>
+      <CardBoundary><SharedMemoryCard /></CardBoundary>
+      <More t={t}>
+        <CardBoundary><HelpSection /></CardBoundary>
+        <CardBoundary><MemoryMoreCards /></CardBoundary>
+      </More>
     </>
   ),
-  // Was its own page (/integrations redirects here): what the owner connects first, housekeeping after it.
-  integrations: () => (
+  // GitHub first; every other integration is one closed row (owner: one simple screen).
+  integrations: (_t, ti) => (
     <>
       <CardBoundary><GitHubSection /></CardBoundary>
-      <CardBoundary><McpSection /></CardBoundary>
-      <CardBoundary><IdeSection /></CardBoundary>
-      <CardBoundary><SkillsSection /></CardBoundary>
-      <CardBoundary><ToolsSection /></CardBoundary>
-      <CardBoundary><SandboxSection /></CardBoundary>
-      <CardBoundary><WorkspacesSection /></CardBoundary>
+      <div className="flex flex-col gap-2" data-testid="integrations-more">
+        <Collapsed title={ti("mcp")}><CardBoundary><McpSection /></CardBoundary></Collapsed>
+        <Collapsed title={ti("ide")}><CardBoundary><IdeSection /></CardBoundary></Collapsed>
+        <Collapsed title={ti("skills")}><CardBoundary><SkillsSection /></CardBoundary></Collapsed>
+        <Collapsed title={ti("tools")}><CardBoundary><ToolsSection /></CardBoundary></Collapsed>
+        <Collapsed title={ti("sandbox")}><CardBoundary><SandboxSection /></CardBoundary></Collapsed>
+        <Collapsed title={ti("workspaces")}><CardBoundary><WorkspacesSection /></CardBoundary></Collapsed>
+      </div>
     </>
   ),
   appearance: () => <CardBoundary><AppearanceSection /></CardBoundary>,
@@ -103,6 +132,7 @@ export default async function SettingsSectionPage({ params }: Params) {
   const { section } = await params;
   if (!isSection(section)) notFound();
   const t = await getTranslations("pages.settings");
+  const ti = await getTranslations("pages.settings.integrationRows");
   return (
     <Page className="max-w-3xl">
       <Link href="/settings" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky hover:opacity-80">
@@ -115,7 +145,7 @@ export default async function SettingsSectionPage({ params }: Params) {
           </h1>
           <p className="text-sm text-muted-foreground">{t(`sections.${section}.hint`)}</p>
         </div>
-        {CONTENT[section]()}
+        {CONTENT[section](t as T, ti as T)}
       </section>
     </Page>
   );

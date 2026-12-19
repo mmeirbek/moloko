@@ -5,7 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRight, type IconComponent } from "@/components/icons";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/layout/page-header";
-import { EXTRA_PAGES, SECTION_ICONS, SECTIONS } from "@/features/settings/sections";
+import { Collapsed } from "@/features/settings/collapsed";
+import { AUDIT_PAGE, COSTS_PAGE, ESSENTIAL, MORE, SECTION_ICONS } from "@/features/settings/sections";
 import { SettingsHashRedirect } from "@/features/settings/settings-hash-redirect";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +31,9 @@ function Row({ href, icon: Icon, title, hint }: { href: string; icon: IconCompon
   );
 }
 
-/** The sections as a list (each opens its own page), like the iPhone's settings. */
+const LIST = "divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame";
+
+/** The sections as a list (each opens its own page), like the iPhone's settings: the essentials, then «Дополнительно». */
 export default async function SettingsPage() {
   const t = await getTranslations("pages.settings");
   return (
@@ -38,16 +41,20 @@ export default async function SettingsPage() {
       <SettingsHashRedirect />
       <PageHeader title={t("title")} description={t("description")} />
       <nav aria-label={t("sectionsLabel")} className="flex flex-col gap-6">
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">
-          {SECTIONS.map((id) => (
+        <ul className={LIST}>
+          {ESSENTIAL.map((id) => (
             <Row key={id} href={`/settings/${id}`} icon={SECTION_ICONS[id]} title={t(`sections.${id}.title`)} hint={t(`sections.${id}.hint`)} />
           ))}
+          <Row href={COSTS_PAGE.href} icon={COSTS_PAGE.icon} title={t(COSTS_PAGE.key)} hint={t("costsHint")} />
         </ul>
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">
-          {EXTRA_PAGES.map((page) => (
-            <Row key={page.href} href={page.href} icon={page.icon} title={t(page.key)} />
-          ))}
-        </ul>
+        <Collapsed title={t("more")} hint={t("moreListHint")} testId="settings-more">
+          <ul className={LIST}>
+            {MORE.map((id) => (
+              <Row key={id} href={`/settings/${id}`} icon={SECTION_ICONS[id]} title={t(`sections.${id}.title`)} hint={t(`sections.${id}.hint`)} />
+            ))}
+            <Row href={AUDIT_PAGE.href} icon={AUDIT_PAGE.icon} title={t(AUDIT_PAGE.key)} />
+          </ul>
+        </Collapsed>
       </nav>
     </Page>
   );

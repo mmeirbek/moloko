@@ -6873,7 +6873,7 @@
             "type": "string"
           },
           "value": {
-            "description": "The model used now, by name; empty = the fallback chain",
+            "description": "The model used now, by name; empty = the chat's own or the default model",
             "title": "Value",
             "type": "string"
           }
@@ -7991,6 +7991,18 @@
             ],
             "title": "Approval Ttl Minutes"
           },
+          "background_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Model"
+          },
           "chat_auto_handoff": {
             "anyOf": [
               {
@@ -8024,18 +8036,6 @@
             ],
             "title": "Chat Recall Enabled"
           },
-          "chat_summary_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chat Summary Model"
-          },
           "chess_coach_enabled": {
             "anyOf": [
               {
@@ -8046,18 +8046,6 @@
               }
             ],
             "title": "Chess Coach Enabled"
-          },
-          "chess_coach_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chess Coach Model"
           },
           "chess_review_enabled": {
             "anyOf": [
@@ -8070,18 +8058,6 @@
             ],
             "title": "Chess Review Enabled"
           },
-          "chess_review_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chess Review Model"
-          },
           "memory_episodes": {
             "anyOf": [
               {
@@ -8092,42 +8068,6 @@
               }
             ],
             "title": "Memory Episodes"
-          },
-          "memory_learn_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Learn Model"
-          },
-          "memory_sleep_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Sleep Model"
-          },
-          "outreach_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Outreach Model"
           },
           "profile_enabled": {
             "anyOf": [
@@ -8150,30 +8090,6 @@
               }
             ],
             "title": "Projects Auto Enabled"
-          },
-          "projects_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Projects Model"
-          },
-          "video_script_model": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Video Script Model"
           }
         },
         "title": "OwnerSettingsIn",
@@ -8188,13 +8104,9 @@
           "approval_ttl_minutes": {
             "$ref": "#/components/schemas/MinutesChoice"
           },
-          "models": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ModelChoice"
-            },
-            "description": "Background job → its model",
-            "title": "Models",
-            "type": "object"
+          "background_model": {
+            "$ref": "#/components/schemas/ModelChoice",
+            "description": "The one model for everything moloko does by itself (summaries, memory, messages it writes first, chess comments, video scripts)"
           },
           "server_only": {
             "$ref": "#/components/schemas/ServerOnly"
@@ -8208,7 +8120,7 @@
           }
         },
         "required": [
-          "models",
+          "background_model",
           "switches",
           "approval_ttl_minutes",
           "allow_paid_api_keys",

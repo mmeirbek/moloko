@@ -6058,7 +6058,7 @@ export interface components {
             server: string;
             /**
              * Value
-             * @description The model used now, by name; empty = the fallback chain
+             * @description The model used now, by name; empty = the chat's own or the default model
              */
             value: string;
         };
@@ -6423,51 +6423,32 @@ export interface components {
             allow_paid_api_keys?: boolean | null;
             /** Approval Ttl Minutes */
             approval_ttl_minutes?: number | null;
+            /** Background Model */
+            background_model?: string | null;
             /** Chat Auto Handoff */
             chat_auto_handoff?: boolean | null;
             /** Chat Github Tools */
             chat_github_tools?: boolean | null;
             /** Chat Recall Enabled */
             chat_recall_enabled?: boolean | null;
-            /** Chat Summary Model */
-            chat_summary_model?: string | null;
             /** Chess Coach Enabled */
             chess_coach_enabled?: boolean | null;
-            /** Chess Coach Model */
-            chess_coach_model?: string | null;
             /** Chess Review Enabled */
             chess_review_enabled?: boolean | null;
-            /** Chess Review Model */
-            chess_review_model?: string | null;
             /** Memory Episodes */
             memory_episodes?: boolean | null;
-            /** Memory Learn Model */
-            memory_learn_model?: string | null;
-            /** Memory Sleep Model */
-            memory_sleep_model?: string | null;
-            /** Outreach Model */
-            outreach_model?: string | null;
             /** Profile Enabled */
             profile_enabled?: boolean | null;
             /** Projects Auto Enabled */
             projects_auto_enabled?: boolean | null;
-            /** Projects Model */
-            projects_model?: string | null;
-            /** Video Script Model */
-            video_script_model?: string | null;
         };
         /** OwnerSettingsOut */
         OwnerSettingsOut: {
             /** @description server = .env's ceiling: when false, the owner cannot turn paid keys on */
             allow_paid_api_keys: components["schemas"]["SwitchChoice"];
             approval_ttl_minutes: components["schemas"]["MinutesChoice"];
-            /**
-             * Models
-             * @description Background job → its model
-             */
-            models: {
-                [key: string]: components["schemas"]["ModelChoice"];
-            };
+            /** @description The one model for everything moloko does by itself (summaries, memory, messages it writes first, chess comments, video scripts) */
+            background_model: components["schemas"]["ModelChoice"];
             server_only: components["schemas"]["ServerOnly"];
             /** Switches */
             switches: {

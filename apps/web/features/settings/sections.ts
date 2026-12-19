@@ -18,11 +18,13 @@ export const SECTION_ICONS: Record<SectionId, IconComponent> = {
   system: Settings2,
 };
 
+/** Up front: what the owner changes or checks; the rest is under «Дополнительно» (owner, 2026-12-20). */
+export const ESSENTIAL: readonly SectionId[] = ["ai", "memory", "notifications", "integrations", "appearance"];
+export const MORE: readonly SectionId[] = ["agents", "system"];
+
 /** The other pages listed with the sections. */
-export const EXTRA_PAGES = [
-  { href: "/settings/costs", key: "costsLink", icon: CalendarDays },
-  { href: "/settings/audit", key: "auditLink", icon: FileText },
-] as const;
+export const COSTS_PAGE = { href: "/settings/costs", key: "costsLink", icon: CalendarDays } as const;
+export const AUDIT_PAGE = { href: "/settings/audit", key: "auditLink", icon: FileText } as const;
 
 /** Old addresses (`/settings#ai`, `#memory`) → the section that has it now. */
 export function sectionForHash(hash: string): SectionId | null {

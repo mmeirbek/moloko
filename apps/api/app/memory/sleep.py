@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.events import bus
-from app.memory.learn import learn_target, learning_enabled, model_by_name
+from app.memory.learn import learning_enabled
 from app.memory.sleep_steps import close_stale, find_patterns, item, journal, merge_duplicates
 from app.models.chat import Message
 from app.models.sleep import MemorySleepRun
@@ -188,20 +188,6 @@ async def claim(
     return run_id
 
 
-async def sleep_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """MEMORY_SLEEP_MODEL → MEMORY_LEARN_MODEL → CHAT_SUMMARY_MODEL → the default model."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = settings.memory_sleep_model.strip()
-    if name:
-        found = await model_by_name(db, gateway, user_id, name)
-        if found is not None:
-            return found
-    default = await gateway.resolve(db, user_id, None)
-    return await learn_target(db, gateway, settings, user_id, default)
-
-
 async def keep_profile_short(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
@@ -268,7 +254,7 @@ async def run_sleep(
     allowance: Allowance | None = None
     try:
         async with sessionmaker() as db:
-            target = await sleep_target(db, gateway, settings, user_id)
+            target = await owner_settings.background_target(db, gateway, settings, user_id)
             today = (await owner_now(db, user_id, now)).date()
         allowance = Allowance(sessionmaker, gateway, settings, user_id, target)
         await merge_duplicates(sessionmaker, settings, user_id, run_id, allowance.ask, now)

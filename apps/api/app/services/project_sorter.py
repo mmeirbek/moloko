@@ -5,7 +5,7 @@ Every two minutes the worker takes, per owner, a few chats that went quiet
 top-level tasks not started from a chat. Each is looked at **once** (``project_checked_at``):
 the owner's manual move is never undone, and no chat costs more than one call.
 
-One short call of a cheap model (PROJECTS_MODEL → MEMORY_LEARN_MODEL → CHAT_SUMMARY_MODEL → the
+One short call of the background model (BACKGROUND_MODEL or the owner's choice, else the
 default model; any provider, the Claude Code subscription included — no embeddings needed)
 gets the chat's title and the start of what the owner wrote (or its summary), the projects,
 the project names moloko's memory already uses, and the recent chats without a project. It
@@ -160,22 +160,6 @@ async def sort_due(
     return done
 
 
-async def _target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    from app.memory.learn import learn_target, model_by_name
-
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = settings.projects_model.strip()
-    if name:
-        found = await model_by_name(db, gateway, user_id, name)
-        if found is not None:
-            return found
-    return await learn_target(
-        db, gateway, settings, user_id, await gateway.resolve(db, user_id, None)
-    )
-
-
 async def _follow_chats(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Tasks started from a chat go where the chat is, once the chat has been looked at."""
     tasks = (
@@ -254,7 +238,7 @@ async def sort_user(
             return 0
         from app.services.usage import ensure_within_budget
 
-        target = await _target(db, gateway, settings, user_id)
+        target = await owner_settings.background_target(db, gateway, settings, user_id)
         await ensure_within_budget(db, user_id, target)
     done = 0
     for kind, item_id in [*(("chat", c) for c in chats), *(("task", t) for t in tasks)]:

@@ -129,9 +129,10 @@ async def ritual(
 ) -> str | None:
     """One morning or evening message, when due (``force``: now, as "try it" on the page —
     still not when writing first is off). Returns the text sent, or None."""
-    from app.outreach.engine import deliver, outreach_target, owner_memory
+    from app.outreach.engine import deliver, owner_memory
     from app.personas.service import default_persona, persona_instruction
     from app.planner.chat_tools import describe_day
+    from app.services import owner_settings
     from app.services import usage as ledger
     from app.services.usage import ensure_within_budget
 
@@ -152,7 +153,7 @@ async def ritual(
             state.evening_date = local.date()
         await _put(db, user_id, STATE_KEY, state.model_dump(mode="json"))
         await db.commit()  # once a day, even when the model call below fails
-        target = await outreach_target(db, gateway, app, user_id)
+        target = await owner_settings.background_target(db, gateway, app, user_id)
         await ensure_within_budget(db, user_id, target)
         parts = [await owner_memory(db, user_id, app)]
         parts.append(await describe_day(db, user_id, local.date()))

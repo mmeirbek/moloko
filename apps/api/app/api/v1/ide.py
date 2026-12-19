@@ -16,7 +16,7 @@ from app.core.fence import fence
 from app.events import bus
 from app.ide.skills import ensure_builtin_skills
 from app.ide.tokens import user_for_token
-from app.memory.learn import current_user_facts, learn_target
+from app.memory.learn import current_user_facts
 from app.memory.profile import profile_context
 from app.models.ide import Skill
 from app.models.task import Task
@@ -33,6 +33,7 @@ from app.schemas.ide import (
     IdeTask,
     IdeTaskOut,
 )
+from app.services import owner_settings
 from app.services.memories import MemoryService
 
 router = APIRouter(prefix="/ide", tags=["ide"])
@@ -105,8 +106,7 @@ async def session_log(
 
     memories = MemoryService(db, settings)
     await memories.require_learning(user.id)  # before the model call: nothing to pay for
-    default = await gateway.resolve(db, user.id, None)
-    target = await learn_target(db, gateway, settings, user.id, default)
+    target = await owner_settings.background_target(db, gateway, settings, user.id)
     transcript = body.transcript[-settings.ide_session_input_max_chars :]
     await ensure_within_budget(db, user.id, target)
     result = await gateway.complete(

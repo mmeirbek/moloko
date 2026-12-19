@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 
 import pytest
@@ -398,3 +399,52 @@ async def test_migration_leaves_claude_code_and_codex_and_keeps_the_history(
     assert archived == {"Coder", "Writer", "Orchestrator"}
     assert schedules == {"Code": "Codex", "Write": "Claude Code", "Plan": "Claude Code"}
     assert old_task == agents["Writer"]  # the history stays with the agent that did it
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        # All equal (the live owner): that model.
+        (
+            {
+                k: "gemma4:e4b"
+                for k in ("chat_summary_model", "memory_learn_model", "outreach_model")
+            },
+            "gemma4:e4b",
+        ),
+        # Different: the memory-learning model wins.
+        ({"outreach_model": "a", "memory_learn_model": "b"}, "b"),
+        # No memory-learning model: the first one set (summaries come before outreach).
+        ({"outreach_model": "a", "chat_summary_model": " c ", "memory_learn_model": ""}, "c"),
+        # None chosen: nothing to keep, the other choices stay.
+        ({"profile_enabled": False}, None),
+    ],
+)
+async def test_migration_keeps_one_background_model(
+    scratch_database_url: str, before: dict[str, object], after: str | None
+) -> None:
+    await run_alembic(scratch_database_url, command.upgrade, "0059_cli_agents_only")
+    engine = create_async_engine(scratch_database_url)
+    value = {**before, "chat_recall_enabled": False}
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO users (id, username, password_hash, display_name) "
+                    "VALUES (gen_random_uuid(), 'o', 'x', 'O')"
+                )
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO system_settings (id, user_id, key, value) SELECT "
+                    "gen_random_uuid(), id, 'owner_settings', CAST(:v AS jsonb) FROM users"
+                ).bindparams(v=json.dumps(value))
+            )
+        await run_alembic(scratch_database_url, command.upgrade, "head")
+        async with engine.connect() as conn:
+            stored = (await conn.execute(text("SELECT value FROM system_settings"))).scalar_one()
+    finally:
+        await engine.dispose()
+    assert not any(k.endswith("_model") and k != "background_model" for k in stored)
+    assert stored.get("background_model") == after
+    assert stored["chat_recall_enabled"] is False

@@ -320,16 +320,6 @@ async def is_due(db: AsyncSession, user_id: uuid.UUID, settings: Settings, now: 
     return bool((await db.execute(changed)).scalar())
 
 
-async def consolidation_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """MEMORY_LEARN_MODEL → CHAT_SUMMARY_MODEL → the owner's default model."""
-    from app.memory.learn import learn_target
-
-    default = await gateway.resolve(db, user_id, None)
-    return await learn_target(db, gateway, settings, user_id, default)
-
-
 async def consolidate(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
@@ -360,7 +350,7 @@ async def consolidate(
             await _set_last_at(db, user_id, now)
             await db.commit()
             return []
-        target = target or await consolidation_target(db, gateway, settings, user_id)
+        target = target or await owner_settings.background_target(db, gateway, settings, user_id)
         await ensure_within_budget(db, user_id, target)
         text = consolidate_input(facts, blocks, keys)
         await db.commit()

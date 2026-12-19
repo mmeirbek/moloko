@@ -1,14 +1,16 @@
 """The owner's own values for switches that otherwise only live in .env.
 
-One ``system_settings`` row holds what the owner chose in Settings → AI models →
-Background work; a key that is absent means "as the server's .env says". Code that uses one
-of these values per request or job calls ``effective`` once and reads the returned settings.
+One ``system_settings`` row holds what the owner chose in Settings (the background model,
+the switches under «Дополнительно»); a key that is absent means "as the server's .env says".
+Code that uses one of these values per request or job calls ``effective`` once and reads the
+returned settings.
 Two exceptions: ALLOW_PAID_API_KEYS in .env is a ceiling (the owner can only switch paid keys
 off), and the approval lifetime stays within ``APPROVAL_TTL_BOUNDS``.
 """
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
@@ -17,8 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.models.provider import ModelConfig
+from app.models.provider import ModelConfig, Provider
 from app.models.system import SystemSetting
+from app.providers.gateway import ModelGateway, ModelTarget
 from app.schemas.owner_settings import (
     MinutesChoice,
     ModelChoice,
@@ -28,18 +31,11 @@ from app.schemas.owner_settings import (
 )
 from app.services.audit import AuditService
 
+logger = logging.getLogger(__name__)
+
 SETTINGS_KEY = "owner_settings"
 
-MODEL_FIELDS = (
-    "chat_summary_model",
-    "memory_learn_model",
-    "memory_sleep_model",
-    "projects_model",
-    "outreach_model",
-    "chess_coach_model",
-    "chess_review_model",
-    "video_script_model",
-)
+MODEL_FIELDS = ("background_model",)
 SWITCH_FIELDS = (
     "chat_auto_handoff",
     "projects_auto_enabled",
@@ -116,6 +112,40 @@ async def paid_keys_off(db: AsyncSession, user_id: uuid.UUID) -> bool:
     return (await load(db, user_id)).get("allow_paid_api_keys") is False
 
 
+async def background_target(
+    db: AsyncSession,
+    gateway: ModelGateway,
+    settings: Settings,
+    user_id: uuid.UUID,
+    fallback: ModelTarget | None = None,
+) -> ModelTarget:
+    """The model for everything moloko does by itself: the owner's background model (one of
+    their enabled models, by name), else ``fallback`` (a chat's own model), else the default
+    model. A name no enabled model has falls back too, with a warning."""
+    name = (await effective(db, user_id, settings)).background_model.strip()
+    default = fallback or await gateway.resolve(db, user_id, None)
+    if not name or name == default.model:
+        return default
+    config = (
+        await db.execute(
+            select(ModelConfig)
+            .join(Provider, ModelConfig.provider_id == Provider.id)
+            .where(
+                ModelConfig.user_id == user_id,
+                ModelConfig.model == name,
+                ModelConfig.enabled.is_(True),
+                Provider.enabled.is_(True),
+            )
+            .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if config is None:
+        logger.warning("background_model_missing", extra={"model": name})
+        return default
+    return gateway.target_for(config)
+
+
 class UnknownModel(AppError):
     status_code = 422
     code = "unknown_model"
@@ -126,10 +156,11 @@ def overview(settings: Settings, chosen: dict[str, Any]) -> OwnerSettingsOut:
     mine = apply(settings, chosen)
     low, high = APPROVAL_TTL_BOUNDS
     return OwnerSettingsOut(
-        models={
-            k: ModelChoice(value=getattr(mine, k), server=getattr(settings, k), mine=k in chosen)
-            for k in MODEL_FIELDS
-        },
+        background_model=ModelChoice(
+            value=mine.background_model,
+            server=settings.background_model,
+            mine="background_model" in chosen,
+        ),
         switches={
             k: SwitchChoice(value=getattr(mine, k), server=getattr(settings, k), mine=k in chosen)
             for k in SWITCH_FIELDS

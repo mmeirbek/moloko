@@ -35,7 +35,6 @@ from app.core.fence import neutralise
 from app.events import bus
 from app.models.chat import Attachment, Conversation, Message
 from app.models.memory import Memory
-from app.models.provider import ModelConfig, Provider
 from app.models.search import SearchChunk
 from app.providers.base import ChatMessage, ChatRequest
 from app.providers.gateway import ModelGateway, ModelTarget
@@ -362,38 +361,6 @@ def summary_input(old_summary: str, new_messages: str) -> str:
     )
 
 
-async def summary_target(
-    db: AsyncSession,
-    gateway: ModelGateway,
-    settings: Settings,
-    user_id: uuid.UUID,
-    chat_target: ModelTarget,
-) -> ModelTarget:
-    """CHAT_SUMMARY_MODEL (one of the owner's enabled models, by name) or the chat's model."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = settings.chat_summary_model.strip()
-    if not name or name == chat_target.model:
-        return chat_target
-    config = (
-        await db.execute(
-            select(ModelConfig)
-            .join(Provider, ModelConfig.provider_id == Provider.id)
-            .where(
-                ModelConfig.user_id == user_id,
-                ModelConfig.model == name,
-                ModelConfig.enabled.is_(True),
-                Provider.enabled.is_(True),
-            )
-            .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    if config is None:
-        logger.warning("chat_summary_model_missing", extra={"model": name})
-        return chat_target
-    return gateway.target_for(config)
-
-
 async def _plan(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
@@ -449,7 +416,9 @@ async def _plan(
             pieces.append(piece)
             size += len(piece) + 2
         last = fold[len(pieces) - 1]
-        target = await summary_target(db, gateway, settings, conv.user_id, chat_target)
+        target = await owner_settings.background_target(
+            db, gateway, settings, conv.user_id, chat_target
+        )
         try:
             await ensure_within_budget(db, conv.user_id, target)
         except (BudgetExceeded, ModelUnpriced):
