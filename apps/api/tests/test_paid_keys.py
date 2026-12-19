@@ -23,6 +23,9 @@ def test_what_counts_as_paid() -> None:
     assert is_paid("openai", openrouter, "openai/gpt-5")  # not on its free list
     assert not is_paid("openai", "http://host.docker.internal:11434/v1")  # local Ollama
     assert not is_paid("openai", "http://192.168.1.20:8000/v1")
+    assert not is_paid("openai", "http://100.77.167.2:11434/v1")  # the Mac, over Tailscale
+    assert not is_paid("openai", "http://macbook.tail1234.ts.net:11434/v1")
+    assert is_paid("openai", "http://100.128.0.1/v1")  # just past the Tailscale range
     assert not is_paid("codex", None)
     assert not is_paid("claude_code", None)
 

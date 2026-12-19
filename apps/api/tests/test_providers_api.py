@@ -99,6 +99,7 @@ async def test_plain_http_is_allowed_only_for_a_model_on_this_network(
             ("http://localhost:11434/v1", 201),
             ("http://host.docker.internal:11434/v1", 201),
             ("http://192.168.1.10:8000/v1", 201),
+            ("http://100.77.167.2:11434/v1", 201),  # the Mac, over Tailscale
             ("http://8.8.8.8/v1", 422),
             ("http://ollama.example.com/v1", 422),
         ):
