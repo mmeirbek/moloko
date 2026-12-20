@@ -522,7 +522,7 @@ async def test_a_model_on_the_owners_hardware_gets_a_lean_prompt(
     app_factory: AppFactory, model: Model, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """gemma4:12b on the owner's Mac reads ~140 prompt tokens a second: it gets the memory
-    tools only — no planner, artifacts or GitHub tools and no chart instructions."""
+    tools only — no planner, artifacts or GitHub tools."""
     from app.services import chat as chat_service
 
     monkeypatch.setattr(chat_service, "on_owners_hardware", lambda kind, base_url: True)
@@ -538,6 +538,43 @@ async def test_a_model_on_the_owners_hardware_gets_a_lean_prompt(
     assert "memory_remember" in system
     assert planner_tools.INSTRUCTION not in system
     assert chat_artifacts.INSTRUCTION not in system
+
+
+@pytest.mark.parametrize("here", [False, True])
+async def test_widgets_for_every_model_but_one_served_on_this_machine(
+    app_factory: AppFactory, model: Model, monkeypatch: pytest.MonkeyPatch, here: bool
+) -> None:
+    """The laptop's small gemma is not told about widgets; the Mac's gemma (also the owner's
+    hardware, so a lean prompt) and every other model are."""
+    from app.services import chat as chat_service
+    from app.services.chat_format import RICH_INSTRUCTION
+
+    monkeypatch.setattr(chat_service, "on_owners_hardware", lambda kind, base_url: True)
+    monkeypatch.setattr(chat_service, "served_here", lambda kind, base_url: here)
+    app = await app_factory(**TOOLS, chat_rich_answers=True)
+    await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        chat = (await new_chat(client))["id"]
+        await say(app, client, chat, "hello")
+    (req,) = model.chat
+    assert (RICH_INSTRUCTION in (req.system or "")) is not here
+
+
+def test_which_models_are_served_on_this_machine() -> None:
+    from app.providers.registry import on_this_machine, served_here
+
+    assert on_this_machine("http://172.25.0.1:11434/v1")  # the laptop, from a container
+    assert on_this_machine("http://localhost:11434/v1")
+    assert on_this_machine("http://[::1]:11434/v1")
+    assert on_this_machine("http://host.docker.internal:11434/v1")
+    assert not on_this_machine("http://100.77.167.2:11434/v1")  # the Mac, over Tailscale
+    assert not on_this_machine("http://192.168.1.5:11434/v1")
+    assert not on_this_machine("https://api.openai.com/v1")
+    assert not on_this_machine("http://172.32.0.1:11434/v1")
+    assert served_here("openai", "http://172.25.0.1:11434/v1")
+    assert not served_here("anthropic", "http://localhost:8080")
+    assert not served_here("openai", None)
 
 
 def test_which_models_are_on_the_owners_hardware() -> None:

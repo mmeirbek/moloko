@@ -26,7 +26,7 @@ from app.models.chat import Attachment, Conversation, Message
 from app.models.provider import ModelConfig
 from app.providers.base import ChatMessage, ChatRequest, ImagePart, RemoteTools
 from app.providers.gateway import ModelGateway, ModelTarget, ModelUnavailable
-from app.providers.registry import on_owners_hardware
+from app.providers.registry import on_owners_hardware, served_here
 from app.schemas.chat import ConversationCreate, ConversationUpdate, MessageOut
 from app.schemas.common import decode_cursor, encode_cursor
 from app.services import attachments as att
@@ -95,7 +95,7 @@ async def chat_system_prompt(
     the agents, when to use the memory tools (``no_tools_note``: that this answer has none),
     what it can do on GitHub (``github``:
     services/chat_github.py), and (``cite``) to cite numbered sources as [n] (none = no
-    system prompt), ``rich``: how the web chat draws answers (charts), ``lean``: the memory
+    system prompt), ``rich``: how the web chat draws answers (widgets), ``lean``: the memory
     tools only (a model on the owner's hardware). History and attachments stay in the
     messages, fenced as data."""
     from app.models.persona import Persona
@@ -856,8 +856,12 @@ class ChatService:
             mcp=streams.redis is not None,
         )
         # A model the owner serves himself reads ~140 prompt tokens a second: memory tools
-        # only, no GitHub, no charts (each 1,000 tokens left out saves him ~7 s an answer).
+        # only, no GitHub (each 1,000 tokens left out saves him ~7 s an answer).
         lean = on_owners_hardware(target.provider_kind, target.base_url)
+        # Widgets (callouts, number cards, diagrams) for every model but one served on this
+        # very machine: there a small model on a laptop pays seconds for every prompt token
+        # and draws them badly. The owner's Mac over Tailscale keeps them.
+        local = served_here(target.provider_kind, target.base_url)
         github = (
             chat_github.ChatGitHub()
             if lean
@@ -885,7 +889,7 @@ class ChatService:
             message=content,
             cite=cite,
             github=github.instruction,
-            rich=cite and self.settings.chat_rich_answers and not lean,
+            rich=cite and self.settings.chat_rich_answers and not local,
             lean=lean,
         )
         assistant_msg = Message(

@@ -56,6 +56,29 @@ def on_this_network(base_url: str) -> bool:
     return address.is_private or address in _TAILSCALE
 
 
+_THIS_MACHINE = ("localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama")
+_DOCKER_BRIDGES = ipaddress.ip_network("172.16.0.0/12")
+
+
+def on_this_machine(base_url: str) -> bool:
+    """A model served on the machine moloko runs on: its own host, or the host seen from a
+    container (a Docker bridge gateway, 172.16.0.0/12). Not the owner's other devices."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(base_url).hostname or "").lower()
+    if host in _THIS_MACHINE:
+        return True
+    try:
+        return ipaddress.ip_address(host) in _DOCKER_BRIDGES
+    except ValueError:
+        return False
+
+
+def served_here(kind: str, base_url: str | None) -> bool:
+    """A model the owner serves on the machine moloko runs on (Ollama on the laptop)."""
+    return kind == "openai" and bool(base_url) and on_this_machine(base_url or "")
+
+
 def on_owners_hardware(kind: str, base_url: str | None) -> bool:
     """A model the owner serves himself (Ollama on his laptop or Mac): small and slow, so it is
     asked not to think first and the chat gives it a lean prompt (services/chat.py)."""
