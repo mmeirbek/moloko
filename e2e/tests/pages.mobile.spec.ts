@@ -58,6 +58,9 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
     "/tasks",
     `/tasks/${started.task.id}`,
     "/approvals",
+    "/chats",
+    "/projects",
+    "/memory",
     "/agents",
     "/schedules",
     "/search",
@@ -92,9 +95,10 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await expectTappable(menu.getByRole("combobox", { name: "Модель" }));
   await page.keyboard.press("Escape");
   await expect(menu).not.toBeVisible();
-  const nav = page.getByRole("navigation", { name: "Основная навигация" }).last();
-  await expectTappable(page.getByTestId("work-tab"));
-  await expectTappable(nav.getByRole("link", { name: "Агенты" }));
+  const tabs = page.getByTestId("phone-tabs");
+  await expectTappable(page.getByTestId("menu-open"));
+  await expectTappable(page.getByTestId("new-work"));
+  await expectTappable(tabs.getByRole("link", { name: "Поиск" }));
   // The agents chip sits in the top bar; its panel is a sheet that closes with its own button.
   await expectTappable(page.getByTestId("agents-chip"));
   await page.getByTestId("agents-chip").click();
@@ -102,18 +106,18 @@ test("phone: every page fits, fields never zoom, the main controls can be tapped
   await page.getByTestId("agents-panel-close").click();
   await expect(page.getByTestId("agents-panel")).not.toBeVisible();
 
-  // «Работа» closes with its own button.
-  await page.getByTestId("work-tab").click();
-  const sheet = page.getByTestId("work-sheet");
+  // The menu's drawer closes with its own button.
+  await page.getByTestId("menu-open").click();
+  const sheet = page.getByTestId("drawer");
   await expect(sheet).toBeVisible();
-  await expectTappable(sheet.getByTestId("work-sheet-close"));
-  await expectTappable(sheet.getByTestId("work-sheet-new"));
-  await expectTappable(sheet.getByTestId("work-sheet-search"));
-  await sheet.getByTestId("work-sheet-close").click();
+  await expectTappable(sheet.getByTestId("drawer-close"));
+  await expectTappable(sheet.getByTestId("drawer-new"));
+  await expectTappable(sheet.getByTestId("drawer-places").getByRole("link", { name: "Одобрения" }));
+  await sheet.getByTestId("drawer-close").click();
   await expect(sheet).not.toBeVisible();
 
   // A question dialog is a sheet that fits the screen; cancelling leaves the chat in place.
-  await page.getByTestId("work-tab").click();
+  await page.getByTestId("menu-open").click();
   await sheet.getByRole("button", { name: `Действия: ${title}` }).click();
   await page.getByRole("menuitem", { name: "Удалить" }).click();
   const confirm = page.getByTestId("confirm-dialog");

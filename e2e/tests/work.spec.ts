@@ -96,8 +96,11 @@ test("favourites and projects: star a chat from its menu, move it to a project, 
   await move.getByPlaceholder("Название проекта").fill(project);
   await move.getByRole("button", { name: "Создать" }).click();
   await expect(page.getByTestId("chat-project")).toContainText(project);
-  await page.getByTestId("projects-open").click();
-  await page.getByTestId("projects-dialog").getByTestId("project-row").filter({ hasText: project }).click();
-  await expect(page.getByTestId("project-view").getByText(title)).toBeVisible();
+  await page.getByTestId("sidebar-sections").getByRole("link", { name: "Проекты" }).click();
+  await page.getByTestId("projects-list").getByTestId("project-row").filter({ hasText: project }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("project-chats").getByText(title)).toBeVisible();
+  await page.reload(); // the page stands on its own address
+  await expect(page.getByTestId("project-chats").getByText(title)).toBeVisible();
   expect(errors).toEqual([]);
 });
