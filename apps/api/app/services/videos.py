@@ -37,6 +37,7 @@ from app.schemas.videos import (
 )
 from app.services.audit import AuditService
 from app.services.files import FileStore, InvalidUpload, receive_upload
+from app.services.stt import LocalStt
 from app.tasks.queue import TaskQueue
 from app.videos import script as scripts
 from app.videos import state, stock
@@ -69,7 +70,7 @@ _UPLOAD_TYPES: dict[str, tuple[str, ...]] = {
 }
 
 
-def studio_status(settings: Settings) -> StudioStatus:
+async def studio_status(settings: Settings) -> StudioStatus:
     providers = [
         name
         for name, key in (
@@ -81,7 +82,7 @@ def studio_status(settings: Settings) -> StudioStatus:
     return StudioStatus(
         render=settings.render_url is not None,
         stock_providers=providers,
-        word_timing=settings.stt_url is not None,
+        word_timing=await LocalStt(settings).ready(),
         max_upload_bytes=settings.video_upload_max_bytes,
     )
 
@@ -89,6 +90,7 @@ def studio_status(settings: Settings) -> StudioStatus:
 def render_out(render: VideoRender) -> RenderOut:
     out = RenderOut.model_validate(render)
     out.duration_s = (render.timings or {}).get("duration_s")
+    out.captions_approx = bool((render.timings or {}).get("captions_approx"))
     return out
 
 

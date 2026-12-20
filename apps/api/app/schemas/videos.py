@@ -86,6 +86,9 @@ class RenderOut(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     duration_s: float | None = None
+    captions_approx: bool = Field(
+        False, description="Captions were spread over the voice: speech recognition did not answer"
+    )
 
 
 class PostOut(BaseModel):
@@ -165,5 +168,8 @@ class StudioStatus(BaseModel):
 
     render: bool
     stock_providers: list[str]
-    word_timing: bool
+    word_timing: bool = Field(
+        description="Speech recognition answers now: captions follow the spoken words. False = "
+        "it is off (compose profile `video`) or not ready, captions are spread over the voice"
+    )
     max_upload_bytes: int

@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/mmeirbek/moloko/main/install.sh | bash
 #
 # What it does: checks Docker, downloads moloko into ~/moloko, writes .env with fresh secrets,
-# picks a speech model (video captions) that fits this machine's memory, builds and starts everything
+# picks a speech model (video captions, runs with the video profile) that fits this machine's memory, builds and starts everything
 # (infrastructure/scripts/deploy.sh), asks for your owner name and password, and prints the
 # address. Running it again updates moloko. Nothing is installed outside ~/moloko and Docker.
 #

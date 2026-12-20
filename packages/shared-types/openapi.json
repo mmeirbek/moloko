@@ -9783,6 +9783,12 @@
       },
       "RenderOut": {
         "properties": {
+          "captions_approx": {
+            "default": false,
+            "description": "Captions were spread over the voice: speech recognition did not answer",
+            "title": "Captions Approx",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -11799,6 +11805,7 @@
             "type": "array"
           },
           "word_timing": {
+            "description": "Speech recognition answers now: captions follow the spoken words. False = it is off (compose profile `video`) or not ready, captions are spread over the voice",
             "title": "Word Timing",
             "type": "boolean"
           }

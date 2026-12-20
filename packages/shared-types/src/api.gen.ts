@@ -7056,6 +7056,12 @@ export interface components {
         /** RenderOut */
         RenderOut: {
             /**
+             * Captions Approx
+             * @description Captions were spread over the voice: speech recognition did not answer
+             * @default false
+             */
+            captions_approx?: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -7776,7 +7782,10 @@ export interface components {
             render: boolean;
             /** Stock Providers */
             stock_providers: string[];
-            /** Word Timing */
+            /**
+             * Word Timing
+             * @description Speech recognition answers now: captions follow the spoken words. False = it is off (compose profile `video`) or not ready, captions are spread over the voice
+             */
             word_timing: boolean;
         };
         /** SubscriptionIn */

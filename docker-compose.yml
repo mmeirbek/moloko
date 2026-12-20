@@ -88,7 +88,8 @@ x-backend-env: &backend-env
   WORK_HISTORY_CONTEXT_CHARS: ${WORK_HISTORY_CONTEXT_CHARS:-4000}
   CHAT_CONTEXT_IMAGES: ${CHAT_CONTEXT_IMAGES:-4}
   AGENT_TOOL_IMAGES: ${AGENT_TOOL_IMAGES:-4}
-  # Video caption timing: the local Whisper service (`stt`).
+  # Video caption timing: the local Whisper service (`stt`, profile "video"; not running = the
+  # studio says captions are approximate).
   STT_URL: ${STT_URL-http://stt:8000}  # empty in .env = no local speech model
   # Search by meaning: the local embedding model (`embed`, profile "embed"), else the OpenAI
   # provider. Empty EMBED_URL = no local model (set http://embed:8300 with the profile).
@@ -503,15 +504,17 @@ services:
       retries: 5
     logging: *logging
 
-  # Speech-to-text on this server's CPU, OpenAI-compatible API (apps/stt), now used only for
-  # the video studio's caption word timings: Whisper (faster-whisper, int8), loaded on demand
-  # and unloaded after STT_WHISPER_IDLE_SECONDS. GigaAM v4 (STT_RU_ENGINE=gigaam) served the
+  # Speech-to-text on this server's CPU, OpenAI-compatible API (apps/stt), used only for the
+  # video studio's caption word timings, so it runs only with the profile "video" (like render;
+  # COMPOSE_PROFILES=video in .env). Whisper (faster-whisper, int8), loaded on demand and
+  # unloaded after STT_WHISPER_IDLE_SECONDS. GigaAM v4 (STT_RU_ENGINE=gigaam) served the
   # removed dictation; word timings never go to it. Internal network only — no internet, no port.
   stt:
     build:
       context: .
       dockerfile: infrastructure/docker/stt.Dockerfile
     image: moloko-stt:local
+    profiles: ["video"]
     restart: unless-stopped
     <<: *hardening
     read_only: true
@@ -724,6 +727,7 @@ services:
   # network is the only one with internet access for this; stt itself has none.
   stt-models:
     image: moloko-stt:local
+    profiles: ["video"]
     command: ["download"]
     restart: "no"
     <<: *hardening

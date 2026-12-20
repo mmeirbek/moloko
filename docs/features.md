@@ -323,8 +323,9 @@ post yourself:
   changing; cuts between scenes are hard cuts.
 - **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow and
   popping slightly; the scene's big text fades in at the top. Word
-  times come from the local speech recognition (Whisper, the `stt` service) when it is on;
-  otherwise words are spread over the voice. The spelling of your script is kept.
+  times come from the local speech recognition (Whisper, the `stt` service, on with the `video`
+  profile); when it is off the page says so and words are spread over the voice (a finished video
+  says its captions are approximate). The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
 - **Render** runs on your server, one video at a time. The page shows the stages — Script →

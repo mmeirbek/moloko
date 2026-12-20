@@ -33,7 +33,7 @@ router = APIRouter(prefix="/videos", tags=["videos"])
 
 @router.get("/status", response_model=StudioStatus)
 async def get_status(ctx: CurrentAuth, settings: SettingsDep) -> StudioStatus:
-    return studio_status(settings)
+    return await studio_status(settings)
 
 
 @router.get("/projects", response_model=list[ProjectSummary])

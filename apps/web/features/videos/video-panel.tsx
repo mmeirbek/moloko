@@ -180,6 +180,11 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
   return (
     <section className="flex flex-col gap-3" aria-label={t("title")}>
       {!renderOn && <p className="text-sm text-muted-foreground">{t("renderOff")}</p>}
+      {renderOn && status && !status.word_timing && project.voice_mode !== "none" && (
+        <p className="text-sm text-muted-foreground" data-testid="stt-off">
+          {t("sttOff")}
+        </p>
+      )}
       {project.scenes.length > 0 && (active || !output) && (
         <SceneStrip project={project} stockOn={!!status?.stock_providers.length} />
       )}
@@ -231,6 +236,11 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
               </a>
             </Button>
           </div>
+          {render?.captions_approx && (
+            <p className="text-center text-sm text-amber-700 dark:text-amber-300" data-testid="captions-approx">
+              {t("captionsApprox")}
+            </p>
+          )}
           <p className="text-center text-xs text-muted-foreground">{t("monetization")}</p>
           {project.voice?.source === "tts" && <p className="text-center text-xs text-muted-foreground">{t("aiLabel")}</p>}
         </div>
