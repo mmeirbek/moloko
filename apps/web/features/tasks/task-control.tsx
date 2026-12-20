@@ -28,7 +28,7 @@ export function canContinue(task: Pick<TaskOut, "status" | "parent_task_id">): b
   return (task.status === "failed" || task.status === "cancelled") && !task.parent_task_id;
 }
 
-const fieldClass = "w-full bg-background px-2 py-1.5 text-base md:text-sm pixel-frame pixel-sunken";
+const fieldClass = "w-full bg-background px-2 py-1.5 text-base md:text-sm card-frame";
 
 /**
  * Write to the agent while it works. The message waits on the server and the agent reads it

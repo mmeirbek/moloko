@@ -218,7 +218,7 @@ function TaskRow({
           {/* working: a ring around the face (the spinner next to it already moves) */}
           {task.status === "running" && <span aria-hidden className="absolute -inset-1 rounded-full ring-2 ring-sky/50" />}
           {/* feelings for what is going on, played when they change; finished work stays calm */}
-          <AgentAvatar agentId={task.agent_id} size={22} status={task.status === "completed" ? null : task.status} animated />
+          <AgentAvatar agentId={task.agent_id} size={22} />
           <span className="absolute -right-1 -bottom-1 flex rounded-full bg-card p-px">
             <TaskIcon status={task.status} reason={reason} />
           </span>

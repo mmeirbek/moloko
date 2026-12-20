@@ -187,10 +187,9 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | パス | 内容 |
 |---|---|
 | `apps/api/` | FastAPIバックエンド: ルーター → サービス → リポジトリ → モデル; Alembicマイグレーション; テスト |
-| `apps/web/` | Next.jsアプリ (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.jsアプリ (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | ローカル音声認識サービス (faster-whisper) |
 | `apps/mcp/` | MCPサーバーとClaude Codeフック (IDE用) |
-| `apps/mac-island/` | オプションの macOS「ダイナミックアイランド」コンパニオン |
 | `packages/shared-types/` | APIから生成されたTypeScript型 |
 | `infrastructure/` | Dockerfile, Caddy, スクリプト (インストール, デプロイ, バックアップ, チェック) |
 | `docs/` | ドキュメント |

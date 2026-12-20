@@ -38,12 +38,12 @@ export default async function SettingsPage() {
       <SettingsHashRedirect />
       <PageHeader title={t("title")} description={t("description")} />
       <nav aria-label={t("sectionsLabel")} className="flex flex-col gap-6">
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame">
+        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">
           {SECTIONS.map((id) => (
             <Row key={id} href={`/settings/${id}`} icon={SECTION_ICONS[id]} title={t(`sections.${id}.title`)} hint={t(`sections.${id}.hint`)} />
           ))}
         </ul>
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame">
+        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">
           {EXTRA_PAGES.map((page) => (
             <Row key={page.href} href={page.href} icon={page.icon} title={t(page.key)} />
           ))}

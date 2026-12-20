@@ -127,24 +127,16 @@ function Node({ node, now, onNavigate }: { node: WorkNode; now: number; onNaviga
   );
 }
 
-function AgentLink({ agent, onPick, onNavigate }: { agent: ActivityAgent; onPick?: (a: ActivityAgent) => void; onNavigate?: () => void }) {
-  const inner = (
-    <>
+function AgentLink({ agent, onNavigate }: { agent: ActivityAgent; onNavigate?: () => void }) {
+  return (
+    <Link
+      href={`/agents/${agent.id}`}
+      onClick={onNavigate}
+      className="flex h-8 items-center gap-1.5 rounded-full border bg-background pr-3 pl-1 text-xs hover:bg-accent"
+      data-testid="activity-agent"
+    >
       <AgentAvatar agentId={agent.id} size={20} />
       <span className="max-w-32 truncate">{agent.name}</span>
-    </>
-  );
-  const cls = "flex h-8 items-center gap-1.5 rounded-full border bg-background pr-3 pl-1 text-xs hover:bg-accent";
-  if (onPick) {
-    return (
-      <button type="button" className={cls} onClick={() => onPick(agent)} data-testid="activity-agent">
-        {inner}
-      </button>
-    );
-  }
-  return (
-    <Link href={`/agents/${agent.id}`} onClick={onNavigate} className={cls} data-testid="activity-agent">
-      {inner}
     </Link>
   );
 }
@@ -152,18 +144,15 @@ function AgentLink({ agent, onPick, onNavigate }: { agent: ActivityAgent; onPick
 /**
  * What the agents are doing now, as a tree: each piece of work with its agent, state, what it
  * does this minute and for how long; the Orchestrator's parts under its task, with whom each
- * waits for. Then failures the owner has not seen, then the free agents. The chip's panel and
- * the island show it. `onPickAgent`: the island makes a tapped free agent the next task's addressee.
+ * waits for. Then failures the owner has not seen, then the free agents. The chip's panel shows it.
  */
 export function WorkTree({
   seenAt,
   onNavigate,
-  onPickAgent,
   className,
 }: {
   seenAt: number;
   onNavigate?: () => void;
-  onPickAgent?: (agent: ActivityAgent) => void;
   className?: string;
 }) {
   const t = useTranslations("agentActivity");
@@ -240,11 +229,11 @@ export function WorkTree({
       {aside.free.length > 0 && (
         <section aria-labelledby="activity-free" className="flex flex-col gap-1.5">
           <h3 id="activity-free" className="px-2 text-xs font-medium text-muted-foreground">
-            {onPickAgent ? t("freePick") : t("free")}
+            {t("free")}
           </h3>
           <div className="flex flex-wrap gap-1.5 px-2">
             {aside.free.map((agent) => (
-              <AgentLink key={agent.id} agent={agent} onPick={onPickAgent} onNavigate={onNavigate} />
+              <AgentLink key={agent.id} agent={agent} onNavigate={onNavigate} />
             ))}
           </div>
         </section>

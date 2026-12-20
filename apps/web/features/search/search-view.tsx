@@ -150,7 +150,7 @@ export function SearchView() {
               t("byWords")
             )}
           </p>
-          <ol className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface pixel-frame" data-testid="search-results">
+          <ol className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame" data-testid="search-results">
             {hits.map((hit) => {
               const known = (TYPES as readonly string[]).includes(hit.source_type);
               const Icon = known ? ICON[hit.source_type as HitType] : FileText;

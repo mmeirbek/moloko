@@ -187,10 +187,9 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | पाथ | वहाँ क्या है |
 |---|---|
 | `apps/api/` | FastAPI बैकएंड: राउटर → सर्विसेज़ → रिपोजिटरी → मॉडल; Alembic माइग्रेशन; टेस्ट |
-| `apps/web/` | Next.js ऐप (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js ऐप (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | लोकल स्पीच रिकॉग्निशन सर्विस (faster-whisper) |
 | `apps/mcp/` | MCP सर्वर और Claude Code हुक आपके एडिटर के लिए |
-| `apps/mac-island/` | ऑप्शनल macOS "डायनामिक आइलैंड" साथी |
 | `packages/shared-types/` | API से जनरेटेड TypeScript टाइप्स |
 | `infrastructure/` | Dockerfiles, Caddy, स्क्रिप्ट्स (इंस्टॉल, डिप्लॉय, बैकअप, चेक) |
 | `docs/` | डॉक्यूमेंटेशन |

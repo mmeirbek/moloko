@@ -13,7 +13,7 @@ import { markWrong, memoryKeys, undoLearned, updateMemory } from "@/lib/api/memo
 import { decideObservation, sleepKeys } from "@/lib/api/memory-sleep";
 import { cn } from "@/lib/utils";
 
-const fieldClass = "min-w-0 flex-1 bg-background px-2 py-1.5 text-base md:text-sm pixel-frame pixel-sunken";
+const fieldClass = "min-w-0 flex-1 bg-background px-2 py-1.5 text-base md:text-sm card-frame";
 
 /** A small text button with a finger-sized hit area on phones. */
 function Action({ children, onClick, disabled, testId }: { children: ReactNode; onClick: () => void; disabled?: boolean; testId?: string }) {

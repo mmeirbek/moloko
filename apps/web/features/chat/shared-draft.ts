@@ -2,8 +2,8 @@
 const LIMIT = 8000;
 
 /**
- * Text shared into moloko — from the phone app (`/chat/new?title=…&text=…`) or the PWA's Web
- * Share Target (`title`, `text`, `url`) — as one composer draft: title, text and link on their
+ * Text shared into moloko through the PWA's Web Share Target (`title`, `text`, `url`) as one
+ * composer draft: title, text and link on their
  * own lines, without repeating a link the text already has. Null when nothing was shared.
  */
 export function sharedDraft(search: string | URLSearchParams): string | null {

@@ -46,7 +46,7 @@ export function TaskOutcome({ task, parts }: { task: TaskOut; parts: TaskOut[] }
   const link = "inline-flex max-w-full items-center gap-1.5 break-all underline underline-offset-2 hover:text-foreground";
 
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm pixel-frame" data-testid="task-outcome" aria-label={t("title")}>
+    <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4 text-sm card-frame" data-testid="task-outcome" aria-label={t("title")}>
       <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("title")}</h3>
       <ul className="flex flex-col gap-1">
         {outcome.repositories.map((r) => (

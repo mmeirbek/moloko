@@ -92,7 +92,7 @@ export function TemplateUpdateNotice({
         labelledBy="template-update-title"
       >
         <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5">
-          <p id="template-update-title" className="font-pixel text-lg">
+          <p id="template-update-title" className="font-semibold text-lg">
             {t("title", { template: diff.template_name ?? "" })}
           </p>
           {diff.tools_added.length > 0 && (

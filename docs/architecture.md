@@ -133,8 +133,7 @@ Frontend: the task page (parts and their agents in its panel) and the agents chi
 ## Agents chip (2026-12-19; replaced the Pixel Office)
 
 `apps/web/features/agent-activity/`: the chip in the app shell (one instance for every width, so
-the shell and the island never hold two copies of its state) and the panel it opens, also shown
-by the island. `model.ts` is pure and unit-tested: it reads only the realtime store (snapshot +
+the shell never holds two copies of its state) and the panel it opens. `model.ts` is pure and unit-tested: it reads only the realtime store (snapshot +
 events, resumed by sequence number) — no requests of its own, no polling — and derives the dot,
 the counts and the work tree (live tasks as roots, sub-tasks under `parent_task_id`, "waits for"
 from `depends_on`). The one thing kept in the browser is when the owner last opened the panel

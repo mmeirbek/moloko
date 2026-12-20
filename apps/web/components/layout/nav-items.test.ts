@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import en from "@/messages/en.json";
 import ru from "@/messages/ru.json";
 
 import { SEARCH, SECTIONS, SIDEBAR_SECTIONS } from "./nav-items";
@@ -15,6 +14,5 @@ describe("sidebar places (issue #123)", () => {
 
   it("the no-model hint names subscriptions, not only API keys", () => {
     expect(ru.chat.noModelsHint).toMatch(/подписк/);
-    expect(en.chat.noModelsHint).toMatch(/subscription/);
   });
 });

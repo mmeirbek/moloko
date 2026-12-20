@@ -2,7 +2,7 @@
 
 import type { ApprovalOut } from "@moloko/shared-types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -38,7 +38,6 @@ export function CategoryBadge({ category }: { category: string }) {
 /** Spec 15.4: who asks, for which task, exactly what, what it touches and what happens. */
 export function ApprovalCard({ approval, compact = false }: { approval: ApprovalOut; compact?: boolean }) {
   const t = useTranslations("approvals");
-  const locale = useLocale();
   const confirm = useConfirm();
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -62,7 +61,6 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
   const consequences = consequencesText(
     approval,
     op ? t(`ops.${op}.consequences` as "ops.fs_write.consequences") : null,
-    locale,
   );
   const why = reasonKey(approval);
   // «Одобрить и больше не спрашивать»: what this agent could then do without asking.
@@ -71,7 +69,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
 
   return (
     <article
-      className={cn("flex flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame", pending && "[--frame-color:var(--color-amber-400)]")}
+      className={cn("flex flex-col gap-3 rounded-2xl bg-surface p-4 card-frame", pending && "[--frame-color:var(--color-amber-400)]")}
       data-approval-id={approval.id}
       tabIndex={-1}
       aria-label={t("label", { action: summary })}

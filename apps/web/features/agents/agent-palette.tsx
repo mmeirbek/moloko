@@ -49,17 +49,12 @@ type PaletteItem = {
 
 /**
  * Agents the owner can add in one click: templates (built-in and the owner's own — a new agent)
- * and agents removed earlier. `panel` is on the agents page; `strip` is one scrolling row in
- * the island.
+ * and agents removed earlier, on the agents page.
  */
 export function AgentPalette({
-  variant = "panel",
-  onAdded,
   onClose,
   className,
 }: {
-  variant?: "panel" | "strip";
-  onAdded?: (agentId: string) => void;
   onClose?: () => void;
   className?: string;
 }) {
@@ -73,7 +68,7 @@ export function AgentPalette({
     queryFn: ({ signal }) => listAgentTemplates(locale, signal),
   });
   const archived = useQuery({ queryKey: agentKeys.archived, queryFn: ({ signal }) => listArchivedAgents(signal) });
-  const add = useAddAgent(onAdded);
+  const add = useAddAgent();
   const remove = useMutation({
     mutationFn: (id: string) => deleteAgentTemplate(id),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: agentKeys.templates(locale) }),
@@ -121,39 +116,11 @@ export function AgentPalette({
     </span>
   );
 
-  if (variant === "strip") {
-    return (
-      <section aria-label={t("title")} className={cn("flex min-w-0 flex-col gap-2", className)} data-testid="agent-palette">
-        <ul className="flex gap-3 overflow-x-auto px-(--px) pt-(--px) pb-2">
-          {items.map(({ item, title, icon: Icon, archived: old, own, testId }) => (
-            <li key={testId} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => add.mutate(item)}
-                disabled={add.isPending}
-                data-testid={testId}
-                className={cn(
-                  "flex h-10 items-center gap-2 bg-card px-3 text-sm pixel-frame pixel-raised disabled:opacity-50",
-                  old && "text-muted-foreground",
-                )}
-              >
-                <Icon aria-hidden="true" />
-                <span className="max-w-36 truncate">{title}</span>
-                {own && ownMark}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {error}
-      </section>
-    );
-  }
-
   return (
-    <section aria-label={t("title")} className={cn("flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame", className)} data-testid="agent-templates">
+    <section aria-label={t("title")} className={cn("flex flex-col gap-4 rounded-2xl bg-surface p-4 card-frame", className)} data-testid="agent-templates">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="font-pixel text-lg">{t("title")}</h2>
+          <h2 className="font-semibold text-lg">{t("title")}</h2>
           <p className="text-xs text-muted-foreground">{t("hint")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -171,7 +138,7 @@ export function AgentPalette({
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map(({ item, title, hint, icon: Icon, archived: old, own, testId }) => (
-          <li key={testId} className="flex flex-col gap-2 bg-background p-3 pixel-frame">
+          <li key={testId} className="flex flex-col gap-2 bg-background p-3 card-frame">
             <p className="flex items-center gap-2">
               <Icon className="text-sky" aria-hidden="true" />
               <span className="min-w-0 truncate">{title}</span>

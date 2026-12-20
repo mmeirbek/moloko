@@ -56,21 +56,8 @@ You are the implementing coding agent for the project "shvluup". The full specif
 - USE selectively: `modelcontextprotocol/servers` reference servers (Filesystem, Git, Fetch, Memory, Time) as optional MCP servers. The repo says they are educational reference implementations, not production-ready. So run them in an isolated config, keep newly discovered tools disabled by default, treat their output as untrusted, and apply our permission system (spec 15.5).
 - Many servers there (GitHub, PostgreSQL, Slack, Google Drive and others) were moved to an archive. Do not use the archived ones. For the GitHub integration, find the currently maintained official GitHub MCP server, verify its license and maintenance, and confirm with the owner before adding it.
 
-### Pixel-style interface (owner request, 2026-11-02: "pixel style everywhere", "use ready repos for reference or copying")
-- USE (copied, with notice): `halfmage/pixelarticons` (MIT) — the SVG paths of the app's icons, generated into `apps/web/components/icons.tsx` at a pinned commit; replaces `lucide-react`.
-- USE (font files, with notice): `TakWolf/ark-pixel-font` (fonts SIL OFL 1.1) — Ark Pixel 12px proportional and monospaced, subset to Latin + Cyrillic, for text and code.
-- REFERENCE: `TheOrcDev/8bitcn-ui` (MIT) — retro shadcn-style components; read for the look (notched pixel borders, bevels, press-down buttons). Re-implemented in CSS (`pixel-frame`, `pixel-raised`, `pixel-sunken` in `globals.css`) instead of its extra decorative `<span>` elements; no code copied.
-- REFERENCE: `nostalgic-css/NES.css` (MIT) — the box-shadow pixel-border technique; idea only.
-
 ### Not yet verified (check before use)
 - Official Claude Agent SDK and OpenAI Agents SDK for the `AgentRuntime` adapters. Find the official repositories, check license and docs, and use API-key auth only. Do not use these SDKs with consumer-subscription logins.
-
-### Mac island (`apps/mac-island`, added 2026-11-02)
-> Added after the MVP sprints for the owner's "Dynamic Island" request; not part of the original list above.
-- Dependencies: **none**. The app uses only Apple system frameworks (AppKit, SwiftUI, WebKit, ServiceManagement) and builds with the Command Line Tools (`swift build`).
-- REFERENCE: `Lakr233/NotchDrop` (MIT; last push 2026-05-18). Read only for the notch-geometry idea: notch height = `NSScreen.safeAreaInsets.top`, notch width = screen width − `auxiliaryTopLeftArea` − `auxiliaryTopRightArea`. Re-implemented in `IslandGeometry.swift`; no code copied.
-- REFERENCE (evaluated, not used): `mrkai77/DynamicNotchKit` (MIT; v1.1.0, 2026-04-05). A SwiftUI library for notch pop-overs that creates/closes its window on expand/hide. The island must keep one `WKWebView` alive while collapsed and needs its own hit-testing and keyboard handling, so our own native panel fits better than a dependency.
-- AVOID copying: `TheBoredTeam/boring.notch` (GPL-3.0). Ideas only; never copy code or assets. It was not used for this app.
 
 ### Speech-to-text on the server (`apps/stt`, added 2026-11-02)
 > Added after the MVP sprints: the owner wants voice input without an OpenAI key, Russian first, English too.
@@ -128,9 +115,3 @@ You are the implementing coding agent for the project "shvluup". The full specif
 - USE (already a dependency): `Clariity/react-chessboard` (MIT) for the interactive board — drag and tap, square styles, arrows. Legal moves, promotion and the teacher's arrows are our own code on top of it with `jhlywa/chess.js` (BSD-2-Clause). No new package.
 - AVOID: `lichess-org/chessground` (GPL-3.0) — the best phone board, but GPL code in the public Apache-2.0 web bundle; isolating it would mean a separately licensed package. `lichess-org/lila` (AGPL-3.0): ideas only (Learn, Practice, "Learn from your mistakes").
 - Ideas only (closed products): chess.com Play Coach, Coach explains in Game Review, Lessons.
-
-### Mobile wrapper (added 2026-12-03, issue #105)
-> Sprint 26: an app for the owner's iPhone (Android a bonus) around the web app; checked 2026-12-03.
-- USE (dependency): `ionic-team/capacitor` (MIT; `@capacitor/*` 8.6.3 from npm, 8.x still maintained; 9.0.0 released 2026-12-02 needs Node 24) — native shell and project templates in `apps/mobile`. Only the core packages; no community plugins.
-- Not used: Tauri 2 mobile (MIT/Apache-2.0) — possible, but more work for iOS and nothing to share with the desktop window.
-- Owner's tools, not dependencies (named in `apps/mobile/README.md`): `SideStore/SideStore` (AGPL-3.0) and `nab138/iloader` for installing the unsigned .ipa with a free Apple ID; nothing of them is in the repository or the app.

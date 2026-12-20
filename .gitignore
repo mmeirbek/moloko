@@ -37,16 +37,7 @@ Thumbs.db
 # Claude Code agent worktrees (local only)
 .claude/worktrees/
 
-# macOS island app (SwiftPM build output + assembled .app)
-apps/mac-island/build/
-.build/
-
 # Temporary folders of the off-site backup scripts (removed on exit)
 .offsite-test.*/
 .offsite-restore.*/
 apps/api/evals/runs/
-
-# Desktop app (Tauri) build output
-apps/desktop/src-tauri/target/
-apps/desktop/build/
-apps/desktop/src-tauri/gen/

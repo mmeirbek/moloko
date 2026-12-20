@@ -187,10 +187,9 @@ Barcha tekshiruvlar: `infrastructure/scripts/check.sh`.
 | Yo'l | Nima bor |
 |---|---|
 | `apps/api/` | FastAPI server: routlar → xizmatlar → repositoriyalar → modellar; Alembic migratsiyalar; testlar |
-| `apps/web/` | Next.js ilovasi (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Next.js ilovasi (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Mahalliy ovoz tanish xizmati (faster-whisper) |
 | `apps/mcp/` | MCP-server va Claude Code qo'shimchasi IDEingiz uchun |
-| `apps/mac-island/` | Ixtiyoriy macOS "Dynamic Island" hamrohi |
 | `packages/shared-types/` | API dan yaratilgan TypeScript turlari |
 | `infrastructure/` | Dockerfile'lar, Caddy, skriptlar (o'rnatish, deploy, sembo'achalar, tekshiruvlar) |
 | `docs/` | Hujjatlar |

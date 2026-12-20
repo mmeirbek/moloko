@@ -36,7 +36,7 @@ function noticeEnd(handlers: StreamHandlers, ended: () => void): StreamHandlers 
 export function useChatThread(chatId: string) {
   const queryClient = useQueryClient();
   const key = chatKeys.messages(chatId);
-  // An empty id = no chat yet (the desktop /quick page before its first question).
+  // An empty id = no chat yet: nothing to load.
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => listMessages(chatId, signal), enabled: chatId !== "" });
   const [sendError, setSendError] = useState<unknown>(null);
   const attached = useRef<string | null>(null);

@@ -34,7 +34,7 @@ export type LessonCategory = "mine" | "tactics" | "endgame" | "opening";
 export interface Lesson {
   id: string;
   category: LessonCategory;
-  /** Built-in lessons take their title and summary from the messages (ru + en) by id. */
+  /** Built-in lessons take their title and summary from the messages by id. */
   title?: string;
   summary?: string;
   fen: string;

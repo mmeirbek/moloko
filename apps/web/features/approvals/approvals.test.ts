@@ -102,42 +102,35 @@ describe("localized approval texts", () => {
     expect(reasonKey({ reason: "x", category: "read" } as never)).toBeNull();
   });
 
-  it("describes repository downloads, multi-file commits and package downloads in both languages", async () => {
+  it("describes repository downloads, multi-file commits and package downloads", async () => {
     const { createTranslator } = await import("next-intl");
     const { opKey, opParams } = await import("./approval-text");
-    const en = (await import("@/messages/en.json")).default;
     const ru = (await import("@/messages/ru.json")).default;
     const cases: [string, Record<string, unknown>, string, string][] = [
-      ["github_checkout", { repo: "me/app" }, "github_checkout", "Download me/app (default branch) into the folder app/"],
+      ["github_checkout", { repo: "me/app" }, "github_checkout", "Скачать me/app (ветка по умолчанию) в папку app/"],
       [
         "github_checkout",
         { repo: "me/app", ref: "dev", folder: "code/", overwrite: true },
         "github_checkout_overwrite",
-        "Download me/app (dev) into code/, replacing files",
+        "Скачать me/app (dev) в папку code/ с заменой файлов",
       ],
       [
         "github_commit_files",
         { repo: "me/app", branch: "ui", message: "Header", paths: ["a.ts", "b.ts"], delete: ["c.ts"] },
         "github_commit_files",
-        "Commit to me/app@ui (files: 3): Header",
+        "Коммит в me/app@ui (файлов: 3): Header",
       ],
-      ["github_push", { repo: "me/app", branches: { "fix/a": "a".repeat(40) } }, "github_push", "git push to me/app: fix/a"],
-      ["terminal_run", { command: "npm ci", network: "packages" }, "terminal_run_packages", "Run with package downloads: npm ci"],
-      ["terminal_run", { command: "npm test" }, "terminal_run", "Run: npm test"],
+      ["github_push", { repo: "me/app", branches: { "fix/a": "a".repeat(40) } }, "github_push", "git push в me/app: fix/a"],
+      ["terminal_run", { command: "npm ci", network: "packages" }, "terminal_run_packages", "Выполнить со скачиванием пакетов: npm ci"],
+      ["terminal_run", { command: "npm test" }, "terminal_run", "Выполнить: npm test"],
     ];
-    for (const [tool, args, key, english] of cases) {
+    for (const [tool, args, key, text] of cases) {
       const params = opParams({ tool_name: tool, args } as never)!;
       expect(opKey(tool, params)).toBe(key);
-      const tEn = createTranslator({ locale: "en", messages: en, namespace: "approvals" });
       const tRu = createTranslator({ locale: "ru", messages: ru, namespace: "approvals" });
-      expect(tEn(`ops.${key}.summary` as "ops.fs_write.summary", params)).toBe(english);
-      expect(tRu(`ops.${key}.summary` as "ops.fs_write.summary", params)).not.toContain("{");
+      expect(tRu(`ops.${key}.summary` as "ops.fs_write.summary", params)).toBe(text);
       expect(tRu(`ops.${key}.consequences` as "ops.fs_write.consequences")).toBeTruthy();
     }
-    const tRu = createTranslator({ locale: "ru", messages: ru, namespace: "approvals" });
-    expect(tRu("ops.github_checkout.summary", opParams({ tool_name: "github_checkout", args: { repo: "me/app" } } as never)!)).toBe(
-      "Скачать me/app (ветка по умолчанию) в папку app/",
-    );
   });
 
   it("says what a standing approval of package downloads allows", async () => {
@@ -150,14 +143,10 @@ describe("localized approval texts", () => {
 });
 
 describe("approval consequences", () => {
-  it("prefers the backend's text for this call over the generic one", () => {
+  it("keeps the card in Russian: the translated text comes first, the backend's is the fallback", () => {
     const push = { consequences: "A commit is pushed to github.com/owner/repo." };
-    expect(consequencesText(push, "Команда может изменить файлы.")).toBe(push.consequences);
-  });
-  it("keeps a non-English card in its language: the translated text comes first", () => {
-    const push = { consequences: "A commit is pushed to github.com/owner/repo." };
-    expect(consequencesText(push, "Коммит уйдёт в репозиторий.", "ru")).toBe("Коммит уйдёт в репозиторий.");
-    expect(consequencesText(push, null, "ru")).toBe(push.consequences);
+    expect(consequencesText(push, "Коммит уйдёт в репозиторий.")).toBe("Коммит уйдёт в репозиторий.");
+    expect(consequencesText(push, null)).toBe(push.consequences);
   });
   it("falls back to the generic text only when the backend gave none", () => {
     expect(consequencesText({ consequences: "  " }, "Команда может изменить файлы.")).toBe("Команда может изменить файлы.");

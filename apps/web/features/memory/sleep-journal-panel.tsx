@@ -168,7 +168,7 @@ function SleepRun({ run, open }: { run: SleepRunOut; open: boolean }) {
     : t("nothing");
 
   return (
-    <details open={open} className="group bg-surface px-4 pixel-frame" data-sleep-run={run.id}>
+    <details open={open} className="group bg-surface px-4 card-frame" data-sleep-run={run.id}>
       <summary className="flex cursor-pointer list-none flex-col gap-0.5 py-3 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2 font-medium">
           <Moon className="size-4 shrink-0 text-muted-foreground" aria-hidden />

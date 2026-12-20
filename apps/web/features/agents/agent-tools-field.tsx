@@ -76,7 +76,7 @@ export function AgentToolsField({
                     aria-label={t("overrideFor", { name: titleOf(tool) })}
                     value={values.overrides[tool.name] ?? ""}
                     onChange={(e) => onChange(setOverride(values, tool.name, e.target.value as ToolOverride | ""))}
-                    className="h-8 max-w-full min-w-0 bg-background px-2 text-xs pixel-frame pixel-sunken"
+                    className="h-8 max-w-full min-w-0 bg-background px-2 text-xs card-frame"
                   >
                     <option value="">{values.fullAccess ? tf("overrideDefault") : t("override.default")}</option>
                     <option value="approve">{t("override.approve")}</option>
@@ -96,7 +96,7 @@ export function AgentToolsField({
           id="agent-workspace"
           value={values.workspaceId}
           onChange={(e) => onChange({ ...values, workspaceId: e.target.value })}
-          className="h-10 w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
+          className="h-10 w-full min-w-0 bg-background px-2 text-sm card-frame"
         >
           <option value="">{t("workspacePerTask")}</option>
           {projects.data?.map((ws) => (

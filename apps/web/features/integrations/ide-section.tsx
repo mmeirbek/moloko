@@ -95,7 +95,7 @@ export function IdeSection() {
         {active.length > 0 && (
           <ul className="flex flex-col gap-2">
             {active.map((x) => (
-              <li key={x.id} className="flex items-center justify-between gap-2 bg-surface p-3 pixel-frame">
+              <li key={x.id} className="flex items-center justify-between gap-2 bg-surface p-3 card-frame">
                 <span>
                   <span className="font-medium">{x.name}</span>{" "}
                   <code className="text-xs text-muted-foreground">{x.prefix}…</code>

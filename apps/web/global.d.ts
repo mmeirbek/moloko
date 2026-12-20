@@ -1,4 +1,4 @@
-import type messages from "./messages/en.json";
+import type messages from "./messages/ru.json";
 import type { Locale } from "./i18n/config";
 
 declare module "next-intl" {

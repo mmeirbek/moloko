@@ -68,7 +68,7 @@ export function MoveDialog({
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 id={heading} className="font-pixel text-lg">
+            <h2 id={heading} className="font-semibold text-lg">
               {t("moveTitle")}
             </h2>
             <p className="truncate text-sm text-muted-foreground">{title}</p>

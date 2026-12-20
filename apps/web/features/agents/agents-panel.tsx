@@ -43,7 +43,7 @@ function AgentCard({ agent }: { agent: AgentOut }) {
 
   return (
     // max-w-full: a long task title (a URL, a script) is cut, it never widens the page.
-    <li className="flex max-w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame" data-agent-id={agent.id}>
+    <li className="flex max-w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 card-frame" data-agent-id={agent.id}>
       <div className="flex items-start justify-between gap-2">
         <AgentAvatar agentId={agent.id} size={36} />
         <div className="min-w-0 flex-1">

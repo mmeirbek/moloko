@@ -106,7 +106,7 @@ export function AskView() {
               onChange={(e) => setPaste(e.target.value)}
               rows={3}
               placeholder={t("pastePlaceholder")}
-              className="rounded-lg bg-surface p-2 font-mono text-xs pixel-frame"
+              className="rounded-lg bg-surface p-2 font-mono text-xs card-frame"
               data-testid="ask-paste"
             />
           </label>

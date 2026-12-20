@@ -68,7 +68,7 @@ export function VoicePanel({ project }: { project: VideoProjectOut }) {
           )}
           {recording && lines.length > 0 && (
             <div
-              className="max-h-[45vh] overflow-y-auto rounded-2xl bg-surface p-4 text-lg leading-relaxed pixel-frame"
+              className="max-h-[45vh] overflow-y-auto rounded-2xl bg-surface p-4 text-lg leading-relaxed card-frame"
               data-testid="teleprompter"
             >
               {lines.map((line, i) => (

@@ -112,7 +112,7 @@ function OffsiteCard({ offsite, warnings }: { offsite: Offsite; warnings: string
       <CardContent className="flex flex-col gap-3 text-sm">
         <p
           className={cn(
-            "flex items-center gap-2 font-pixel text-lg",
+            "flex items-center gap-2 font-semibold text-lg",
             healthy ? "text-grass" : "text-amber-700 dark:text-amber-300",
           )}
         >

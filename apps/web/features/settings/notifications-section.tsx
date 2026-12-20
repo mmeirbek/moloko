@@ -69,13 +69,7 @@ export function NotificationsSection() {
             {t(`kinds.${kind}`)}
           </label>
         ))}
-        {pushSupport === "app" ? (
-          // The phone app's web view gets no push: notifications come through the PWA.
-          <div className="flex flex-col gap-1.5 border-t pt-3" data-testid="push-settings">
-            <p className="font-medium">{t("inApp.title")}</p>
-            <p>{t("inApp.text")}</p>
-          </div>
-        ) : pushSupport === "homescreen" ? (
+        {pushSupport === "homescreen" ? (
           // An iPhone in a Safari tab: nothing works until moloko is on the Home Screen.
           <div className="flex flex-col gap-1.5 border-t pt-3" data-testid="push-settings">
             <p className="font-medium">{t("homeScreen.title")}</p>

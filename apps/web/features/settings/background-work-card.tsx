@@ -32,7 +32,7 @@ const SWITCHES = [
 ] as const;
 const TTL_PRESETS = [15, 30, 60, 120, 240, 720, 1440, 4320, 10080];
 
-const SELECT = "h-11 w-full min-w-0 bg-background px-2 text-base md:text-sm pixel-frame pixel-sunken";
+const SELECT = "h-11 w-full min-w-0 bg-background px-2 text-base md:text-sm card-frame";
 
 function useOwnerSettings() {
   return useQuery({ queryKey: ownerSettingsKeys.all, queryFn: ({ signal }) => getOwnerSettings(signal) });

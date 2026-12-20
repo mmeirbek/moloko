@@ -267,7 +267,7 @@ function DeletePasskeyDialog({ passkey, open, onClose }: { passkey: PasskeyOut; 
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <p id={titleId} className="font-pixel text-lg">
+          <p id={titleId} className="font-semibold text-lg">
             {t("deleteTitle", { name: passkey.name })}
           </p>
           <p className="text-sm text-muted-foreground">{t("deleteDescription")}</p>
@@ -379,7 +379,7 @@ function AddPasskeyForm({ onDone, onCancel }: { onDone: (name: string) => void; 
 
   return (
     <form className="flex flex-col gap-3 rounded-xl border p-4" onSubmit={submit} data-testid="passkey-add">
-      <p className="font-pixel text-lg">{t("addTitle")}</p>
+      <p className="font-semibold text-lg">{t("addTitle")}</p>
       {step.kind === "form" ? (
         <>
           <div className="flex flex-col gap-1.5 sm:max-w-sm">

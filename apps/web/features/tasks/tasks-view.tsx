@@ -46,7 +46,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 pixel-frame">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 card-frame">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-title">{t("title")}</Label>
         <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -58,7 +58,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken"
+          className="bg-background px-3 py-2 text-base md:text-sm card-frame"
         />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -67,7 +67,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
           id="task-agent"
           value={agentId}
           onChange={(e) => setAgentId(e.target.value)}
-          className="h-10 bg-background px-2 text-sm pixel-frame pixel-sunken"
+          className="h-10 bg-background px-2 text-sm card-frame"
         >
           <option value="">{t("noAgent")}</option>
           {runnable.map((a) => (
@@ -193,7 +193,7 @@ export function TasksView() {
         </div>
       ) : (
         <ul
-          className={cn("divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface transition-opacity pixel-frame", tasks.isPlaceholderData && "opacity-60")}
+          className={cn("divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface transition-opacity card-frame", tasks.isPlaceholderData && "opacity-60")}
           aria-busy={tasks.isFetching}
         >
           {tasks.isPending && (

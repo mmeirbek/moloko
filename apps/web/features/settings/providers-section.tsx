@@ -93,7 +93,7 @@ function AddProviderForm({ kinds }: { kinds: string[] }) {
           id="provider-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="h-10 w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
+          className="h-10 w-full min-w-0 bg-background px-2 text-sm card-frame"
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
@@ -313,7 +313,7 @@ function AddModelForm({ providers }: { providers: ProviderOut[] }) {
         aria-label={t("provider")}
         value={providerId}
         onChange={(e) => setProviderId(e.target.value)}
-        className="h-10 max-w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
+        className="h-10 max-w-full min-w-0 bg-background px-2 text-sm card-frame"
       >
         {providers.map((p) => (
           <option key={p.id} value={p.id}>

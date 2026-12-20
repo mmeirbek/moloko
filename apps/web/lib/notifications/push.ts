@@ -14,21 +14,13 @@ export function pushSupported(): boolean {
 }
 
 /**
- * What this device can do: "yes" — Web Push works here; "app" — inside the moloko phone app
- * (apps/mobile), whose web view gets no push at all: notifications come through the Home
- * Screen PWA (iPhone) or Chrome (Android); "homescreen" — an iPhone/iPad in a Safari tab:
+ * What this device can do: "yes" — Web Push works here; "homescreen" — an iPhone/iPad in a Safari tab:
  * Safari hides push (and even `PushManager`) until moloko is added to the Home Screen and
  * opened from there; "no" — not supported.
  */
-export function pushSupportState(): "yes" | "app" | "homescreen" | "no" {
-  if (inMolokoApp()) return "app";
+export function pushSupportState(): "yes" | "homescreen" | "no" {
   if (needsHomeScreen()) return "homescreen";
   return pushSupported() ? "yes" : "no";
-}
-
-/** The Capacitor wrapper appends this to its user agent (apps/mobile/capacitor.config.json). */
-export function inMolokoApp(): boolean {
-  return typeof navigator !== "undefined" && /\bMolokoApp\//.test(navigator.userAgent);
 }
 
 /**

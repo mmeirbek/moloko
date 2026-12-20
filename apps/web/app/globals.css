@@ -34,11 +34,11 @@
   --border: #e3e3e8;
   --input: #d6d6dc;
   --ring: #1f62c4; /* focus ring ≥3:1 on every light surface */
-  /* The thin frame of boxes (pixel-frame — the name stays from the pixel style). */
+  /* The thin frame of boxes (card-frame). */
   --frame: rgb(60 60 67 / 0.1);
   --shade: rgb(20 20 30 / 0.06);
   /* Glass (the glass-* utilities): the pane's tint, its light edge and its soft lift. */
-  /* Derived from --card, so every style (data-style) gets its own tint. */
+  /* Derived from --card. */
   --glass: color-mix(in srgb, var(--card) 66%, transparent);
   --glass-strong: color-mix(in srgb, var(--card) 86%, transparent);
   --glass-edge: rgb(255 255 255 / 0.75);
@@ -92,190 +92,6 @@
   --code-fg: #e8e6e1;
 }
 
-/* The other styles tint the colour field with their own colours. */
-:root[data-style] {
-  --ambient-a: color-mix(in srgb, var(--sky) 18%, transparent);
-  --ambient-b: color-mix(in srgb, var(--chart-bar) 12%, transparent);
-  --ambient-c: color-mix(in srgb, var(--grass) 10%, transparent);
-}
-
-/*
- * Styles on top of light / dark (features/preferences/style-prefs.ts): <html data-style="…">.
- * Text colours keep WCAG AA on their surfaces, like the classic palette.
- */
-:root[data-style="neon"] {
-  --background: #fbfaff;
-  --foreground: #14112b;
-  --card: #ffffff;
-  --card-foreground: #14112b;
-  --muted: #f3f0fb;
-  --muted-foreground: #615a80;
-  --primary: #c026d3;
-  --primary-foreground: #ffffff;
-  --accent: #f1ebfd;
-  --accent-foreground: #14112b;
-  --sky: #0e7490;
-  --grass: #047857;
-  --chart-bar: #c026d3;
-  --destructive: #be123c;
-  --border: #e9e3f6;
-  --input: #dcd3f0;
-  --ring: #c026d3;
-}
-:root.dark[data-style="neon"] {
-  --background: #0a0a12;
-  --foreground: #ecebff;
-  --card: #12121d;
-  --card-foreground: #ecebff;
-  --muted: #191927;
-  --muted-foreground: #a4a3c8;
-  --primary: #ff2bd6;
-  --primary-foreground: #0a0a12;
-  --accent: #20203a;
-  --accent-foreground: #ecebff;
-  --sky: #22d3ee;
-  --grass: #39f08f;
-  --chart-bar: #ff2bd6;
-  --destructive: #ff5277;
-  --destructive-foreground: #0a0a12;
-  --border: #2a2a48;
-  --input: #34345a;
-  --ring: #22d3ee;
-  --shade: rgb(34 211 238 / 0.16);
-}
-/* Neon glows a little: the main buttons and focused boxes. */
-:root.dark[data-style="neon"] .bg-primary {
-  box-shadow: 0 0 18px -2px rgb(255 43 214 / 0.55);
-}
-:root.dark[data-style="neon"] .pixel-frame:focus-within {
-  --frame-color: #22d3ee;
-}
-
-:root[data-style="mono"] {
-  --background: #ffffff;
-  --foreground: #000000;
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --muted: #f2f2f2;
-  --muted-foreground: #555555;
-  --primary: #000000;
-  --primary-foreground: #ffffff;
-  --accent: #ededed;
-  --accent-foreground: #000000;
-  --sky: #222222;
-  --grass: #222222;
-  --chart-bar: #333333;
-  --destructive: #000000;
-  --destructive-foreground: #ffffff;
-  --border: #d6d6d6;
-  --input: #bdbdbd;
-  --ring: #000000;
-}
-:root.dark[data-style="mono"] {
-  --background: #000000;
-  --foreground: #ffffff;
-  --card: #0b0b0b;
-  --card-foreground: #ffffff;
-  --muted: #161616;
-  --muted-foreground: #a6a6a6;
-  --primary: #ffffff;
-  --primary-foreground: #000000;
-  --accent: #1f1f1f;
-  --accent-foreground: #ffffff;
-  --sky: #dddddd;
-  --grass: #dddddd;
-  --chart-bar: #cccccc;
-  --destructive: #ffffff;
-  --destructive-foreground: #000000;
-  --border: #2a2a2a;
-  --input: #3a3a3a;
-  --ring: #ffffff;
-}
-/* Black and white for real: pictures, faces and the office too. */
-:root[data-style="mono"] :is(img, canvas, svg[data-avatar]) {
-  filter: grayscale(1);
-}
-
-:root[data-style="milk"] {
-  --background: #fbf6ea;
-  --foreground: #2b2118;
-  --card: #fffdf7;
-  --card-foreground: #2b2118;
-  --muted: #f4ecda;
-  --muted-foreground: #6e5e4c;
-  --primary: #3b2f22;
-  --primary-foreground: #fbf6ea;
-  --accent: #f1e6cf;
-  --accent-foreground: #2b2118;
-  --sky: #8a4a17;
-  --grass: #3f7a2f;
-  --chart-bar: #b5652b;
-  --destructive: #b3261e;
-  --border: #eadfc8;
-  --input: #ddcfb2;
-  --ring: #b5652b;
-}
-:root.dark[data-style="milk"] {
-  --background: #17130f;
-  --foreground: #f1e9dc;
-  --card: #211b16;
-  --card-foreground: #f1e9dc;
-  --muted: #2a231c;
-  --muted-foreground: #b3a593;
-  --primary: #e8c48a;
-  --primary-foreground: #17130f;
-  --accent: #2f271f;
-  --accent-foreground: #f1e9dc;
-  --sky: #e2a868;
-  --grass: #9ccc7a;
-  --chart-bar: #d9a066;
-  --destructive: #ff7b6b;
-  --destructive-foreground: #17130f;
-  --border: #322a22;
-  --input: #42382d;
-  --ring: #e2a868;
-}
-
-:root[data-style="ocean"] {
-  --background: #f4f8fc;
-  --foreground: #0d1b2a;
-  --card: #ffffff;
-  --card-foreground: #0d1b2a;
-  --muted: #eaf1f8;
-  --muted-foreground: #4e6175;
-  --primary: #0b5cad;
-  --primary-foreground: #ffffff;
-  --accent: #e3eef9;
-  --accent-foreground: #0d1b2a;
-  --sky: #0b5cad;
-  --grass: #0b7a6f;
-  --chart-bar: #0e8f8f;
-  --destructive: #c0392b;
-  --border: #dce7f2;
-  --input: #c9d9ea;
-  --ring: #0b5cad;
-}
-:root.dark[data-style="ocean"] {
-  --background: #0c141f;
-  --foreground: #e4eef8;
-  --card: #122031;
-  --card-foreground: #e4eef8;
-  --muted: #16283b;
-  --muted-foreground: #93a9c0;
-  --primary: #6cb6ff;
-  --primary-foreground: #0c141f;
-  --accent: #1a2f45;
-  --accent-foreground: #e4eef8;
-  --sky: #6cb6ff;
-  --grass: #41d3c4;
-  --chart-bar: #41d3c4;
-  --destructive: #ff7a70;
-  --destructive-foreground: #0c141f;
-  --border: #1f3349;
-  --input: #2a425c;
-  --ring: #6cb6ff;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -308,7 +124,6 @@
      sharp at every size. */
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --font-pixel: var(--font-sans);
 }
 
 /*
@@ -316,7 +131,7 @@
  * outside the box (it lives in Tailwind's --tw-shadow, so focus rings stack with it and nothing
  * moves); --frame-color recolours it (focus, selection, status).
  */
-@utility pixel-frame {
+@utility card-frame {
   border-radius: var(--radius-xl);
   --tw-shadow: 0 0 0 1px var(--frame-color, var(--frame)), 0 1px 2px 0 var(--shade), 0 8px 24px -16px var(--shade);
   box-shadow:
@@ -385,13 +200,6 @@
     }
   }
 }
-/* Kept for the markup of the pixel style; flat now. */
-@utility pixel-raised {
-  --tw-inset-shadow: 0 0 #0000;
-}
-@utility pixel-sunken {
-  --tw-inset-shadow: 0 0 #0000;
-}
 
 @layer base {
   * {
@@ -441,9 +249,8 @@
     -webkit-mask: url("/brand/wordmark-mask.png") center / contain no-repeat;
     mask: url("/brand/wordmark-mask.png") center / contain no-repeat;
   }
-  /* Page titles and big numbers: the same font, a little heavier and tighter. */
-  h1,
-  .font-pixel {
+  /* Page titles: the same font, a little heavier and tighter. */
+  h1 {
     font-weight: 600;
     letter-spacing: -0.015em;
   }
@@ -528,109 +335,6 @@
   0% { transform: translateY(-6px); opacity: 0; }
   20% { opacity: 1; }
   60%, 100% { transform: translateY(14px); opacity: 0; }
-}
-
-@keyframes sparkle {
-  0%, 30%, 100% { opacity: 0; transform: scale(0.5); }
-  50% { opacity: 1; transform: scale(1.2); }
-}
-
-/* Agent faces live (features/agents/agent-avatar): they blink, and the mood moves them, a few times
-   and then they hold still (no endless repaints on a phone). Only for people who did not ask the
-   system for less motion. */
-@keyframes avatar-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-@keyframes avatar-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.6px); }
-}
-@keyframes avatar-hop {
-  0%, 70%, 100% { transform: translateY(0); }
-  80% { transform: translateY(-3px); }
-  90% { transform: translateY(0); }
-}
-@keyframes avatar-droop {
-  0%, 100% { transform: translateY(0.5px) rotate(0deg); }
-  50% { transform: translateY(1.5px) rotate(-2deg); }
-}
-@keyframes avatar-think {
-  0%, 60%, 100% { opacity: 0.3; }
-  30% { opacity: 1; }
-}
-@keyframes avatar-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.12); }
-}
-@keyframes avatar-float {
-  0% { transform: translate(0, 2px); opacity: 0.2; }
-  50% { opacity: 1; }
-  100% { transform: translate(2px, -2px); opacity: 0.2; }
-}
-@keyframes avatar-tear {
-  0%, 30% { transform: translateY(0); opacity: 0; }
-  45% { opacity: 1; }
-  100% { transform: translateY(9px); opacity: 0; }
-}
-.avatar-live .avatar-eyes,
-.avatar-live .avatar-bob,
-.avatar-live .avatar-hop,
-.avatar-live .avatar-droop,
-.avatar-live .avatar-pulse,
-.avatar-live .avatar-twinkle {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .avatar-live .avatar-eyes {
-    animation: avatar-blink 5.2s ease-in-out 3;
-  }
-  .avatar-live .avatar-blink-1 {
-    animation-duration: 6.1s;
-    animation-delay: 1.3s;
-  }
-  .avatar-live .avatar-blink-2 {
-    animation-duration: 4.7s;
-    animation-delay: 2.6s;
-  }
-  .avatar-live .avatar-blink-3 {
-    animation-duration: 5.7s;
-    animation-delay: 0.7s;
-  }
-  .avatar-live .avatar-bob {
-    animation: avatar-bob 1.1s ease-in-out 3;
-  }
-  .avatar-live .avatar-hop {
-    animation: avatar-hop 2.4s ease-out 3;
-  }
-  .avatar-live .avatar-droop {
-    animation: avatar-droop 3s ease-in-out 3;
-  }
-  .avatar-live .avatar-think {
-    animation: avatar-think 1.2s ease-in-out 3;
-  }
-  .avatar-live .avatar-think-1 {
-    animation-delay: 0.2s;
-  }
-  .avatar-live .avatar-think-2 {
-    animation-delay: 0.4s;
-  }
-  .avatar-live .avatar-pulse {
-    animation: avatar-pulse 1.6s ease-in-out 3;
-  }
-  .avatar-live .avatar-float {
-    animation: avatar-float 2.4s ease-in-out 3;
-  }
-  .avatar-live .avatar-twinkle {
-    animation: sparkle 2.4s ease-in-out 3;
-  }
-  .avatar-live .avatar-twinkle-late {
-    animation-delay: 1.1s;
-  }
-  .avatar-live .avatar-tear {
-    animation: avatar-tear 2.8s ease-in 3;
-  }
 }
 
 /* Chat Markdown (model output). */

@@ -31,9 +31,8 @@ import {
 import { FullAccessOption } from "./agent-full-access";
 import { AgentToolsField } from "./agent-tools-field";
 import { AgentContactsField } from "./agent-contacts-field";
-import { AnimalPicker } from "./animal-picker";
 
-const textareaClass = "bg-background px-3 py-2 text-base md:text-sm pixel-frame pixel-sunken";
+const textareaClass = "bg-background px-3 py-2 text-base md:text-sm card-frame";
 
 function Field({
   id,
@@ -65,9 +64,9 @@ function Field({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-4 rounded-2xl bg-surface p-4 pixel-frame">
+    <fieldset className="flex flex-col gap-4 rounded-2xl bg-surface p-4 card-frame">
       {/* Floated, the legend is the card's first row instead of a tab cut into its frame. */}
-      <legend className="float-left font-pixel text-lg font-semibold">{title}</legend>
+      <legend className="float-left font-semibold text-lg font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -142,13 +141,6 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
             autoFocus={!agent}
           />
         </Field>
-        {agent?.agent_type !== "orchestrator" && (
-          <div className="flex flex-col gap-1.5">
-            <Label id={id("animal-label")}>{t("animal")}</Label>
-            <AnimalPicker id={id("animal")} value={values.animal} onChange={(animal) => set("animal", animal)} />
-            <p className="text-xs text-muted-foreground">{t("animalHint")}</p>
-          </div>
-        )}
         <Field id={id("description")} label={t("description")} hint={t("descriptionHint")}>
           <Input
             id={id("description")}
@@ -175,7 +167,7 @@ export function AgentForm({ agent, onSaved }: { agent?: AgentOut; onSaved?: (age
             id={id("model")}
             value={values.modelId}
             onChange={(e) => set("modelId", e.target.value)}
-            className="h-10 w-full min-w-0 bg-background px-2 text-sm pixel-frame pixel-sunken"
+            className="h-10 w-full min-w-0 bg-background px-2 text-sm card-frame"
           >
             <option value="">{ta("defaultModel")}</option>
             {models.data?.map((m) => (

@@ -187,10 +187,9 @@ Toutes les vérifications (ce que CI exécute) : `infrastructure/scripts/check.s
 | Chemin | Ce qu'il y a |
 |---|---|
 | `apps/api/` | Backend FastAPI : routeurs → services → répertoires → modèles ; migrations Alembic ; tests |
-| `apps/web/` | Application Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Application Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Service de reconnaissance vocale local (faster-whisper) |
 | `apps/mcp/` | Serveur MCP et hook Claude Code pour votre IDE |
-| `apps/mac-island/` | Compagnon optionnel "Dynamic Island" pour macOS |
 | `packages/shared-types/` | Types TypeScript générés depuis l'API |
 | `infrastructure/` | Dockerfiles, Caddy, scripts (installation, déploiement, sauvegardes, vérifications) |
 | `docs/` | Documentation |

@@ -163,7 +163,7 @@ function GrantForm<T>({
   return (
     <form className="flex flex-col gap-4 p-5" onSubmit={submit}>
       <div className="flex flex-col gap-1.5">
-        <p id="full-access-title" className="flex items-center gap-2 font-pixel text-lg text-destructive">
+        <p id="full-access-title" className="flex items-center gap-2 font-semibold text-lg text-destructive">
           <ShieldAlert className="size-4" aria-hidden="true" />
           {title}
         </p>

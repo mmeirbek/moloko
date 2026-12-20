@@ -9,7 +9,7 @@ New here? Install first: [getting-started.md](getting-started.md).
 | **Know you** | [Memory](#-memory) · [Profile](#-profile) · [How to help me](#-how-to-help-me) |
 | **Look after you** | [moloko writes first](#-moloko-writes-first) · [Telegram](#-telegram) · [Chess](#-chess) |
 | **Work** | [Agents and tasks](#-agents-and-tasks) · [Coding tasks: spec first](#-coding-tasks-spec-first) · [Skills](#-skills) · [Schedules](#-schedules) · [Artifacts](#-artifacts) · [Agents chip](#-agents-chip) · [Videos](#-videos-tiktok--youtube-shorts) |
-| **Connect** | [Desktop window](#-desktop-window) · [Phone app](#-phone-app) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
+| **Connect** | [On the phone](#-on-the-phone) · [Your IDE](#-your-ide) · [Tools and integrations](#-tools-and-integrations) |
 | **Stay in control** | [Costs](#-costs) · [Safety and approvals](#-safety-and-approvals) |
 
 ---
@@ -22,8 +22,7 @@ The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Аген�
 Chess, Videos), then your chats and tasks in one list (below). At the bottom, one line: a dot
 for the live connection and your name, then a gear (Settings — the only way in on a computer),
 the theme switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
-The interface speaks to you as «вы».
-The language is chosen in Settings → Appearance.
+The interface is in Russian and speaks to you as «вы».
 
 - The input field says *Спросить moloko*; hover it for the tip on «@Кодер …» (a task for one agent).
 - Pick the model next to the input field: any model you connected (Anthropic, OpenAI, free platforms
@@ -94,8 +93,7 @@ The language is chosen in Settings → Appearance.
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
   ChatGPT — **+** (attach files, then labelled rows: *Роль* and *Модель* with
   the full model name, and *Узнавать обо мне: вкл/выкл* in an open chat), the text and *send*.
-  A new chat keeps the greeting in the middle; the *С чего начать* checklist shows only until your
-  first chat or task (or until you close it on that device).
+  A new chat keeps the greeting in the middle.
   The tab bar steps aside while you type and the chat shrinks to the space above the keyboard,
   fields never zoom the page, and dialogs open as sheets from the bottom.
 
@@ -240,20 +238,6 @@ chat, a Telegram message waits a few seconds for its turn.
 If Settings says **another program is reading this bot**, something else (an old script, another
 server) uses the same token and some of your messages go there. Stop it, or press */revoke* in
 @BotFather for a new token and paste it in Settings — the chat stays linked.
-
-## 🖥️ Desktop window
-
-**Where:** a small app for Linux (built and tried on Manjaro KDE), with macOS and Windows builds
-possible: [apps/desktop/README.md](../apps/desktop/README.md).
-
-- **Ctrl+Alt+Space** (macOS: Cmd+Shift+Space) opens a ~420×640 window from anywhere: type a
-  question, read the answer, approve what waits. *Open full* opens the chat in the browser.
-- A **desktop notification** when moloko writes first or an action waits for approval; a click
-  shows the window. Quiet hours are the server's.
-- Tray: show/hide, always on top, start at login, hotkey, server address, quit.
-- Sign in with your **password** (passkeys don't work in this window). On KDE Wayland, bind
-  `moloko-desktop --toggle` as a system shortcut instead of the built-in hotkey.
-- The same page works in any browser: `/quick`.
 
 ## 🎓 Learning — moved to moloko learn
 
@@ -549,24 +533,15 @@ are doing.
 - Everything comes from the server live; after a reload or a lost connection the chip shows the
   right state again.
 
-## 📱 Phone app
+## 📱 On the phone
 
-**Where:** `apps/mobile` — an app for iPhone and Android around the same web app; install steps
-(in Russian) in [apps/mobile/README.md](../apps/mobile/README.md).
+**Where:** open moloko's address in the phone's browser and add it to the Home Screen
+(see [getting-started.md](getting-started.md)); it then opens like an app, without browser bars.
 
-- First launch asks for the server address (suggests the Tailscale one); then moloko opens like
-  any app, without browser bars. Only moloko's own pages stay inside; other links open in the
-  system browser.
-- **Share → moloko** opens a new chat with the shared text or link in the message box: on Android
-  from any app's share menu, on iPhone through a Shortcut (steps in the README). The installed
-  PWA on Android has the same share target.
-- Microphone for recording a video's voice; the status bar follows moloko's light or dark
-  theme; Android's back button goes back through pages.
-- **Settings → Appearance → Server address in the app** (shown only in the app) changes
-  the address.
-- **iPhone without a paid Apple account:** installed with SideStore and the owner's Apple ID,
-  refreshed every 7 days; **no notifications in the app** — keep the PWA for them. Passkeys don't
-  work in the app; sign in with the password.
+- Notifications come through Web Push (*Settings → Notifications*); on iPhone only from the Home
+  Screen app.
+- **Share → moloko** (Android, from any app's share menu) opens a new chat with the shared text
+  or link in the message box.
 
 ## 🧑‍💻 Your IDE
 
@@ -657,7 +632,7 @@ folders of finished tasks are kept, and whether writing first and learning are a
 
 - Agents use tools only through permission checks; sensitive actions wait for your **approval**
   (with the exact action shown), unless you grant full access.
-- Several actions waiting? **«Одобрить всё»** (on *Одобрения* and in the island) approves, after one
+- Several actions waiting? **«Одобрить всё»** (on *Одобрения*) approves, after one
   confirmation, every request on your screen — each once, exactly as its own *Одобрить*; ones
   answered or expired meanwhile are skipped, and you see how many were approved.
 - Commands run in fresh, locked-down containers with limits; downloads only from package registries

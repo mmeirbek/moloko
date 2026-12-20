@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { disabledProvider, useErrorMessage } from "@/features/auth/use-error-message";
-import { GettingStarted } from "@/features/onboarding/getting-started";
 import { chatKeys, createChat, sendMessage, uploadAttachment } from "@/lib/api/chat";
 
 import { useComposerAttachments } from "./attachments";
@@ -38,7 +37,7 @@ function DraftRestorer({ draft }: { draft: string | null }) {
 }
 
 /**
- * Text shared from another app (phone app share, PWA share target: `?title=&text=&url=`) starts
+ * Text shared from another app (the PWA share target: `?title=&text=&url=`) starts
  * in the empty composer. The query stays in the address; the first message moves on to the chat.
  */
 function SharedTextFiller() {
@@ -202,7 +201,6 @@ export function NewChat() {
           />
           <DraftRestorer draft={draft} />
           <SharedTextFiller />
-          <GettingStarted className="mt-2 max-sm:order-1" />
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

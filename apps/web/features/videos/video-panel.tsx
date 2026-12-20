@@ -127,7 +127,7 @@ function Posts({ project, renderId }: { project: VideoProjectOut; renderId: stri
           id={`${uid}-platform`}
           value={platform}
           onChange={(e) => setPlatform(e.target.value as (typeof PLATFORMS)[number])}
-          className="h-9 rounded-lg bg-card px-2 text-base pixel-frame md:text-sm"
+          className="h-9 rounded-lg bg-card px-2 text-base card-frame md:text-sm"
         >
           {PLATFORMS.map((p) => (
             <option key={p} value={p}>
@@ -192,7 +192,7 @@ export function VideoPanel({ project, status }: { project: VideoProjectOut; stat
         </div>
       )}
       {render?.status === "failed" && (
-        <p role="alert" className="rounded-2xl bg-surface p-3 text-sm text-destructive pixel-frame" data-testid="render-failed">
+        <p role="alert" className="rounded-2xl bg-surface p-3 text-sm text-destructive card-frame" data-testid="render-failed">
           {t("failed", { reason: render.error ?? "?" })}
         </p>
       )}

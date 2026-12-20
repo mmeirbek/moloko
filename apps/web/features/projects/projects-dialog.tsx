@@ -55,7 +55,7 @@ export function ProjectsDialog({ open, onClose }: { open: boolean; onClose: () =
               <ArrowLeft /> {t("back")}
             </Button>
           ) : (
-            <h2 id="projects-title" className="font-pixel text-lg">
+            <h2 id="projects-title" className="font-semibold text-lg">
               {t("title")}
             </h2>
           )}
@@ -221,7 +221,7 @@ function ProjectView({
         <div className="flex items-start gap-2">
           <Folder className="mt-1 size-5 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
-            <h2 id="projects-title" className="font-pixel text-lg break-words">
+            <h2 id="projects-title" className="font-semibold text-lg break-words">
               {project.name}
             </h2>
             {project.description && <p className="text-sm text-muted-foreground">{project.description}</p>}

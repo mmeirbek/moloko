@@ -187,10 +187,9 @@ API_PROXY_TARGET=http://127.0.0.1:8000 npm run dev:web
 | Шлях | Що там |
 |---|---|
 | `apps/api/` | Бекенд FastAPI: маршрути → сервіси → репозиторії → моделі; міграції Alembic; тести |
-| `apps/web/` | Додаток Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (en, ru) |
+| `apps/web/` | Додаток Next.js (App Router), Tailwind, shadcn/ui, TanStack Query, next-intl (ru) |
 | `apps/stt/` | Локальний сервіс розпізнавання мови (faster-whisper) |
 | `apps/mcp/` | Сервер MCP та хук Claude Code для вашого редактора |
-| `apps/mac-island/` | Опціональний спільник "Dynamic Island" для macOS |
 | `packages/shared-types/` | Типи TypeScript, згенеровані з API |
 | `infrastructure/` | Dockerfile, Caddy, скрипти (встановлення, розгортання, резервні копії, перевірки) |
 | `docs/` | Документація |

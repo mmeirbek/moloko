@@ -238,7 +238,7 @@ async def set_task_status(
 
 def step_progress(steps: int, half_steps: int) -> int:
     """An honest estimate of how far a run got from its steps: half way after ``half_steps``,
-    fast at first, never 100 before the task is done (owner: the milk bottle fills as it works).
+    fast at first, never 100 before the task is done (the progress bar fills as it works).
     Pure: tested."""
     if steps <= 0 or half_steps <= 0:
         return 0

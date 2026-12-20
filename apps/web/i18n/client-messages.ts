@@ -1,4 +1,4 @@
-import type messages from "@/messages/en.json";
+import type messages from "@/messages/ru.json";
 
 export type Namespace = keyof typeof messages;
 
@@ -13,12 +13,12 @@ export const SHELL_NAMESPACES: readonly Namespace[] = [
 ];
 
 export const ROUTE_NAMESPACES = {
-  agents: ["agents", "animals", "approvals", "pages", "tasks", "tools"],
+  agents: ["agents", "approvals", "pages", "tasks", "tools"],
   approvals: ["approvals", "tools"],
   artifacts: ["artifacts", "chess", "pages"],
   chat: [
     "agents", "approvals", "artifacts", "chess", "ownerProfile", "pages", "personas", "schedules", "settings",
-    "start", "tasks", "tools", "workspaces",
+    "tasks", "tools", "workspaces",
   ],
   chess: ["chess", "pages"],
   runs: [],
@@ -34,9 +34,7 @@ export const ROUTE_NAMESPACES = {
     "tools", "workspaces",
   ],
   videos: ["pages", "videos"],
-  island: ["agents", "approvals", "island", "tasks", "tools"],
   login: ["passkeys"],
-  quick: ["approvals", "chess", "quick", "tools"],
 } satisfies Record<string, readonly Namespace[]>;
 
 export type Route = keyof typeof ROUTE_NAMESPACES;

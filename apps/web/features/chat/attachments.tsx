@@ -226,7 +226,7 @@ export function useComposerAttachments<T extends Uploaded>({ upload: send }: { u
             data-status={i.status}
             title={i.status === "failed" ? toMessage(i.error).message : `${i.name} · ${fileSize(i.size)}`}
             className={cn(
-              "relative flex max-w-64 items-center gap-2 bg-card py-1 pr-1 pl-2 text-xs pixel-frame",
+              "relative flex max-w-64 items-center gap-2 bg-card py-1 pr-1 pl-2 text-xs card-frame",
               i.status === "failed" && "[--frame-color:var(--color-destructive)]",
             )}
           >
@@ -281,10 +281,10 @@ export function useComposerAttachments<T extends Uploaded>({ upload: send }: { u
   const dropOverlay = over ? (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center bg-background/85 pixel-frame [--frame-color:var(--color-sky)]"
+      className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center bg-background/85 card-frame [--frame-color:var(--color-sky)]"
       data-testid="file-drop"
     >
-      <p className="flex items-center gap-3 font-pixel text-lg">
+      <p className="flex items-center gap-3 font-semibold text-lg">
         <Paperclip /> {t("dropFiles")}
       </p>
     </div>

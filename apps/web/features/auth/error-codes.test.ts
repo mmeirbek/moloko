@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import en from "@/messages/en.json";
 import ru from "@/messages/ru.json";
 
 const API_APP = fileURLToPath(new URL("../../../api/app", import.meta.url));
@@ -42,10 +41,7 @@ describe("backend error codes", () => {
     expect(codes.length).toBeGreaterThan(80);
   });
 
-  it.each([
-    ["ru", ru.errors],
-    ["en", en.errors],
-  ])("each has a %s text", (_, errors) => {
-    expect(codes.filter((code) => !(code in errors))).toEqual([]);
+  it("each has a text", () => {
+    expect(codes.filter((code) => !(code in ru.errors))).toEqual([]);
   });
 });
