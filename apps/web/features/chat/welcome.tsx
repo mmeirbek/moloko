@@ -24,15 +24,15 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
       <EmptyState
         title={t("providerOff", { name: off.name })}
         hint={t("providerOffHint")}
-       
+        bare
         className={cn("py-2", className)}
         action={
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <>
             <TurnOnProvider provider={off} />
             <Button asChild variant="outline">
               <Link href="/settings/ai">{t("providerSettings")}</Link>
             </Button>
-          </div>
+          </>
         }
       />
     );
@@ -42,10 +42,10 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
       <EmptyState
         title={t("noModels")}
         hint={t("noModelsHint")}
-       
+        bare
         className={cn("py-2", className)}
         action={
-          <Button asChild className="mt-2">
+          <Button asChild>
             <Link href="/settings/ai">{t("openSettings")}</Link>
           </Button>
         }

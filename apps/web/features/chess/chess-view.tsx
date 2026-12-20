@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type KeyboardEvent } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { chessKeys, getChess, listChessGames, type ChessGameFilter } from "@/lib/api/chess";
 import { cn } from "@/lib/utils";
@@ -93,7 +94,7 @@ function Select<T extends string>({
     <label className="flex items-center gap-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <select
-        className="h-9 rounded-lg bg-card px-2 text-sm card-frame"
+        className="field h-9 px-2 text-sm"
         value={value ?? ""}
         onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}
       >
@@ -128,9 +129,9 @@ function GameList() {
       ) : games.error ? (
         <ErrorState error={games.error} onRetry={() => void games.refetch()} />
       ) : games.data.length === 0 ? (
-        <p className="rounded-xl border p-4 text-sm text-muted-foreground">{t("noGames")}</p>
+        <EmptyState title={t("noGames")} hint={t("noGamesHint")} />
       ) : (
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">
+        <ul className="surface-list">
           {games.data.map((g) => (
             <GameRow key={g.id} game={g} />
           ))}

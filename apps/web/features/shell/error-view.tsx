@@ -14,9 +14,10 @@ export function ErrorView({ kind, retry }: { kind: "error" | "notFound"; retry?:
       title={t(`${kind}.title`)}
       hint={t(`${kind}.hint`)}
      
+      bare
       className="py-16"
       action={
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
+        <>
           {retry && (
             <Button variant="outline" onClick={retry}>
               {t("retry")}
@@ -25,7 +26,7 @@ export function ErrorView({ kind, retry }: { kind: "error" | "notFound"; retry?:
           <Button asChild>
             <Link href="/chat">{t("toChat")}</Link>
           </Button>
-        </div>
+        </>
       }
     />
   );

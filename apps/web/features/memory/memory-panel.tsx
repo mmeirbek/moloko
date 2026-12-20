@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 
-const textareaClass = "bg-background px-3 py-2 text-base md:text-sm card-frame";
+const textareaClass = "field px-3 py-2 text-base md:text-sm";
 
 /** Which memory types can be added in a scope (same rules as the API). */
 export function typesFor(scope: MemoryScope): MemoryType[] {
@@ -80,7 +80,7 @@ function MemoryEditor({ scope, memory, onDone }: { scope: MemoryScope; memory?: 
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 bg-surface p-4 card-frame">
+    <form onSubmit={submit} className="surface-inset flex flex-col gap-3 p-4">
       {!memory && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-type`}>{t("type")}</Label>
@@ -88,7 +88,7 @@ function MemoryEditor({ scope, memory, onDone }: { scope: MemoryScope; memory?: 
             id={`${uid}-type`}
             value={type}
             onChange={(e) => setType(e.target.value as MemoryType)}
-            className="h-10 bg-background px-2 text-sm card-frame"
+            className="field h-10 px-2 text-sm"
           >
             {typesFor(scope).map((ty) => (
               <option key={ty} value={ty}>
@@ -376,14 +376,12 @@ export function MemoryPanel({ scope }: { scope: MemoryScope }) {
       {adding && <MemoryEditor scope={scope} onDone={() => setAdding(false)} />}
       {memories.isPending && <LoadingState />}
       {memories.isError && !memories.data && <ErrorState error={memories.error} onRetry={() => memories.refetch()} />}
-      <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface card-frame empty:hidden">
+      <ul className="inset-list empty:hidden">
         {memories.data?.map((m) => (
           <MemoryItem key={m.id} memory={m} scope={scope} />
         ))}
       </ul>
-      {memories.data?.length === 0 && !adding && (
-        <EmptyState title={t("empty")} className="rounded-2xl border border-dashed" />
-      )}
+      {memories.data?.length === 0 && !adding && <EmptyState title={t("empty")} hint={t("emptyHint")} />}
     </div>
   );
 }

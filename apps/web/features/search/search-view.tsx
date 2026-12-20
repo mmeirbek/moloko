@@ -130,7 +130,7 @@ export function SearchView() {
         <ErrorState error={results.error} onRetry={() => results.refetch()} />
       )}
       {query && results.isSuccess && hits.length === 0 && (
-        <EmptyState title={t("nothing")} hint={t("nothingHint")} className="rounded-2xl border border-dashed" />
+        <EmptyState title={t("nothing")} hint={t("nothingHint")} />
       )}
       {hits.length > 0 && (
         <>
@@ -143,7 +143,7 @@ export function SearchView() {
               t("byWords")
             )}
           </p>
-          <ol className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame" data-testid="search-results">
+          <ol className="surface-list" data-testid="search-results">
             {hits.map((hit) => {
               const known = (TYPES as readonly string[]).includes(hit.source_type);
               const Icon = known ? ICON[hit.source_type as HitType] : FileText;

@@ -217,18 +217,15 @@ export function SchedulesView() {
         <ScheduleForm schedule={null} agents={agentList} minIntervalMinutes={minInterval} onDone={() => setEditing(null)} />
       )}
       {items.length === 0 && editing !== "new" ? (
-        <Card>
-          <EmptyState
-            title={t("empty")}
-            hint={t("emptyHint")}
-           
-            action={
-              <Button onClick={() => setEditing("new")}>
-                <Plus /> {t("new")}
-              </Button>
-            }
-          />
-        </Card>
+        <EmptyState
+          title={t("empty")}
+          hint={t("emptyHint")}
+          action={
+            <Button onClick={() => setEditing("new")}>
+              <Plus /> {t("new")}
+            </Button>
+          }
+        />
       ) : (
         <ul aria-label={t("listLabel")} className="flex flex-col gap-3">
           {items.map((s) =>

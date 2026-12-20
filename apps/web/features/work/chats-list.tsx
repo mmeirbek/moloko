@@ -2,8 +2,11 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNow, useTranslations } from "next-intl";
+import Link from "next/link";
 
+import { SquarePen } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { chatPage, feedKeys } from "@/lib/api/projects";
@@ -26,7 +29,7 @@ export function ChatsList() {
   });
   const items: WorkItem[] = (chats.data?.pages.flatMap((p) => p.items) ?? []).map((chat) => ({ kind: "chat", chat, at: chat.last_message_at }));
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-surface px-2 py-3 card-frame" data-testid="chats-page">
+    <div className="surface flex flex-col gap-4 px-2 py-3" data-testid="chats-page">
       {chats.isPending && <SkeletonRows rows={6} className="px-3" />}
       {chats.error && !chats.data && (
         <div role="alert" className="flex flex-col items-start gap-2 px-3 text-sm">
@@ -36,7 +39,20 @@ export function ChatsList() {
           </Button>
         </div>
       )}
-      {chats.data && items.length === 0 && <p className="px-3 text-sm text-muted-foreground">{tp("empty")}</p>}
+      {chats.data && items.length === 0 && (
+        <EmptyState
+          bare
+          title={tp("empty")}
+          hint={tp("emptyHint")}
+          action={
+            <Button asChild>
+              <Link href="/chat/new">
+                <SquarePen /> {t("new")}
+              </Link>
+            </Button>
+          }
+        />
+      )}
       {byDate(items, now).map((g) => (
         <Group key={g.bucket} title={t(`dates.${g.bucket}`)} testId={`chats-${g.bucket}`}>
           {g.items.map((item) => item.kind === "chat" && <ChatRow key={item.chat.id} chat={item.chat} />)}
