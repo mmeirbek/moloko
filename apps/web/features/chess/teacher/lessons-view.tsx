@@ -125,7 +125,7 @@ export function LessonsView() {
                 {mistakes.isPending || openings.isPending ? (
                   <LoadingState rows={2} />
                 ) : lessons.length === 0 ? (
-                  <p className="rounded-xl border p-3 text-sm text-muted-foreground">{t("mineEmpty")}</p>
+                  <p className="surface-inset p-3 text-sm text-muted-foreground">{t("mineEmpty")}</p>
                 ) : null}
               </>
             )}
@@ -138,7 +138,7 @@ export function LessonsView() {
                       <button
                         type="button"
                         onClick={() => setOpen(l.id)}
-                        className="flex w-full items-start gap-3 rounded-xl bg-surface p-3 text-left transition-colors card-frame hover:bg-accent"
+                        className="surface flex w-full items-start gap-3 p-3 text-left transition-colors hover:bg-accent"
                         data-testid="lesson-card"
                       >
                         <span

@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 import { emptyScene, estimateSeconds, moveScene, withFoundPictures } from "./video-logic";
 
-const textareaClass = "w-full bg-background px-3 py-2 text-base md:text-sm card-frame";
+const textareaClass = "field w-full px-3 py-2 text-base md:text-sm";
 const fieldClass = "text-base md:text-sm";
 
 function Thumb({ asset }: { asset: VideoAssetOut }) {
@@ -146,7 +146,7 @@ function SceneCard({
   const [stock, setStock] = useState(false);
   return (
     <li
-      className={cn("flex flex-col gap-2 rounded-2xl bg-surface p-3 card-frame", fresh && "studio-rise")}
+      className={cn("surface flex flex-col gap-2 p-3", fresh && "studio-rise")}
       style={fresh ? { animationDelay: `${index * 80}ms` } : undefined}
       data-testid="scene"
     >

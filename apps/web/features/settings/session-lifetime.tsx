@@ -104,7 +104,7 @@ function SessionLifetimeForm({ data }: { data: SessionSettingsOut }) {
             id="session-ttl"
             value={choice}
             onChange={(e) => setChoice(e.target.value)}
-            className="h-10 w-full min-w-0 bg-background px-2 text-base md:text-sm card-frame"
+            className="field h-10 w-full min-w-0 px-2 text-base md:text-sm"
           >
             <option value="default">{t("defaultOption", { duration: duration(data.default_ttl_hours) })}</option>
             {presets.map((h) => (
@@ -135,7 +135,7 @@ function SessionLifetimeForm({ data }: { data: SessionSettingsOut }) {
                 aria-label={t("unit")}
                 value={unit}
                 onChange={(e) => setUnit(e.target.value as Unit)}
-                className="h-10 bg-background px-2 text-base md:text-sm card-frame"
+                className="field h-10 px-2 text-base md:text-sm"
               >
                 <option value="hours">{t("hours")}</option>
                 <option value="days">{t("days")}</option>

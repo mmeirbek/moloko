@@ -143,11 +143,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {/* The places, then the owner's work, like ChatGPT's sidebar: they scroll together, so a
             short screen still reaches everything. */}
-        <div className="mx-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-(--glass-line) pt-2 pb-2 sidebar-collapsed:mx-0 sidebar-collapsed:items-center">
+        <div className="mx-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-hairline pt-2 pb-2 sidebar-collapsed:mx-0 sidebar-collapsed:items-center">
           <PlacesNav pathname={pathname} testId="sidebar-sections" rail />
-          <WorkList className="border-t border-(--glass-line) pt-3 sidebar-collapsed:hidden" />
+          <WorkList className="border-t border-hairline pt-3 sidebar-collapsed:hidden" />
         </div>
-        <div className="mx-2 shrink-0 border-t border-(--glass-line) pt-2 sidebar-collapsed:mx-0 sidebar-collapsed:flex sidebar-collapsed:justify-center">
+        <div className="mx-2 shrink-0 border-t border-hairline pt-2 sidebar-collapsed:mx-0 sidebar-collapsed:flex sidebar-collapsed:justify-center">
           <PlaceLink item={SETTINGS} active={isActive(pathname, SETTINGS.href)} testId="sidebar-settings" rail />
         </div>
         {/* Who is signed in and the live connection in one line; theme and sign-out next to it. */}
@@ -245,9 +245,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
           <PlacesNav pathname={pathname} onNavigate={() => setDrawer(false)} testId="drawer-places" />
           <PlaceLink item={SETTINGS} active={isActive(pathname, SETTINGS.href)} onNavigate={() => setDrawer(false)} testId="drawer-settings" />
-          <WorkList onNavigate={() => setDrawer(false)} className="border-t border-(--glass-line) pt-3" />
+          <WorkList onNavigate={() => setDrawer(false)} className="border-t border-hairline pt-3" />
         </div>
-        <div className="flex shrink-0 items-center gap-1 border-t border-(--glass-line) px-3 py-2">
+        <div className="flex shrink-0 items-center gap-1 border-t border-hairline px-3 py-2">
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</span>
           <ThemeToggle />
           {signOutButton}

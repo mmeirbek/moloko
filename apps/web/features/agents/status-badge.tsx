@@ -38,7 +38,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
       )}
     >
       {["planning", "working", "running", "reviewing"].includes(status) && (
-        <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden="true" />
+        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
       )}
       {t.has(key) ? t(key) : status}
     </span>

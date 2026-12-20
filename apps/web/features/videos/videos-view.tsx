@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 import { weekPlan } from "./video-logic";
 
-const textareaClass = "w-full bg-background px-3 py-2 text-base md:text-sm card-frame";
+const textareaClass = "field w-full px-3 py-2 text-base md:text-sm";
 
 function NewProject({ onDone }: { onDone: () => void }) {
   const t = useTranslations("videos");
@@ -42,7 +42,7 @@ function NewProject({ onDone }: { onDone: () => void }) {
     if (title.trim()) create.mutate();
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 card-frame" data-testid="new-video">
+    <form onSubmit={submit} className="surface flex flex-col gap-3 p-4" data-testid="new-video">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${uid}-title`}>{t("titleLabel")}</Label>
         <Input
@@ -91,7 +91,7 @@ function ProjectCard({ project }: { project: VideoProjectSummary }) {
     <li>
       <Link
         href={`/videos/${project.id}`}
-        className="flex gap-3 rounded-2xl bg-surface p-3 card-frame hover:bg-accent"
+        className="surface flex gap-3 p-3 hover:bg-accent"
         data-testid="video-card"
       >
         <div className="flex aspect-[9/16] w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
@@ -158,7 +158,7 @@ export function VideosView() {
   return (
     <div className="flex flex-col gap-4">
       {status.data && !status.data.render && (
-        <p className="rounded-2xl bg-surface p-3 text-sm text-muted-foreground card-frame" data-testid="render-off">
+        <p className="surface p-3 text-sm text-muted-foreground" data-testid="render-off">
           {t("renderOff")}
         </p>
       )}

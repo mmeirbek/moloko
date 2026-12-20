@@ -16,7 +16,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring/50 active:bg-destructive/80",
         outline:
-          "bg-card text-card-foreground card-frame rounded-full hover:bg-accent hover:text-accent-foreground focus-visible:[--frame-color:var(--color-ring)] active:bg-accent/70",
+          "bg-card text-card-foreground card-frame hover:bg-accent hover:text-accent-foreground focus-visible:[--frame-color:var(--color-ring)] active:bg-accent/70",
         ghost: "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent",
       },
       size: {

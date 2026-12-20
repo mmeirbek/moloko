@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { hm } from "./time";
 
 const FIELD =
-  "h-11 rounded-lg bg-card px-2 text-base tabular-nums card-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:opacity-50 sm:text-sm";
+  "field h-11 px-2 text-base tabular-nums sm:text-sm";
 
 /** Hour and minute as two 24-hour selects — a native <input type="time"> follows the browser's
  * locale instead. Value: "HH:MM". */

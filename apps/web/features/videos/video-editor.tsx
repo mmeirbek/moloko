@@ -51,7 +51,7 @@ function Details({ project }: { project: VideoProjectOut }) {
   });
   const archived = project.status === "archived";
   return (
-    <details className="rounded-2xl bg-surface p-3 card-frame">
+    <details className="surface p-3">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{t("details")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
@@ -74,7 +74,7 @@ function Details({ project }: { project: VideoProjectOut }) {
             maxLength={4000}
             onChange={(e) => setIdea(e.target.value)}
             onBlur={() => idea !== project.idea && patch.mutate({ idea })}
-            className="w-full bg-background px-3 py-2 text-base md:text-sm card-frame"
+            className="field w-full px-3 py-2 text-base md:text-sm"
           />
         </div>
         <div className="flex flex-col gap-1.5">

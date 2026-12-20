@@ -23,7 +23,7 @@ export default async function MemoryPage() {
   const t = await getTranslations("pages.memory");
   const ts = await getTranslations("pages.settings");
   return (
-    <Page className="max-w-3xl">
+    <Page>
       <PageHeader title={t("title")} description={t("description")} />
       <div className="flex flex-col gap-4" data-testid="memory-page">
         <CardBoundary><ProfileSection /></CardBoundary>

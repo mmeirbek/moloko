@@ -29,7 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const textareaClass =
-  "bg-background px-3 py-2 text-base md:text-sm card-frame";
+  "field px-3 py-2 text-base md:text-sm";
 
 function Revisions({
   blockKey,
@@ -105,7 +105,7 @@ function BlockEditor({ block, max }: { block: ProfileBlockOut; max: number }) {
 
   return (
     <div
-      className="flex flex-col gap-2 bg-surface p-4 card-frame"
+      className="surface-inset flex flex-col gap-2 p-4"
       data-profile-block={block.key}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

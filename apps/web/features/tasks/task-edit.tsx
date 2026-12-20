@@ -44,7 +44,7 @@ export function TaskEditForm({ task, onDone }: { task: TaskOut; onDone: () => vo
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 card-frame" data-testid="task-edit">
+    <form onSubmit={submit} className="surface flex w-full min-w-0 flex-col gap-3 p-4" data-testid="task-edit">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-edit-title">{t("title")}</Label>
         <Input id="task-edit-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -56,7 +56,7 @@ export function TaskEditForm({ task, onDone }: { task: TaskOut; onDone: () => vo
           rows={5}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full min-w-0 bg-background px-3 py-2 text-base md:text-sm card-frame"
+          className="field w-full min-w-0 px-3 py-2 text-base md:text-sm"
         />
       </div>
       {notStarted ? (
@@ -66,7 +66,7 @@ export function TaskEditForm({ task, onDone }: { task: TaskOut; onDone: () => vo
             id="task-edit-agent"
             value={agentId}
             onChange={(e) => setAgentId(e.target.value)}
-            className="h-10 w-full min-w-0 bg-background px-2 text-sm card-frame"
+            className="field h-10 w-full min-w-0 px-2 text-sm"
           >
             <option value="">{t("noAgent")}</option>
             {runnable.map((a) => (

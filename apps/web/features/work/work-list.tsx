@@ -180,7 +180,7 @@ export function TaskIcon({ status, reason }: { status: string; reason?: WaitReas
   if (status === "failed") return <AlertTriangle className="size-3 shrink-0 text-destructive" aria-hidden />;
   if (status === "cancelled") return <X className="size-3 shrink-0 text-muted-foreground" aria-hidden />;
   if (status === "completed") return <Check className="size-3 shrink-0 text-grass" aria-hidden />;
-  return <Loader2 className={cn("size-3 shrink-0 text-sky", status === "running" && "animate-spin")} aria-hidden />;
+  return <Loader2 className="size-3 shrink-0 text-sky" aria-hidden />;
 }
 
 function TaskRow({

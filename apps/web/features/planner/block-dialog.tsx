@@ -153,7 +153,7 @@ function Form({
             id={`${uid}-day`}
             value={day}
             onChange={(e) => setDay(e.target.value)}
-            className="h-11 rounded-lg bg-card px-2 text-base card-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] sm:text-sm"
+            className="field h-11 px-2 text-base sm:text-sm"
           >
             {dayChoices.map((d) => (
               <option key={d} value={d}>
@@ -217,7 +217,7 @@ function Form({
           maxLength={2000}
           rows={2}
           onChange={(e) => setNote(e.target.value)}
-          className="rounded-lg bg-card px-3 py-2 text-base card-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] sm:text-sm"
+          className="field px-3 py-2 text-base sm:text-sm"
         />
       </div>
       {save.error && (

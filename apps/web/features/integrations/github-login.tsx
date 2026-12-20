@@ -54,7 +54,7 @@ export function GitHubLogin({ data, onChange }: { data: GitHubIntegrationOut | u
   return (
     <div className="flex flex-col gap-3" data-testid="github-login" data-phase={phase}>
       {phase === "setup" && (
-        <form onSubmit={submitClientId} className="flex flex-col gap-2 bg-muted/40 p-3 text-sm card-frame">
+        <form onSubmit={submitClientId} className="surface-inset flex flex-col gap-2 p-3 text-sm">
           <p className="font-medium">{t("setupTitle")}</p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
@@ -113,7 +113,7 @@ export function GitHubLogin({ data, onChange }: { data: GitHubIntegrationOut | u
       )}
 
       {phase === "waiting" && device && (
-        <div className="flex flex-col items-start gap-3 bg-muted/40 p-4 card-frame">
+        <div className="surface-inset flex flex-col items-start gap-3 p-4">
           <p className="text-sm">{t("enterCode")}</p>
           <output
             aria-label={t("codeLabel")}
