@@ -36,7 +36,7 @@ describe("service worker", () => {
   });
 
   it("keeps only the newest build files and never touches the offline page's cache", async () => {
-    const stores: Record<string, string[]> = { "moloko-v5": ["/offline.html"], "moloko-static": [] };
+    const stores: Record<string, string[]> = { "moloko-v6": ["/offline.html"], "moloko-static": [] };
     const cacheFor = (name: string) => ({
       put: async (req: { url: string }) => void stores[name]!.push(req.url),
       keys: async () => stores[name]!.map((url) => ({ url })),
@@ -59,6 +59,6 @@ describe("service worker", () => {
     }
     expect(stores["moloko-static"]).toHaveLength(300);
     expect(stores["moloko-static"]![0]).toBe("https://moloko.test/_next/static/chunks/5.js");
-    expect(stores["moloko-v5"]).toEqual(["/offline.html"]);
+    expect(stores["moloko-v6"]).toEqual(["/offline.html"]);
   });
 });

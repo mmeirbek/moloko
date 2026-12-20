@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { LogoMark } from "@/components/brand/logo";
 import { ConfirmProvider } from "@/components/ui/confirm";
-import { WalkingCow } from "@/features/mascot/pixel-cow";
 import { authKeys, getMe } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import { RealtimeProvider } from "@/lib/realtime/provider";
@@ -51,7 +51,7 @@ export function QuickShell() {
   if (!me.data) {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground">
-        <WalkingCow size={64} />
+        <LogoMark size="lg" />
         <span>{t("loading")}</span>
       </div>
     );

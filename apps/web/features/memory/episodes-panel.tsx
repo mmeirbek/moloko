@@ -11,7 +11,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { deleteEpisode, episodeKeys, listEpisodes, updateEpisode } from "@/lib/api/episodes";
 import { cn } from "@/lib/utils";
@@ -218,7 +218,7 @@ export function EpisodesPanel() {
           <EpisodeItem key={e.id} episode={e} />
         ))}
       </ul>
-      {episodes.data?.length === 0 && <EmptyState title={t("empty")} mood="sleep" className="rounded-2xl border border-dashed" />}
+      {episodes.data?.length === 0 && <EmptyState title={t("empty")} className="rounded-2xl border border-dashed" />}
     </div>
   );
 }

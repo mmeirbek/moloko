@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { createVideoProject, getStudioStatus, listVideoProjects, mediaUrl, videoKeys } from "@/lib/api/videos";
 import { cn } from "@/lib/utils";

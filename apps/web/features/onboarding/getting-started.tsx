@@ -7,8 +7,8 @@ import { useState, useSyncExternalStore } from "react";
 
 import { Check, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { UNTITLED_CHAT } from "@/features/chat/chat-title";
-import { MilkBottle } from "@/features/mascot/milk-bottle";
 import { agentKeys, listAgents, listTasks, taskKeys } from "@/lib/api/agents";
 import { usePickerModels } from "@/features/chat/use-models";
 import { chatKeys, listChats } from "@/lib/api/chat";
@@ -95,12 +95,16 @@ export function GettingStarted({ className }: { className?: string }) {
       data-testid="getting-started"
     >
       <div className="flex items-start gap-3">
-        <MilkBottle percent={(count / steps.length) * 100} size={26} />
-        <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1">
           <h2 id="start-title" className="font-pixel text-lg leading-tight">
             {t("title")}
           </h2>
           <p className="text-xs text-muted-foreground">{t("progress", { done: count, total: steps.length })}</p>
+          <ProgressBar
+            percent={(count / steps.length) * 100}
+            label={t("progress", { done: count, total: steps.length })}
+            className="mt-1.5 w-24"
+          />
         </div>
         <Button variant="ghost" size="icon" onClick={hide} aria-label={t("hide")} title={t("hide")} className="-m-2">
           <X />

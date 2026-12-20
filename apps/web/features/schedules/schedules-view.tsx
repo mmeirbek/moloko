@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { useConfirm } from "@/components/ui/confirm";
 import { StatusBadge } from "@/features/agents/status-badge";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import { agentKeys, listAgents, taskKeys } from "@/lib/api/agents";
 import { deleteSchedule, listSchedules, runScheduleNow, scheduleKeys, updateSchedule } from "@/lib/api/schedules";
@@ -223,7 +223,7 @@ export function SchedulesView() {
           <EmptyState
             title={t("empty")}
             hint={t("emptyHint")}
-            mood="sleep"
+           
             action={
               <Button onClick={() => setEditing("new")}>
                 <Plus /> {t("new")}

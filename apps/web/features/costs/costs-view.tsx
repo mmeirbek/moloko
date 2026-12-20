@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { browserZone } from "@/features/settings/time-zone";
 import { costKeys, getCosts, updateBudget } from "@/lib/api/costs";
 import { useFormEdits } from "@/lib/form-edits";
@@ -101,7 +101,7 @@ export function CostsView() {
       </CardBoundary>
 
       {data.calls === 0 ? (
-        <EmptyState title={t("empty")} hint={t("emptyHint")} mood="sleep" className="rounded-2xl border border-dashed" />
+        <EmptyState title={t("empty")} hint={t("emptyHint")} className="rounded-2xl border border-dashed" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <BreakdownTable

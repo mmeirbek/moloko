@@ -19,7 +19,7 @@ import { AgentControls, isAgentBusy } from "./agent-controls";
 import { hasFullAccess } from "./agent-form-model";
 import { FullAccessBadge } from "./agent-full-access";
 import { StatusBadge } from "./status-badge";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function AgentCard({ agent }: { agent: AgentOut }) {
   const t = useTranslations("agents");

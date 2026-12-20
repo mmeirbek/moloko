@@ -8,7 +8,7 @@ export type Namespace = keyof typeof messages;
  * client-messages.test.ts checks these lists against the namespaces the code uses.
  */
 export const SHELL_NAMESPACES: readonly Namespace[] = [
-  "agentActivity", "auth", "chat", "common", "errorPage", "errors", "mascot", "memory", "nav", "notifications",
+  "agentActivity", "auth", "chat", "common", "errorPage", "errors", "memory", "nav", "notifications",
   "preferences", "projects", "realtime", "status", "work",
 ];
 

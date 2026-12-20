@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { LogoMark } from "@/components/brand/logo";
 import { ConfirmProvider } from "@/components/ui/confirm";
-import { WalkingCow } from "@/features/mascot/pixel-cow";
 import { authKeys, getMe } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import { RealtimeProvider } from "@/lib/realtime/provider";
@@ -31,7 +31,7 @@ export function IslandShell() {
   if (!me.data) {
     return (
       <div className="dark flex h-dvh flex-col items-center justify-center gap-3 bg-[#05070f] text-sm text-muted-foreground">
-        <WalkingCow size={64} />
+        <LogoMark size="lg" />
         <span>{t("loading")}</span>
       </div>
     );

@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/features/mascot/empty-state";
-import { PixelCow } from "@/features/mascot/pixel-cow";
+import { EmptyState } from "@/components/ui/empty-state";
 import { authKeys, getMe } from "@/lib/api/auth";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
       <EmptyState
         title={t("providerOff", { name: off.name })}
         hint={t("providerOffHint")}
-        mood="sad"
+       
         className={cn("py-2", className)}
         action={
           <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -42,7 +42,7 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
       <EmptyState
         title={t("noModels")}
         hint={t("noModelsHint")}
-        mood="sad"
+       
         className={cn("py-2", className)}
         action={
           <Button asChild className="mt-2">
@@ -54,7 +54,7 @@ export function ChatWelcome({ noModels, className }: { noModels: boolean; classN
   }
   return (
     <div className={cn("flex flex-col items-center gap-3 text-center", className)}>
-      <PixelCow mood="happy" size={64} interactive />
+      <LogoMark size="lg" />
       <h2 className="font-pixel text-2xl sm:text-3xl">{name ? t("greeting", { name }) : t("greetingNoName")}</h2>
       <p className="max-w-md text-sm text-muted-foreground">{t("emptyHint")}</p>
     </div>

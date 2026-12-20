@@ -9,7 +9,7 @@ import { pendingApprovals, useRealtimeStore } from "@/lib/realtime/store";
 
 import { ApprovalCard } from "./approval-card";
 import { ApproveAllButton } from "./approve-all-button";
-import { EmptyState } from "@/features/mascot/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/features/system/query-state";
 
 /** Approvals waiting for the owner, plus recently answered ones (approvals page, island). */
@@ -47,7 +47,7 @@ export function ApprovalsView() {
         </div>
         {loading && <LoadingState />}
         {!loading && pending.length === 0 && (
-          <EmptyState title={t("none")} hint={t("noneHint")} mood="happy" className="rounded-2xl border border-dashed" />
+          <EmptyState title={t("none")} hint={t("noneHint")} className="rounded-2xl border border-dashed" />
         )}
         {pending.map((a) => (
           <ApprovalCard key={a.id} approval={a} />

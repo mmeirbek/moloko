@@ -12,7 +12,6 @@ import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
 import { BackgroundWorkCard, ServerOnlyCard } from "@/features/settings/background-work-card";
 import { CardBoundary } from "@/features/settings/card-boundary";
-import { MascotSection } from "@/features/settings/mascot-section";
 import { HelpSection } from "@/features/settings/help-section";
 import { MemorySection } from "@/features/settings/memory-section";
 import { PersonasSection } from "@/features/settings/personas-section";
@@ -88,12 +87,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
       <CardBoundary><WorkspacesSection /></CardBoundary>
     </>
   ),
-  appearance: () => (
-    <>
-      <CardBoundary><AppearanceSection /></CardBoundary>
-      <CardBoundary><MascotSection /></CardBoundary>
-    </>
-  ),
+  appearance: () => <CardBoundary><AppearanceSection /></CardBoundary>,
   system: () => (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
