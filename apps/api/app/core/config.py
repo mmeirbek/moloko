@@ -154,7 +154,8 @@ class Settings(BaseSettings):
     # The chat hands work (code, repositories, commands, websites, several steps) to the
     # agents by itself; questions it answers itself.
     chat_auto_handoff: bool = True
-    # The web chat's answers may use tables, code and ```chart blocks (services/chat_format.py).
+    # The web chat's answers may use tables, callouts, number cards and mermaid diagrams
+    # (services/chat_format.py); never for a model served on this machine (services/chat.py).
     chat_rich_answers: bool = True
     # The chat reads the owner's GitHub (repositories, files, issues, PRs, CI) with moloko's
     # read tools; changes go to the agents (services/chat_github.py).

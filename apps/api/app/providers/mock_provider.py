@@ -8,6 +8,7 @@ message, so tests can steer it:
 * ``[[mock:sleep:N]]``       answer after N seconds (max 60)
 * ``[[mock:tool:<name>:<json>]]``  the echo, then a call of tool <name> with the JSON object
   as arguments (once: after the tool's result it answers with the echo alone)
+* ``[[mock:widgets]]``       a sample answer with every chat widget (mock_widgets.py)
 * anything else              "Echo: <message>"
 
 Pictures in the request are described in a last line ("[saw 2 pictures: image/png 10x10,
@@ -39,6 +40,7 @@ from app.providers.base import (
     Usage,
     image_tokens,
 )
+from app.providers.mock_widgets import WIDGETS
 
 MOCK_MODELS = (ModelInfo("mock-fast", "Mock Fast"), ModelInfo("mock-smart", "Mock Smart"))
 _ERROR_RE = re.compile(r"\[\[mock:error:([a-z_]+)\]\]")
@@ -188,6 +190,8 @@ class MockProvider:
             scripted = handler(req)
             if scripted is not None:
                 return scripted
+        if "[[mock:widgets]]" in text:
+            return ChatResult(text=WIDGETS, usage=_usage(req, WIDGETS), model=req.model)
         tools = _scripted_tools(req)
         if tools is not None:
             return replace(tools, usage=_usage(req, tools.text))

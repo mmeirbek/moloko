@@ -554,12 +554,14 @@
     "closePicture": "Закрыть картинку",
     "copyCode": "Копировать",
     "copied": "Скопировано",
-    "chart": {
-      "other": "Другое",
-      "label": "Подпись",
-      "value": "Значение",
-      "showTable": "Таблица",
-      "showChart": "График"
+    "widgets": {
+      "callout": {
+        "note": "Заметка",
+        "tip": "Совет",
+        "warning": "Важно",
+        "caution": "Осторожно"
+      },
+      "diagramFailed": "Схема не нарисовалась — вот её код."
     },
     "handingOffTo": "Передаю {agent}: {title}"
   },
