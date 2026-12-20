@@ -16,7 +16,7 @@ export function ArtifactCard({ artifact, version }: { artifact: ArtifactOut; ver
   return (
     <Link
       href={`/artifacts/${artifact.id}?v=${shown}`}
-      className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface p-3 card-frame hover:bg-accent"
+      className="surface flex min-w-0 items-center gap-3 p-3 hover:bg-accent"
       data-testid="artifact-card"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">

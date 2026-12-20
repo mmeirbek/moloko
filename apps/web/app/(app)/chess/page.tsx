@@ -14,7 +14,7 @@ export default async function ChessPage({ searchParams }: { searchParams: Promis
   const t = await getTranslations("pages.chess");
   const { tab } = await searchParams;
   return (
-    <Page>
+    <Page width="wide">
       <PageHeader title={t("title")} description={t("description")} descriptionDesktopOnly />
       <ChessView initialTab={typeof tab === "string" ? tab : undefined} />
     </Page>

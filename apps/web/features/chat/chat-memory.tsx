@@ -17,7 +17,7 @@ export function SummaryNotice({ chatId, count }: { chatId: string; count: number
   return (
     <>
       <div
-        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 bg-surface px-3 py-1.5 text-xs text-muted-foreground card-frame"
+        className="surface mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground"
         data-testid="chat-summary-notice"
       >
         <History className="size-4 shrink-0" aria-hidden="true" />
@@ -63,7 +63,7 @@ function SummaryDialog({ chatId, open, onClose }: { chatId: string; open: boolea
         {data &&
           (data.summary ? (
             <>
-              <div className="max-h-[60vh] overflow-y-auto bg-background px-3 py-2 text-sm whitespace-pre-wrap card-frame">
+              <div className="field max-h-[60vh] overflow-y-auto px-3 py-2 text-sm whitespace-pre-wrap">
                 {data.summary}
               </div>
               {data.summary_updated_at && (

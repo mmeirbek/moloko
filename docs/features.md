@@ -487,9 +487,12 @@ are doing.
 - **Green** — agents are working («2 работают»). **Amber** — something waits for your answer
   (an approval or a question). **Red** — a task failed and you have not looked yet. **Grey** — all
   quiet. Amber wins over red, red over green.
-- **Tap it** for the panel (a sheet from the bottom on a phone): every piece of work now — its
-  agent, its state, what it is doing this minute, for how long. Tap a row to open the task. Above them: what waits for you, a tap away from
-  *Одобрения*; below: failures from the last day you have not seen, and the free agents.
+- **Tap it** for the panel (a sheet from the bottom on a phone): first Claude Code and Codex, each
+  with one word — свободен, работает, ждёт вас, ошибка — its task (a tap opens it) and its latest
+  step; the agents page shows the same on each agent's card. Then work the rows do not already
+  show (queued tasks, the parts of a split task) with its state and for how long. Above them:
+  what waits for you, a tap away from *Одобрения*; below: failures from the last day you have not
+  seen.
 - Opening the panel counts as having seen the failures on that device: the dot stops being red,
   the tasks themselves stay failed in the work list.
 - Everything comes from the server live; after a reload or a lost connection the chip shows the

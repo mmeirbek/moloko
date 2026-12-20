@@ -139,7 +139,7 @@ export function GitHubSection() {
                 value={reposText}
                 onChange={(e) => setRepos(e.target.value)}
                 placeholder="owner/repository"
-                className="bg-background px-3 py-2 font-mono text-sm card-frame"
+                className="field px-3 py-2 font-mono text-sm"
               />
             )}
             <p className="text-xs text-muted-foreground">{allRepos ? t("allReposHint") : t("reposHint")}</p>

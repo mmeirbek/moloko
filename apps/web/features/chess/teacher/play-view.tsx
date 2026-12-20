@@ -42,7 +42,7 @@ function NewGame({ overview, onStarted }: { overview: CoachOverviewOut; onStarte
     onSuccess: onStarted,
   });
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-surface p-4 card-frame" data-testid="new-game">
+    <section className="surface flex flex-col gap-4 p-4" data-testid="new-game">
       <div>
         <h2 className="text-lg font-semibold">{t("newTitle")}</h2>
         <p className="text-sm text-muted-foreground">{t("newDescription")}</p>

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <Page>
+    <Page width="wide">
       <VideoEditor key={id} projectId={id} />
     </Page>
   );

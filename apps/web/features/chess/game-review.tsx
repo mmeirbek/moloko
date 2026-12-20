@@ -95,7 +95,7 @@ function Moment({ mistake, active, onShow }: { mistake: ChessMistakeOut; active:
   const [revealed, setRevealed] = useState(false);
   const best = mistake.lines[0];
   return (
-    <li className={cn("flex flex-col gap-2 rounded-xl bg-surface p-3 card-frame", active && "ring-2 ring-sky-500")} data-testid="chess-moment">
+    <li className={cn("surface flex flex-col gap-2 p-3", active && "ring-2 ring-sky-500")} data-testid="chess-moment">
       <p className="text-sm">
         <span className={cn("font-mono font-semibold", TONE[mistake.severity])}>
           {moveNumber(mistake.ply)} {mistake.played_san}
@@ -240,10 +240,10 @@ function GameBody({ game }: { game: ChessGameDetail }) {
         <MoveList game={moves} mistakes={mistakes} ply={ply} onPick={go} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        {pending && <p className="rounded-xl border p-3 text-sm">{t(`status.${game.analysis_status}`)}</p>}
-        {game.analysis_status === "skipped" && <p className="rounded-xl border p-3 text-sm">{t("skippedHint")}</p>}
+        {pending && <p className="surface-inset p-3 text-sm">{t(`status.${game.analysis_status}`)}</p>}
+        {game.analysis_status === "skipped" && <p className="surface-inset p-3 text-sm">{t("skippedHint")}</p>}
         {game.analysis_status === "failed" && (
-          <p role="alert" className="rounded-xl border p-3 text-sm">
+          <p role="alert" className="surface-inset p-3 text-sm">
             {t("failed")} {game.analysis_error}
           </p>
         )}

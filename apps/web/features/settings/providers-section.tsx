@@ -85,14 +85,14 @@ function AddProviderForm({ kinds }: { kinds: string[] }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 rounded-xl border p-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end [&>*]:min-w-0">
+    <form onSubmit={onSubmit} className="surface-inset grid gap-3 p-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end [&>*]:min-w-0">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="provider-kind">{t("kind")}</Label>
         <select
           id="provider-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="h-10 w-full min-w-0 bg-background px-2 text-sm card-frame"
+          className="field h-10 w-full min-w-0 px-2 text-sm"
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
@@ -312,7 +312,7 @@ function AddModelForm({ providers }: { providers: ProviderOut[] }) {
         aria-label={t("provider")}
         value={providerId}
         onChange={(e) => setProviderId(e.target.value)}
-        className="h-10 max-w-full min-w-0 bg-background px-2 text-sm card-frame"
+        className="field h-10 max-w-full min-w-0 px-2 text-sm"
       >
         {providers.map((p) => (
           <option key={p.id} value={p.id}>

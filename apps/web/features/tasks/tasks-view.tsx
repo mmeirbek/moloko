@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { StatusBadge, taskBadge } from "@/features/agents/status-badge";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { ErrorState } from "@/features/system/query-state";
 import { agentKeys, createTask, listAgents, listTasks, taskKeys } from "@/lib/api/agents";
 import { useDebounced } from "@/lib/hooks";
 import { useRealtimeStore } from "@/lib/realtime/store";
@@ -47,7 +48,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 card-frame">
+    <form onSubmit={submit} className="surface flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-title">{t("title")}</Label>
         <Input id="task-title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -59,7 +60,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
           rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="bg-background px-3 py-2 text-base md:text-sm card-frame"
+          className="field px-3 py-2 text-base md:text-sm"
         />
       </div>
       <div className="flex flex-col gap-1.5">
@@ -68,7 +69,7 @@ function NewTaskForm({ onDone }: { onDone: () => void }) {
           id="task-agent"
           value={agentId}
           onChange={(e) => setPicked(e.target.value)}
-          className="h-10 bg-background px-2 text-sm card-frame"
+          className="field h-10 px-2 text-sm"
         >
           <option value="">{t("noAgent")}</option>
           {runnable.map((a) => (
@@ -118,7 +119,6 @@ function TaskRow({ task, now }: { task: TaskOut; now: Date }) {
 export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) {
   const t = useTranslations("tasks");
   const tc = useTranslations("common");
-  const toMessage = useErrorMessage();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim());
@@ -172,7 +172,7 @@ export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) 
           aria-label={t("agent")}
           value={agentId}
           onChange={(e) => setAgentId(e.target.value)}
-          className="h-11 shrink-0 bg-background px-2 text-base md:text-sm card-frame"
+          className="field h-11 shrink-0 px-2 text-base md:h-9 md:text-sm"
           data-testid="tasks-agent"
         >
           <option value="">{t("allAgents")}</option>
@@ -191,20 +191,15 @@ export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) 
             placeholder={t("search")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="pl-12"
+            className="h-11 pl-9 md:h-9"
           />
         </div>
       </div>
       {tasks.isError && !tasks.data ? (
-        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
-          <p>{toMessage(tasks.error).message}</p>
-          <Button variant="outline" size="sm" onClick={() => tasks.refetch()}>
-            {tc("retry")}
-          </Button>
-        </div>
+        <ErrorState error={tasks.error} onRetry={() => void tasks.refetch()} />
       ) : (
         <ul
-          className={cn("divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface transition-opacity card-frame", tasks.isPlaceholderData && "opacity-60")}
+          className={cn("surface-list transition-opacity", tasks.isPlaceholderData && "opacity-60")}
           aria-busy={tasks.isFetching}
         >
           {tasks.isPending && (
@@ -219,7 +214,7 @@ export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) 
               <EmptyState
                 title={query || filter !== "all" || agentId ? t("emptyFiltered") : t("empty")}
                 hint={query || filter !== "all" || agentId ? undefined : t("emptyHint")}
-               
+                bare
               />
             </li>
           )}

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 import { HOUR_STEPS, KINDS, WEEKDAYS, localParts, previewText, type Kind } from "./recurrence";
 
-const FIELD = "h-10 bg-background px-2 text-sm card-frame";
+const FIELD = "field h-10 px-2 text-sm";
 
 interface Draft {
   title: string;
@@ -201,7 +201,7 @@ export function ScheduleForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl bg-surface p-4 card-frame" aria-labelledby={`${id}-h`}>
+    <form onSubmit={submit} className="surface flex flex-col gap-4 p-4" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`} className="font-semibold text-lg">
         {schedule ? tf("titleEdit") : tf("titleNew")}
       </h2>
@@ -225,7 +225,7 @@ export function ScheduleForm({
           maxLength={50_000}
           placeholder={tf("descriptionPlaceholder")}
           onChange={(e) => set({ description: e.target.value })}
-          className="bg-background px-3 py-2 text-sm placeholder:text-muted-foreground card-frame"
+          className="field px-3 py-2 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1.5">

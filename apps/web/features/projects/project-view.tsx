@@ -151,7 +151,7 @@ function ProjectView({ project, others }: { project: WorkProjectOut; others: Wor
         </Button>
       </div>
       {merging && (
-        <div className="flex flex-col gap-1 rounded-xl border p-2">
+        <div className="surface-inset flex flex-col gap-1 p-2">
           <p className="px-2 text-xs text-muted-foreground">{t("mergeInto")}</p>
           {others.map((o) => (
             <button
@@ -197,7 +197,7 @@ function Items({ title, testId, children }: { title: string; testId: string; chi
   return (
     <section className="flex flex-col gap-1.5" aria-label={title} data-testid={testId}>
       <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
-      <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame">{children}</ul>
+      <ul className="surface-list">{children}</ul>
     </section>
   );
 }

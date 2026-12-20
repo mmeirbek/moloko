@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ArtifactsPage() {
   const t = await getTranslations("pages.artifacts");
   return (
-    <Page>
+    <Page width="wide">
       <PageHeader title={t("title")} description={t("description")} />
       <ArtifactsView />
     </Page>

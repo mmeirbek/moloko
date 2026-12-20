@@ -87,7 +87,7 @@ export function ArtifactViewer({ id, initialVersion }: { id: string; initialVers
             aria-label={t("versions")}
             value={version}
             onChange={(e) => setPicked(Number(e.target.value))}
-            className="max-w-[45vw] truncate bg-background px-2 py-1 text-base md:text-sm card-frame"
+            className="field max-w-[45vw] truncate px-2 py-1 text-base md:text-sm"
             data-testid="artifact-version"
           >
             {[...versions].reverse().map((v) => (

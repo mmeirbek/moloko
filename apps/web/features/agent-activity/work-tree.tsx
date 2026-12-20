@@ -10,13 +10,14 @@ import { useRealtimeStore } from "@/lib/realtime/store";
 import { taskHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+import { AgentNowRow } from "./agent-now";
 import {
-  agentsAside,
+  agentNow,
   minutesOf,
+  shownAgents,
   summarize,
   unseenFailures,
   workTree,
-  type ActivityAgent,
   type NodeState,
   type Tone,
   type WorkNode,
@@ -127,24 +128,11 @@ function Node({ node, now, onNavigate }: { node: WorkNode; now: number; onNaviga
   );
 }
 
-function AgentLink({ agent, onNavigate }: { agent: ActivityAgent; onNavigate?: () => void }) {
-  return (
-    <Link
-      href="/agents"
-      onClick={onNavigate}
-      className="flex h-8 items-center gap-1.5 rounded-full border bg-background pr-3 pl-1 text-xs hover:bg-accent"
-      data-testid="activity-agent"
-    >
-      <AgentAvatar agentId={agent.id} size={20} />
-      <span className="max-w-32 truncate">{agent.name}</span>
-    </Link>
-  );
-}
-
 /**
- * What the agents are doing now, as a tree: each piece of work with its agent, state, what it
- * does this minute and for how long; the Orchestrator's parts under its task, with whom each
- * waits for. Then failures the owner has not seen, then the free agents. The chip's panel shows it.
+ * What the agents are doing now: first each agent in words (free, at work, waiting for the owner,
+ * stopped by an error — with its task and latest step), then the work as a tree (each task with
+ * its agent, state and how long; the Orchestrator's parts under its task, with whom each waits
+ * for), then failures the owner has not seen. The chip's panel shows it.
  */
 export function WorkTree({
   seenAt,
@@ -158,7 +146,13 @@ export function WorkTree({
   const t = useTranslations("agentActivity");
   const { src, now, summary } = useActivity(seenAt, 30_000);
   const tree = useMemo(() => workTree(src), [src]);
-  const aside = useMemo(() => agentsAside(src, tree), [src, tree]);
+  const agents = useMemo(
+    () => shownAgents(src.agents).sort((a, b) => a.name.localeCompare(b.name)).map((a) => agentNow(src, a)),
+    [src],
+  );
+  // An agent's own task is already in its row; the tree adds only the rest (queued work, parts).
+  const inRows = new Set(agents.map((a) => a.task?.id));
+  const rest = tree.filter((n) => n.children.length > 0 || !inRows.has(n.task.id));
   const failures = useMemo(() => unseenFailures(src.tasks, seenAt, now), [src.tasks, seenAt, now]);
 
   return (
@@ -176,29 +170,29 @@ export function WorkTree({
         </Link>
       )}
 
-      <section aria-labelledby="activity-now" className="flex flex-col gap-1">
-        <h3 id="activity-now" className="px-2 text-xs font-medium text-muted-foreground">
-          {t("nowTitle")}
+      <section aria-labelledby="activity-agents" className="flex flex-col gap-1">
+        <h3 id="activity-agents" className="px-2 text-xs font-medium text-muted-foreground">
+          {t("agentsTitle")}
         </h3>
-        {tree.length === 0 && aside.busy.length === 0 ? (
-          <p className="px-2 text-sm text-muted-foreground" data-testid="activity-quiet">
-            {t("quiet")}
-          </p>
-        ) : (
+        <ul className="flex flex-col">
+          {agents.map((a) => (
+            <AgentNowRow key={a.agent.id} now={a} onNavigate={onNavigate} />
+          ))}
+        </ul>
+      </section>
+
+      {rest.length > 0 && (
+        <section aria-labelledby="activity-now" className="flex flex-col gap-1">
+          <h3 id="activity-now" className="px-2 text-xs font-medium text-muted-foreground">
+            {t("tasksTitle")}
+          </h3>
           <ul className="flex flex-col">
-            {tree.map((node) => (
+            {rest.map((node) => (
               <Node key={node.task.id} node={node} now={now} onNavigate={onNavigate} />
             ))}
-            {aside.busy.map((agent) => (
-              <li key={agent.id} className="flex items-center gap-2 px-2 py-1.5 text-sm">
-                <span className={cn("size-2 rounded-full", DOT.running)} aria-hidden />
-                <span className="truncate">{agent.name}</span>
-                <span className="text-xs text-muted-foreground">{t("state.running")}</span>
-              </li>
-            ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       {failures.length > 0 && (
         <section aria-labelledby="activity-failed" className="flex flex-col gap-1">
@@ -223,19 +217,6 @@ export function WorkTree({
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {aside.free.length > 0 && (
-        <section aria-labelledby="activity-free" className="flex flex-col gap-1.5">
-          <h3 id="activity-free" className="px-2 text-xs font-medium text-muted-foreground">
-            {t("free")}
-          </h3>
-          <div className="flex flex-wrap gap-1.5 px-2">
-            {aside.free.map((agent) => (
-              <AgentLink key={agent.id} agent={agent} onNavigate={onNavigate} />
-            ))}
-          </div>
         </section>
       )}
     </div>

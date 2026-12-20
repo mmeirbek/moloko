@@ -2,15 +2,17 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ChevronRight, Folder, Plus, Sparkles } from "@/components/icons";
+import { Folder, Plus, Sparkles } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { ListRow } from "@/components/ui/list-row";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { ErrorState } from "@/features/system/query-state";
 import { createProject, listProjects, projectKeys } from "@/lib/api/projects";
 
 import { useRefreshProjects } from "./use-refresh";
@@ -21,43 +23,38 @@ import { useRefreshProjects } from "./use-refresh";
  */
 export function ProjectsList() {
   const t = useTranslations("projects");
-  const tc = useTranslations("common");
-  const toMessage = useErrorMessage();
   const projects = useQuery({ queryKey: projectKeys.all, queryFn: ({ signal }) => listProjects(signal) });
   return (
     <div className="flex flex-col gap-3" data-testid="projects-page">
-      <NewProject />
+      {projects.data?.length !== 0 && <NewProject />}
       {projects.isPending && <SkeletonRows rows={4} />}
       {projects.error && (
-        <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-          <p>{toMessage(projects.error).message}</p>
-          <Button variant="outline" size="sm" onClick={() => projects.refetch()}>
-            {tc("retry")}
-          </Button>
-        </div>
+        <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
       )}
-      {projects.data?.length === 0 && <p className="py-4 text-sm text-muted-foreground">{t("empty")}</p>}
+      {projects.data?.length === 0 && <EmptyState title={t("empty")} hint={t("emptyHint")} action={<NewProject />} />}
       {projects.data && projects.data.length > 0 && (
-        <ul className="divide-y divide-(--glass-line) overflow-hidden rounded-2xl bg-surface card-frame" data-testid="projects-list">
+        <ul className="surface-list" data-testid="projects-list">
           {projects.data.map((p) => (
-            <li key={p.id}>
-              <Link href={`/projects/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent pointer-coarse:min-h-14" data-testid="project-row">
-                <Folder className="size-4 shrink-0 text-muted-foreground" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{p.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {t("count", { chats: p.chats ?? 0, tasks: p.tasks ?? 0 })}
-                    {p.description && ` · ${p.description}`}
-                  </span>
+            <ListRow
+              key={p.id}
+              href={`/projects/${p.id}`}
+              icon={<Folder className="size-4 shrink-0 text-muted-foreground" />}
+              title={p.name}
+              hint={
+                <span className="block truncate text-xs">
+                  {t("count", { chats: p.chats ?? 0, tasks: p.tasks ?? 0 })}
+                  {p.description && ` · ${p.description}`}
                 </span>
-                {p.created_by === "moloko" && (
+              }
+              trailing={
+                p.created_by === "moloko" && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-xs text-muted-foreground">
                     <Sparkles className="size-3" /> {t("byMoloko")}
                   </span>
-                )}
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-              </Link>
-            </li>
+                )
+              }
+              testId="project-row"
+            />
           ))}
         </ul>
       )}

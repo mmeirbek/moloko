@@ -27,7 +27,7 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
   const toMessage = useErrorMessage();
   const { message, errorId } = toMessage(error);
   return (
-    <div role="alert" className={cn("flex flex-col items-start gap-2 rounded-xl border p-4 text-sm", className)}>
+    <div role="alert" className={cn("surface flex flex-col items-start gap-2 p-4 text-sm", className)}>
       <p>{message}</p>
       {errorId && <p className="font-mono text-xs text-muted-foreground">{t("errorId", { id: errorId })}</p>}
       {onRetry && (

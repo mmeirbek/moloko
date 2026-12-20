@@ -69,7 +69,7 @@ export function ApprovalCard({ approval, compact = false }: { approval: Approval
 
   return (
     <article
-      className={cn("flex flex-col gap-3 rounded-2xl bg-surface p-4 card-frame", pending && "[--frame-color:var(--color-amber-400)]")}
+      className={cn("surface flex flex-col gap-3 p-4", pending && "[--frame-color:var(--color-amber-400)]")}
       data-approval-id={approval.id}
       tabIndex={-1}
       aria-label={t("label", { action: summary })}

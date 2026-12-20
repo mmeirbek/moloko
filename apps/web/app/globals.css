@@ -34,26 +34,29 @@
   --border: #e3e3e8;
   --input: #d6d6dc;
   --ring: #1f62c4; /* focus ring ≥3:1 on every light surface */
-  /* The thin frame of boxes (card-frame). */
-  --frame: rgb(60 60 67 / 0.1);
+  /*
+   * The glass system: three levels, each with one job (the utilities below use them).
+   *   pane   — glass that floats over moving content (bars, the chip, sheets, menus): --glass, --glass-strong
+   *   surface — content boxes over the colour field (cards, lists): --surface, nearly opaque, no blur;
+   *             a box inside one is `surface-inset` (a faint --muted tint, no lift)
+   *   field  — what the owner types into or picks (inputs, selects): --card, opaque
+   * One hairline (--hairline) draws every frame and divider; one soft lift (--shade) under boxes.
+   */
+  --hairline: rgb(60 60 67 / 0.11);
   --shade: rgb(20 20 30 / 0.06);
-  /* Glass (the glass-* utilities): the pane's tint, its light edge and its soft lift. */
-  /* Derived from --card. */
   --glass: color-mix(in srgb, var(--card) 66%, transparent);
   --glass-strong: color-mix(in srgb, var(--card) 86%, transparent);
   --glass-edge: rgb(255 255 255 / 0.75);
-  --glass-line: rgb(60 60 67 / 0.1);
   --glass-shadow: 0 10px 30px -12px rgb(20 20 40 / 0.18), 0 1px 3px rgb(20 20 40 / 0.06);
-  /* Content cards: nearly opaque, a hint of the colour field shows through. */
   --surface: color-mix(in srgb, var(--card) 82%, transparent);
+  --blur-glass: 24px;
+  --blur-glass-strong: 32px;
   /* The still colour field behind everything. */
   --ambient-a: rgb(95 150 255 / 0.2);
   --ambient-b: rgb(255 196 140 / 0.2);
   --ambient-c: rgb(190 150 255 / 0.16);
   /* Desktop sidebar width; the owner drags it (sidebar-prefs.ts sets it on <html>). */
   --sidebar-width: 256px;
-  /* Room around a framed box inside a scroller (the frame is drawn outside the box). */
-  --px: 1px;
   /* Code blocks: dark in both themes. */
   --code-bg: #1d1d1f;
   --code-fg: #e8e6e1;
@@ -79,10 +82,9 @@
   --input: #3a3a3e;
   --ring: #74aefc;
   --chart-bar: #5f9cf3;
-  --frame: rgb(235 235 245 / 0.09);
+  --hairline: rgb(235 235 245 / 0.1);
   --shade: rgb(0 0 0 / 0.3);
   --glass-edge: rgb(255 255 255 / 0.09);
-  --glass-line: rgb(235 235 245 / 0.1);
   --glass-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.3);
   --ambient-a: rgb(70 120 255 / 0.2);
   --ambient-b: rgb(242 200 140 / 0.09);
@@ -90,6 +92,14 @@
   /* A step lighter than the cards: the page is nearly black, a darker block vanished into it. */
   --code-bg: #28282c;
   --code-fg: #e8e6e1;
+}
+
+/* A phone's GPU pays for every pixel of blur radius: less there, the pane still reads as glass. */
+@media (max-width: 767px) {
+  :root {
+    --blur-glass: 16px;
+    --blur-glass-strong: 20px;
+  }
 }
 
 @theme inline {
@@ -112,6 +122,8 @@
   --color-ring: var(--ring);
   /* Content cards over the colour field (Card, the settings lists). */
   --color-surface: var(--surface);
+  /* Every frame and divider: border-hairline, divide-hairline, ring-hairline. */
+  --color-hairline: var(--hairline);
   /* Rounder than Tailwind's defaults, like iOS: fields and buttons ~12 px, cards ~20 px, sheets 28 px. */
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
@@ -127,28 +139,54 @@
 }
 
 /*
- * Boxes (cards, fields, buttons, dialogs): a hairline frame and soft corners. Drawn as a ring
+ * The frame of every box (cards, fields, buttons): a hairline and a soft lift. Drawn as a ring
  * outside the box (it lives in Tailwind's --tw-shadow, so focus rings stack with it and nothing
  * moves); --frame-color recolours it (focus, selection, status).
  */
 @utility card-frame {
   border-radius: var(--radius-xl);
-  --tw-shadow: 0 0 0 1px var(--frame-color, var(--frame)), 0 1px 2px 0 var(--shade), 0 8px 24px -16px var(--shade);
+  --tw-shadow: 0 0 0 1px var(--frame-color, var(--hairline)), 0 1px 2px 0 var(--shade), 0 8px 24px -16px var(--shade);
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
+/* A content box (a card, a section, a list of rows): nearly opaque over the colour field, no blur. */
+@utility surface {
+  @apply card-frame rounded-2xl bg-surface text-card-foreground;
+}
+/* A list of rows in one box, a hairline between them (settings, projects, tasks, search). */
+@utility surface-list {
+  @apply surface flex flex-col divide-y divide-hairline overflow-hidden;
+}
+/*
+ * A box inside a surface (a persona, a profile note, a server inside the MCP card): one level
+ * deeper, so flatter — a faint tint and the hairline, no lift. A card in a card reads as clutter.
+ */
+@utility surface-inset {
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in srgb, var(--muted) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+@utility inset-list {
+  @apply surface-inset flex flex-col divide-y divide-hairline overflow-hidden;
+}
+/* Something to type into or pick from (selects, text areas; Input uses it too). */
+@utility field {
+  @apply card-frame rounded-lg bg-card text-card-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50;
+}
 /*
  * Glass, like iOS: a translucent pane that blurs what scrolls under it, with a light top edge and a
  * soft lift. Only for things that float over content (bars, the chip, sheets, menus): every
- * blurred layer costs a phone GPU time, so content cards use bg-surface instead. With "reduce
- * transparency" asked by the system, or without backdrop-filter, the pane is solid.
+ * blurred layer costs a phone GPU time, so content boxes use `surface`, and a phone gets a smaller
+ * blur radius. With "reduce transparency" asked by the system, or without backdrop-filter, the
+ * pane is solid. `glass-strong` is thicker, for sheets and menus that text sits right on;
+ * `glass-pane` has no blur at all (the desktop sidebar: only the still colour field is under it).
  */
 @utility glass {
   background-color: var(--glass);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(180%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--hairline), var(--glass-shadow);
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--card);
     -webkit-backdrop-filter: none;
@@ -158,12 +196,11 @@
     background-color: var(--card);
   }
 }
-/* Thicker glass for sheets and menus: text sits right on it. */
 @utility glass-strong {
   background-color: var(--glass-strong);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  backdrop-filter: blur(32px) saturate(180%);
-  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--blur-glass-strong)) saturate(180%);
+  backdrop-filter: blur(var(--blur-glass-strong)) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--hairline), var(--glass-shadow);
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--card);
     -webkit-backdrop-filter: none;
@@ -173,10 +210,9 @@
     background-color: var(--card);
   }
 }
-/* A pane over the still colour field only (the desktop sidebar): no blur needed, nothing moves under it. */
 @utility glass-pane {
   background-color: var(--glass);
-  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+  box-shadow: inset 0 1px 0 0 var(--glass-edge), 0 0 0 1px var(--hairline), var(--glass-shadow);
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--card);
   }

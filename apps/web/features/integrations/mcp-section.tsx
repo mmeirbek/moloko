@@ -51,7 +51,7 @@ function AddServer({ onDone }: { onDone: () => void }) {
   const valid = name.trim() && /^https?:\/\//.test(url.trim());
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border p-4"
+      className="surface-inset flex flex-col gap-3 p-4"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         if (valid) add.mutate();
@@ -192,7 +192,7 @@ function ServerCard({ server }: { server: McpServerOut }) {
   const remove = useMutation({ mutationFn: () => deleteMcpServer(server.id), onSuccess: invalidate });
   const error = refresh.error ?? toggle.error ?? remove.error;
   return (
-    <li className="flex flex-col gap-2 rounded-xl border p-4" data-mcp-server={server.slug}>
+    <li className="surface-inset flex flex-col gap-2 p-4" data-mcp-server={server.slug}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">{server.name}</p>

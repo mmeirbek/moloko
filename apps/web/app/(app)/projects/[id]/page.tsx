@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OneProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <Page className="max-w-2xl">
+    <Page>
       <ProjectPage key={id} id={id} />
     </Page>
   );

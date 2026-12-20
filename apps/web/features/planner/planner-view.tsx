@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 
 import { Bot, CalendarDays, ChevronLeft, ChevronRight, ListChecks, Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { SchedulesView } from "@/features/schedules/schedules-view";
@@ -276,10 +276,7 @@ function DayPanel({
         </div>
         <QuickAdd day={selected} blocks={day.blocks} fromMin={fromMin} onAdded={refresh} />
         {day.blocks.length === 0 && day.agent_runs.length === 0 ? (
-          <Card className="flex flex-col gap-3 p-4">
-            <p className="text-sm font-medium">{t("emptyDay")}</p>
-            <p className="text-xs text-muted-foreground">{t("emptyDayHint")}</p>
-          </Card>
+          <EmptyState title={t("emptyDay")} hint={t("emptyDayHint")} />
         ) : (
           <Timeline
             blocks={day.blocks}

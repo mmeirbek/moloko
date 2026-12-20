@@ -167,7 +167,7 @@ function Form({ data }: { data: OutreachOut }) {
             id={`${uid}-interval`}
             value={s.interval_minutes}
             onChange={(e) => set("interval_minutes", Number(e.target.value))}
-            className="h-10 w-full min-w-0 bg-background px-2 card-frame"
+            className="field h-10 w-full min-w-0 px-2"
           >
             {[30, 60, 120, 240, 480].map((m) => (
               <option key={m} value={m}>

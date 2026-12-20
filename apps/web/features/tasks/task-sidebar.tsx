@@ -36,7 +36,7 @@ function Section({ title, children, testId }: { title: string; children: ReactNo
 }
 
 function PartStatus({ status }: { status: string }) {
-  if (ACTIVE.has(status)) return <Loader2 className="size-3.5 shrink-0 animate-spin text-sky" aria-hidden />;
+  if (ACTIVE.has(status)) return <Loader2 className="size-3.5 shrink-0 text-sky" aria-hidden />;
   if (status === "completed") return <Check className="size-3.5 shrink-0 text-grass" aria-hidden />;
   if (status === "failed" || status === "cancelled") return <X className="size-3.5 shrink-0 text-destructive" aria-hidden />;
   return <span className="size-3.5 shrink-0 border" aria-hidden />;
@@ -173,7 +173,7 @@ export function TaskPanel({
   const tokens = spend.tokens || Number(run?.usage?.input_tokens ?? 0) + Number(run?.usage?.output_tokens ?? 0);
 
   return (
-    <div className={cn("flex flex-col rounded-2xl bg-surface text-sm card-frame", className)} data-testid="task-sidebar">
+    <div className={cn("surface flex flex-col text-sm", className)} data-testid="task-sidebar">
       {approvals.length > 0 && (
         <Section title={t("waiting", { count: approvals.length })} testId="task-panel-approvals">
           {/* The cards with their buttons are in the conversation, where the agent asks. */}

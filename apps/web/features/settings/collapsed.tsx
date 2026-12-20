@@ -9,7 +9,7 @@ import { ChevronRight } from "@/components/icons";
 export function Collapsed({ title, hint, testId, children }: { title: string; hint?: string; testId?: string; children: ReactNode }) {
   return (
     <details className="group" data-testid={testId}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-2xl bg-surface px-4 py-3 card-frame [&::-webkit-details-marker]:hidden">
+      <summary className="surface flex min-h-11 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-medium">{title}</span>

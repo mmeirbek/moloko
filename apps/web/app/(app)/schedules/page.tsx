@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SchedulesPage() {
   const t = await getTranslations("pages.schedules");
   return (
-    <Page className="max-w-2xl">
+    <Page>
       <PageHeader title={t("title")} description={t("description")} />
       <PlannerView />
     </Page>

@@ -86,7 +86,7 @@ export function MemoryUsedPanel({
         </button>
       )}
       {open && (
-        <div className="flex w-full flex-col gap-2 bg-surface p-2 card-frame" data-testid="memory-used-list">
+        <div className="surface flex w-full flex-col gap-2 p-2" data-testid="memory-used-list">
           {items.isPending && items.fetchStatus !== "idle" && <p className="px-1">{t("loading")}</p>}
           {items.error && <ErrorText error={items.error} />}
           {items.data && items.data.facts && items.data.facts.length > 0 && (
@@ -167,7 +167,7 @@ function ProfileBlocks({ keys }: { keys: string[] }) {
         {keys.map((key) => {
           const label = `${key}.title` as Parameters<typeof tp>[0];
           return (
-            <Link key={key} href="/memory#profile" className="bg-background px-1.5 py-0.5 hover:underline card-frame">
+            <Link key={key} href="/memory#profile" className="field px-1.5 py-0.5 hover:underline">
               {tp.has(label) ? tp(label) : key}
             </Link>
           );
@@ -210,7 +210,7 @@ function OpLine({ op, running }: { op: MemoryOpOut; running: boolean }) {
   const label = opLabel(op, running);
   const Icon = OP_ICONS[label];
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 bg-surface px-2 py-1 card-frame">
+    <span className="surface inline-flex max-w-full items-center gap-1.5 px-2 py-1">
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{label === "searching" ? t("searching") : t(label, { title: op.title })}</span>
     </span>
@@ -259,7 +259,7 @@ function ChangeChip({ op, onDone }: { op: MemoryOpOut; onDone: () => void }) {
   const undone = op.undone || undo.isSuccess;
   return (
     <li className="flex max-w-full flex-col gap-1" data-op={op.op} data-undone={undone || undefined}>
-      <span className="inline-flex max-w-full items-center gap-1.5 bg-surface px-2 py-1 card-frame">
+      <span className="surface inline-flex max-w-full items-center gap-1.5 px-2 py-1">
         <Icon className="size-3.5 shrink-0" aria-hidden />
         <span className={cn("min-w-0 truncate", undone && "line-through")}>{t(label, { title: op.title })}</span>
         {op.undo && !undone && (

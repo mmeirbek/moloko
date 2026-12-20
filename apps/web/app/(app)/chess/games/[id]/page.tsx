@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ChessGamePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <Page className="max-w-5xl">
+    <Page width="wide">
       <GameReview key={id} gameId={id} />
     </Page>
   );

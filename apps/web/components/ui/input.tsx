@@ -7,7 +7,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "flex h-9 w-full rounded-lg bg-card px-3 text-sm placeholder:text-muted-foreground card-frame focus-visible:outline-none focus-visible:[--frame-color:var(--color-ring)] disabled:cursor-not-allowed disabled:opacity-50",
+        "field flex h-9 w-full px-3 text-sm",
         className,
       )}
       {...props}

@@ -119,7 +119,7 @@ export default async function SettingsSectionPage({ params }: Params) {
   const t = await getTranslations("pages.settings");
   const ti = await getTranslations("pages.settings.integrationRows");
   return (
-    <Page className="max-w-3xl">
+    <Page>
       <Link href="/settings" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky hover:opacity-80">
         <ArrowLeft className="size-4" /> {t("title")}
       </Link>

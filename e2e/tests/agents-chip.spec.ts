@@ -18,15 +18,17 @@ test("agents chip: who works now, what they do, failures until seen", async ({ p
   await expect(chip).toHaveAccessibleName(/работает|работают/);
   await chip.click();
   const panel = page.getByTestId("agents-panel");
-  const node = panel.getByTestId("activity-node").filter({ hasText: title });
-  await expect(node).toContainText(agent.name);
-  await expect(node).toHaveAttribute("data-state", /running|queued/);
+  // Its agent's row says what it works on (or, if an earlier test keeps it busy, the task waits
+  // in the tree under it).
+  const work = () => panel.locator('[data-testid="activity-agent"], [data-testid="activity-node"]').filter({ hasText: title });
+  await expect(work()).toContainText(agent.name);
+  await expect(work()).toContainText(/работает|в очереди/);
 
   // After a reload the panel shows the same (the store comes back from the snapshot).
   await page.reload();
   await chip.click();
-  await expect(panel.getByTestId("activity-node").filter({ hasText: title })).toBeVisible();
-  await panel.getByTestId("activity-node").filter({ hasText: title }).getByRole("link").first().click();
+  await expect(work()).toBeVisible();
+  await panel.getByRole("link", { name: new RegExp(title) }).first().click();
   await page.waitForURL(new RegExp(`/tasks/${started.task.id}$`));
   await expect(panel).toBeHidden();
   await expect.poll(async () => (await api<{ task: Task }>(request, "GET", `/tasks/${started.task.id}`)).task.status, { timeout: 60_000 }).toBe("completed");

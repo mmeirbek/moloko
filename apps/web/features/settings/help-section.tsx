@@ -25,7 +25,7 @@ import {
 import { profileKeys } from "@/lib/api/profile";
 import { cn } from "@/lib/utils";
 
-const selectClass = "h-9 bg-background px-2 text-sm card-frame";
+const selectClass = "field h-9 px-2 text-sm";
 
 function useScopeLabel() {
   const t = useTranslations("helpPrefs");
@@ -248,7 +248,7 @@ export function HelpSection() {
             {proposed.length > 0 && (
               <section className="flex flex-col gap-2" aria-label={t("proposedTitle")}>
                 <h3 className="text-sm font-medium">{t("proposedTitle")}</h3>
-                <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface card-frame empty:hidden">
+                <ul className="inset-list empty:hidden">
                   {proposed.map((p) => (
                     <RuleRow key={`${p.id}:${p.updated_at}`} pref={p} scopes={prefs.data.scopes} max={prefs.data.max_chars} />
                   ))}
@@ -260,7 +260,7 @@ export function HelpSection() {
               {rules.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("empty")}</p>
               ) : (
-                <ul className="flex flex-col divide-y divide-(--glass-line) overflow-hidden rounded-xl bg-surface card-frame empty:hidden">
+                <ul className="inset-list empty:hidden">
                   {rules.map((p) => (
                     <RuleRow key={`${p.id}:${p.updated_at}`} pref={p} scopes={prefs.data.scopes} max={prefs.data.max_chars} />
                   ))}

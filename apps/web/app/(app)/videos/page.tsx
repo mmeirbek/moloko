@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VideosPage() {
   const t = await getTranslations("pages.videos");
   return (
-    <Page>
+    <Page width="wide">
       <PageHeader title={t("title")} description={t("description")} />
       <VideosView />
     </Page>
