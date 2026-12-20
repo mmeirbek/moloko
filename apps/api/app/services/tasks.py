@@ -24,7 +24,6 @@ from app.agents.state import (
     ACTIVE_TASK,
     TERMINAL_TASK,
     AgentStatus,
-    AgentType,
     InvalidTransition,
     TaskStatus,
     TaskType,
@@ -172,6 +171,16 @@ class TaskService:
 
     # --- create / edit -------------------------------------------------------------------
 
+    async def _agent_now(self, old: Task) -> uuid.UUID | None:
+        """Who does a new attempt of ``old``: its agent, or — for a task of an agent no longer
+        in moloko (the Orchestrator, the owner's own agents) — the one the chat would pick."""
+        agent = await self.db.get(Agent, old.agent_id) if old.agent_id else None
+        if agent is not None and agent.archived_at is None:
+            return agent.id
+        from app.agents.roster import default_agent
+
+        return (await default_agent(self.db, old.user_id)).id
+
     async def _agent_for(self, user_id: uuid.UUID, agent_id: uuid.UUID) -> Agent:
         agent = await self.db.get(Agent, agent_id)
         if agent is None or agent.user_id != user_id:
@@ -260,7 +269,7 @@ class TaskService:
         enqueue: bool = True,
     ) -> tuple[Task, AgentRun | None]:
         """created → queued: reserve the agent, create the run, enqueue the job. A busy agent
-        (an Orchestrator with all its plans under way) does not refuse the task: it waits in
+        does not refuse the task: it waits in
         line and starts by itself when the agent is free (app/agents/waiting.py) — then the
         run is None."""
         from app.agents.waiting import put_in_line
@@ -368,7 +377,7 @@ class TaskService:
             status=TaskStatus.CREATED.value,
             priority=old.priority,
             deadline=old.deadline,
-            agent_id=old.agent_id,
+            agent_id=await self._agent_now(old),
             attempt=old.attempt + 1,
             retry_of_id=old.id,
             created_by="user",
@@ -383,6 +392,7 @@ class TaskService:
                     "workspace_task_id",
                     "continuation",
                     "continue_plan",
+                    "root_run",
                     "in_line_since",
                     "chat_message_id",
                 )
@@ -417,9 +427,9 @@ class TaskService:
         conversation with the model, tool results included) instead of from scratch. Failed or
         cancelled: steps already done are not repeated and the agent is told why it stopped.
         Completed: the owner replied to the result in the task's chat (``instruction`` is
-        required) and the agent goes on from its answer. An agent without a saved
-        conversation (the Orchestrator) gets the chat so far in its task text instead; a failed or
-        cancelled plan keeps its saved plan and finished parts (``continue_plan``)."""
+        required) and the agent goes on from its answer. A run without a saved conversation
+        (an old Orchestrator plan) or of an agent no longer in moloko starts fresh with the
+        chat so far in its task text."""
         old = await self.get(user_id, task_id)
         status = TaskStatus(old.status)
         if status not in (TaskStatus.FAILED, TaskStatus.CANCELLED, TaskStatus.COMPLETED):
@@ -450,14 +460,7 @@ class TaskService:
         if pictures:  # a fresh run sees every picture of the task's chat in its first turn
             extra["pictures"] = [*extra.get("pictures", []), *pictures]
             extra["files"] = list(dict.fromkeys([*extra.get("files", []), *pictures]))
-        if (
-            old_run is not None
-            and status != TaskStatus.COMPLETED
-            and await _has_parts(self.db, old)
-        ):
-            # a plan: the same plan goes on, only the parts that did not finish run again
-            extra["continue_plan"] = str(old_run.id)
-        elif old_run is not None and saved and old.agent_id is not None:
+        if old_run is not None and saved and old.agent_id == task.agent_id:
             # it goes on from the old run's conversation (set when the run is created, also
             # after waiting in line for its agent); otherwise a fresh run that knows the chat
             extra["continuation"] = {
@@ -466,7 +469,7 @@ class TaskService:
                 "pictures": pictures,
             }
         task.extra = extra
-        if "continuation" not in extra and "continue_plan" not in extra:
+        if "continuation" not in extra:
             if task.agent_id is not None:
                 task, _ = await self.start(user_id, task.id)
             else:
@@ -504,8 +507,7 @@ class TaskService:
     ) -> Task:
         """The owner writes to the task at any time before it finishes. The note waits and the
         agent reads it before its next step (also after a pause or an approval); a task still
-        waiting in line gets it when it starts. An Orchestrator's task passes it on to the
-        parts at work and reads it itself when it plans and when it merges."""
+        waiting in line gets it when it starts."""
         task = await lock_task(self.db, task_id)
         if task.user_id != user_id:
             raise NotFound("Task not found.")
@@ -517,17 +519,6 @@ class TaskService:
         if checked := await self._pictures(task, pictures or []):
             note["pictures"] = checked  # the parts share the folder: the same paths
         await deliver_note(self.db, task, note)
-        agent = await self.db.get(Agent, task.agent_id) if task.agent_id else None
-        if agent is not None and agent.agent_type == AgentType.ORCHESTRATOR.value:
-            parts = (
-                await self.db.execute(
-                    select(Task)
-                    .where(Task.parent_task_id == task.id, Task.status.in_(_UNFINISHED))
-                    .order_by(Task.created_at)
-                )
-            ).scalars()
-            for part in parts:
-                await deliver_note(self.db, await lock_task(self.db, part.id), note)
         await bus.emit(
             self.db,
             user_id=user_id,
@@ -539,9 +530,6 @@ class TaskService:
         )
         await bus.commit(self.db)
         return task
-
-
-_UNFINISHED = tuple(s.value for s in ACTIVE_TASK)
 
 
 async def deliver_note(db: AsyncSession, task: Task, note: dict[str, Any]) -> None:
@@ -559,16 +547,10 @@ async def deliver_note(db: AsyncSession, task: Task, note: dict[str, Any]) -> No
 
 
 async def after_cancel(db: AsyncSession, queue: TaskEnqueuer | None, user_id: uuid.UUID) -> None:
-    """Questions between agents (agent_ask): a cancelled question answers its asker with an
-    error, a cancelled asker frees the agents it asked; plans whose parts ended or whose agents
-    are free move on; the freed agent takes the next task waiting in line for it — now, not
-    at the next sweep."""
+    """The freed agent takes the next task waiting in line for it — now, not at the next
+    sweep."""
     from app.agents import waiting
-    from app.agents.team_sweep import after_change  # team_sweep → tasks at import time
-    from app.orchestrator import scheduler  # scheduler → tasks at import time
 
-    await after_change(db, queue, user_id)
-    await scheduler.after_change(db, queue, user_id)
     await waiting.after_change(db, queue, user_id)
 
 
@@ -590,7 +572,7 @@ async def prepare_start(
         raise AgentArchived()
     if not await has_room(db, agent, task):
         raise AgentBusy()
-    if agent.agent_type != AgentType.SUBAGENT.value and AgentStatus(agent.status) in (
+    if AgentStatus(agent.status) in (
         AgentStatus.FAILED,
         AgentStatus.COMPLETED,
     ):
@@ -610,20 +592,9 @@ async def prepare_start(
     await _continue_from(db, task, run)
     _take_pending_notes(task, run)
     task.run_id = run.id
-    orchestrator = agent.agent_type == AgentType.ORCHESTRATOR.value
-    await reserve_agent(db, agent, task, run_id=run.id if orchestrator else None)
+    await reserve_agent(db, agent, task)
     await set_task_status(db, task, TaskStatus.QUEUED, reason="started", run=run)
     return run
-
-
-async def _has_parts(db: AsyncSession, task: Task) -> bool:
-    """The task is a plan that gave out parts (an Orchestrator's delegated plan)."""
-    row = await db.execute(
-        select(Task.id)
-        .where(Task.parent_task_id == task.id, Task.task_type == TaskType.SUBTASK.value)
-        .limit(1)
-    )
-    return row.first() is not None
 
 
 def _take_pending_notes(task: Task, run: AgentRun) -> None:
@@ -647,10 +618,6 @@ async def _continue_from(db: AsyncSession, task: Task, run: AgentRun) -> None:
         note_pictures,
     )
 
-    if (task.extra or {}).get("continue_plan"):  # a plan goes on (orchestrator/runtime.py)
-        run.phase = "continue_plan"
-        run.state = {**(run.state or {}), "continue_plan": task.extra["continue_plan"]}
-        return
     plan = (task.extra or {}).get("continuation")
     if not isinstance(plan, dict) or not plan.get("run"):
         return
@@ -675,3 +642,28 @@ async def _continue_from(db: AsyncSession, task: Task, run: AgentRun) -> None:
         ),
         "continued_from_run": str(old_run.id),
     }
+
+
+async def run_tree(
+    db: AsyncSession, user_id: uuid.UUID, run_id: uuid.UUID
+) -> tuple[AgentRun, Task, list[Agent], list[Task]]:
+    """A run, its task, and — for an Orchestrator's plan from before 2026-12-20 — its parts
+    and the agents that did them."""
+    run = await db.get(AgentRun, run_id)
+    task = await db.get(Task, run.task_id) if run is not None else None
+    if run is None or task is None or run.user_id != user_id:
+        raise NotFound("Run not found.")
+    parts = list(
+        (
+            await db.execute(
+                select(Task)
+                .where(Task.extra["root_run"].astext == str(run.id), Task.id != task.id)
+                .order_by(Task.created_at, Task.id)
+            )
+        ).scalars()
+    )
+    ids = {t.agent_id for t in parts if t.agent_id}
+    agents = (
+        list((await db.execute(select(Agent).where(Agent.id.in_(ids)))).scalars()) if ids else []
+    )
+    return run, task, agents, parts

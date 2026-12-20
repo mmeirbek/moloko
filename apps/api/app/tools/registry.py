@@ -28,7 +28,6 @@ from app.tools.builtin.memory import MEMORY_TOOLS
 from app.tools.builtin.pictures import PICTURE_TOOLS
 from app.tools.builtin.plan import PLAN_TOOLS
 from app.tools.builtin.search import SEARCH_TOOLS
-from app.tools.builtin.team import TEAM_TOOLS
 from app.tools.builtin.terminal import TERMINAL_TOOLS
 from app.tools.builtin.video import VIDEO_TOOLS
 from app.tools.builtin.web import WEB_TOOLS
@@ -54,7 +53,6 @@ BUILTIN: dict[str, BaseTool] = {
         *SEARCH_TOOLS,
         *WORK_TOOLS,
         *PLAN_TOOLS,
-        *TEAM_TOOLS,
         *VIDEO_TOOLS,
         *CHESS_TOOLS,
         *ARTIFACT_TOOLS,

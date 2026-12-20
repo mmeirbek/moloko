@@ -25,7 +25,7 @@ FENCE_TAGS = frozenset(
         *("new_messages", "previous_answer", "session"),
         # files, tools, the web
         *("attachment", "tool_output", "result", "page", "task"),
-        # agents writing to agents (agents/team.py, orchestrator/scheduler.py)
+        # agents writing to agents (records from before 2026-12-20)
         *("agent_answer", "input", "request", "context"),
         # proactive messages (outreach/engine.py)
         *("waiting", "recent_from_moloko"),

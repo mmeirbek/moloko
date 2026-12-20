@@ -87,8 +87,9 @@ Useful options (add them after `bash -s --`):
 | 4. Pick a role | Next to the model picker in a chat | Friend, mentor or code reviewer. |
 | 5. Check your profile | Settings → Память и профиль → *Your profile* | Five short notes about you; fix anything wrong, lock what must not change. |
 | 6. Optional | Settings → Notifications | Let moloko write first, connect Telegram. |
-| 7. Optional | Integrations → IDE | Connect Claude Code or another coding agent. |
-| 8. Optional | `.env`: `COMPOSE_PROFILES=embed`, `EMBED_URL=http://embed:8300` | Free search by meaning on the server (bge-m3, ~2.5 GB RAM), no API key: [deployment.md §8h](deployment.md#8h-поиск-по-смыслу-на-сервере-bge-m3-по-желанию). |
+| 7. For agents | Settings → AI models → *Claude Code* / *Codex* | moloko's two agents, Claude Code and Codex, work on your Claude or ChatGPT subscription; sign in to one or both ([deployment.md](deployment.md), sections 8c and 8d). |
+| 8. Optional | Integrations → IDE | Connect Claude Code or another coding agent. |
+| 9. Optional | `.env`: `COMPOSE_PROFILES=embed`, `EMBED_URL=http://embed:8300` | Free search by meaning on the server (bge-m3, ~2.5 GB RAM), no API key: [deployment.md §8h](deployment.md#8h-поиск-по-смыслу-на-сервере-bge-m3-по-желанию). |
 
 All features, one by one: [features.md](features.md).
 

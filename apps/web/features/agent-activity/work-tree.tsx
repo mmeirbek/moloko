@@ -130,7 +130,7 @@ function Node({ node, now, onNavigate }: { node: WorkNode; now: number; onNaviga
 function AgentLink({ agent, onNavigate }: { agent: ActivityAgent; onNavigate?: () => void }) {
   return (
     <Link
-      href={`/agents/${agent.id}`}
+      href="/agents"
       onClick={onNavigate}
       className="flex h-8 items-center gap-1.5 rounded-full border bg-background pr-3 pl-1 text-xs hover:bg-accent"
       data-testid="activity-agent"

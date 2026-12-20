@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.models import Agent, AgentEvent, AgentRun, Task, User
 from app.providers import mock_provider
@@ -358,6 +358,49 @@ async def test_recovery_resumes_safe_runs_and_parks_unknown_outcomes(
     # The safe one completes after the "restart".
     await executor_for(app).execute(uuid.UUID(safe["task"]["id"]))
     assert (await row(app, Task, safe["task"]["id"])).status == "completed"
+
+
+async def test_unfinished_work_of_a_removed_agent_is_cancelled_honestly(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    """The 2026-12-20 migration archived every own agent: what they had not finished is
+    cancelled through the engine (at the worker's restart, or when a job still arrives)."""
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        a, b = await create_agent(client, name="A"), await create_agent(client, name="B")
+        first = (await run_agent(client, a["id"], "Left over")).json()["task"]["id"]
+        second = (await run_agent(client, b["id"], "Still queued")).json()["task"]["id"]
+    async with app.state.db.sessionmaker() as db:
+        await db.execute(update(Agent).values(archived_at=func.now()))
+        await db.commit()
+    stats = await recover(app.state.db.sessionmaker, RecordingQueue())
+    assert stats["removed_agent_tasks"] == 2
+    for task_id in (first, second):
+        task = await row(app, Task, task_id)
+        assert (task.status, task.status_reason) == ("cancelled", "agent_removed")
+    async with app.state.db.sessionmaker() as db:
+        cancelled = (
+            await db.execute(select(AgentEvent.task_id).where(AgentEvent.type == "task.cancelled"))
+        ).scalars()
+        assert {str(t) for t in cancelled} == {first, second}  # each with its event
+    # A job that still arrives runs nothing.
+    await executor_for(app).execute(uuid.UUID(first))
+    assert (await row(app, Task, first)).status == "cancelled"
+
+
+async def test_a_job_for_a_removed_agent_cancels_its_task(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+        agent = await create_agent(client)
+        task_id = (await run_agent(client, agent["id"], "Queued")).json()["task"]["id"]
+    async with app.state.db.sessionmaker() as db:
+        await db.execute(update(Agent).values(archived_at=func.now()))
+        await db.commit()
+    await executor_for(app).execute(uuid.UUID(task_id))
+    task = await row(app, Task, task_id)
+    assert (task.status, task.status_reason) == ("cancelled", "agent_removed")
 
 
 async def test_sweeper_requeues_stale_queued_tasks(

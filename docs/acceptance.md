@@ -19,17 +19,16 @@ server/devices; the steps are in `docs/deployment.md`. Status as of 2026-11-01.
 ## Agents
 | Item | Status | Evidence |
 |---|---|---|
-| Create/edit agents; assign models; run tasks; statuses; pause/cancel; state restored after restart | ✅ | `e2e/tests/agents.spec.ts`, `recovery.spec.ts`; `tests/test_engine.py`, `test_tasks_agents_api.py` |
+| The two agents (Claude Code, Codex); choose their models; run tasks; statuses; pause/cancel; state restored after restart | ✅ | `e2e/tests/agents.spec.ts`, `recovery.spec.ts`; `tests/test_engine.py`, `test_tasks_agents_api.py` |
 
 ## Subagents
-| Item | Status | Evidence |
-|---|---|---|
-| Orchestrator decomposes; creates subagents; passes context; merges results; respects concurrency/depth limits | ✅ | `e2e/tests/orchestrator.spec.ts`; `tests/test_orchestrator.py` (peak active subagents = limit, depth limit) |
+Removed on 2026-12-20 with the Orchestrator (owner's decision, see `docs/decisions.md`): moloko's
+agents are Claude Code and Codex, one task at a time each.
 
 ## Agents at a glance (replaced the Pixel Office, 2026-12-19)
 | Item | Status | Evidence |
 |---|---|---|
-| Real agents; statuses synced; current task visible; live updates; failures until seen | ✅ | `e2e/tests/agents-chip.spec.ts` (state after reload, the Orchestrator's parts as a tree, a failure until the panel is opened); `apps/web/features/agent-activity/model.test.ts` |
+| Real agents; statuses synced; current task visible; live updates; failures until seen | ✅ | `e2e/tests/agents-chip.spec.ts` (state after reload, a failure until the panel is opened); `apps/web/features/agent-activity/model.test.ts` |
 
 ## Security
 | Item | Status | Evidence |
@@ -48,7 +47,7 @@ server/devices; the steps are in `docs/deployment.md`. Status as of 2026-11-01.
 ## Performance targets
 | Item | Status | Evidence |
 |---|---|---|
-| Main page ≤ 3 s; saved chat ≤ 2 s; realtime ≤ 1 s; no full reloads; ≤ 5 subagents; ≥ 3 devices | ✅ (local network) · 👤 over Tailscale | `e2e/tests/performance.spec.ts`, `docs/performance.md` |
+| Main page ≤ 3 s; saved chat ≤ 2 s; realtime ≤ 1 s; no full reloads; ≥ 3 devices | ✅ (local network) · 👤 over Tailscale | `e2e/tests/performance.spec.ts`, `docs/performance.md` |
 
 ## Backups (spec 21.3)
 | Item | Status | Evidence |
@@ -59,6 +58,5 @@ server/devices; the steps are in `docs/deployment.md`. Status as of 2026-11-01.
 ## After Sprint 8 (owner requests)
 | Item | Status | Evidence |
 |---|---|---|
-| Orchestrator hands plan parts to the owner's own autonomous agents | ✅ | `tests/test_orchestrator.py` (assigned part runs as that agent's task, busy agent waits, unknown name = plan error) |
 | Official GitHub MCP server: read-only default, tools start disabled, token reused | ✅ · 👤 with your token | `tests/test_tools_integrations.py`; `e2e/tests/pwa.spec.ts` (block present) |
 | Web Push with the app closed: encryption (RFC 8291) + VAPID, allow-listed hosts, each event once, stale events skipped, dead subscriptions removed | ✅ · 👤 on your phone (install to Home Screen on iPhone) | `tests/test_push.py` (11 tests: decrypts with the receiver key, VAPID JWT verifies, cursor, 410 cleanup) |

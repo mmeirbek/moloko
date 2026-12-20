@@ -35,11 +35,35 @@ def csrf(client: TestClient) -> str:
 
 
 def create_agent(client: TestClient, name: str) -> dict[str, Any]:
-    resp = client.post(
-        "/api/v1/agents", json={"name": name}, headers={"X-CSRF-Token": csrf(client)}
-    )
-    assert resp.status_code == 201
-    return resp.json()
+    """An agent row and its ``agent.created`` event, written the way the backend writes them
+    (the owner has no API to add agents any more; any event would do)."""
+    import uuid
+
+    from app.agents.engine import agent_payload
+    from app.events import bus
+    from app.models.agent import Agent
+
+    user_id = uuid.UUID(client.get("/api/v1/auth/me").json()["user"]["id"])
+
+    async def make() -> dict[str, Any]:
+        async with client.app.state.db.sessionmaker() as db:  # type: ignore[attr-defined]
+            agent = Agent(user_id=user_id, name=name, agent_type="autonomous", status="idle")
+            db.add(agent)
+            await db.flush()
+            await db.refresh(agent)
+            payload = agent_payload(agent)
+            await bus.emit(
+                db,
+                user_id=user_id,
+                type="agent.created",
+                agent_id=agent.id,
+                payload={"agent": payload},
+            )
+            await bus.commit(db)
+            return payload
+
+    assert client.portal is not None
+    return client.portal.call(make)
 
 
 def test_unauthenticated_socket_is_rejected(owner: Any) -> None:

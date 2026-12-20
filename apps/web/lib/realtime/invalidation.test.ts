@@ -32,7 +32,6 @@ const cached: Record<string, QueryKey> = {
   turns: [...taskKeys.turns("t1"), "running"],
   toolCalls: [...toolingKeys.taskCalls("t1"), "running"],
   runTree: runKeys.tree("r1"),
-  agentMessages: agentKeys.messages("a1", "all"),
   otherDetail: taskKeys.detail("t2"),
   otherEvents: taskKeys.events("t2"),
   list: taskKeys.list("all", ""),
@@ -64,8 +63,8 @@ describe("staleFilter", () => {
     expect(refreshed(event(type, payload))).toEqual(OWN);
   });
 
-  it("an agent's step message also refreshes its correspondence", () => {
-    expect(refreshed(event("agent.message", { text: "hi" }))).toEqual([...OWN, "agentMessages"].sort());
+  it("an agent's step message refreshes only its own task and run", () => {
+    expect(refreshed(event("agent.message", { text: "hi" }))).toEqual(OWN);
   });
 
   it.each([
@@ -73,7 +72,6 @@ describe("staleFilter", () => {
     ["task.completed", { old_status: "running", new_status: "completed" }],
     ["task.updated", { old_status: "queued", new_status: "running" }],
     ["task.updated", { reason: "waiting_for_agent" }],
-    ["plan.decided", {}],
   ])("%s may change a status or a list: every task query", (type, payload) => {
     expect(refreshed(event(type, payload))).toEqual(EVERY_TASK_QUERY);
   });

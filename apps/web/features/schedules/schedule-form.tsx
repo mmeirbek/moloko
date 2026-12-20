@@ -16,14 +16,13 @@ import { cn } from "@/lib/utils";
 
 import { HOUR_STEPS, KINDS, WEEKDAYS, localParts, previewText, type Kind } from "./recurrence";
 
-const ORCHESTRATOR = "orchestrator";
 const FIELD = "h-10 bg-background px-2 text-sm card-frame";
 
 interface Draft {
   title: string;
   description: string;
-  /** "orchestrator" or a persistent agent's id. */
-  target: string;
+  /** Claude Code's or Codex's id; "" = the one the chat would pick. */
+  agentId: string;
   kind: Kind;
   time: string;
   date: string;
@@ -43,7 +42,7 @@ function draftOf(s: ScheduleOut | null, now: Date, timeZone: string, minHours: n
   const base: Draft = {
     title: "",
     description: "",
-    target: ORCHESTRATOR,
+    agentId: "",
     kind: "daily",
     time: "08:00",
     date: addDays(today, 1),
@@ -58,7 +57,7 @@ function draftOf(s: ScheduleOut | null, now: Date, timeZone: string, minHours: n
     ...base,
     title: s.title,
     description: s.description,
-    target: s.target === "agent" && s.agent_id ? s.agent_id : ORCHESTRATOR,
+    agentId: s.agent_id ?? "",
     kind: r.kind,
     time: once?.time ?? r.time ?? base.time,
     date: once?.day ?? base.date,
@@ -174,8 +173,7 @@ export function ScheduleForm({
       const common = {
         title: draft.title.trim(),
         description: draft.description,
-        target: draft.target === ORCHESTRATOR ? ("orchestrator" as const) : ("agent" as const),
-        agent_id: draft.target === ORCHESTRATOR ? null : draft.target,
+        agent_id: draft.agentId || null,
         recurrence,
         timezone: zone,
       };
@@ -187,7 +185,7 @@ export function ScheduleForm({
     },
   });
 
-  const persistent = agents.filter((a) => a.agent_type === "autonomous" && !a.archived_at);
+  const runnable = agents.filter((a) => !a.archived_at);
   const steps = HOUR_STEPS.filter((h) => h >= minHours);
   const weekdayError = draft.kind === "weekly" && draft.weekdays.length === 0;
   const canSave = Boolean(draft.title.trim()) && !weekdayError && !save.isPending;
@@ -234,12 +232,12 @@ export function ScheduleForm({
         <Label htmlFor={`${id}-target`}>{tf("target")}</Label>
         <select
           id={`${id}-target`}
-          value={draft.target}
-          onChange={(e) => set({ target: e.target.value })}
+          value={draft.agentId}
+          onChange={(e) => set({ agentId: e.target.value })}
           className={FIELD}
         >
-          <option value={ORCHESTRATOR}>{tf("targetOrchestrator")}</option>
-          {persistent.map((a) => (
+          <option value="">{tf("targetDefault")}</option>
+          {runnable.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>

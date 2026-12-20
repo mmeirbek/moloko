@@ -270,8 +270,6 @@ class StorageStatus(BaseModel):
 class SystemLimits(BaseModel):
     max_steps_per_run: int
     run_timeout_seconds: int
-    max_active_parts_per_run: int
-    orchestrator_max_new_agents: int
     memory_context_max_chars: int
     memory_entry_max_chars: int
 
@@ -285,36 +283,12 @@ class StopAllResult(BaseModel):
     cancelled_tasks: int
 
 
-class AgentMessageOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    created_at: datetime
-    run_id: uuid.UUID
-    sender_agent_id: uuid.UUID
-    receiver_agent_id: uuid.UUID
-    task_id: uuid.UUID | None
-    message_type: str
-    content: dict[str, Any]
-    status: str
-
-
-class RunCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    title: str = Field(min_length=1, max_length=200)
-    description: str = Field(default="", max_length=50_000)
-    # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
-    # its pictures go to the agent's model as images.
-    attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
-
-
 class RunTree(BaseModel):
     run: RunOut
     task: TaskOut
-    team: list[Any] = Field(default_factory=list)  # AgentOut: the agents doing the parts
+    # The parts of an Orchestrator's plan (tasks from before 2026-12-20) and their agents.
+    team: list[Any] = Field(default_factory=list)  # AgentOut
     subtasks: list[TaskOut]
-    messages: list[AgentMessageOut]
 
 
 class HandoffRequest(BaseModel):
@@ -324,7 +298,7 @@ class HandoffRequest(BaseModel):
     # Files the owner attached in the chat (uploaded there): copied into the task's inbox/;
     # its pictures go to the agent's model as images.
     attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
-    # «@Кодер …»: that agent does it in this chat (none: the Orchestrator).
+    # «@Codex …»: that agent does it (none: Claude Code, or Codex when only it is connected).
     agent_id: uuid.UUID | None = None
 
 

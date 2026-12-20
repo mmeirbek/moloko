@@ -1,5 +1,5 @@
 """Owner request: agents always remember what they did, and everything the office did can
-be searched and read back (tasks of all agents, agent↔agent messages, chats)."""
+be searched and read back (tasks of all agents, chats)."""
 
 from __future__ import annotations
 
@@ -12,15 +12,13 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select
 
-from app.memory.context import SIBLINGS_HEADER, WORK_HEADER, build_work_context
+from app.memory.context import WORK_HEADER, build_work_context
 from app.models import User
 from app.models.agent import Agent
-from app.models.agent_message import AgentMessage
 from app.models.chat import Conversation, Message
 from app.models.search import SearchChunk
 from app.models.task import Task
 from app.models.tooling import ToolCall
-from app.orchestrator.prompts import PROTOCOL_PLAN, PROTOCOL_SYNTHESIS
 from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.search.index import index_user
@@ -191,91 +189,6 @@ async def test_recent_work_is_limited_neutralised_and_can_be_off(app: FastAPI, o
     assert off == "" and off_chars == "" and no_memory == ""
 
 
-async def test_a_part_of_a_plan_sees_what_the_other_parts_produced(
-    app: FastAPI, owner: User
-) -> None:
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        helper = await create_agent(client)
-    parent = await add_task(app, owner.id, None, title="Big job", status="waiting", result=None)
-    common = {"task_type": "subtask", "parent_task_id": parent.id}
-    async with app.state.db.sessionmaker() as db:
-        sub = Agent(
-            user_id=owner.id,
-            name="Research · part-3",
-            agent_type="subagent",
-            status="idle",
-            allowed_tools=[],
-        )
-        db.add(sub)
-        await db.commit()
-        await db.refresh(sub)
-    done = await add_task(
-        app, owner.id, uuid.UUID(helper["id"]), title="Part 1", result="Alpha result.", **common
-    )
-    failed = await add_task(
-        app,
-        owner.id,
-        uuid.UUID(helper["id"]),
-        title="Part 2",
-        status="failed",
-        result=None,
-        error_code="provider_bad_request",
-        **common,
-    )
-    mine = await add_task(
-        app,
-        owner.id,
-        sub.id,
-        title="Part 3",
-        status="running",
-        result=None,
-        completed_at=None,
-        **common,
-    )
-    async with app.state.db.sessionmaker() as db:
-        text = await build_work_context(db, sub, mine, app.state.settings)
-    assert WORK_HEADER not in text  # a fresh subagent has no work of its own yet
-    assert text.startswith(SIBLINGS_HEADER)
-    assert f'task="{done.id}"' in text and "Alpha result." in text and 'agent="Helper"' in text
-    assert f'task="{failed.id}"' in text and "provider_bad_request" in text
-    assert f'task="{mine.id}"' not in text
-
-
-async def test_subagents_in_a_chain_get_the_earlier_part_in_their_prompt(
-    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    seen: list[ChatRequest] = []
-
-    def capture(req: ChatRequest) -> ChatResult | None:
-        seen.append(req)
-        return None
-
-    from app.orchestrator.mock_script import scripted as orchestrator_script
-
-    monkeypatch.setattr(mock_provider, "_handlers", [capture, orchestrator_script])
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        resp = await client.post(
-            "/api/v1/runs",
-            json={"title": "Chain", "description": "[[mock:plan:2]] [[mock:chain]]"},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 200, resp.text
-        await drain(app, queue)
-    workers = [
-        r.messages[0].content
-        for r in seen
-        if PROTOCOL_PLAN not in (r.system or "") and PROTOCOL_SYNTHESIS not in (r.system or "")
-    ]
-    later = [s for s in workers if SIBLINGS_HEADER in s]
-    assert later and 'title="Part 1"' in later[0] and 'status="completed"' in later[0]
-    assert all(SIBLINGS_HEADER not in (r.system or "") for r in seen)
-
-
-# --- the search index ------------------------------------------------------------------------
-
-
 async def seed_history(app: FastAPI, owner: User) -> dict[str, Any]:
     async with logged_in_client(app) as client:
         await add_mock_model(client)
@@ -301,27 +214,8 @@ async def seed_history(app: FastAPI, owner: User) -> dict[str, Any]:
         completed_at=None,
     )
     async with app.state.db.sessionmaker() as db:
-        note = AgentMessage(
-            user_id=owner.id,
-            run_id=uuid.uuid4(),
-            sender_agent_id=a,
-            receiver_agent_id=b,
-            task_id=alice_task.id,
-            message_type="note",
-            content={"summary": "Milk from Zorka", "result": "Zorka delivers on Fridays."},
-            status="delivered",
-        )
-        refused = AgentMessage(
-            user_id=owner.id,
-            run_id=uuid.uuid4(),
-            sender_agent_id=b,
-            receiver_agent_id=a,
-            message_type="note",
-            content={"summary": "Secret milk plan"},
-            status="refused",
-        )
         conv = Conversation(user_id=owner.id, title="Shopping chat")
-        db.add_all([note, refused, conv])
+        db.add(conv)
         await db.flush()
         asked = Message(
             conversation_id=conv.id,
@@ -347,8 +241,6 @@ async def seed_history(app: FastAPI, owner: User) -> dict[str, Any]:
         db.add_all([asked, answer, streaming])
         await db.commit()
         ids = {
-            "note": note.id,
-            "refused": refused.id,
             "conv": conv.id,
             "asked": asked.id,
             "answer": answer.id,
@@ -368,29 +260,27 @@ async def test_work_history_is_indexed_incrementally_and_deletions_leave(
     app: FastAPI, owner: User
 ) -> None:
     h = await seed_history(app, owner)
-    assert await reindex(app, owner.id) == 5  # 2 finished tasks, 1 delivered note, 2 chat lines
+    assert await reindex(app, owner.id) == 4  # 2 finished tasks, 2 chat lines
     assert await reindex(app, owner.id) == 0  # nothing changed
     async with app.state.db.sessionmaker() as db:
         chunks = list((await db.execute(select(SearchChunk))).scalars())
     by_source = {c.source_id: c for c in chunks}
-    assert h["running"].id not in by_source and h["refused"] not in by_source
+    assert h["running"].id not in by_source
     assert h["streaming"] not in by_source
     task_chunk = by_source[h["alice_task"].id]
     assert task_chunk.source_type == "task" and task_chunk.agent_id == h["alice"]
     assert task_chunk.meta["agent_name"] == "Alice" and task_chunk.meta["status"] == "completed"
     assert task_chunk.source_at is not None
-    note_chunk = by_source[h["note"]]
-    assert note_chunk.peer_agent_id == h["bob"] and note_chunk.meta["peer_agent_name"] == "Bob"
 
     async with logged_in_client(app) as client:
         found = (
             await client.get(
                 "/api/v1/search",
-                params={"q": "Zorka", "types": "task,agent_message,chat_message"},
+                params={"q": "Zorka", "types": "task,chat_message"},
             )
         ).json()["hits"]
         types = {hit["source_type"] for hit in found}
-        assert types == {"task", "agent_message", "chat_message"}
+        assert types == {"task", "chat_message"}
         task_hit = next(x for x in found if x["source_type"] == "task")
         assert task_hit["agent_name"] == "Alice" and task_hit["status"] == "completed"
         chat_hit = next(x for x in found if x["source_type"] == "chat_message")
@@ -443,8 +333,8 @@ async def test_work_search_scopes(app: FastAPI, owner: User) -> None:
     ctx = tool_ctx(app, bob)
 
     mine = (await tool.run(ctx, {"query": "Zorka", "scope": "mine"})).text
-    # Bob did not do the milk review, but received the note about it.
-    assert 'title="Milk supplier review"' not in mine and f'message_id="{h["note"]}"' in mine
+    # Bob did not do the milk review.
+    assert 'title="Milk supplier review"' not in mine
     everyone = (await tool.run(ctx, {"query": "Zorka", "scope": "all_agents"})).text
     assert f'task_id="{h["alice_task"].id}"' in everyone and 'agent="Alice"' in everyone
     assert "Shopping chat" not in everyone
@@ -511,11 +401,10 @@ async def test_work_read_returns_the_full_record_only_to_its_owner(
     record = (await tool.run(ctx, {"task_id": str(h["alice_task"].id)})).text
     assert "Compare the farms." in record and "Farm Zorka is cheapest." in record
     assert f"(task {child.id})" in record and "Sub result." in record
-    assert "Milk from Zorka" in record  # the agent message about this task
     assert "web_fetch — succeeded" in record
     assert "secret.example" not in record and "SECRET PAGE" not in record  # names + statuses only
-    note = (await tool.run(ctx, {"message_id": str(h["note"])})).text
-    assert "Zorka delivers on Fridays." in note and 'from="Alice"' in note
+    answer = (await tool.run(ctx, {"message_id": str(h["answer"])})).text
+    assert "At the Zorka farm market." in answer
     chat = (await tool.run(ctx, {"conversation_id": str(h["conv"]), "limit": 1})).text
     assert "Where do we buy milk?" in chat and "offset=1" in chat
     page2 = (await tool.run(ctx, {"conversation_id": str(h["conv"]), "offset": 1})).text
@@ -527,7 +416,7 @@ async def test_work_read_returns_the_full_record_only_to_its_owner(
     stranger = tool_ctx(app, stranger_agent)
     for args in (
         {"task_id": str(h["alice_task"].id)},
-        {"message_id": str(h["note"])},
+        {"message_id": str(h["answer"])},
         {"conversation_id": str(h["conv"])},
     ):
         out = await tool.run(stranger, args)
@@ -568,28 +457,3 @@ async def test_every_agent_may_use_the_history_tools_without_allowing_them(
     flags = {t["name"]: t["always_allowed"] for t in tools}
     assert flags["work_search"] and flags["work_read"] and not flags["fs_read"]
     assert next(t for t in tools if t["name"] == "work_read")["category"] == "read"
-
-
-async def test_the_offline_mock_reads_markers_only_from_the_task_not_its_recent_work(
-    app: FastAPI, owner: User, queue: RecordingQueue, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Recent work opens the first message; a [[mock:…]] marker of an earlier task in it must
-    not script the next task (the E2E's direct question was planned as the earlier laptops)."""
-    from app.orchestrator.mock_script import scripted as orchestrator_script
-
-    monkeypatch.setattr(mock_provider, "_handlers", [orchestrator_script])
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        ids = []
-        for text in ("Compare laptops [[mock:plan:2]]", "What time zone is Almaty in?"):
-            resp = await client.post(
-                "/api/v1/runs",
-                json={"title": text, "description": text},
-                headers=await csrf_headers(client),
-            )
-            assert resp.status_code == 200, resp.text
-            ids.append(uuid.UUID(resp.json()["task"]["id"]))
-            await drain(app, queue)
-    async with app.state.db.sessionmaker() as db:
-        second = await db.get(Task, ids[1])
-    assert second is not None and (second.result or "").startswith("Direct answer:")

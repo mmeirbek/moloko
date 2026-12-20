@@ -12,7 +12,6 @@ from app.api.deps import ChatStreamsDep, CurrentAuth, DbSession, GatewayDep, Que
 from app.api.sse import queue_events, sse_event, sse_response
 from app.core.config import Settings
 from app.models.chat import Conversation
-from app.orchestrator.service import hand_off_chat
 from app.schemas.agents import StartedRun
 from app.schemas.chat import (
     AttachmentOut,
@@ -28,6 +27,7 @@ from app.schemas.chat import (
 from app.schemas.common import Page
 from app.schemas.tasks import HandoffRequest, RunOut, TaskOut
 from app.services.chat import ChatService
+from app.services.chat_handoff import hand_off_chat
 from app.services.files import receive_upload
 from app.services.help import HelpService
 

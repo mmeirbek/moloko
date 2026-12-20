@@ -11,98 +11,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Agents */
+        /** The owner's two agents: Claude Code and Codex (made on first use) */
         get: operations["list_agents_api_v1_agents_get"];
         put?: never;
-        /** Create Agent */
-        post: operations["create_agent_api_v1_agents_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/archived": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Agents removed from the office that can be brought back (newest first) */
-        get: operations["list_archived_agents_api_v1_agents_archived_get"];
-        put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/from-template": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add a persistent agent from a template (built-in or own; it waits for a task) */
-        post: operations["create_from_template_api_v1_agents_from_template_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/full-access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whether «Полный доступ всем агентам» is on */
-        get: operations["get_full_access_for_all_api_v1_agents_full_access_get"];
-        /** Turn «Полный доступ» on (confirmed with the password) or off for every agent */
-        put: operations["set_full_access_for_all_api_v1_agents_full_access_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ready-made agents: the built-in templates, then the owner's own (newest first) */
-        get: operations["list_templates_api_v1_agents_templates_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/templates/{template_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete one of the owner's own templates (agents made from it stay) */
-        delete: operations["delete_template_api_v1_agents_templates__template_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -119,80 +32,11 @@ export interface paths {
         get: operations["get_agent_api_v1_agents__agent_id__get"];
         put?: never;
         post?: never;
-        /** Archive the agent (history is kept) */
-        delete: operations["delete_agent_api_v1_agents__agent_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Agent */
-        patch: operations["update_agent_api_v1_agents__agent_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/budget": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** This month's spending against the agent's own budget (subagents: the one above) */
-        get: operations["agent_budget_api_v1_agents__agent_id__budget_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/full-access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Turn «Полный доступ» on (confirmed with the password) or off for a persistent agent */
-        put: operations["set_full_access_api_v1_agents__agent_id__full_access_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/memory-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Exactly what this agent's prompt receives from memory */
-        get: operations["agent_memory_context_api_v1_agents__agent_id__memory_context_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Correspondence with other agents: questions, answers, notes (newest first) */
-        get: operations["agent_messages_api_v1_agents__agent_id__messages_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        /** Choose the agent's model */
+        patch: operations["set_agent_model_api_v1_agents__agent_id__patch"];
         trace?: never;
     };
     "/api/v1/agents/{agent_id}/pause": {
@@ -206,23 +50,6 @@ export interface paths {
         put?: never;
         /** Pause Agent */
         post: operations["pause_agent_api_v1_agents__agent_id__pause_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bring an archived agent back into the office (idle, no task) */
-        post: operations["restore_agent_api_v1_agents__agent_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -263,23 +90,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/agents/{agent_id}/save-template": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save the agent's configuration as an own template (no memory or history) */
-        post: operations["save_as_template_api_v1_agents__agent_id__save_template_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/agents/{agent_id}/standing-approvals/{rule_id}": {
         parameters: {
             query?: never;
@@ -308,41 +118,6 @@ export interface paths {
         put?: never;
         /** Stop Agent */
         post: operations["stop_agent_api_v1_agents__agent_id__stop_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/template-update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whether the agent's built-in template changed since, and what taking it changes */
-        get: operations["get_template_update_api_v1_agents__agent_id__template_update_get"];
-        put?: never;
-        /** Take the template's tools and instructions; name, model, limits and the rest stay */
-        post: operations["apply_template_update_api_v1_agents__agent_id__template_update_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/template-update/decline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Keep the agent as it is; the template is offered again after its next change */
-        post: operations["decline_template_update_api_v1_agents__agent_id__template_update_decline_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1381,24 +1156,6 @@ export interface paths {
         /** Whether Codex is signed in with ChatGPT on the server */
         get: operations["codex_status_api_v1_codex_status_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/coding/spec-gate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Gate */
-        get: operations["get_gate_api_v1_coding_spec_gate_get"];
-        /** Put Gate */
-        put: operations["put_gate_api_v1_coding_spec_gate_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2865,24 +2622,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Orchestrated runs */
-        get: operations["list_runs_api_v1_runs_get"];
-        put?: never;
-        /** Give a task to the Orchestrator */
-        post: operations["create_run_api_v1_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/runs/{run_id}": {
         parameters: {
             query?: never;
@@ -2890,7 +2629,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Plan, parts, the agents and messages */
+        /** A run, its task and its parts */
         get: operations["get_run_tree_api_v1_runs__run_id__get"];
         put?: never;
         post?: never;
@@ -3383,40 +3122,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tasks/{task_id}/plan/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve a coding plan */
-        post: operations["approve_plan_api_v1_tasks__task_id__plan_approve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tasks/{task_id}/plan/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Send it back with notes */
-        post: operations["reject_plan_api_v1_tasks__task_id__plan_reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tasks/{task_id}/retry": {
         parameters: {
             query?: never;
@@ -3852,56 +3557,6 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * AgentBudgetOut
-         * @description This month's spending against the budget that applies to an agent.
-         */
-        AgentBudgetOut: {
-            /**
-             * Agent Id
-             * Format: uuid
-             */
-            agent_id: string;
-            /**
-             * Budget Agent Id
-             * Format: uuid
-             * @description Whose budget counts: the agent itself, or for a subagent the persistent agent / Orchestrator above it.
-             */
-            budget_agent_id: string;
-            /** Budget Agent Name */
-            budget_agent_name: string;
-            /** Exceeded */
-            exceeded: boolean;
-            /** Month */
-            month: string;
-            /** Monthly Budget Usd */
-            monthly_budget_usd: string | null;
-            /** Percent */
-            percent: number | null;
-            /** Spent Usd */
-            spent_usd: string;
-            /** Warn Percent */
-            warn_percent: number;
-        };
-        /**
-         * AgentContacts
-         * @description Who a persistent agent may talk to directly (agent_ask / agent_tell). Both sides
-         *     must allow it. Subagents only talk to their siblings; the Orchestrator is no contact.
-         */
-        AgentContacts: {
-            /**
-             * Agent Ids
-             * @description Used when mode = list.
-             */
-            agent_ids?: string[];
-            /**
-             * Mode
-             * @description all = every own agent, list = only agent_ids, none = nobody
-             * @default all
-             * @enum {string}
-             */
-            mode?: "all" | "list" | "none";
-        };
-        /**
          * AgentCost
          * @description One budget holder: an agent with its subagents' calls, or the chat.
          */
@@ -3914,20 +3569,10 @@ export interface components {
             cost_usd: string;
             /** Input Tokens */
             input_tokens: number;
-            /**
-             * Monthly Budget Usd
-             * @description The agent's own limit (today's).
-             */
-            monthly_budget_usd: string | null;
             /** Name */
             name: string;
             /** Output Tokens */
             output_tokens: number;
-            /**
-             * Percent
-             * @description Of the agent's limit; current month only.
-             */
-            percent: number | null;
             /** Source */
             source: string;
             /**
@@ -3936,198 +3581,16 @@ export interface components {
              */
             subagents_cost_usd: string;
         };
-        /** AgentCreate */
-        AgentCreate: {
-            /** @default autonomous */
-            agent_type?: components["schemas"]["AgentType"];
-            /** Allowed Tools */
-            allowed_tools?: string[];
-            /**
-             * Animal
-             * @description Its animal; null = chosen at random.
-             */
-            animal?: ("amur_tiger" | "snow_leopard" | "pallas_cat" | "fennec_fox" | "red_panda" | "capybara" | "axolotl" | "quokka" | "okapi" | "tarsier" | "ring_tailed_lemur" | "malayan_tapir" | "sea_otter" | "atlantic_puffin" | "three_toed_sloth" | "platypus" | "barn_owl" | "saiga" | "mandrill" | "emperor_tamarin") | null;
-            /** @default supervised */
-            autonomy_level?: components["schemas"]["AutonomyLevel"];
-            contacts?: components["schemas"]["AgentContacts"];
-            /**
-             * Description
-             * @default
-             */
-            description?: string;
-            limits?: components["schemas"]["AgentLimits"];
-            memory_settings?: components["schemas"]["MemorySettings"];
-            /** Model Config Id */
-            model_config_id?: string | null;
-            /**
-             * Monthly Budget Usd
-             * @description Monthly limit in USD for this agent's model calls, subagents included; null = no limit of its own.
-             */
-            monthly_budget_usd?: number | string | null;
-            /** Name */
-            name: string;
-            /** Specialization */
-            specialization?: string | null;
-            /**
-             * System Prompt
-             * @default
-             */
-            system_prompt?: string;
-            /** Tool Overrides */
-            tool_overrides?: {
-                [key: string]: "approve" | "deny";
-            };
-            /** Workspace Id */
-            workspace_id?: string | null;
-        };
-        /** AgentFromTemplate */
-        AgentFromTemplate: {
-            /**
-             * Locale
-             * @default ru
-             */
-            locale?: string;
-            /** Name */
-            name?: string | null;
-            /**
-             * Template
-             * @description A key from GET /agents/templates (built-in key or own template id).
-             */
-            template: string;
-        };
         /**
-         * AgentFullAccessUpdate
-         * @description Body of ``PUT /agents/{id}/full-access`` and ``PUT /agents/full-access`` (all agents).
-         *     Turning it on needs the owner's password (wrong ones count toward the login lockout);
-         *     turning it off does not.
+         * AgentModelUpdate
+         * @description Body of ``PATCH /agents/{id}``: the only thing the owner chooses for an agent.
          */
-        AgentFullAccessUpdate: {
-            /** Enabled */
-            enabled: boolean;
+        AgentModelUpdate: {
             /**
-             * Password
-             * @description Required when enabled.
+             * Model Config Id
+             * @description One of the agent's CLI models; null = the first enabled one.
              */
-            password?: string | null;
-        };
-        /** AgentLimits */
-        AgentLimits: {
-            /** Max Steps */
-            max_steps?: number | null;
-            /** Run Timeout Seconds */
-            run_timeout_seconds?: number | null;
-        };
-        /**
-         * AgentMessageItem
-         * @description One message in an agent's correspondence (agent page → «Переписка»).
-         */
-        AgentMessageItem: {
-            /**
-             * Asker Task Id
-             * @description The asking agent's task.
-             */
-            asker_task_id: string | null;
-            /**
-             * Consult Task Id
-             * @description The receiver's task of a question.
-             */
-            consult_task_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Direction
-             * @description Relative to the agent asked about.
-             * @enum {string}
-             */
-            direction: "in" | "out";
-            /**
-             * Error
-             * @description Why it was refused (a reason code).
-             */
-            error: string | null;
-            /** Files */
-            files: string[];
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Message Type
-             * @description request = agent_ask question, task_result = its answer, error = no answer (failed / cancelled / timed out), note = agent_tell, context = Orchestrator plan input
-             */
-            message_type: string;
-            /** Read At */
-            read_at: string | null;
-            /**
-             * Receiver Agent Id
-             * Format: uuid
-             */
-            receiver_agent_id: string;
-            /** Receiver Name */
-            receiver_name: string | null;
-            /**
-             * Sender Agent Id
-             * Format: uuid
-             */
-            sender_agent_id: string;
-            /** Sender Name */
-            sender_name: string | null;
-            /**
-             * Status
-             * @description delivered | refused
-             */
-            status: string;
-            /** Summary */
-            summary: string;
-            /** Task Id */
-            task_id: string | null;
-            /**
-             * Text
-             * @description The full text; null when refused.
-             */
-            text: string | null;
-        };
-        /** AgentMessageOut */
-        AgentMessageOut: {
-            /** Content */
-            content: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Message Type */
-            message_type: string;
-            /**
-             * Receiver Agent Id
-             * Format: uuid
-             */
-            receiver_agent_id: string;
-            /**
-             * Run Id
-             * Format: uuid
-             */
-            run_id: string;
-            /**
-             * Sender Agent Id
-             * Format: uuid
-             */
-            sender_agent_id: string;
-            /** Status */
-            status: string;
-            /** Task Id */
-            task_id: string | null;
+            model_config_id: string | null;
         };
         /** AgentOut */
         AgentOut: {
@@ -4135,18 +3598,10 @@ export interface components {
             agent_type: string;
             /** Allowed Tools */
             allowed_tools: string[];
-            /**
-             * Animal
-             * @description Its animal (face and office character); null = the Orchestrator.
-             */
-            animal?: string | null;
             /** Archived At */
             archived_at: string | null;
             /** Autonomy Level */
             autonomy_level: string;
-            /** Config Version */
-            config_version: number;
-            contacts: components["schemas"]["AgentContacts"];
             /**
              * Created At
              * Format: date-time
@@ -4154,80 +3609,43 @@ export interface components {
             created_at: string;
             /** Current Task Id */
             current_task_id: string | null;
-            /** Depth */
-            depth: number;
             /** Description */
             description: string;
-            /**
-             * Full Access
-             * @description «Полный доступ»: every enabled tool, no approvals (the owner's decision; changed only through PUT /agents/{id}/full-access).
-             */
+            /** Full Access */
             full_access: boolean;
-            /**
-             * Full Access Since
-             * @description When full access was turned on.
-             */
-            full_access_since: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Limits */
-            limits: {
-                [key: string]: unknown;
-            };
-            /** Memory Settings */
-            memory_settings: {
-                [key: string]: unknown;
-            };
-            /** Model Config Id */
+            /**
+             * Model Config Id
+             * @description The model it works with; null = the first enabled model of its CLI.
+             */
             model_config_id: string | null;
-            /** Monthly Budget Usd */
-            monthly_budget_usd: string | null;
             /** Name */
             name: string;
-            /** Parent Agent Id */
-            parent_agent_id: string | null;
             /** Paused From */
             paused_from: string | null;
-            /** Permissions */
+            /**
+             * Permissions
+             * @description Per-tool rules and the owner's standing approvals (tools/standing.py).
+             */
             permissions: {
                 [key: string]: unknown;
             };
-            /** Run Id */
-            run_id: string | null;
-            /** Runtime */
+            /**
+             * Runtime
+             * @description claude_code | codex for the owner's two agents; older (archived) agents have native / orchestrator.
+             */
             runtime: string;
-            /** Specialization */
-            specialization: string | null;
             /** Status */
             status: string;
-            /** System Prompt */
-            system_prompt: string;
-            /**
-             * Template Key
-             * @description The built-in template it was made from (GET /agents/{id}/template-update tells whether that template has changed since).
-             */
-            template_key: string | null;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
-            /** Workspace Id */
-            workspace_id: string | null;
-        };
-        /**
-         * AgentRestore
-         * @description Optional body of ``POST /agents/{id}/restore``.
-         */
-        AgentRestore: {
-            /**
-             * Name
-             * @description Come back under this name (when another agent took the old one).
-             */
-            name?: string | null;
         };
         /**
          * AgentRunOut
@@ -4257,121 +3675,6 @@ export interface components {
             task_id?: string | null;
             /** Title */
             title?: string | null;
-        };
-        /** AgentTemplateOut */
-        AgentTemplateOut: {
-            /** Allowed Tools */
-            allowed_tools: string[];
-            /** Autonomy Level */
-            autonomy_level: string;
-            /** Created At */
-            created_at: string | null;
-            /** Description */
-            description: string;
-            /**
-             * Id
-             * @description Own templates only (DELETE /agents/templates/{id}).
-             */
-            id: string | null;
-            /**
-             * Key
-             * @description What POST /agents/from-template takes: a built-in key, or an own template's id.
-             */
-            key: string;
-            /** Model Config Id */
-            model_config_id: string | null;
-            /** Monthly Budget Usd */
-            monthly_budget_usd: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "builtin" | "own";
-            /** Specialization */
-            specialization: string;
-        };
-        /** AgentTemplateUpdateApply */
-        AgentTemplateUpdateApply: {
-            /**
-             * Version
-             * @description The version the owner saw; a different one means the template changed again and the request is refused.
-             */
-            version: string;
-        };
-        /**
-         * AgentTemplateUpdateOut
-         * @description What taking the agent's built-in template as it is today would change. Only the
-         *     tool list and the instructions are replaced; name, description, model, autonomy,
-         *     per-tool rules, limits, memory settings, budget and contacts stay as they are.
-         */
-        AgentTemplateUpdateOut: {
-            /**
-             * Available
-             * @description The template changed since the agent took or declined it, and taking it would change something.
-             */
-            available: boolean;
-            /** Prompt Changed */
-            prompt_changed: boolean;
-            /**
-             * System Prompt
-             * @description The template's instructions today.
-             */
-            system_prompt: string | null;
-            /**
-             * Template
-             * @description The template's key; null = not from a template.
-             */
-            template: string | null;
-            /** Template Name */
-            template_name: string | null;
-            /** Tools Added */
-            tools_added: string[];
-            /** Tools Removed */
-            tools_removed: string[];
-            /**
-             * Version
-             * @description The template's current version: what POST .../template-update takes.
-             */
-            version: string | null;
-        };
-        /**
-         * AgentType
-         * @enum {string}
-         */
-        AgentType: "orchestrator" | "subagent" | "autonomous";
-        /** AgentUpdate */
-        AgentUpdate: {
-            /** Allowed Tools */
-            allowed_tools?: string[] | null;
-            /** Animal */
-            animal?: ("amur_tiger" | "snow_leopard" | "pallas_cat" | "fennec_fox" | "red_panda" | "capybara" | "axolotl" | "quokka" | "okapi" | "tarsier" | "ring_tailed_lemur" | "malayan_tapir" | "sea_otter" | "atlantic_puffin" | "three_toed_sloth" | "platypus" | "barn_owl" | "saiga" | "mandrill" | "emperor_tamarin") | null;
-            autonomy_level?: components["schemas"]["AutonomyLevel"] | null;
-            contacts?: components["schemas"]["AgentContacts"] | null;
-            /** Description */
-            description?: string | null;
-            limits?: components["schemas"]["AgentLimits"] | null;
-            memory_settings?: components["schemas"]["MemorySettings"] | null;
-            /** Model Config Id */
-            model_config_id?: string | null;
-            /**
-             * Monthly Budget Usd
-             * @description Monthly limit in USD for this agent's model calls, subagents included; null = no limit of its own.
-             */
-            monthly_budget_usd?: number | string | null;
-            /** Name */
-            name?: string | null;
-            /** Specialization */
-            specialization?: string | null;
-            /** System Prompt */
-            system_prompt?: string | null;
-            /** Tool Overrides */
-            tool_overrides?: {
-                [key: string]: "approve" | "deny";
-            } | null;
-            /** Workspace Id */
-            workspace_id?: string | null;
         };
         /** AiServicesIn */
         AiServicesIn: {
@@ -4713,11 +4016,6 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /**
-         * AutonomyLevel
-         * @enum {string}
-         */
-        AutonomyLevel: "supervised" | "balanced" | "restricted";
         /** BackupFile */
         BackupFile: {
             /**
@@ -5578,11 +4876,6 @@ export interface components {
         /** CostSummary */
         CostSummary: {
             /**
-             * Agent Warn Percent
-             * @description Warning threshold of per-agent budgets.
-             */
-            agent_warn_percent: number;
-            /**
              * Backfill Usd
              * @description Old calls priced later (reprice-usage): shown, not counted.
              * @default 0
@@ -5904,20 +5197,6 @@ export interface components {
              * @description The address needs the account id ({account_id}).
              */
             needs_account: boolean;
-        };
-        /**
-         * FullAccessForAllOut
-         * @description «Полный доступ всем агентам»: whether every persistent agent of the office (and every
-         *     one added later, also by the Orchestrator) works without approvals.
-         */
-        FullAccessForAllOut: {
-            /** Enabled */
-            enabled: boolean;
-            /**
-             * Since
-             * @description When it was turned on; null = off.
-             */
-            since: string | null;
         };
         /**
          * GitHubDeviceLoginOut
@@ -6391,24 +5670,6 @@ export interface components {
             user: components["schemas"]["UserOut"];
         };
         /**
-         * MemoryContextOut
-         * @description Exactly what an agent's prompt receives from memory, and how much of the budget.
-         */
-        MemoryContextOut: {
-            /** Chars */
-            chars: number;
-            /** Enabled */
-            enabled: boolean;
-            /** Included */
-            included: string[];
-            /** Max Chars */
-            max_chars: number;
-            /** Omitted */
-            omitted: string[];
-            /** Text */
-            text: string;
-        };
-        /**
          * MemoryCreate
          * @description ``user`` = shared facts about the owner (no agent); ``project`` needs a project name;
          *     ``agent`` / ``task_context`` / ``conversation_context`` belong to one agent.
@@ -6570,26 +5831,6 @@ export interface components {
             revision: number;
             /** Title */
             title: string;
-        };
-        /**
-         * MemorySettings
-         * @description How much saved memory an agent sees (spec 17). Defaults apply to ``{}``.
-         */
-        MemorySettings: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled?: boolean;
-            /**
-             * Include Shared
-             * @default true
-             */
-            include_shared?: boolean;
-            /** Max Context Chars */
-            max_context_chars?: number | null;
-            /** Projects */
-            projects?: string[];
         };
         /**
          * MemoryType
@@ -7233,13 +6474,6 @@ export interface components {
                 [key: string]: components["schemas"]["SwitchChoice"];
             };
         };
-        /** Page[AgentMessageItem] */
-        Page_AgentMessageItem_: {
-            /** Items */
-            items: components["schemas"]["AgentMessageItem"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-        };
         /** Page[ConversationOut] */
         Page_ConversationOut_: {
             /** Items */
@@ -7439,15 +6673,6 @@ export interface components {
             project_id?: string | null;
             /** Starred */
             starred?: boolean | null;
-        };
-        /** PlanDecision */
-        PlanDecision: {
-            /**
-             * Feedback
-             * @description What to change (reject)
-             * @default
-             */
-            feedback?: string;
         };
         /** PostCreate */
         PostCreate: {
@@ -7972,18 +7197,6 @@ export interface components {
             /** Weekdays */
             weekdays?: number[] | null;
         };
-        /** RunCreate */
-        RunCreate: {
-            /** Attachment Ids */
-            attachment_ids?: string[];
-            /**
-             * Description
-             * @default
-             */
-            description?: string;
-            /** Title */
-            title: string;
-        };
         /** RunOut */
         RunOut: {
             /**
@@ -8039,8 +7252,6 @@ export interface components {
         };
         /** RunTree */
         RunTree: {
-            /** Messages */
-            messages: components["schemas"]["AgentMessageOut"][];
             run: components["schemas"]["RunOut"];
             /** Subtasks */
             subtasks: components["schemas"]["TaskOut"][];
@@ -8064,17 +7275,6 @@ export interface components {
             network: string;
             /** Ok */
             ok: boolean;
-        };
-        /**
-         * SaveAsTemplate
-         * @description Optional body of ``POST /agents/{id}/save-template``.
-         */
-        SaveAsTemplate: {
-            /**
-             * Name
-             * @description The template's name; by default the agent's name.
-             */
-            name?: string | null;
         };
         /**
          * Scene
@@ -8105,7 +7305,10 @@ export interface components {
         };
         /** ScheduleCreate */
         ScheduleCreate: {
-            /** Agent Id */
+            /**
+             * Agent Id
+             * @description Claude Code or Codex; null = the one the chat would pick.
+             */
             agent_id?: string | null;
             /**
              * Description
@@ -8118,12 +7321,6 @@ export interface components {
              */
             enabled?: boolean;
             recurrence: components["schemas"]["RecurrenceIn"];
-            /**
-             * Target
-             * @default orchestrator
-             * @enum {string}
-             */
-            target?: "orchestrator" | "agent";
             /** Timezone */
             timezone: string;
             /** Title */
@@ -8171,11 +7368,6 @@ export interface components {
             /** Next Run At */
             next_run_at: string | null;
             recurrence: components["schemas"]["RecurrenceOut"];
-            /**
-             * Target
-             * @enum {string}
-             */
-            target: "orchestrator" | "agent";
             /** Timezone */
             timezone: string;
             /** Title */
@@ -8218,8 +7410,6 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
             recurrence?: components["schemas"]["RecurrenceIn"] | null;
-            /** Target */
-            target?: ("orchestrator" | "agent") | null;
             /** Timezone */
             timezone?: string | null;
             /** Title */
@@ -8536,18 +7726,6 @@ export interface components {
              */
             stopped: string | null;
         };
-        /** SpecGateIn */
-        SpecGateIn: {
-            /** Enabled */
-            enabled: boolean;
-        };
-        /** SpecGateOut */
-        SpecGateOut: {
-            /** Available */
-            available: boolean;
-            /** Enabled */
-            enabled: boolean;
-        };
         /** StartedRun */
         StartedRun: {
             /** @description The run; null while the task waits in line for its busy agent (it starts by itself when the agent is free). */
@@ -8683,16 +7861,12 @@ export interface components {
         };
         /** SystemLimits */
         SystemLimits: {
-            /** Max Active Parts Per Run */
-            max_active_parts_per_run: number;
             /** Max Steps Per Run */
             max_steps_per_run: number;
             /** Memory Context Max Chars */
             memory_context_max_chars: number;
             /** Memory Entry Max Chars */
             memory_entry_max_chars: number;
-            /** Orchestrator Max New Agents */
-            orchestrator_max_new_agents: number;
             /** Run Timeout Seconds */
             run_timeout_seconds: number;
         };
@@ -9362,72 +8536,6 @@ export type $defs = Record<string, never>;
 export interface operations {
     list_agents_api_v1_agents_get: {
         parameters: {
-            query?: {
-                agent_type?: components["schemas"]["AgentType"] | null;
-                run_id?: string | null;
-                include_archived?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_agent_api_v1_agents_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    list_archived_agents_api_v1_agents_archived_get: {
-        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -9442,152 +8550,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentOut"][];
-                };
-            };
-        };
-    };
-    create_from_template_api_v1_agents_from_template_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentFromTemplate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    get_full_access_for_all_api_v1_agents_full_access_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FullAccessForAllOut"];
-                };
-            };
-        };
-    };
-    set_full_access_for_all_api_v1_agents_full_access_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentFullAccessUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FullAccessForAllOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    list_templates_api_v1_agents_templates_get: {
-        parameters: {
-            query?: {
-                locale?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentTemplateOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    delete_template_api_v1_agents_templates__template_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -9623,36 +8585,7 @@ export interface operations {
             };
         };
     };
-    delete_agent_api_v1_agents__agent_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    update_agent_api_v1_agents__agent_id__patch: {
+    set_agent_model_api_v1_agents__agent_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -9663,7 +8596,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AgentUpdate"];
+                "application/json": components["schemas"]["AgentModelUpdate"];
             };
         };
         responses: {
@@ -9674,138 +8607,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    agent_budget_api_v1_agents__agent_id__budget_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentBudgetOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    set_full_access_api_v1_agents__agent_id__full_access_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentFullAccessUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    agent_memory_context_api_v1_agents__agent_id__memory_context_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemoryContextOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    agent_messages_api_v1_agents__agent_id__messages_get: {
-        parameters: {
-            query?: {
-                direction?: "all" | "in" | "out";
-                limit?: number;
-                cursor?: string | null;
-            };
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_AgentMessageItem_"];
                 };
             };
             /** @description Validation Error */
@@ -9829,41 +8630,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    restore_agent_api_v1_agents__agent_id__restore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AgentRestore"] | null;
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -9953,41 +8719,6 @@ export interface operations {
             };
         };
     };
-    save_as_template_api_v1_agents__agent_id__save_template_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SaveAsTemplate"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentTemplateOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     remove_standing_approval_api_v1_agents__agent_id__standing_approvals__rule_id__delete: {
         parameters: {
             query?: never;
@@ -10030,109 +8761,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    get_template_update_api_v1_agents__agent_id__template_update_get: {
-        parameters: {
-            query?: {
-                locale?: string;
-            };
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentTemplateUpdateOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    apply_template_update_api_v1_agents__agent_id__template_update_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentTemplateUpdateApply"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    decline_template_update_api_v1_agents__agent_id__template_update_decline_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentTemplateUpdateApply"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -12106,59 +10734,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodexStatusOut"];
-                };
-            };
-        };
-    };
-    get_gate_api_v1_coding_spec_gate_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecGateOut"];
-                };
-            };
-        };
-    };
-    put_gate_api_v1_coding_spec_gate_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecGateIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecGateOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -15484,73 +14059,6 @@ export interface operations {
             };
         };
     };
-    list_runs_api_v1_runs_get: {
-        parameters: {
-            query?: {
-                active?: boolean;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_run_api_v1_runs_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Idempotency-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StartedRun"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     get_run_tree_api_v1_runs__run_id__get: {
         parameters: {
             query?: never;
@@ -16611,72 +15119,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskOwnerMessage"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    approve_plan_api_v1_tasks__task_id__plan_approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                task_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    reject_plan_api_v1_tasks__task_id__plan_reject_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                task_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanDecision"];
             };
         };
         responses: {

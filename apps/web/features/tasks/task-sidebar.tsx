@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { AgentAvatar } from "@/features/agents/agent-avatar";
 import { StatusBadge, taskBadge } from "@/features/agents/status-badge";
-import { TeamLine } from "@/features/agents/team-links";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { useShowInConversation } from "@/features/chat/chat-frame";
 import { canContinue } from "@/features/tasks/task-control";
@@ -281,7 +280,6 @@ export function TaskPanel({
             <MessageSquare className="size-3" aria-hidden /> {t("openChat")}
           </Link>
         )}
-        <TeamLine task={task} className="text-xs" />
         {canContinue(task) && <StartOver task={task} />}
       </Section>
 
@@ -342,7 +340,7 @@ export function TaskPanel({
               <li key={id} className="flex items-start justify-between gap-2">
                 <AgentAvatar agentId={id} size={28} />
                 <span className="min-w-0 flex-1">
-                  <Link href={`/agents/${id}`} className="block truncate font-medium hover:underline">
+                  <Link href="/agents" className="block truncate font-medium hover:underline">
                     {agent?.name ?? "—"}
                   </Link>
                   <span className="block text-xs text-muted-foreground break-words">{role}</span>

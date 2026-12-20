@@ -263,7 +263,6 @@ async def record_usage(
             agent_name=name,
             task_id=ctx.task_id,
             run_id=ctx.run_id,
-            agent_warn_percent=ctx.settings.agent_budget_warn_percent,
         )
         await bus.commit(db)
 
@@ -323,14 +322,15 @@ async def take_notes(ctx: RunContext) -> tuple[str, list[str]]:
 
 
 async def skills_section(ctx: RunContext, setup: RunSetup, workspace_id: Any) -> str:
-    """For an agent allowed to use skills (``skill_read``): the skills as workspace files and
-    their list, to append to the CLI's instructions ("" otherwise)."""
+    """For an agent that may use skills (``skill_read``, which full access covers): the skills
+    as workspace files and their list, to append to the CLI's instructions ("" otherwise)."""
     import asyncio
 
     from app.ide.skills import enabled_skills, write_skill_files
     from app.services.workspaces import workspace_dir
+    from app.tools.policy import may_use
 
-    if "skill_read" not in (setup.agent.allowed_tools or []):
+    if not may_use(setup.agent, "skill_read"):
         return ""
     async with ctx.sessionmaker() as db:
         skills = await enabled_skills(db, ctx.user_id)

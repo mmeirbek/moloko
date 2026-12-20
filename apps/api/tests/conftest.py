@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import os
 import tempfile
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
@@ -24,9 +25,6 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import Settings
 from app.main import create_app
-
-# Register the scripted orchestrator replies before any test monkeypatches the handler list.
-from app.orchestrator import mock_script as _mock_script  # noqa: F401
 from app.services.users import UserService
 
 TEST_DATABASE_URL = os.environ.get(
@@ -113,11 +111,9 @@ TABLES = (
     "integrations",
     "memory_revisions",
     "memories",
-    "agent_messages",
     "agent_events",
     "idempotency_keys",
     "system_settings",
-    "agent_templates",
     "tasks",
     "outbox",
     "agent_turns",
@@ -272,11 +268,43 @@ async def drain(
 
 
 async def create_agent(client: httpx.AsyncClient, **body: Any) -> dict[str, Any]:
-    payload = {"name": "Helper", "system_prompt": "Be helpful."}
-    payload.update(body)
-    resp = await client.post("/api/v1/agents", json=payload, headers=await csrf_headers(client))
-    assert resp.status_code == 201, resp.text
-    return resp.json()
+    """An agent with a configuration of its own, written straight into the database: the
+    owner cannot make agents (only Claude Code and Codex exist, made by GET /agents), but the
+    engine, the policy and the runtime still read every column, and tests exercise them.
+    ``tool_overrides`` go into ``permissions``; ``full_access=True`` turns it on."""
+    from datetime import UTC, datetime
+
+    from app.models.agent import Agent
+    from app.schemas.agents import AgentOut
+
+    me = (await client.get("/api/v1/auth/me")).json()
+    app = client._transport.app  # type: ignore[attr-defined]
+    overrides = body.pop("tool_overrides", None) or {}
+    full_access = body.pop("full_access", False)
+    for gone in ("contacts", "animal", "monthly_budget_usd"):
+        body.pop(gone, None)
+    for key in ("model_config_id", "workspace_id"):
+        if body.get(key) is not None:
+            body[key] = uuid.UUID(str(body[key]))
+    values: dict[str, Any] = {
+        "name": "Helper",
+        "system_prompt": "Be helpful.",
+        "agent_type": "autonomous",
+        "status": "idle",
+        "allowed_tools": [],
+        "limits": {},
+        "memory_settings": {},
+        **body,
+        "permissions": {"tools": overrides} if overrides else {},
+    }
+    if full_access:
+        values["full_access_since"] = datetime.now(UTC)
+    async with app.state.db.sessionmaker() as db:
+        agent = Agent(user_id=uuid.UUID(me["user"]["id"] if "user" in me else me["id"]), **values)
+        db.add(agent)
+        await db.commit()
+        await db.refresh(agent)
+        return AgentOut.model_validate(agent).model_dump(mode="json")
 
 
 async def run_agent(
@@ -287,3 +315,15 @@ async def run_agent(
         json={"title": title, "description": description},
         headers={**(await csrf_headers(client)), **headers},
     )
+
+
+async def set_agent(client: httpx.AsyncClient, agent_id: str, **values: Any) -> None:
+    """Change an agent's columns straight in the database (the owner has no API for them)."""
+    from sqlalchemy import update
+
+    from app.models.agent import Agent
+
+    app = client._transport.app  # type: ignore[attr-defined]
+    async with app.state.db.sessionmaker() as db:
+        await db.execute(update(Agent).where(Agent.id == uuid.UUID(agent_id)).values(**values))
+        await db.commit()

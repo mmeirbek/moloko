@@ -47,9 +47,7 @@ export function staleFilter(e: EventEnvelope): StaleFilter | null {
 
   if (isStep(e)) {
     const ids = [e.task_id, e.run_id].filter((id): id is string => !!id);
-    const agentMessages = type === "agent.message" && e.agent_id ? ["tasks", "agent-messages", e.agent_id] : null;
-    scoped = (key) =>
-      key[0] === taskKeys.all[0] && (ids.some((id) => key.includes(id)) || (!!agentMessages && under(agentMessages, key)));
+    scoped = (key) => key[0] === taskKeys.all[0] && ids.some((id) => key.includes(id));
   } else if (type.startsWith("task.") || type.startsWith("turn.") || type.startsWith("workspace.") || type.startsWith("agent.task_") || type === "agent.message") {
     prefixes.push(taskKeys.all, systemStateKey);
   }
@@ -68,7 +66,6 @@ export function staleFilter(e: EventEnvelope): StaleFilter | null {
     // The approvals page's REST list (answered requests) and the task's tool calls.
     prefixes.push(toolingKeys.approvalsAll, taskKeys.all);
   }
-  if (type.startsWith("plan.")) prefixes.push(taskKeys.all, systemStateKey);
   if (type === "budget.warning") prefixes.push(costKeys.all);
   if (type === "chat.message_completed") {
     prefixes.push(chatKeys.messages(String(e.payload.conversation_id ?? "")), chatKeys.list);

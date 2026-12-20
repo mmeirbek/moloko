@@ -48,9 +48,9 @@ SESSION_TTL_CHANGED = "auth.session_ttl_changed"
 # Passkeys (app.services.passkeys): adding and deleting one is confirmed with the password.
 PASSKEY_ADDED = "auth.passkey_added"
 PASSKEY_DELETED = "auth.passkey_deleted"
-# «Полный доступ» for an agent (app.services.agents) is turned on with the password.
+# «Полный доступ» for an agent, and for all agents, was turned on with the password (until
+# 2026-12-20, when the two agents got it built in): such entries still restart the count.
 AGENT_FULL_ACCESS_GRANTED = "agent.full_access_granted"
-# «Полный доступ всем агентам» (app.services.agents) is turned on with the password too.
 AGENT_FULL_ACCESS_ALL_GRANTED = "agent.full_access_all_granted"
 
 # Every wrong password — at login or when confirming a change — and every failed passkey

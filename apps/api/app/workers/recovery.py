@@ -1,5 +1,8 @@
 """Restart recovery (spec 9.1). Runs when the worker starts, before it takes jobs.
 
+0. Unfinished tasks of an agent that is no longer in moloko (the Orchestrator and the
+   owner's own agents, archived on 2026-12-20) are cancelled (``agent_removed``): nothing
+   would ever run them.
 1. ``running`` tasks were interrupted: their open turn is closed as ``interrupted``. If
    the checkpoint shows no side-effecting operation in flight → back to ``queued``
    (resume from the checkpoint); an agent CLI's turn with a session to go on in counts as
@@ -46,6 +49,7 @@ async def recover(
     sessionmaker: async_sessionmaker[AsyncSession], queue: TaskEnqueuer | None
 ) -> dict[str, int]:
     stats = {"resumed": 0, "needs_decision": 0, "enqueued": 0, "agents_reset": 0}
+    stats["removed_agent_tasks"] = await cancel_removed_agents_tasks(sessionmaker)
     async with sessionmaker() as db:
         running = list(
             (
@@ -114,6 +118,35 @@ async def recover(
                 stats["agents_reset"] += 1
     logger.info("recovery_done", extra=stats)
     return stats
+
+
+async def cancel_removed_agents_tasks(sessionmaker: async_sessionmaker[AsyncSession]) -> int:
+    from app.services.tasks import TaskService  # services → workers at import time
+
+    async with sessionmaker() as db:
+        orphans = list(
+            (
+                await db.execute(
+                    select(Task.id)
+                    .join(Agent, Agent.id == Task.agent_id)
+                    .where(
+                        Agent.archived_at.is_not(None),
+                        Task.status.in_([s.value for s in ACTIVE_TASK]),
+                    )
+                    .order_by(Task.parent_task_id.is_not(None), Task.created_at)
+                )
+            ).scalars()
+        )
+    count = 0
+    for task_id in orphans:
+        async with sessionmaker() as db:
+            task = await lock_task(db, task_id)
+            if TaskStatus(task.status) not in ACTIVE_TASK:
+                continue  # its plan's cancel took it along
+            await TaskService(db, None)._cancel_tree(task, "agent_removed")
+            await bus.commit(db)
+            count += 1
+    return count
 
 
 async def sweep_queued(

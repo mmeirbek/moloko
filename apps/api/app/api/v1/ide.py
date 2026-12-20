@@ -173,9 +173,9 @@ async def ask(
 async def hand_off(
     body: IdeTask, request: Request, user: TokenUser, db: DbSession, queue: QueueDep
 ) -> IdeTaskOut:
-    from app.orchestrator.service import start_orchestrated_run
+    from app.services.agents import start_task
 
-    task, _run = await start_orchestrated_run(
+    task, _run = await start_task(
         db, queue, user.id, title=body.title, description=body.description or body.title
     )
     await bus.commit(db)

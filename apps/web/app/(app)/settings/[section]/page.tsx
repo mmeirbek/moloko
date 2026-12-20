@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 
 import { ArrowLeft } from "@/components/icons";
 import { Page } from "@/components/layout/page";
-import { FullAccessForAllCard } from "@/features/agents/agent-full-access";
 import { AiServicesSection } from "@/features/settings/ai-services-section";
 import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
@@ -16,7 +15,6 @@ import { HelpSection } from "@/features/settings/help-section";
 import { MemorySection } from "@/features/settings/memory-section";
 import { PersonasSection } from "@/features/settings/personas-section";
 import { ProfileSection } from "@/features/settings/profile-section";
-import { SpecGateCard } from "@/features/settings/spec-gate-card";
 import { OutreachSection } from "@/features/settings/outreach-section";
 import { NotificationsSection } from "@/features/settings/notifications-section";
 import { PasskeysCard } from "@/features/settings/passkeys-card";
@@ -61,9 +59,7 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
   ),
   agents: () => (
     <>
-      <CardBoundary><FullAccessForAllCard /></CardBoundary>
       <CardBoundary><KillSwitchCard /></CardBoundary>
-      <CardBoundary><SpecGateCard /></CardBoundary>
       <CardBoundary><PersonasSection /></CardBoundary>
     </>
   ),

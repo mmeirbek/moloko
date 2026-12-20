@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { api, newAgent, unique, watchErrors } from "./helpers";
+import { api, cliAgent, unique, watchErrors } from "./helpers";
 
 type Task = { id: string; status: string };
 
-test("agents chip: who works now, what they do, the Orchestrator's parts as a tree, failures until seen", async ({ page, request }) => {
+test("agents chip: who works now, what they do, failures until seen", async ({ page, request }) => {
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
-  const agent = await newAgent(request, { name: unique("Chip"), model_config_id: models[0]!.id });
+  const agent = await cliAgent(request);
   await page.goto("/chat/new");
   const chip = page.getByTestId("agents-chip");
   await expect(chip).toBeVisible();
@@ -31,14 +30,6 @@ test("agents chip: who works now, what they do, the Orchestrator's parts as a tr
   await page.waitForURL(new RegExp(`/tasks/${started.task.id}$`));
   await expect(panel).toBeHidden();
   await expect.poll(async () => (await api<{ task: Task }>(request, "GET", `/tasks/${started.task.id}`)).task.status, { timeout: 60_000 }).toBe("completed");
-
-  // The Orchestrator's task with its parts under it.
-  const plan = unique("Chip plan");
-  await api(request, "POST", "/runs", { title: plan, description: "[[mock:plan:2]] [[mock:slowparts]]" });
-  await chip.click();
-  const root = panel.getByTestId("activity-node").filter({ hasText: plan }).first();
-  await expect(root.getByTestId("activity-node")).toHaveCount(2, { timeout: 30_000 });
-  await page.getByTestId("agents-panel-close").click();
 
   // A failure makes the chip red until the panel is opened once.
   const broken = unique("Chip broken");

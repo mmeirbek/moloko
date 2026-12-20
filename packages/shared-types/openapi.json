@@ -1,106 +1,6 @@
 {
   "components": {
     "schemas": {
-      "AgentBudgetOut": {
-        "description": "This month's spending against the budget that applies to an agent.",
-        "properties": {
-          "agent_id": {
-            "format": "uuid",
-            "title": "Agent Id",
-            "type": "string"
-          },
-          "budget_agent_id": {
-            "description": "Whose budget counts: the agent itself, or for a subagent the persistent agent / Orchestrator above it.",
-            "format": "uuid",
-            "title": "Budget Agent Id",
-            "type": "string"
-          },
-          "budget_agent_name": {
-            "title": "Budget Agent Name",
-            "type": "string"
-          },
-          "exceeded": {
-            "title": "Exceeded",
-            "type": "boolean"
-          },
-          "month": {
-            "title": "Month",
-            "type": "string"
-          },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Monthly Budget Usd"
-          },
-          "percent": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent"
-          },
-          "spent_usd": {
-            "title": "Spent Usd",
-            "type": "string"
-          },
-          "warn_percent": {
-            "title": "Warn Percent",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "agent_id",
-          "budget_agent_id",
-          "budget_agent_name",
-          "month",
-          "spent_usd",
-          "monthly_budget_usd",
-          "warn_percent",
-          "percent",
-          "exceeded"
-        ],
-        "title": "AgentBudgetOut",
-        "type": "object"
-      },
-      "AgentContacts": {
-        "additionalProperties": false,
-        "description": "Who a persistent agent may talk to directly (agent_ask / agent_tell). Both sides\nmust allow it. Subagents only talk to their siblings; the Orchestrator is no contact.",
-        "properties": {
-          "agent_ids": {
-            "description": "Used when mode = list.",
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Agent Ids",
-            "type": "array"
-          },
-          "mode": {
-            "default": "all",
-            "description": "all = every own agent, list = only agent_ids, none = nobody",
-            "enum": [
-              "all",
-              "list",
-              "none"
-            ],
-            "title": "Mode",
-            "type": "string"
-          }
-        },
-        "title": "AgentContacts",
-        "type": "object"
-      },
       "AgentCost": {
         "description": "One budget holder: an agent with its subagents' calls, or the chat.",
         "properties": {
@@ -128,18 +28,6 @@
             "title": "Input Tokens",
             "type": "integer"
           },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The agent's own limit (today's).",
-            "title": "Monthly Budget Usd"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -147,18 +35,6 @@
           "output_tokens": {
             "title": "Output Tokens",
             "type": "integer"
-          },
-          "percent": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Of the agent's limit; current month only.",
-            "title": "Percent"
           },
           "source": {
             "title": "Source",
@@ -178,81 +54,15 @@
           "input_tokens",
           "output_tokens",
           "calls",
-          "subagents_cost_usd",
-          "monthly_budget_usd",
-          "percent"
+          "subagents_cost_usd"
         ],
         "title": "AgentCost",
         "type": "object"
       },
-      "AgentCreate": {
+      "AgentModelUpdate": {
         "additionalProperties": false,
+        "description": "Body of ``PATCH /agents/{id}``: the only thing the owner chooses for an agent.",
         "properties": {
-          "agent_type": {
-            "$ref": "#/components/schemas/AgentType",
-            "default": "autonomous"
-          },
-          "allowed_tools": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Allowed Tools",
-            "type": "array"
-          },
-          "animal": {
-            "anyOf": [
-              {
-                "enum": [
-                  "amur_tiger",
-                  "snow_leopard",
-                  "pallas_cat",
-                  "fennec_fox",
-                  "red_panda",
-                  "capybara",
-                  "axolotl",
-                  "quokka",
-                  "okapi",
-                  "tarsier",
-                  "ring_tailed_lemur",
-                  "malayan_tapir",
-                  "sea_otter",
-                  "atlantic_puffin",
-                  "three_toed_sloth",
-                  "platypus",
-                  "barn_owl",
-                  "saiga",
-                  "mandrill",
-                  "emperor_tamarin"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its animal; null = chosen at random.",
-            "title": "Animal"
-          },
-          "autonomy_level": {
-            "$ref": "#/components/schemas/AutonomyLevel",
-            "default": "supervised"
-          },
-          "contacts": {
-            "$ref": "#/components/schemas/AgentContacts"
-          },
-          "description": {
-            "default": "",
-            "maxLength": 2000,
-            "title": "Description",
-            "type": "string"
-          },
-          "limits": {
-            "$ref": "#/components/schemas/AgentLimits"
-          },
-          "memory_settings": {
-            "$ref": "#/components/schemas/MemorySettings"
-          },
           "model_config_id": {
             "anyOf": [
               {
@@ -263,415 +73,14 @@
                 "type": "null"
               }
             ],
+            "description": "One of the agent's CLI models; null = the first enabled one.",
             "title": "Model Config Id"
-          },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Monthly limit in USD for this agent's model calls, subagents included; null = no limit of its own.",
-            "title": "Monthly Budget Usd"
-          },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "specialization": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Specialization"
-          },
-          "system_prompt": {
-            "default": "",
-            "maxLength": 20000,
-            "title": "System Prompt",
-            "type": "string"
-          },
-          "tool_overrides": {
-            "additionalProperties": {
-              "enum": [
-                "approve",
-                "deny"
-              ],
-              "type": "string"
-            },
-            "maxProperties": 100,
-            "title": "Tool Overrides",
-            "type": "object"
-          },
-          "workspace_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workspace Id"
           }
         },
         "required": [
-          "name"
+          "model_config_id"
         ],
-        "title": "AgentCreate",
-        "type": "object"
-      },
-      "AgentFromTemplate": {
-        "additionalProperties": false,
-        "properties": {
-          "locale": {
-            "default": "ru",
-            "maxLength": 8,
-            "title": "Locale",
-            "type": "string"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "template": {
-            "description": "A key from GET /agents/templates (built-in key or own template id).",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Template",
-            "type": "string"
-          }
-        },
-        "required": [
-          "template"
-        ],
-        "title": "AgentFromTemplate",
-        "type": "object"
-      },
-      "AgentFullAccessUpdate": {
-        "additionalProperties": false,
-        "description": "Body of ``PUT /agents/{id}/full-access`` and ``PUT /agents/full-access`` (all agents).\nTurning it on needs the owner's password (wrong ones count toward the login lockout);\nturning it off does not.",
-        "properties": {
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "password": {
-            "anyOf": [
-              {
-                "maxLength": 1024,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Required when enabled.",
-            "title": "Password"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "title": "AgentFullAccessUpdate",
-        "type": "object"
-      },
-      "AgentLimits": {
-        "additionalProperties": false,
-        "properties": {
-          "max_steps": {
-            "anyOf": [
-              {
-                "maximum": 1000.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Steps"
-          },
-          "run_timeout_seconds": {
-            "anyOf": [
-              {
-                "maximum": 86400.0,
-                "minimum": 10.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Run Timeout Seconds"
-          }
-        },
-        "title": "AgentLimits",
-        "type": "object"
-      },
-      "AgentMessageItem": {
-        "description": "One message in an agent's correspondence (agent page → «Переписка»).",
-        "properties": {
-          "asker_task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The asking agent's task.",
-            "title": "Asker Task Id"
-          },
-          "consult_task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The receiver's task of a question.",
-            "title": "Consult Task Id"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "direction": {
-            "description": "Relative to the agent asked about.",
-            "enum": [
-              "in",
-              "out"
-            ],
-            "title": "Direction",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Why it was refused (a reason code).",
-            "title": "Error"
-          },
-          "files": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "message_type": {
-            "description": "request = agent_ask question, task_result = its answer, error = no answer (failed / cancelled / timed out), note = agent_tell, context = Orchestrator plan input",
-            "title": "Message Type",
-            "type": "string"
-          },
-          "read_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Read At"
-          },
-          "receiver_agent_id": {
-            "format": "uuid",
-            "title": "Receiver Agent Id",
-            "type": "string"
-          },
-          "receiver_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Receiver Name"
-          },
-          "sender_agent_id": {
-            "format": "uuid",
-            "title": "Sender Agent Id",
-            "type": "string"
-          },
-          "sender_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sender Name"
-          },
-          "status": {
-            "description": "delivered | refused",
-            "title": "Status",
-            "type": "string"
-          },
-          "summary": {
-            "title": "Summary",
-            "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The full text; null when refused.",
-            "title": "Text"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "direction",
-          "sender_agent_id",
-          "sender_name",
-          "receiver_agent_id",
-          "receiver_name",
-          "message_type",
-          "status",
-          "error",
-          "summary",
-          "text",
-          "files",
-          "task_id",
-          "consult_task_id",
-          "asker_task_id",
-          "read_at"
-        ],
-        "title": "AgentMessageItem",
-        "type": "object"
-      },
-      "AgentMessageOut": {
-        "properties": {
-          "content": {
-            "additionalProperties": true,
-            "title": "Content",
-            "type": "object"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "message_type": {
-            "title": "Message Type",
-            "type": "string"
-          },
-          "receiver_agent_id": {
-            "format": "uuid",
-            "title": "Receiver Agent Id",
-            "type": "string"
-          },
-          "run_id": {
-            "format": "uuid",
-            "title": "Run Id",
-            "type": "string"
-          },
-          "sender_agent_id": {
-            "format": "uuid",
-            "title": "Sender Agent Id",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "run_id",
-          "sender_agent_id",
-          "receiver_agent_id",
-          "task_id",
-          "message_type",
-          "content",
-          "status"
-        ],
-        "title": "AgentMessageOut",
+        "title": "AgentModelUpdate",
         "type": "object"
       },
       "AgentOut": {
@@ -686,18 +95,6 @@
             },
             "title": "Allowed Tools",
             "type": "array"
-          },
-          "animal": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its animal (face and office character); null = the Orchestrator.",
-            "title": "Animal"
           },
           "archived_at": {
             "anyOf": [
@@ -714,13 +111,6 @@
           "autonomy_level": {
             "title": "Autonomy Level",
             "type": "string"
-          },
-          "config_version": {
-            "title": "Config Version",
-            "type": "integer"
-          },
-          "contacts": {
-            "$ref": "#/components/schemas/AgentContacts"
           },
           "created_at": {
             "format": "date-time",
@@ -739,46 +129,18 @@
             ],
             "title": "Current Task Id"
           },
-          "depth": {
-            "title": "Depth",
-            "type": "integer"
-          },
           "description": {
             "title": "Description",
             "type": "string"
           },
           "full_access": {
-            "description": "«Полный доступ»: every enabled tool, no approvals (the owner's decision; changed only through PUT /agents/{id}/full-access).",
             "title": "Full Access",
             "type": "boolean"
-          },
-          "full_access_since": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "When full access was turned on.",
-            "title": "Full Access Since"
           },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
-          },
-          "limits": {
-            "additionalProperties": true,
-            "title": "Limits",
-            "type": "object"
-          },
-          "memory_settings": {
-            "additionalProperties": true,
-            "title": "Memory Settings",
-            "type": "object"
           },
           "model_config_id": {
             "anyOf": [
@@ -790,34 +152,12 @@
                 "type": "null"
               }
             ],
+            "description": "The model it works with; null = the first enabled model of its CLI.",
             "title": "Model Config Id"
-          },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Monthly Budget Usd"
           },
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "parent_agent_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent Agent Id"
           },
           "paused_from": {
             "anyOf": [
@@ -832,72 +172,23 @@
           },
           "permissions": {
             "additionalProperties": true,
+            "description": "Per-tool rules and the owner's standing approvals (tools/standing.py).",
             "title": "Permissions",
             "type": "object"
           },
-          "run_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Run Id"
-          },
           "runtime": {
+            "description": "claude_code | codex for the owner's two agents; older (archived) agents have native / orchestrator.",
             "title": "Runtime",
             "type": "string"
-          },
-          "specialization": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Specialization"
           },
           "status": {
             "title": "Status",
             "type": "string"
           },
-          "system_prompt": {
-            "title": "System Prompt",
-            "type": "string"
-          },
-          "template_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The built-in template it was made from (GET /agents/{id}/template-update tells whether that template has changed since).",
-            "title": "Template Key"
-          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
-          },
-          "workspace_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workspace Id"
           }
         },
         "required": [
@@ -905,55 +196,20 @@
           "name",
           "description",
           "agent_type",
-          "specialization",
+          "runtime",
           "model_config_id",
-          "system_prompt",
           "autonomy_level",
           "allowed_tools",
           "permissions",
           "status",
           "paused_from",
           "current_task_id",
-          "parent_agent_id",
-          "run_id",
-          "depth",
-          "limits",
-          "memory_settings",
-          "runtime",
-          "workspace_id",
-          "config_version",
           "archived_at",
-          "monthly_budget_usd",
-          "contacts",
           "full_access",
-          "full_access_since",
-          "template_key",
           "created_at",
           "updated_at"
         ],
         "title": "AgentOut",
-        "type": "object"
-      },
-      "AgentRestore": {
-        "additionalProperties": false,
-        "description": "Optional body of ``POST /agents/{id}/restore``.",
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Come back under this name (when another agent took the old one).",
-            "title": "Name"
-          }
-        },
-        "title": "AgentRestore",
         "type": "object"
       },
       "AgentRunOut": {
@@ -1029,426 +285,6 @@
           }
         },
         "title": "AgentRunRequest",
-        "type": "object"
-      },
-      "AgentTemplateOut": {
-        "properties": {
-          "allowed_tools": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Allowed Tools",
-            "type": "array"
-          },
-          "autonomy_level": {
-            "title": "Autonomy Level",
-            "type": "string"
-          },
-          "created_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created At"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Own templates only (DELETE /agents/templates/{id}).",
-            "title": "Id"
-          },
-          "key": {
-            "description": "What POST /agents/from-template takes: a built-in key, or an own template's id.",
-            "title": "Key",
-            "type": "string"
-          },
-          "model_config_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Config Id"
-          },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Monthly Budget Usd"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "source": {
-            "enum": [
-              "builtin",
-              "own"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
-          "specialization": {
-            "title": "Specialization",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "source",
-          "id",
-          "name",
-          "description",
-          "specialization",
-          "allowed_tools",
-          "autonomy_level",
-          "model_config_id",
-          "monthly_budget_usd",
-          "created_at"
-        ],
-        "title": "AgentTemplateOut",
-        "type": "object"
-      },
-      "AgentTemplateUpdateApply": {
-        "additionalProperties": false,
-        "properties": {
-          "version": {
-            "description": "The version the owner saw; a different one means the template changed again and the request is refused.",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "version"
-        ],
-        "title": "AgentTemplateUpdateApply",
-        "type": "object"
-      },
-      "AgentTemplateUpdateOut": {
-        "description": "What taking the agent's built-in template as it is today would change. Only the\ntool list and the instructions are replaced; name, description, model, autonomy,\nper-tool rules, limits, memory settings, budget and contacts stay as they are.",
-        "properties": {
-          "available": {
-            "description": "The template changed since the agent took or declined it, and taking it would change something.",
-            "title": "Available",
-            "type": "boolean"
-          },
-          "prompt_changed": {
-            "title": "Prompt Changed",
-            "type": "boolean"
-          },
-          "system_prompt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The template's instructions today.",
-            "title": "System Prompt"
-          },
-          "template": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The template's key; null = not from a template.",
-            "title": "Template"
-          },
-          "template_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Template Name"
-          },
-          "tools_added": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tools Added",
-            "type": "array"
-          },
-          "tools_removed": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tools Removed",
-            "type": "array"
-          },
-          "version": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The template's current version: what POST .../template-update takes.",
-            "title": "Version"
-          }
-        },
-        "required": [
-          "available",
-          "template",
-          "template_name",
-          "version",
-          "tools_added",
-          "tools_removed",
-          "prompt_changed",
-          "system_prompt"
-        ],
-        "title": "AgentTemplateUpdateOut",
-        "type": "object"
-      },
-      "AgentType": {
-        "enum": [
-          "orchestrator",
-          "subagent",
-          "autonomous"
-        ],
-        "title": "AgentType",
-        "type": "string"
-      },
-      "AgentUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "allowed_tools": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Allowed Tools"
-          },
-          "animal": {
-            "anyOf": [
-              {
-                "enum": [
-                  "amur_tiger",
-                  "snow_leopard",
-                  "pallas_cat",
-                  "fennec_fox",
-                  "red_panda",
-                  "capybara",
-                  "axolotl",
-                  "quokka",
-                  "okapi",
-                  "tarsier",
-                  "ring_tailed_lemur",
-                  "malayan_tapir",
-                  "sea_otter",
-                  "atlantic_puffin",
-                  "three_toed_sloth",
-                  "platypus",
-                  "barn_owl",
-                  "saiga",
-                  "mandrill",
-                  "emperor_tamarin"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Animal"
-          },
-          "autonomy_level": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AutonomyLevel"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "contacts": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AgentContacts"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "limits": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AgentLimits"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "memory_settings": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MemorySettings"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "model_config_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Config Id"
-          },
-          "monthly_budget_usd": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "maximum": 1000000.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Monthly limit in USD for this agent's model calls, subagents included; null = no limit of its own.",
-            "title": "Monthly Budget Usd"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "specialization": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Specialization"
-          },
-          "system_prompt": {
-            "anyOf": [
-              {
-                "maxLength": 20000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "System Prompt"
-          },
-          "tool_overrides": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "enum": [
-                    "approve",
-                    "deny"
-                  ],
-                  "type": "string"
-                },
-                "maxProperties": 100,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tool Overrides"
-          },
-          "workspace_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workspace Id"
-          }
-        },
-        "title": "AgentUpdate",
         "type": "object"
       },
       "AiServicesIn": {
@@ -2398,15 +1234,6 @@
         ],
         "title": "AuditPage",
         "type": "object"
-      },
-      "AutonomyLevel": {
-        "enum": [
-          "supervised",
-          "balanced",
-          "restricted"
-        ],
-        "title": "AutonomyLevel",
-        "type": "string"
       },
       "BackupFile": {
         "properties": {
@@ -4820,11 +3647,6 @@
       },
       "CostSummary": {
         "properties": {
-          "agent_warn_percent": {
-            "description": "Warning threshold of per-agent budgets.",
-            "title": "Agent Warn Percent",
-            "type": "integer"
-          },
           "backfill_usd": {
             "default": "0",
             "description": "Old calls priced later (reprice-usage): shown, not counted.",
@@ -4919,7 +3741,6 @@
           "calls",
           "unpriced_calls",
           "budget",
-          "agent_warn_percent",
           "by_agent",
           "by_model",
           "by_day"
@@ -5652,34 +4473,6 @@
           "needs_account"
         ],
         "title": "FreeProviderOut",
-        "type": "object"
-      },
-      "FullAccessForAllOut": {
-        "description": "«Полный доступ всем агентам»: whether every persistent agent of the office (and every\none added later, also by the Orchestrator) works without approvals.",
-        "properties": {
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "since": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "When it was turned on; null = off.",
-            "title": "Since"
-          }
-        },
-        "required": [
-          "enabled",
-          "since"
-        ],
-        "title": "FullAccessForAllOut",
         "type": "object"
       },
       "GitHubDeviceLoginOut": {
@@ -7045,53 +5838,6 @@
         "title": "MeResponse",
         "type": "object"
       },
-      "MemoryContextOut": {
-        "description": "Exactly what an agent's prompt receives from memory, and how much of the budget.",
-        "properties": {
-          "chars": {
-            "title": "Chars",
-            "type": "integer"
-          },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "included": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Included",
-            "type": "array"
-          },
-          "max_chars": {
-            "title": "Max Chars",
-            "type": "integer"
-          },
-          "omitted": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Omitted",
-            "type": "array"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "enabled",
-          "text",
-          "included",
-          "omitted",
-          "chars",
-          "max_chars"
-        ],
-        "title": "MemoryContextOut",
-        "type": "object"
-      },
       "MemoryCreate": {
         "additionalProperties": false,
         "description": "``user`` = shared facts about the owner (no agent); ``project`` needs a project name;\n``agent`` / ``task_context`` / ``conversation_context`` belong to one agent.",
@@ -7461,47 +6207,6 @@
           "created_at"
         ],
         "title": "MemoryRevisionOut",
-        "type": "object"
-      },
-      "MemorySettings": {
-        "additionalProperties": false,
-        "description": "How much saved memory an agent sees (spec 17). Defaults apply to ``{}``.",
-        "properties": {
-          "enabled": {
-            "default": true,
-            "title": "Enabled",
-            "type": "boolean"
-          },
-          "include_shared": {
-            "default": true,
-            "title": "Include Shared",
-            "type": "boolean"
-          },
-          "max_context_chars": {
-            "anyOf": [
-              {
-                "maximum": 200000.0,
-                "minimum": 200.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Context Chars"
-          },
-          "projects": {
-            "items": {
-              "maxLength": 100,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 20,
-            "title": "Projects",
-            "type": "array"
-          }
-        },
-        "title": "MemorySettings",
         "type": "object"
       },
       "MemoryType": {
@@ -9512,33 +8217,6 @@
         "title": "OwnerSettingsOut",
         "type": "object"
       },
-      "Page_AgentMessageItem_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AgentMessageItem"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "Page[AgentMessageItem]",
-        "type": "object"
-      },
       "Page_ConversationOut_": {
         "properties": {
           "items": {
@@ -10044,20 +8722,6 @@
           }
         },
         "title": "PlacementUpdate",
-        "type": "object"
-      },
-      "PlanDecision": {
-        "additionalProperties": false,
-        "properties": {
-          "feedback": {
-            "default": "",
-            "description": "What to change (reject)",
-            "maxLength": 4000,
-            "title": "Feedback",
-            "type": "string"
-          }
-        },
-        "title": "PlanDecision",
         "type": "object"
       },
       "PostCreate": {
@@ -11586,37 +10250,6 @@
         "title": "RoutineUpdate",
         "type": "object"
       },
-      "RunCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "attachment_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Attachment Ids",
-            "type": "array"
-          },
-          "description": {
-            "default": "",
-            "maxLength": 50000,
-            "title": "Description",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "RunCreate",
-        "type": "object"
-      },
       "RunOut": {
         "properties": {
           "agent_id": {
@@ -11792,13 +10425,6 @@
       },
       "RunTree": {
         "properties": {
-          "messages": {
-            "items": {
-              "$ref": "#/components/schemas/AgentMessageOut"
-            },
-            "title": "Messages",
-            "type": "array"
-          },
           "run": {
             "$ref": "#/components/schemas/RunOut"
           },
@@ -11821,8 +10447,7 @@
         "required": [
           "run",
           "task",
-          "subtasks",
-          "messages"
+          "subtasks"
         ],
         "title": "RunTree",
         "type": "object"
@@ -11874,28 +10499,6 @@
           "allowed_commands"
         ],
         "title": "SandboxStatus",
-        "type": "object"
-      },
-      "SaveAsTemplate": {
-        "additionalProperties": false,
-        "description": "Optional body of ``POST /agents/{id}/save-template``.",
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The template's name; by default the agent's name.",
-            "title": "Name"
-          }
-        },
-        "title": "SaveAsTemplate",
         "type": "object"
       },
       "Scene": {
@@ -11951,6 +10554,7 @@
                 "type": "null"
               }
             ],
+            "description": "Claude Code or Codex; null = the one the chat would pick.",
             "title": "Agent Id"
           },
           "description": {
@@ -11966,15 +10570,6 @@
           },
           "recurrence": {
             "$ref": "#/components/schemas/RecurrenceIn"
-          },
-          "target": {
-            "default": "orchestrator",
-            "enum": [
-              "orchestrator",
-              "agent"
-            ],
-            "title": "Target",
-            "type": "string"
           },
           "timezone": {
             "maxLength": 64,
@@ -12139,14 +10734,6 @@
           "recurrence": {
             "$ref": "#/components/schemas/RecurrenceOut"
           },
-          "target": {
-            "enum": [
-              "orchestrator",
-              "agent"
-            ],
-            "title": "Target",
-            "type": "string"
-          },
           "timezone": {
             "title": "Timezone",
             "type": "string"
@@ -12165,7 +10752,6 @@
           "id",
           "title",
           "description",
-          "target",
           "agent_id",
           "recurrence",
           "timezone",
@@ -12289,21 +10875,6 @@
                 "type": "null"
               }
             ]
-          },
-          "target": {
-            "anyOf": [
-              {
-                "enum": [
-                  "orchestrator",
-                  "agent"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target"
           },
           "timezone": {
             "anyOf": [
@@ -13135,38 +11706,6 @@
         "title": "SleepRunOut",
         "type": "object"
       },
-      "SpecGateIn": {
-        "additionalProperties": false,
-        "properties": {
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "title": "SpecGateIn",
-        "type": "object"
-      },
-      "SpecGateOut": {
-        "properties": {
-          "available": {
-            "title": "Available",
-            "type": "boolean"
-          },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled",
-          "available"
-        ],
-        "title": "SpecGateOut",
-        "type": "object"
-      },
       "StartedRun": {
         "properties": {
           "run": {
@@ -13549,10 +12088,6 @@
       },
       "SystemLimits": {
         "properties": {
-          "max_active_parts_per_run": {
-            "title": "Max Active Parts Per Run",
-            "type": "integer"
-          },
           "max_steps_per_run": {
             "title": "Max Steps Per Run",
             "type": "integer"
@@ -13565,10 +12100,6 @@
             "title": "Memory Entry Max Chars",
             "type": "integer"
           },
-          "orchestrator_max_new_agents": {
-            "title": "Orchestrator Max New Agents",
-            "type": "integer"
-          },
           "run_timeout_seconds": {
             "title": "Run Timeout Seconds",
             "type": "integer"
@@ -13577,8 +12108,6 @@
         "required": [
           "max_steps_per_run",
           "run_timeout_seconds",
-          "max_active_parts_per_run",
-          "orchestrator_max_new_agents",
           "memory_context_max_chars",
           "memory_entry_max_chars"
         ],
@@ -15280,51 +13809,6 @@
     "/api/v1/agents": {
       "get": {
         "operationId": "list_agents_api_v1_agents_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "agent_type",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/AgentType"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Agent Type"
-            }
-          },
-          {
-            "in": "query",
-            "name": "run_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Run Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "include_archived",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Archived",
-              "type": "boolean"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -15339,308 +13823,15 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
-        "summary": "List Agents",
-        "tags": [
-          "agents"
-        ]
-      },
-      "post": {
-        "operationId": "create_agent_api_v1_agents_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/archived": {
-      "get": {
-        "operationId": "list_archived_agents_api_v1_agents_archived_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AgentOut"
-                  },
-                  "title": "Response List Archived Agents Api V1 Agents Archived Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Agents removed from the office that can be brought back (newest first)",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/from-template": {
-      "post": {
-        "operationId": "create_from_template_api_v1_agents_from_template_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentFromTemplate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Add a persistent agent from a template (built-in or own; it waits for a task)",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/full-access": {
-      "get": {
-        "operationId": "get_full_access_for_all_api_v1_agents_full_access_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FullAccessForAllOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Whether «Полный доступ всем агентам» is on",
-        "tags": [
-          "agents"
-        ]
-      },
-      "put": {
-        "operationId": "set_full_access_for_all_api_v1_agents_full_access_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentFullAccessUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FullAccessForAllOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Turn «Полный доступ» on (confirmed with the password) or off for every agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/templates": {
-      "get": {
-        "operationId": "list_templates_api_v1_agents_templates_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "locale",
-            "required": false,
-            "schema": {
-              "default": "ru",
-              "maxLength": 8,
-              "title": "Locale",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AgentTemplateOut"
-                  },
-                  "title": "Response List Templates Api V1 Agents Templates Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Ready-made agents: the built-in templates, then the owner's own (newest first)",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/templates/{template_id}": {
-      "delete": {
-        "operationId": "delete_template_api_v1_agents_templates__template_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "template_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Template Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete one of the owner's own templates (agents made from it stay)",
+        "summary": "The owner's two agents: Claude Code and Codex (made on first use)",
         "tags": [
           "agents"
         ]
       }
     },
     "/api/v1/agents/{agent_id}": {
-      "delete": {
-        "operationId": "delete_agent_api_v1_agents__agent_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Archive the agent (history is kept)",
-        "tags": [
-          "agents"
-        ]
-      },
       "get": {
         "operationId": "get_agent_api_v1_agents__agent_id__get",
         "parameters": [
@@ -15683,7 +13874,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_agent_api_v1_agents__agent_id__patch",
+        "operationId": "set_agent_model_api_v1_agents__agent_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -15700,7 +13891,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentUpdate"
+                "$ref": "#/components/schemas/AgentModelUpdate"
               }
             }
           },
@@ -15728,232 +13919,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Update Agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/budget": {
-      "get": {
-        "operationId": "agent_budget_api_v1_agents__agent_id__budget_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentBudgetOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "This month's spending against the agent's own budget (subagents: the one above)",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/full-access": {
-      "put": {
-        "operationId": "set_full_access_api_v1_agents__agent_id__full_access_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentFullAccessUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Turn «Полный доступ» on (confirmed with the password) or off for a persistent agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/memory-context": {
-      "get": {
-        "operationId": "agent_memory_context_api_v1_agents__agent_id__memory_context_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemoryContextOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Exactly what this agent's prompt receives from memory",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/messages": {
-      "get": {
-        "operationId": "agent_messages_api_v1_agents__agent_id__messages_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "required": false,
-            "schema": {
-              "default": "all",
-              "enum": [
-                "all",
-                "in",
-                "out"
-              ],
-              "title": "Direction",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cursor"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page_AgentMessageItem_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Correspondence with other agents: questions, answers, notes (newest first)",
+        "summary": "Choose the agent's model",
         "tags": [
           "agents"
         ]
@@ -15997,66 +13963,6 @@
           }
         },
         "summary": "Pause Agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/restore": {
-      "post": {
-        "operationId": "restore_agent_api_v1_agents__agent_id__restore_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/AgentRestore"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Bring an archived agent back into the office (idle, no task)",
         "tags": [
           "agents"
         ]
@@ -16174,66 +14080,6 @@
         ]
       }
     },
-    "/api/v1/agents/{agent_id}/save-template": {
-      "post": {
-        "operationId": "save_as_template_api_v1_agents__agent_id__save_template_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/SaveAsTemplate"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentTemplateOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Save the agent's configuration as an own template (no memory or history)",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
     "/api/v1/agents/{agent_id}/standing-approvals/{rule_id}": {
       "delete": {
         "operationId": "remove_standing_approval_api_v1_agents__agent_id__standing_approvals__rule_id__delete",
@@ -16324,164 +14170,6 @@
           }
         },
         "summary": "Stop Agent",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/template-update": {
-      "get": {
-        "operationId": "get_template_update_api_v1_agents__agent_id__template_update_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "locale",
-            "required": false,
-            "schema": {
-              "default": "ru",
-              "maxLength": 8,
-              "title": "Locale",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentTemplateUpdateOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Whether the agent's built-in template changed since, and what taking it changes",
-        "tags": [
-          "agents"
-        ]
-      },
-      "post": {
-        "operationId": "apply_template_update_api_v1_agents__agent_id__template_update_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentTemplateUpdateApply"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Take the template's tools and instructions; name, model, limits and the rest stay",
-        "tags": [
-          "agents"
-        ]
-      }
-    },
-    "/api/v1/agents/{agent_id}/template-update/decline": {
-      "post": {
-        "operationId": "decline_template_update_api_v1_agents__agent_id__template_update_decline_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "agent_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Agent Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentTemplateUpdateApply"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Keep the agent as it is; the template is offered again after its next change",
         "tags": [
           "agents"
         ]
@@ -19361,66 +17049,6 @@
         "summary": "Whether Codex is signed in with ChatGPT on the server",
         "tags": [
           "models"
-        ]
-      }
-    },
-    "/api/v1/coding/spec-gate": {
-      "get": {
-        "operationId": "get_gate_api_v1_coding_spec_gate_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpecGateOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Gate",
-        "tags": [
-          "agents"
-        ]
-      },
-      "put": {
-        "operationId": "put_gate_api_v1_coding_spec_gate_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SpecGateIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpecGateOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Put Gate",
-        "tags": [
-          "agents"
         ]
       }
     },
@@ -24185,122 +21813,6 @@
         ]
       }
     },
-    "/api/v1/runs": {
-      "get": {
-        "operationId": "list_runs_api_v1_runs_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "active",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Active",
-              "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RunOut"
-                  },
-                  "title": "Response List Runs Api V1 Runs Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Orchestrated runs",
-        "tags": [
-          "runs"
-        ]
-      },
-      "post": {
-        "operationId": "create_run_api_v1_runs_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Idempotency-Key"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StartedRun"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Give a task to the Orchestrator",
-        "tags": [
-          "runs"
-        ]
-      }
-    },
     "/api/v1/runs/{run_id}": {
       "get": {
         "operationId": "get_run_tree_api_v1_runs__run_id__get",
@@ -24338,7 +21850,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Plan, parts, the agents and messages",
+        "summary": "A run, its task and its parts",
         "tags": [
           "runs"
         ]
@@ -25971,102 +23483,6 @@
           }
         },
         "summary": "Write to the agent while it works (read before its next step)",
-        "tags": [
-          "tasks"
-        ]
-      }
-    },
-    "/api/v1/tasks/{task_id}/plan/approve": {
-      "post": {
-        "operationId": "approve_plan_api_v1_tasks__task_id__plan_approve_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Task Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Approve a coding plan",
-        "tags": [
-          "tasks"
-        ]
-      }
-    },
-    "/api/v1/tasks/{task_id}/plan/reject": {
-      "post": {
-        "operationId": "reject_plan_api_v1_tasks__task_id__plan_reject_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Task Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PlanDecision"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Send it back with notes",
         "tags": [
           "tasks"
         ]

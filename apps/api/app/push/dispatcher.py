@@ -41,8 +41,6 @@ TITLES = {
         "taskQuestionNamed": "{name} ждёт вашего ответа",
         "budget": "Месячный лимит расходов исчерпан",
         "moloko": "moloko",
-        "planApproval": "План ждёт вашего одобрения",
-        "agentBudget": "«{name}»: бюджет агента на месяц исчерпан",
     },
     "en": {
         "approval": "Your approval is needed",
@@ -55,8 +53,6 @@ TITLES = {
         "taskQuestionNamed": "{name} is waiting for your answer",
         "budget": "The monthly cost limit is used up",
         "moloko": "moloko",
-        "planApproval": "A plan needs your approval",
-        "agentBudget": "{name}: the agent's monthly budget is used up",
     },
 }
 
@@ -99,18 +95,6 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
             # one notification per task: the next request replaces the previous one
             tag=f"approval:task:{task_id}" if task_id else "",
         )
-    if event.type == "plan.approval_required":  # Sprint 18: spec first
-        task = payload.get("task") or {}
-        if not task.get("id"):
-            return None
-        return Notice(
-            "approval",
-            f"plan:{task['id']}",
-            str(task.get("title", "")),
-            f"/tasks/{task['id']}",
-            title="planApproval",
-            tag=f"approval:task:{task['id']}",
-        )
     if event.type == "moloko.reached_out":  # Sprint 14: moloko writes first
         if not payload.get("message_id"):
             return None
@@ -123,18 +107,6 @@ def notice_for(event: AgentEvent, now: datetime) -> Notice | None:
         )
     if event.type == "budget.warning" and int(payload.get("percent", 0)) < 100:
         return None  # only a used-up budget stops agents (owner: notify when something broke)
-    if event.type == "budget.warning" and payload.get("scope") == "agent":
-        percent = int(payload.get("percent", 0))
-        agent_id = str(payload.get("agent_id", ""))
-        return Notice(
-            "budget",
-            f"budget:{payload.get('month')}:{agent_id}:{percent}",
-            f"${payload.get('spent_usd')} / ${payload.get('limit_usd')}",
-            f"/agents/{agent_id}",
-            percent,
-            title="agentBudget",
-            name=str(payload.get("agent_name", ""))[:100],
-        )
     if event.type == "budget.warning":
         percent = int(payload.get("percent", 0))
         return Notice(

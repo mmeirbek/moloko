@@ -1,22 +1,19 @@
 import { expect, test } from "@playwright/test";
 
-import { api, newAgent, unique, watchErrors } from "./helpers";
+import { api, cliAgent, watchErrors } from "./helpers";
 
 type Task = { id: string; status: string };
 
 test("«Одобрить всё»: one click approves every request on the screen and the tasks go on", async ({ page, request }) => {
+  // Needs two requests that ask: Claude Code and Codex have full access, so only merges and
+  // github_api changes would, and the E2E stack has no GitHub.
+  test.fixme(true, "relied on approval cards; Claude Code and Codex run with full access");
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
   const tasks: string[] = [];
   const names: string[] = [];
   for (const n of [1, 2]) {
-    names.push(unique(`Bulk${n}`));
-    const agent = await newAgent(request, {
-      name: names[n - 1]!,
-      model_config_id: models[0]!.id,
-      autonomy_level: "supervised", // every write asks
-      allowed_tools: ["fs_write"],
-    });
+    const agent = await cliAgent(request, n === 1 ? "claude_code" : "codex");
+    names.push(agent.name);
     const script = `[[mock:tools]][["fs_write",{"path":"f${n}.txt","content":"${n}"}]][[/mock:tools]]`;
     const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, { title: `Bulk ${n}`, description: script });
     tasks.push(started.task.id);

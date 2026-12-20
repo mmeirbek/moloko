@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from sqlalchemy import select
@@ -14,73 +15,66 @@ from tests.conftest import (
     executor_for,
     logged_in_client,
     run_agent,
+    set_agent,
 )
 
 
-async def test_agent_crud_and_archive(app: FastAPI, owner: User, queue: RecordingQueue) -> None:
+async def test_the_owner_has_claude_code_and_codex_with_only_their_own_models(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
     async with logged_in_client(app) as client:
-        model = await add_mock_model(client)
-        agent = await create_agent(
-            client,
-            name="Researcher",
-            model_config_id=model["id"],
-            autonomy_level="balanced",
-            allowed_tools=["fs_read", "fs_read"],
-            limits={"max_steps": 10},
-        )
-        assert agent["agent_type"] == "autonomous" and agent["status"] == "idle"
-        assert agent["allowed_tools"] == ["fs_read"]  # de-duplicated
-        assert agent["limits"] == {"max_steps": 10}
-
+        agents = (await client.get("/api/v1/agents")).json()
+        assert [(a["name"], a["runtime"]) for a in agents] == [
+            ("Claude Code", "claude_code"),
+            ("Codex", "codex"),
+        ]
+        assert all(a["full_access"] and a["status"] == "idle" for a in agents)
+        assert (await client.get("/api/v1/agents")).json() == agents  # made once
+        claude = agents[0]
+        # only a model of its own CLI
+        mock = await add_mock_model(client)
         resp = await client.patch(
-            f"/api/v1/agents/{agent['id']}",
-            json={"system_prompt": "Cite sources."},
+            f"/api/v1/agents/{claude['id']}",
+            json={"model_config_id": mock["id"]},
             headers=await csrf_headers(client),
         )
-        assert resp.json()["config_version"] == 2
-
-        sub = await client.post(
-            "/api/v1/agents",
-            json={"name": "S", "agent_type": "subagent"},
-            headers=await csrf_headers(client),
-        )
-        assert sub.status_code == 409
-
-        bad_model = await client.post(
-            "/api/v1/agents",
-            json={"name": "X", "model_config_id": str(uuid.uuid4())},
-            headers=await csrf_headers(client),
-        )
-        assert bad_model.json()["error"]["code"] == "model_unavailable"
-
-        assert (
-            await client.delete(f"/api/v1/agents/{agent['id']}", headers=await csrf_headers(client))
-        ).status_code == 204
-        assert (await client.get("/api/v1/agents")).json() == []
-        archived = (await client.get("/api/v1/agents?include_archived=true")).json()
-        assert archived[0]["archived_at"] is not None
-        blocked = await run_agent(client, agent["id"], "After delete")
-        assert blocked.status_code == 409
+        assert (resp.status_code, resp.json()["error"]["code"]) == (409, "model_unavailable")
 
     async with app.state.db.sessionmaker() as db:
-        actions = {a.action for a in (await db.execute(select(AuditLog))).scalars()}
+        actions = [a.action for a in (await db.execute(select(AuditLog))).scalars()]
         events = [
             e.type
             for e in (await db.execute(select(AgentEvent).order_by(AgentEvent.seq))).scalars()
+            if e.type.startswith("agent.")
         ]
-    assert {"agent.created", "agent.updated", "agent.deleted"} <= actions
-    assert events[:2] == ["agent.created", "agent.updated"]
+    assert events == ["agent.created", "agent.created"]
+    assert "agent.updated" not in actions  # the refused change left no trace
 
 
-async def test_cannot_delete_a_busy_agent(app: FastAPI, owner: User, queue: RecordingQueue) -> None:
+async def test_a_removed_agent_runs_nothing_and_its_failed_task_restarts_with_claude_code(
+    app: FastAPI, owner: User, queue: RecordingQueue
+) -> None:
+    """An own agent from before 2026-12-20: archived by the migration, its history stays."""
     async with logged_in_client(app) as client:
         await add_mock_model(client)
-        agent = await create_agent(client)
-        await run_agent(client, agent["id"], "Busy")
-        resp = await client.delete(
-            f"/api/v1/agents/{agent['id']}", headers=await csrf_headers(client)
-        )
-    assert resp.status_code == 409 and resp.json()["error"]["code"] == "agent_busy"
+        old = await create_agent(client, name="Researcher")
+        failed_id = (
+            await run_agent(client, old["id"], "Flaky", "[[mock:error:unavailable]]")
+        ).json()["task"]["id"]
+        await executor_for(app).execute(uuid.UUID(failed_id))
+        await set_agent(client, old["id"], archived_at=datetime.now(UTC))
+        blocked = await run_agent(client, old["id"], "After removal")
+        assert blocked.status_code == 409
+        assert old["id"] not in [a["id"] for a in (await client.get("/api/v1/agents")).json()]
+        history = (await client.get(f"/api/v1/tasks/{failed_id}")).json()["task"]
+        assert history["status"] == "failed" and history["agent_id"] == old["id"]
+        retry = (
+            await client.post(
+                f"/api/v1/tasks/{failed_id}/retry", headers=await csrf_headers(client)
+            )
+        ).json()
+        claude = (await client.get("/api/v1/agents")).json()[0]
+        assert retry["agent_id"] == claude["id"] and retry["status"] == "queued"
 
 
 async def test_task_create_list_filter_search_and_history(
@@ -205,45 +199,3 @@ async def test_chat_answers_are_in_the_event_log(app: FastAPI, owner: User) -> N
     assert len(completed) == 1
     assert completed[0].payload["message"]["content"] == "Echo: hi"
     assert not any(e.type == "chat.message_started" for e in events)  # deltas are stream-only
-
-
-async def test_agent_templates_add_idle_agents_that_wait_for_a_task(
-    app: FastAPI, owner: User, queue: RecordingQueue
-) -> None:
-    async with logged_in_client(app) as client:
-        templates = (await client.get("/api/v1/agents/templates?locale=ru")).json()
-        assert [t["key"] for t in templates] == [
-            "researcher",
-            "programmer",
-            "reviewer",
-            "architect",
-            "debugger",
-            "translator",
-            "video_producer",
-        ]
-        assert templates[0]["name"] == "Исследователь"
-        english = (await client.get("/api/v1/agents/templates?locale=en")).json()
-        assert english[-1]["name"] == "Video producer"
-
-        headers = await csrf_headers(client)
-        first = await client.post(
-            "/api/v1/agents/from-template", json={"template": "researcher"}, headers=headers
-        )
-        assert first.status_code == 201, first.text
-        agent = first.json()
-        assert agent["name"] == "Исследователь" and agent["status"] == "idle"
-        assert agent["agent_type"] == "autonomous" and agent["autonomy_level"] == "supervised"
-        assert "web_search" in agent["allowed_tools"]
-        second = await client.post(
-            "/api/v1/agents/from-template", json={"template": "researcher"}, headers=headers
-        )
-        assert second.json()["name"] == "Исследователь 2"  # names stay unique
-
-        unknown = await client.post(
-            "/api/v1/agents/from-template", json={"template": "astronaut"}, headers=headers
-        )
-        assert unknown.status_code == 404
-        # nothing runs until the owner gives the agent a task
-        assert queue.enqueued == []
-        tasks = (await client.get(f"/api/v1/tasks?agent_id={agent['id']}&status=all")).json()
-        assert tasks["items"] == []

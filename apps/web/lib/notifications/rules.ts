@@ -96,19 +96,6 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
       tag: a.task_id ? `approval:task:${a.task_id}` : undefined,
     };
   }
-  // Sprint 18: a coding plan waits for the owner's yes.
-  if (event.type === "plan.approval_required") {
-    const task = p.task as { id?: string; title?: string } | undefined;
-    if (!task?.id) return null;
-    return {
-      kind: "approval",
-      key: `plan:${task.id}`,
-      title: "planApproval",
-      subject: shortText(String(task.title ?? "")),
-      url: `/tasks/${task.id}`,
-      tag: `approval:task:${task.id}`,
-    };
-  }
   // Sprint 14: moloko wrote first (a check-in or the morning digest).
   if (event.type === "moloko.reached_out") {
     if (!p.message_id) return null;
@@ -123,18 +110,6 @@ export function noticeFor(event: EventEnvelope, now: number = Date.now()): Notic
   }
   // Only a used-up budget stops agents (owner: notify when something broke).
   if (event.type === "budget.warning" && Number(p.percent ?? 0) < 100) return null;
-  if (event.type === "budget.warning" && p.scope === "agent") {
-    // One agent's own monthly budget.
-    const percent = Number(p.percent ?? 0);
-    const agentId = String(p.agent_id ?? event.agent_id ?? "");
-    return {
-      kind: "budget",
-      key: `budget:${String(p.month)}:${agentId}:${percent}`,
-      title: "budget",
-      subject: `«${String(p.agent_name ?? "")}»: ${percent}% · $${String(p.spent_usd)} / $${String(p.limit_usd)}`,
-      url: `/agents/${agentId}`,
-    };
-  }
   if (event.type === "budget.warning") {
     const percent = Number(p.percent ?? 0);
     return {

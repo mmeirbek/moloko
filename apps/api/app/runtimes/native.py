@@ -34,13 +34,11 @@ from app.agents.engine import (
     set_task_status,
     step_progress,
 )
-from app.agents.state import AgentStatus, InvalidTransition, TaskStatus, TaskType
-from app.agents.team import consult_prompt, read_inbox
+from app.agents.state import AgentStatus, InvalidTransition, TaskStatus
 from app.core.errors import AppError, new_error_id
 from app.events import bus
 from app.memory.context import build_memory_context, build_work_context
 from app.models.agent import Agent, AgentRun
-from app.models.provider import ModelConfig
 from app.models.task import Task
 from app.models.usage import UsageRecord
 from app.providers.base import (
@@ -60,7 +58,6 @@ from app.runtimes.chat_report import report_to_chat
 from app.runtimes.drivers import driver_for
 from app.services.addressing import owner_address_instruction
 from app.services.task_pictures import refs, with_pictures
-from app.tools.base import AwaitingAgent
 from app.tools.policy import check_cli_model
 from app.tools.registry import specs_for
 from app.tools.runner import AwaitingApproval, ToolResult, ToolRunner, with_tool_outputs
@@ -88,13 +85,23 @@ def cut_off_note(max_tokens: int) -> str:
     )
 
 
+class CliNotConnected(AppError):
+    status_code = 409
+    code = "cli_not_connected"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(
+            f"{name} is not connected: sign in to it in Settings → AI models, then start the "
+            "task again."
+        )
+
+
 @dataclass
 class RunSetup:
     agent: Agent
     task: Task
     run: AgentRun
     target: ModelTarget
-    extra_system: str
     # saved memory, then "Your recent work" — both fenced as data ("" when none / disabled)
     memory: str
     address: str  # how to address the owner — an instruction line ("" when not set)
@@ -172,8 +179,6 @@ def task_pictures(task: Task) -> list[str]:
 
 
 def task_prompt(task: Task) -> str:
-    if task.task_type == TaskType.CONSULT.value:  # another agent's request, fenced as data
-        return consult_prompt(task)
     text = f"# Task: {task.title}"
     if task.description.strip():
         text += f"\n\n{task.description.strip()}"
@@ -188,9 +193,9 @@ def task_prompt(task: Task) -> str:
 
 
 def follow_up_prompt(task: Task) -> str:
-    """The task's chat so far, for an attempt that starts without a saved conversation (the
-    Orchestrator, or an agent that never got going): earlier answers fenced as data, and the
-    owner's replies (the owner's own words: instructions)."""
+    """The task's chat so far, for an attempt that starts without a saved conversation (an
+    agent that never got going, or one that took over another's task): earlier answers
+    fenced as data, and the owner's replies (the owner's own words: instructions)."""
     turns = (task.extra or {}).get("follow_ups")
     if not isinstance(turns, list) or not turns:
         return ""
@@ -213,7 +218,7 @@ def follow_up_prompt(task: Task) -> str:
     )
 
 
-def system_prompt(agent: Agent, extra: str = "", address: str = "") -> str:
+def system_prompt(agent: Agent, address: str = "") -> str:
     """moloko's instructions only: identity, the agent's own prompt, rules, the owner's form
     of address. Saved memory and recent work are data and open the conversation instead
     (``with_context``)."""
@@ -231,7 +236,6 @@ def system_prompt(agent: Agent, extra: str = "", address: str = "") -> str:
         "To show the owner a picture from your work folder (a screenshot, a chart you made), "
         "put ![what it shows](path/in/the/folder.png) in your answer.",
         address.strip(),
-        extra.strip(),
     ]
     return "\n\n".join(p for p in parts if p)
 
@@ -325,17 +329,9 @@ def effective_limit(agent_value: Any, global_value: int) -> int:
 
 class NativeRuntime:
     name = "native"
-    # Unread notes from colleagues (agent_tell) open a fresh run.
-    reads_inbox = True
 
     async def cancel(self, run_id: uuid.UUID) -> None:  # cooperative: see RunControl
         return None
-
-    # Subclasses (the orchestrator) extend this hook.
-    async def extra_system(
-        self, ctx: RunContext, db: AsyncSession, agent: Agent, task: Task
-    ) -> str:
-        return ""
 
     async def start(self, ctx: RunContext) -> None:
         """Run the body and map every failure to an honest final state."""
@@ -351,11 +347,6 @@ class NativeRuntime:
             logger.info(
                 "run_awaits_approval",
                 extra={"run_id": str(ctx.run_id), "approval_id": str(waiting.approval_id)},
-            )
-        except AwaitingAgent as waiting:  # the task is waiting for another agent's answer
-            logger.info(
-                "run_awaits_agent",
-                extra={"run_id": str(ctx.run_id), "consult_task_id": str(waiting.task_id)},
             )
         except asyncio.CancelledError:
             await asyncio.shield(self._requeue_on_shutdown(ctx))
@@ -380,46 +371,23 @@ class NativeRuntime:
     async def _target(
         self, ctx: RunContext, db: AsyncSession, agent: Agent, task: Task
     ) -> ModelTarget:
-        """The agent's model — or the one the Orchestrator picked for this part
-        (``extra.model_config_id``), while that model is still there and enabled, and the agent
-        may work with it (an agent CLI needs full access: check_cli_model)."""
-        picked = (task.extra or {}).get("model_config_id")
-        if picked:
-            try:
-                target = await ctx.gateway.resolve(db, ctx.user_id, uuid.UUID(str(picked)))
-                check_cli_model(agent, target.provider_kind)
-                return target
-            except (ValueError, AppError):
-                pass  # removed or switched off since the plan, or not for this agent: its own
-        return await ctx.gateway.resolve(db, ctx.user_id, agent.model_config_id)
+        """The model of the agent's CLI: the one the owner chose, else the first enabled one
+        (agents/roster.cli_models). With the offline mock provider switched on (tests, the
+        E2E stack) and no CLI model, the mock model does the task with moloko's own loop."""
+        from app.agents.roster import cli_models
 
-    async def _drop_picked_model(
-        self, ctx: RunContext, target: ModelTarget, exc: ProviderError
-    ) -> ModelTarget | None:
-        """After the picked model refused (unknown to the provider, or a request it cannot
-        serve): forget the pick for this part, mark the model so plans no longer offer it, and
-        return the agent's own model — None when there was no pick or it is that same model."""
-        if exc.kind not in ("model_not_found", "bad_request"):
-            return None
-        async with ctx.sessionmaker() as db:
-            task = await lock_task(db, ctx.task_id)
-            agent = await db.get(Agent, ctx.agent_id)
-            picked = (task.extra or {}).get("model_config_id")
-            if agent is None or not picked or str(picked) != str(target.model_config_id):
-                return None
-            own = await ctx.gateway.resolve(db, ctx.user_id, agent.model_config_id)
-            if own.model_config_id == target.model_config_id:
-                return None
-            task.extra = {k: v for k, v in (task.extra or {}).items() if k != "model_config_id"}
-            config = await db.get(ModelConfig, target.model_config_id)
-            if config is not None:
-                config.params = {**(config.params or {}), "not_for_plans": exc.kind}
-            logger.warning(
-                "picked_model_refused",
-                extra={"run_id": str(ctx.run_id), "model": target.model, "kind": exc.kind},
-            )
-            await bus.commit(db)
-        return own
+        if agent.runtime not in ("claude_code", "codex"):  # tests make agents of their own
+            return await ctx.gateway.resolve(db, ctx.user_id, agent.model_config_id)
+        models = await cli_models(db, ctx.user_id, agent.runtime)
+        chosen = next((m for m in models if m.id == agent.model_config_id), None)
+        if chosen is None and models:
+            chosen = models[0]
+        if chosen is None and ctx.settings.enable_mock_provider:
+            mocks = await cli_models(db, ctx.user_id, "mock")
+            chosen = mocks[0] if mocks else None
+        if chosen is None:
+            raise CliNotConnected(agent.name)
+        return await ctx.gateway.resolve(db, ctx.user_id, chosen.id)
 
     async def setup(self, ctx: RunContext) -> RunSetup:
         async with ctx.sessionmaker() as db:
@@ -428,7 +396,6 @@ class NativeRuntime:
             run = await db.get(AgentRun, ctx.run_id)
             assert agent is not None and task is not None and run is not None
             target = await self._target(ctx, db, agent, task)
-            extra = await self.extra_system(ctx, db, agent, task)
             memory = "\n\n".join(
                 p
                 for p in (
@@ -451,7 +418,6 @@ class NativeRuntime:
             task=task,
             run=run,
             target=target,
-            extra_system=extra,
             memory=memory,
             address=address,
             tools=tools,
@@ -469,7 +435,7 @@ class NativeRuntime:
         driver = driver_for(setup.target)
         if driver is not None:  # the CLI's own tools: only for an agent with full access
             check_cli_model(setup.agent, setup.target.provider_kind)
-        system = system_prompt(setup.agent, setup.extra_system, setup.address)
+        system = system_prompt(setup.agent, setup.address)
         if driver is None and any(t.name == "plan_update" for t in setup.tools):
             system += "\n\nFor work with several steps, keep a short plan with plan_update."
         transcript = load_messages(setup.run.state.get("messages")) or [
@@ -502,25 +468,10 @@ class NativeRuntime:
         await self._complete(ctx, final)
 
     async def _first_prompt(self, ctx: RunContext, setup: RunSetup) -> ChatMessage:
-        """The task with the owner's pictures for it, then unread notes from colleagues
-        (fenced as data). The notes are marked read in the same transaction that checkpoints
-        this first message, so a restart neither loses nor repeats them."""
-        pictures = refs(task_pictures(setup.task))
-        prompt = task_prompt(setup.task)
-        if not self.reads_inbox:
-            return ChatMessage(role="user", content=prompt, images=pictures)
-        async with ctx.sessionmaker() as db:
-            agent = await db.get(Agent, ctx.agent_id)
-            task = await db.get(Task, ctx.task_id)
-            assert agent is not None and task is not None
-            notes = await read_inbox(db, ctx.settings, agent, task)
-            if not notes:
-                return ChatMessage(role="user", content=prompt, images=pictures)
-            first = ChatMessage(role="user", content=f"{prompt}\n\n{notes}", images=pictures)
-            run = await lock_run(db, ctx.run_id)
-            run.state = {**run.state, "messages": dump_messages([first])}
-            await bus.commit(db)
-        return first
+        """The task with the owner's pictures for it."""
+        return ChatMessage(
+            role="user", content=task_prompt(setup.task), images=refs(task_pictures(setup.task))
+        )
 
     async def _loop(
         self,
@@ -569,18 +520,7 @@ class NativeRuntime:
             )
             reserved = await self._budget_gate(ctx, target, request)
             await self._open_turn(ctx, target, transcript)
-            try:
-                result: ChatResult = await self._model_call(ctx, target, request, reserved)
-            except ProviderError as exc:
-                # The model the Orchestrator picked does not answer as a chat model (e.g. a
-                # Responses-only or search model): the part goes on with its agent's own model.
-                fallback = await self._drop_picked_model(ctx, target, exc)
-                if fallback is None:
-                    raise
-                target = fallback
-                request = replace(request, model=target.model)
-                reserved = await self._budget_gate(ctx, target, request)
-                result = await self._model_call(ctx, target, request, reserved)
+            result: ChatResult = await self._model_call(ctx, target, request, reserved)
             steps += 1
             if result.stop_reason in CUT_OFF_REASONS:
                 # Cut off by the output limit: the last tool call may be half-written, so none
@@ -736,8 +676,7 @@ class NativeRuntime:
         self, ctx: RunContext, target: ModelTarget, request: ChatRequest
     ) -> uuid.UUID:
         """Before every model call: stop if the owner set "stop at the monthly limit" (also
-        when this call's worst case would cross it), and always at the agent's own monthly
-        budget (a subagent: the budget of the agent above it). The call is then reserved in
+        when this call's worst case would cross it). The call is then reserved in
         the ledger at its worst case, under the owner's budget lock, so parallel agents see
         each other's calls in flight; its real row replaces the reservation (``_checkpoint``).
         Left in place, the reservation is the estimate of a call that never answered:
@@ -749,27 +688,20 @@ class NativeRuntime:
             await ledger.lock_budget(db, ctx.user_id)
             try:
                 await ledger.ensure_within_budget(db, ctx.user_id, target, worst)
-                await ledger.ensure_within_agent_budget(db, ctx.agent_id, target)
-            except (
-                ledger.BudgetExceeded,
-                ledger.AgentBudgetExceeded,
-                ledger.ModelUnpriced,
-            ) as exc:
+            except (ledger.BudgetExceeded, ledger.ModelUnpriced) as exc:
                 raise LimitExceeded(exc.code, exc.message) from None
-            who = (
-                await db.execute(
-                    select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
-                )
-            ).one_or_none()
+            name = (
+                await db.execute(select(Agent.name).where(Agent.id == ctx.agent_id))
+            ).scalar_one_or_none()
             # No alerts for a worst case: the real row that replaces it raises them.
             reserved = await ledger.record(
                 db,
                 user_id=ctx.user_id,
                 target=target,
                 usage=worst,
-                source="orchestrator" if who and who[1] == "orchestrator" else "agent",
+                source="agent",
                 agent_id=ctx.agent_id,
-                agent_name=who[0] if who else None,
+                agent_name=name,
                 task_id=ctx.task_id,
                 run_id=ctx.run_id,
                 basis="estimate",
@@ -804,17 +736,10 @@ class NativeRuntime:
         reserved: uuid.UUID,
     ) -> None:
         async with ctx.sessionmaker() as db:
-            who = (
-                await db.execute(
-                    select(Agent.name, Agent.agent_type).where(Agent.id == ctx.agent_id)
-                )
-            ).one_or_none()
-            # a plan's progress = its parts; the task is locked before the run (engine.py)
-            task = (
-                await lock_task(db, ctx.task_id)
-                if who is not None and who[1] != "orchestrator"
-                else None
-            )
+            name = (
+                await db.execute(select(Agent.name).where(Agent.id == ctx.agent_id))
+            ).scalar_one_or_none()
+            task = await lock_task(db, ctx.task_id)  # the task before the run (engine.py)
             run = await lock_run(db, ctx.run_id)
             usage = dict(run.usage or {})
             usage["input_tokens"] = usage.get("input_tokens", 0) + (result.usage.input_tokens or 0)
@@ -831,12 +756,11 @@ class NativeRuntime:
                 user_id=ctx.user_id,
                 target=target,
                 usage=result.usage,
-                source="orchestrator" if who and who[1] == "orchestrator" else "agent",
+                source="agent",
                 agent_id=ctx.agent_id,
-                agent_name=who[0] if who else None,
+                agent_name=name,
                 task_id=ctx.task_id,
                 run_id=ctx.run_id,
-                agent_warn_percent=ctx.settings.agent_budget_warn_percent,
                 replaces=reserved,
             )
             run.steps = steps
@@ -861,10 +785,9 @@ class NativeRuntime:
                 },
                 cost=estimate_cost(target, result.usage),
             )
-            if task is not None:
-                await raise_task_progress(
-                    db, task, step_progress(steps, ctx.settings.task_progress_half_steps)
-                )
+            await raise_task_progress(
+                db, task, step_progress(steps, ctx.settings.task_progress_half_steps)
+            )
             await bus.emit(
                 db,
                 user_id=ctx.user_id,

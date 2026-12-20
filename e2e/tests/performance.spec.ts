@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { api, newAgent, unique } from "./helpers";
+import { api, cliAgent, unique } from "./helpers";
 
 /** Spec 25.3 targets on a normal home network: main page ≤ 3 s, saved chat ≤ 2 s,
  *  realtime event shown ≤ 1 s. Measured here on the server's own network (a lower bound);
@@ -19,14 +19,19 @@ test("performance targets", async ({ page, request }) => {
   await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
   results.savedChatMs = Date.now() - started;
 
+  const agent = await cliAgent(request);
   await page.goto("/agents");
-  await expect(page.getByTestId("agent-templates")).toBeVisible();
+  await expect(page.locator("[data-agent-id]")).toHaveCount(2);
   await page.waitForTimeout(1000); // the realtime socket is connected
   const name = unique("Realtime");
   started = Date.now();
-  await newAgent(request, { name });
-  await expect(page.getByRole("link", { name })).toBeVisible({ timeout: 5000 });
+  const run = await api<{ task: { id: string } }>(request, "POST", `/agents/${agent.id}/run`, { title: name, description: "" });
+  await expect(page.getByRole("link", { name: new RegExp(name) }).first()).toBeVisible({ timeout: 5000 });
   results.realtimeEventMs = Date.now() - started;
+  // Leave the agent free for the next tests.
+  await expect
+    .poll(async () => (await api<{ task: { status: string } }>(request, "GET", `/tasks/${run.task.id}`)).task.status, { timeout: 60_000 })
+    .toBe("completed");
 
   started = Date.now();
   await page.getByRole("link", { name: "Расписание" }).first().click();

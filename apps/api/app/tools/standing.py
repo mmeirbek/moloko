@@ -12,12 +12,11 @@ What "that kind" is depends on the tool:
   would allow anything. With package
   downloads (``network: "packages"``) the scope is ``packages:<program>``: it also covers
   that program without network, but an offline approval never covers downloads;
-* GitHub tools — the repository; ``browser_screenshot`` — the site; ``agent_ask`` /
-  ``agent_tell`` — the colleague;
+* GitHub tools — the repository; ``browser_screenshot`` — the site;
 * everything else — the tool itself (e.g. writing files in the agent's own workspace).
 
-Stored on the agent (``agents.permissions["always"]``), never copied to templates or other
-agents; the owner removes them on the agent's page. They only turn "needs approval" into
+Stored on the agent (``agents.permissions["always"]``), never copied to other
+agents; the owner removes them on the agents page. They only turn "needs approval" into
 "allowed": "denied" stays denied, and the owner's "approve every use" override still asks.
 """
 
@@ -142,9 +141,6 @@ def scopes(tool: str, args: dict[str, Any]) -> list[str] | None:
     if tool == "browser_screenshot":
         host = (urlsplit(str(args.get("url", ""))).hostname or "").casefold()
         return [host] if host else None
-    if tool in ("agent_ask", "agent_tell"):
-        agent = str(args.get("agent", "")).strip().casefold()
-        return [agent] if agent else None
     return [""]
 
 

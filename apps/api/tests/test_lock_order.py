@@ -19,8 +19,6 @@ from app.agents.engine import lock_agent, lock_run, lock_task, set_task_status
 from app.agents.state import InvalidTransition, TaskStatus
 from app.models import Agent, AgentRun, Task, User
 from app.providers import mock_provider
-from app.providers.base import ChatRequest, ChatResult
-from app.providers.base import ToolCall as ModelToolCall
 from tests.conftest import (
     AppFactory,
     RecordingQueue,
@@ -137,63 +135,6 @@ async def test_an_agent_run_locks_task_before_agent_before_run(
         await running
         assert (await client.post(f"{url}/resume", headers=await csrf_headers(client))).is_success
         await executor.execute(task_id)
-        task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
-    assert task["status"] == "completed"
-    assert await locks.violations(app) == []
-
-
-async def test_a_plan_locks_task_before_agent_before_run(
-    app: FastAPI, owner: User, queue: RecordingQueue, locks: LockRecorder
-) -> None:
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        resp = await client.post(
-            "/api/v1/runs",
-            json={"title": "Market report", "description": "[[mock:plan:2]]"},
-            headers=await csrf_headers(client),
-        )
-        assert resp.status_code == 200, resp.text
-        await drain(app, queue)
-        assert (await client.get(f"/api/v1/runs/{resp.json()['run']['id']}")).json()["task"][
-            "status"
-        ] == "completed"
-    assert await locks.violations(app) == []
-
-
-def alice_asks_bob(req: ChatRequest) -> ChatResult:
-    if "You are Bob," in (req.system or ""):
-        return ChatResult(text="Four.")
-    if any(m.role == "tool" for m in req.messages):
-        return ChatResult(text="Alice done.")
-    call = ModelToolCall("call_0", "agent_ask", {"agent": "Bob", "request": "What is 2+2?"})
-    return ChatResult(text="", tool_calls=(call,))
-
-
-async def test_an_agent_asking_another_locks_task_before_agent_before_run(
-    app: FastAPI,
-    owner: User,
-    queue: RecordingQueue,
-    locks: LockRecorder,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(mock_provider, "_handlers", [alice_asks_bob])
-    async with logged_in_client(app) as client:
-        await add_mock_model(client)
-        alice, _ = [
-            await create_agent(
-                client, name=n, autonomy_level="balanced", allowed_tools=["agent_ask"]
-            )
-            for n in ("Alice", "Bob")
-        ]
-        task_id = (await run_agent(client, alice["id"], "Sum")).json()["task"]["id"]
-        await executor_for(app).execute(queue.enqueued.pop(0))  # Alice asks and waits
-        consult_id = queue.enqueued.pop()
-        # The owner resumes Alice while her question is still open: she waits again.
-        resume = f"/api/v1/agents/{alice['id']}/resume"
-        assert (await client.post(resume, headers=await csrf_headers(client))).is_success
-        await drain(app, queue)
-        queue.enqueued.append(consult_id)  # Bob answers, Alice continues
-        await drain(app, queue)
         task = (await client.get(f"/api/v1/tasks/{task_id}")).json()["task"]
     assert task["status"] == "completed"
     assert await locks.violations(app) == []

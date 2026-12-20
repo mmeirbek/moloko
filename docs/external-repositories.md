@@ -45,6 +45,10 @@ You are the implementing coding agent for the project "shvluup". The full specif
 - AVOID: `matuscvengros/agent-sandbox`. It runs agents with permission checks disabled and mounts host config/auth by default. That contradicts our isolation rules (spec sections 16 and 20).
 
 ### Orchestrator and subagents (Sprint 4)
+
+> **Update 2026-12-20:** the Orchestrator and subagents are removed (moloko's agents are Claude
+> Code and Codex only), so nothing from this section is used any more. The original instructions
+> below are kept as written.
 - REFERENCE: `FoundationAgents/AOrchestra` (Apache-2.0, research code). Study its idea of defining each subagent as a tuple of instructions, context, tools, and model. Map that onto our agent profile and subagent creation flow (spec 14.3). Do not add it as a dependency. Write our own Orchestrator that obeys our limits and writes events to PostgreSQL.
 - Do not adopt a heavy agent framework (LangGraph, CrewAI, etc.) without asking the owner. Our state machines and event log are the source of truth, and a framework that owns its own state would conflict with that.
 

@@ -1,57 +1,75 @@
 import { expect, test } from "@playwright/test";
 
-import { unique, watchErrors } from "./helpers";
+import { api, cliAgent, unique, watchErrors } from "./helpers";
 
-test("agents: create with limits, edit, memory with history, run/pause/resume, delete", async ({ page }) => {
+type Task = { id: string; status: string };
+
+test("agents: the two agents, give one a task, pause/resume, its recent tasks; old addresses lead here", async ({ page, request }) => {
   const errors = watchErrors(page);
-  await page.goto("/agents/new");
-  const name = unique("Writer");
-  await page.getByLabel("Имя", { exact: true }).fill(name);
-  const model = page.getByLabel("Модель", { exact: true });
-  const mockOption = model.locator("option", { hasText: /mock/i }).first();
-  await expect(mockOption).toBeAttached(); // models load asynchronously
-  await model.selectOption((await mockOption.getAttribute("value"))!);
-  await page.getByLabel("Инструкции").fill("Отвечай кратко.");
-  await page.getByText("Сбалансированно").click();
-  await page.getByLabel("Максимум шагов").fill("60");
-  await page.getByRole("button", { name: "Создать агента" }).click();
-  await expect(page.getByText("Не больше 50 (общий лимит).")).toBeVisible(); // stricter only
-  await page.getByLabel("Максимум шагов").fill("10");
-  await page.getByRole("button", { name: "Создать агента" }).click();
-  await page.waitForURL(/\/agents\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.locator("main [data-agent-mark]").first()).toHaveText(name.charAt(0).toUpperCase()); // its letter
+  const claude = await cliAgent(request, "claude_code");
+  await page.goto("/agents");
+  const cards = page.locator("[data-agent-id]");
+  await expect(cards).toHaveCount(2);
+  const card = page.locator(`[data-agent-id="${claude.id}"]`);
+  await expect(card.getByRole("heading", { name: "Claude Code" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
+  // Neither CLI is signed in on the E2E stack: each card says where to connect it.
+  await expect(card.getByRole("link", { name: "Настройках → ИИ-модели" })).toHaveAttribute("href", "/settings/ai");
 
-  await page.getByLabel("Инструкции").fill("Отвечай кратко и по делу.");
-  await page.getByRole("button", { name: "Сохранить", exact: true }).click(); // not «Сохранить как шаблон»
-  await expect(page.getByRole("status").filter({ hasText: "Сохранено" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel("Инструкции")).toHaveValue("Отвечай кратко и по делу.");
+  const title = unique("Заметка");
+  await card.getByLabel("Дайте задачу…").fill(`${title} [[mock:sleep:8]]`);
+  await card.getByRole("button", { name: "Запустить" }).click();
+  await card.getByRole("button", { name: "Пауза" }).click();
+  await card.getByRole("button", { name: "Продолжить" }).click();
+  await expect(card.getByRole("link", { name: new RegExp(title) }).last()).toBeVisible();
+  const done = async () => {
+    const page_ = await api<{ items: Task[] }>(request, "GET", `/tasks?status=all&agent_id=${claude.id}&limit=5`);
+    return page_.items[0]?.status;
+  };
+  await expect.poll(done, { timeout: 60_000 }).toBe("completed");
+  await expect(card.getByText("Последние задачи")).toBeVisible();
+  await expect(card.locator("li").filter({ hasText: title }).getByText("Готово")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Память" }).click();
-  await page.getByRole("button", { name: "Добавить запись" }).click();
-  await page.getByLabel("Заголовок").fill("Стиль");
-  await page.getByLabel("Текст").fill("Пиши коротко.");
-  await page.getByRole("button", { name: "Сохранить", exact: true }).click(); // not «Сохранить как шаблон»
-  const item = page.locator("[data-memory-id]").filter({ hasText: "Стиль" });
-  await expect(item).toBeVisible();
-  await expect(page.getByTestId("memory-context")).toContainText("В промпт агента");
-  await item.getByRole("button", { name: "Изменить" }).click();
-  await page.getByLabel("Текст").fill("Пиши очень коротко.");
-  await page.getByRole("button", { name: "Сохранить", exact: true }).click(); // not «Сохранить как шаблон»
-  await expect(item).toContainText("версия 2");
-
-  await page.getByLabel("Дайте задачу…").fill("Заметка [[mock:sleep:8]]");
-  await page.getByRole("button", { name: "Запустить" }).click();
-  await page.getByRole("button", { name: "Пауза" }).click();
-  await page.getByRole("button", { name: "Продолжить" }).click();
-  await page.getByRole("tab", { name: "История задач" }).click();
-  await expect(page.getByRole("list", { name: "Задачи агента" }).getByText("Готово")).toBeVisible({ timeout: 60_000 });
-
-  await page.getByRole("button", { name: "Удалить", exact: true }).click(); // not the chats' delete buttons in the sidebar
-  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Удалить" }).click(); // in-app confirm
+  // The old per-agent page and the office lead to the agents.
+  await page.goto(`/agents/${claude.id}`);
   await page.waitForURL(/\/agents$/);
-  // Gone from the agents (its finished tasks stay in the work list, under its name).
-  await expect(page.getByRole("main").getByRole("link", { name })).toHaveCount(0);
+  await page.goto("/office/agents");
+  await page.waitForURL(/\/agents$/);
+  await page.goto("/office/subagents");
+  await page.waitForURL(/\/agents$/);
+  expect(errors).toEqual([]);
+});
+
+test("chat hand-off to a busy Claude Code: the line says it waits in line, then the work runs", async ({ page, request }) => {
+  const errors = watchErrors(page);
+  const claude = await cliAgent(request);
+  await api(request, "POST", `/agents/${claude.id}/run`, { title: unique("Busy"), description: "[[mock:sleep:5]]" });
+  await page.goto("/chat/new");
+  const input = page.getByPlaceholder("Спросить moloko");
+  const title = unique("Wait a bit");
+  await input.fill(`${title} [[mock:work]]`);
+  await input.press("Enter");
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+  const line = page.getByTestId("handoff-line");
+  await expect(line).toContainText(`Передаю Claude Code: ${title}`, { timeout: 30_000 });
+  await expect(line.getByTestId("handoff-status")).toHaveText("В очереди");
+  // Once Claude Code is free the same line follows the work to its end.
+  await expect(line.getByTestId("handoff-status")).toHaveText("Готово", { timeout: 90_000 });
+  expect(errors).toEqual([]);
+});
+
+test("chat hand-off: work from the chat goes to Claude Code and its answer comes back", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/chat/new");
+  const input = page.getByPlaceholder("Спросить moloko");
+  await input.fill("Plan a trip [[mock:work]]");
+  await input.press("Enter");
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}$/);
+  const line = page.getByTestId("handoff-line");
+  await expect(line).toContainText("Передаю Claude Code: Plan a trip", { timeout: 30_000 });
+  await expect(page.getByRole("log", { name: "Сообщения" }).getByText(/Echo:/).first()).toBeVisible({ timeout: 90_000 });
+  await expect(line.getByTestId("handoff-status")).toHaveText("Готово");
+  await line.getByRole("link").click();
+  await page.waitForURL(/\/tasks\/[0-9a-f-]{36}$/);
   expect(errors).toEqual([]);
 });

@@ -34,8 +34,6 @@ const fieldClass = "w-full bg-background px-2 py-1.5 text-base md:text-sm card-f
  * Write to the agent while it works. The message waits on the server and the agent reads it
  * before its next step — also after a pause or an approval. Photos and files (the button, a
  * paste, a drop) go to the task's folder; the photos reach the agent's model with the message.
- * Not for the Orchestrator: it works through its plan, so the owner writes to the agent doing
- * the step.
  */
 export function MessageAgent({ task, compact = false }: { task: TaskLike; compact?: boolean }) {
   const t = useTranslations("tasks.control");
@@ -45,7 +43,6 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
   const id = useId();
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
-  const agentType = useRealtimeStore((s) => (task.agent_id ? s.agents[task.agent_id]?.agent_type : undefined));
   const files = useComposerAttachments({ upload: (file, opts) => uploadTaskFile(task.id, file, opts) });
   const send = useMutation({
     mutationFn: async () => {
@@ -64,7 +61,7 @@ export function MessageAgent({ task, compact = false }: { task: TaskLike; compac
       void queryClient.invalidateQueries({ queryKey: taskKeys.events(task.id) });
     },
   });
-  if (!ACTIVE_TASK.has(task.status) || task.status === "created" || agentType === "orchestrator") return null;
+  if (!ACTIVE_TASK.has(task.status) || task.status === "created") return null;
   return (
     <form
       className="relative flex flex-col gap-1.5"
@@ -179,7 +176,7 @@ export function ContinueTask({ task, navigate = true }: { task: TaskLike; naviga
 }
 
 /**
- * Control for an agent (agent page): write to it while it works, or —
+ * Control for an agent (its card on the agents page): write to it while it works, or —
  * when its last task stopped — continue that task from where it stopped.
  */
 export function AgentTaskControl({ agentId, currentTaskId }: { agentId: string; currentTaskId: string | null }) {

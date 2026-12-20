@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { api, newAgent, unique, watchErrors } from "./helpers";
+import { api, cliAgent, unique, watchErrors } from "./helpers";
 
 type MessagePage = { items: { role: string; status: string }[] };
 type Task = { id: string; status: string };
@@ -35,15 +35,12 @@ test("an answer whose stream dropped mid-way arrives in full after the network r
 });
 
 test("pending approvals are right after a reconnect", async ({ page, context, request }) => {
+  // Needs requests that ask: Claude Code and Codex have full access (only merges and github_api
+  // changes ask, and the E2E stack has no GitHub).
+  test.fixme(true, "relied on approval cards; Claude Code and Codex run with full access");
   const errors = watchErrors(page);
-  const models = await api<{ id: string }[]>(request, "GET", "/models");
   const start = async (name: string) => {
-    const agent = await newAgent(request, {
-      name,
-      model_config_id: models[0]!.id,
-      autonomy_level: "supervised", // every write asks
-      allowed_tools: ["fs_write"],
-    });
+    const agent = await cliAgent(request, name.startsWith("Before") ? "claude_code" : "codex");
     const script = '[[mock:tools]][["fs_write",{"path":"r.txt","content":"ok"}]][[/mock:tools]]';
     const started = await api<{ task: Task }>(request, "POST", `/agents/${agent.id}/run`, { title: name, description: script });
     const statusOf = async () => (await api<{ task: Task }>(request, "GET", `/tasks/${started.task.id}`)).task.status;

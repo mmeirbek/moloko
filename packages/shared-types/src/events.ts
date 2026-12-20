@@ -30,8 +30,6 @@ export type EventType =
   | "schedule.fired"
   | "schedule.skipped"
   | "moloko.reached_out"
-  | "plan.approval_required"
-  | "plan.decided"
   | "turn.updated"
   | "workspace.checkpoint"
   | "workspace.reverted";

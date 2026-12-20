@@ -32,11 +32,15 @@ export async function api<T = unknown>(
   return (resp.status() === 204 ? undefined : await resp.json()) as T;
 }
 
-export async function newAgent(
-  request: APIRequestContext,
-  body: Record<string, unknown>,
-): Promise<{ id: string; name: string }> {
-  return api(request, "POST", "/agents", { system_prompt: "Be brief.", ...body });
+export type CliAgent = { id: string; name: string; runtime: string; permissions: Record<string, unknown> };
+
+/** One of the two agents (Claude Code, Codex). The E2E stack has neither CLI signed in, so its
+ *  tasks run on the offline mock model (the backend's fallback with ENABLE_MOCK_PROVIDER). */
+export async function cliAgent(request: APIRequestContext, runtime: "claude_code" | "codex" = "claude_code"): Promise<CliAgent> {
+  const agents = await api<CliAgent[]>(request, "GET", "/agents");
+  const agent = agents.find((a) => a.runtime === runtime);
+  expect(agent, `no ${runtime} agent in GET /agents`).toBeTruthy();
+  return agent!;
 }
 
 export const unique = (prefix: string) => `${prefix} ${Date.now().toString().slice(-6)}`;

@@ -1,6 +1,5 @@
 import type {
   AnswerUndoOut,
-  MemoryContextOut,
   MemoryCreate,
   MemoryLearning,
   MemoryOut,
@@ -19,7 +18,6 @@ export const memoryKeys = {
     ["memories", "list", "agentId" in scope ? scope.agentId : "shared", includePast] as const,
   learning: ["memories", "learning"] as const,
   revisions: (id: string) => ["memories", "revisions", id] as const,
-  context: (agentId: string) => ["memories", "context", agentId] as const,
   /** Under memoryKeys.all: any memory change refreshes the panels under answers too. */
   used: (messageId: string) => ["memories", "used", messageId] as const,
 };
@@ -35,8 +33,6 @@ export const updateMemory = (id: string, body: MemoryUpdate) =>
 export const deleteMemory = (id: string) => api.request<void>(`/memories/${id}`, { method: "DELETE" });
 export const memoryRevisions = (id: string, signal?: AbortSignal) =>
   api.request<MemoryRevisionOut[]>(`/memories/${id}/revisions`, { signal });
-export const agentMemoryContext = (agentId: string, signal?: AbortSignal) =>
-  api.request<MemoryContextOut>(`/agents/${agentId}/memory-context`, { signal });
 /** Undo what moloko learned: the fact it replaced (if any) is current again. */
 export const undoLearned = (id: string) => api.request<MemoryOut | null>(`/memories/${id}/undo`, { method: "POST" });
 export const getLearning = (signal?: AbortSignal) => api.request<MemoryLearning>("/memories/learning", { signal });

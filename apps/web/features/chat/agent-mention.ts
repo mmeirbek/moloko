@@ -6,8 +6,6 @@
 export interface MentionAgent {
   id: string;
   name: string;
-  /** The Orchestrator: its task starts through /runs (it is created on first use). */
-  orchestrator?: boolean;
 }
 
 export interface Mention {

@@ -27,7 +27,7 @@ class Schedule(UUIDPrimaryKey, Timestamps, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, server_default="")
-    target: Mapped[str] = mapped_column(String(16))  # orchestrator | agent
+    # Claude Code or Codex; NULL when its agent was removed (it then waits for a new choice)
     agent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("agents.id", ondelete="SET NULL"), index=True
     )

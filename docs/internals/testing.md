@@ -26,8 +26,8 @@ Rules for writing tests and for asking for them in review.
 
 - They run against real PostgreSQL and Valkey in throwaway containers
   (`infrastructure/scripts/test-api.sh [pytest args]`). Never point them at a real database.
-- Models are the offline mock provider (`enable_mock_provider`); scripted orchestrator replies live in
-  `app/orchestrator/mock_script.py`. A test never calls a paid provider.
+- Models are the offline mock provider (`enable_mock_provider`; with it on, Claude Code and Codex
+  run on a mock model). A test never calls a paid provider.
 - Settings come from `tests/conftest.py:make_settings(**overrides)`. Features that add model calls
   or prompt text (memory learning, the default persona) are off unless the test turns them on.
 

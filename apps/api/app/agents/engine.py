@@ -124,19 +124,13 @@ async def set_agent_status(
     )
 
 
-async def reserve_agent(
-    db: AsyncSession, agent: Agent, task: Task, *, run_id: uuid.UUID | None = None
-) -> None:
+async def reserve_agent(db: AsyncSession, agent: Agent, task: Task) -> None:
     """The agent (row locked) takes ``task``: the clients see it busy from now on, also while
-    the run still waits for a worker — or a second "Start" in that window is refused as busy.
-    ``run_id``: an Orchestrator's root run of everything it delegates."""
+    the run still waits for a worker — or a second "Start" in that window is refused as busy."""
     changed = []
     if agent.current_task_id != task.id:
         agent.current_task_id = task.id
         changed.append("current_task_id")
-    if run_id is not None and agent.run_id != run_id:
-        agent.run_id = run_id
-        changed.append("run_id")
     if not changed:
         return
     agent.updated_at = utcnow()
@@ -264,7 +258,7 @@ async def raise_task_progress(db: AsyncSession, task: Task, value: int) -> None:
 
 async def set_task_reason(db: AsyncSession, task: Task, reason: str) -> None:
     """Same status, a new reason the clients must show (e.g. ``waiting_for_agent`` — in line
-    for a busy agent, ``parts_done`` — a plan waiting for its Orchestrator to merge it)."""
+    for a busy agent)."""
     task.status_reason = reason
     task.updated_at = utcnow()
     await emit(

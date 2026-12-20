@@ -1,17 +1,8 @@
 import type {
-  AgentBudgetOut,
-  AgentCreate,
-  AgentFromTemplate,
-  AgentFullAccessUpdate,
+  AgentModelUpdate,
   AgentOut,
-  AgentRestore,
-  AgentTemplateOut,
-  AgentTemplateUpdateOut,
   AgentRunRequest,
-  AgentUpdate,
   EventOut,
-  FullAccessForAllOut,
-  SaveAsTemplate,
   StartedRun,
   StopAllResult,
   StorageStatus,
@@ -37,13 +28,6 @@ export const agentKeys = {
   detail: (id: string) => ["agents", id] as const,
   tasks: (id: string) => ["tasks", "agent", id] as const,
   taskPages: (id: string) => ["tasks", "agent-pages", id] as const,
-  templates: (locale: string) => ["agents", "templates", locale] as const,
-  archived: ["agents", "archived"] as const,
-  fullAccessForAll: ["agents", "full-access"] as const,
-  budget: (id: string) => ["agents", id, "budget"] as const,
-  templateUpdate: (id: string, locale: string) => ["agents", id, "template-update", locale] as const,
-  // Under "tasks" so agent.message / task events refresh it (lib/realtime/provider.tsx).
-  messages: (id: string, direction: MessageDirection) => ["tasks", "agent-messages", id, direction] as const,
 };
 export const taskKeys = {
   all: ["tasks"] as const,
@@ -61,75 +45,11 @@ export const systemStateKey = ["system", "state"] as const;
 export const systemLimitsKey = ["system", "limits"] as const;
 export const storageKey = ["system", "storage"] as const;
 
-/** One message between two agents, seen from `agent_id` (GET /agents/{id}/messages). */
-export type AgentMessageItem = {
-  id: string;
-  created_at: string;
-  direction: "in" | "out";
-  sender_agent_id: string;
-  sender_name: string;
-  receiver_agent_id: string;
-  receiver_name: string;
-  /** request = a question (agent_ask), task_result = the answer, error = no answer, note = agent_tell, context = Orchestrator input */
-  message_type: "request" | "task_result" | "error" | "note" | "context";
-  status: "delivered" | "refused";
-  error: string | null;
-  summary: string;
-  text: string | null;
-  files: string[];
-  task_id: string | null;
-  consult_task_id: string | null;
-  asker_task_id: string | null;
-  read_at: string | null;
-};
-export type MessageDirection = "all" | "in" | "out";
-
-export function listAgentMessages(agentId: string, direction: MessageDirection, cursor?: string | null, signal?: AbortSignal) {
-  const q = new URLSearchParams({ direction, limit: "50" });
-  if (cursor) q.set("cursor", cursor);
-  return api.request<{ items: AgentMessageItem[]; next_cursor: string | null }>(`/agents/${agentId}/messages?${q}`, {
-    signal,
-  });
-}
-
 export const listAgents = (signal?: AbortSignal) => api.request<AgentOut[]>("/agents", { signal });
 export const getAgent = (id: string, signal?: AbortSignal) => api.request<AgentOut>(`/agents/${id}`, { signal });
-export const createAgent = (body: AgentCreate) => api.request<AgentOut>("/agents", { method: "POST", body });
-export const listAgentTemplates = (locale: string, signal?: AbortSignal) =>
-  api.request<AgentTemplateOut[]>(`/agents/templates?locale=${encodeURIComponent(locale)}`, { signal });
-export const createAgentFromTemplate = (body: AgentFromTemplate) =>
-  api.request<AgentOut>("/agents/from-template", { method: "POST", body });
-/** Save the agent's configuration as an own template (no memory, no history). */
-export const saveAgentAsTemplate = (id: string, body: SaveAsTemplate = {}) =>
-  api.request<AgentTemplateOut>(`/agents/${id}/save-template`, { method: "POST", body });
-/** Whether the agent's built-in template changed since it took or declined it, and what taking it changes. */
-export const getAgentTemplateUpdate = (id: string, locale: string, signal?: AbortSignal) =>
-  api.request<AgentTemplateUpdateOut>(`/agents/${id}/template-update?locale=${encodeURIComponent(locale)}`, { signal });
-/** Take the template's tools and instructions (`version`: the one the owner looked at). */
-export const applyAgentTemplateUpdate = (id: string, version: string) =>
-  api.request<AgentOut>(`/agents/${id}/template-update`, { method: "POST", body: { version } });
-/** Keep the agent as it is until the template changes again. */
-export const declineAgentTemplateUpdate = (id: string, version: string) =>
-  api.request<AgentOut>(`/agents/${id}/template-update/decline`, { method: "POST", body: { version } });
-export const deleteAgentTemplate = (id: string) => api.request<void>(`/agents/templates/${id}`, { method: "DELETE" });
-/** This month's spending against the budget that applies to the agent (a subagent: the one above it). */
-export const getAgentBudget = (id: string, signal?: AbortSignal) =>
-  api.request<AgentBudgetOut>(`/agents/${id}/budget`, { signal });
-export const updateAgent = (id: string, body: AgentUpdate) =>
+/** The model the agent works with: one of its own CLI's models (null = the first enabled one). */
+export const setAgentModel = (id: string, body: AgentModelUpdate) =>
   api.request<AgentOut>(`/agents/${id}`, { method: "PATCH", body });
-/** «Полный доступ»: turning it on needs the owner's password; turning it off does not. */
-export const setAgentFullAccess = (id: string, body: AgentFullAccessUpdate) =>
-  api.request<AgentOut>(`/agents/${id}/full-access`, { method: "PUT", body });
-/** «Полный доступ всем агентам»: every agent of the office (and every new one) works without approvals. */
-export const getFullAccessForAll = (signal?: AbortSignal) =>
-  api.request<FullAccessForAllOut>("/agents/full-access", { signal });
-export const setFullAccessForAll = (body: AgentFullAccessUpdate) =>
-  api.request<FullAccessForAllOut>("/agents/full-access", { method: "PUT", body });
-export const deleteAgent = (id: string) => api.request<void>(`/agents/${id}`, { method: "DELETE" });
-/** Agents removed from the office (newest first) — they can be brought back. */
-export const listArchivedAgents = (signal?: AbortSignal) => api.request<AgentOut[]>("/agents/archived", { signal });
-export const restoreAgent = (id: string, body: AgentRestore = {}) =>
-  api.request<AgentOut>(`/agents/${id}/restore`, { method: "POST", body });
 export const runAgent = (id: string, body: AgentRunRequest) =>
   api.request<StartedRun>(`/agents/${id}/run`, { method: "POST", body });
 /** Take back a «больше не спрашивать»: this kind of action needs approval again. */
