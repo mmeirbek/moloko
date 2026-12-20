@@ -33,6 +33,7 @@ export function RowMenu({
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
+  const openedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (!at) return;
@@ -42,16 +43,21 @@ export function RowMenu({
       if (e instanceof KeyboardEvent) e.preventDefault(); // Escape closes the menu, not the sheet around it
       setAt(null);
     };
-    const onScroll = () => setAt(null);
+    // Only a scroll that moved the row: a scroll event that lands just after the tap (the list
+    // brought the row into view) would close the menu the moment it opened.
+    const onResize = () => setAt(null);
+    const onScroll = () => {
+      if (button.current?.getBoundingClientRect().top !== openedAt.current) setAt(null);
+    };
     document.addEventListener("pointerdown", close, true);
     document.addEventListener("keydown", close, true);
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     document.addEventListener("scroll", onScroll, true);
     menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     return () => {
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener("keydown", close, true);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("scroll", onScroll, true);
     };
   }, [at]);
@@ -59,6 +65,7 @@ export function RowMenu({
   function open() {
     if (at) return setAt(null);
     const r = button.current!.getBoundingClientRect();
+    openedAt.current = r.top;
     const left = Math.max(8, Math.min(r.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
     const below = window.innerHeight - r.bottom > 180;
     setAt(below ? { top: r.bottom + 4, left } : { bottom: window.innerHeight - r.top + 4, left });
