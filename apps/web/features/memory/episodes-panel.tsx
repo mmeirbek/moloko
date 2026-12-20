@@ -204,7 +204,7 @@ function EpisodeItem({ episode }: { episode: EpisodeOut }) {
   );
 }
 
-/** Settings → Memory → Events: what happened in the owner's life, open ones first. */
+/** Память → Events: what happened in the owner's life, open ones first. */
 export function EpisodesPanel() {
   const t = useTranslations("episodes");
   const episodes = useQuery({ queryKey: episodeKeys.all, queryFn: ({ signal }) => listEpisodes(signal) });

@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
       { source: "/integrations", destination: "/settings/integrations", permanent: false },
       { source: "/office", destination: "/agents", permanent: false },
       { source: "/office/agents/:path*", destination: "/agents/:path*", permanent: false },
+      // Memory is its own place in the left bar (2026-12-20), no longer a section of the settings.
+      { source: "/settings/memory", destination: "/memory", permanent: false },
     ];
   },
   async rewrites() {

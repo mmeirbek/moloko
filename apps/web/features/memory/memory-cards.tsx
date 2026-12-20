@@ -7,7 +7,7 @@ import { EpisodesPanel } from "@/features/memory/episodes-panel";
 import { MemoryPanel } from "@/features/memory/memory-panel";
 import { SleepJournalPanel } from "@/features/memory/sleep-journal-panel";
 
-/** Settings → Memory: what every agent knows about the owner (with the learning switch). */
+/** Память: what every agent knows about the owner (with the learning switch). */
 export function SharedMemoryCard() {
   const t = useTranslations("memory");
   return (
@@ -23,7 +23,7 @@ export function SharedMemoryCard() {
   );
 }
 
-/** Settings → Memory → «Дополнительно»: the episodes of the owner's life, and what the nightly
+/** Память → «Дополнительно»: the episodes of the owner's life, and what the nightly
  * tidy-up changed. */
 export function MemoryMoreCards() {
   const te = useTranslations("episodes");

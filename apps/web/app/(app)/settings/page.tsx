@@ -6,7 +6,7 @@ import { ChevronRight, type IconComponent } from "@/components/icons";
 import { Page } from "@/components/layout/page";
 import { PageHeader } from "@/components/layout/page-header";
 import { Collapsed } from "@/features/settings/collapsed";
-import { AUDIT_PAGE, COSTS_PAGE, ESSENTIAL, MORE, SECTION_ICONS } from "@/features/settings/sections";
+import { AUDIT_PAGE, COSTS_PAGE, ESSENTIAL, MEMORY_PAGE, MORE, SECTION_ICONS } from "@/features/settings/sections";
 import { SettingsHashRedirect } from "@/features/settings/settings-hash-redirect";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,6 +45,7 @@ export default async function SettingsPage() {
           {ESSENTIAL.map((id) => (
             <Row key={id} href={`/settings/${id}`} icon={SECTION_ICONS[id]} title={t(`sections.${id}.title`)} hint={t(`sections.${id}.hint`)} />
           ))}
+          <Row href={MEMORY_PAGE.href} icon={MEMORY_PAGE.icon} title={t(MEMORY_PAGE.key)} hint={t("memoryHint")} />
           <Row href={COSTS_PAGE.href} icon={COSTS_PAGE.icon} title={t(COSTS_PAGE.key)} hint={t("costsHint")} />
         </ul>
         <Collapsed title={t("more")} hint={t("moreListHint")} testId="settings-more">

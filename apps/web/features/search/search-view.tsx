@@ -43,9 +43,9 @@ export function hitHref(hit: SearchHitOut): string {
     case "chat_message":
       return hit.conversation_id ? `/chat/${hit.conversation_id}` : "/chat";
     case "memory":
-      return "/settings/memory";
+      return "/memory";
     case "episode":
-      return "/settings/memory#episodes";
+      return "/memory#episodes";
     case "task":
       return `/tasks/${hit.source_id}`;
     default:

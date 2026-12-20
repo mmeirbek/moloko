@@ -18,10 +18,10 @@ describe("recalled sources", () => {
   it("open tasks, agents' memory and shared memory", () => {
     expect(recallHref({ ...base, type: "task", id: "t1" })).toBe("/tasks/t1");
     expect(recallKind({ ...base, type: "task", id: "t1" })).toBe("task");
-    expect(recallHref({ ...base, agent_id: "ag" })).toBe("/settings/memory");
-    expect(recallHref(base)).toBe("/settings/memory");
+    expect(recallHref({ ...base, agent_id: "ag" })).toBe("/memory");
+    expect(recallHref(base)).toBe("/memory");
     expect(recallKind(base)).toBe("memory");
-    expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/settings/memory#episodes");
+    expect(recallHref({ ...base, type: "episode", id: "e1" })).toBe("/memory#episodes");
     expect(recallKind({ ...base, type: "episode", id: "e1" })).toBe("memory");
   });
 
