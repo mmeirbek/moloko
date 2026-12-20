@@ -9,6 +9,7 @@ RICH_INSTRUCTION = (
     "- Callout: a line > [!NOTE], > [!TIP], > [!WARNING] or > [!CAUTION], then > text.\n"
     "- Key numbers: a ```stats block, one `value | label` per line, 2-6 lines.\n"
     "- Processes, flows, timelines, mind maps, charts: a ```mermaid block (flowchart, "
-    "sequenceDiagram, timeline, mindmap, xychart-beta for bar/line, pie). Put labels in "
-    "quotes; no click or style lines. Charts only from real numbers, never invented ones."
+    "sequenceDiagram, timeline, mindmap, xychart-beta for bar/line, pie). Quote node and axis "
+    "labels, not a pie title; no click or style lines. Charts only from real numbers, never "
+    "invented ones."
 )

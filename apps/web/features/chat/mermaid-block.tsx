@@ -7,14 +7,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 /**
  * A ```mermaid block drawn as a diagram. mermaid (v13: no DOM needed to lay out, no `<style>`
  * in its SVG) is loaded only when the first diagram is drawn. Model output is untrusted:
- * `securityLevel: "strict"` (no click handlers; v13 draws no HTML in labels without an extension), and the SVG is parsed in an
- * inert document and cleaned before it reaches the page. A text mermaid cannot draw shows the
+ * `securityLevel: "strict"` (no click handlers; v13 draws no HTML in labels without an
+ * extension), and the SVG is parsed in an inert document and cleaned before it reaches the page. A text mermaid cannot draw shows the
  * code with a note — never a broken box.
  *
  * CSP: our `style-src` has no 'unsafe-inline', so the `style` attributes in the SVG (the root
- * declares its colour variables there) would be refused when parsed into the page. They are
- * taken off in the inert copy and set again through CSSOM (`el.style.cssText`), which CSP
- * does not govern.
+ * declares its colour variables there) would be refused when parsed. They are renamed in the
+ * text and set again through CSSOM (`el.style.cssText`), which CSP does not govern.
  */
 
 type Mermaid = (typeof import("mermaid"))["default"];
@@ -65,38 +64,37 @@ function themeVariables(dark: boolean) {
 }
 
 const ALLOWED_HREF = /^#/;
-const MIN_WIDTH = 480;
+const MIN_WIDTH = 420;
+const STYLE = "data-mermaid-style";
 
 /** The SVG text as page nodes: parsed inert, scripts/foreign content/handlers/links dropped,
  *  `style` attributes moved to CSSOM (see above). Null when it is not one SVG. */
-function toNode(svg: string): SVGSVGElement | null {
-  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+function toNode(svg: string, available: number): SVGSVGElement | null {
+  // Renamed before parsing: Chrome's DOMParser document inherits the page's CSP and would
+  // refuse the attribute already there.
+  const doc = new DOMParser().parseFromString(svg.replace(/\sstyle="/g, ` ${STYLE}="`), "image/svg+xml");
   const root = doc.documentElement;
   if (root.nodeName !== "svg" || doc.querySelector("parsererror")) return null;
   root.querySelectorAll("script, foreignObject, iframe, object, embed, style").forEach((el) => el.remove());
-  const styles: string[] = [];
   for (const el of [root, ...root.querySelectorAll("*")]) {
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
-      if (name.startsWith("on")) el.removeAttribute(attr.name);
+      if (name.startsWith("on") || name === "style") el.removeAttribute(attr.name);
       else if ((name === "href" || name === "xlink:href") && !ALLOWED_HREF.test(attr.value)) el.removeAttribute(attr.name);
-    }
-    const style = el.getAttribute("style");
-    if (style !== null) {
-      el.removeAttribute("style");
-      el.setAttribute("data-style", String(styles.push(style) - 1));
     }
   }
   const node = document.importNode(root, true) as unknown as SVGSVGElement;
-  for (const el of [node, ...node.querySelectorAll("[data-style]")] as SVGElement[]) {
-    const i = el.getAttribute("data-style");
-    if (i === null) continue;
-    el.removeAttribute("data-style");
-    el.style.cssText = styles[Number(i)] ?? "";
+  for (const el of [node, ...node.querySelectorAll(`[${STYLE}]`)] as SVGElement[]) {
+    const style = el.getAttribute(STYLE);
+    if (style === null) continue;
+    el.removeAttribute(STYLE);
+    el.style.cssText = style;
   }
-  // It shrinks to the column, but not below a readable size: a wider one scrolls (a phone).
+  // Laid out for the column, it fits it. One that could not be (a wide sequence, a pie's
+  // legend aside) shrinks too, but a graph not below a readable size: it scrolls (a phone).
   const width = node.viewBox.baseVal?.width;
-  if (width) node.style.minWidth = `${Math.min(width, MIN_WIDTH)}px`;
+  if (width && width > available * 1.5 && !node.classList.contains("mermaid-pie"))
+    node.style.minWidth = `${Math.min(width, MIN_WIDTH)}px`;
   return node;
 }
 
@@ -108,9 +106,13 @@ export function MermaidBlock({ code, fallback }: { code: string; fallback: React
   const theme = resolvedTheme === "dark" ? "dark" : "light";
   const [state, setState] = useState<State | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
+    // Laid out for the column it is drawn in (a phone: flows may turn top-down); the frame's
+    // padding is 2 × 12 px.
+    const width = Math.max(260, Math.min(900, (wrap.current?.clientWidth ?? 640) - 24));
     void (async () => {
       try {
         const mermaid = await loadMermaid();
@@ -119,9 +121,10 @@ export function MermaidBlock({ code, fallback }: { code: string; fallback: React
           securityLevel: "strict",
           theme: "base",
           themeVariables: themeVariables(theme === "dark"),
+          xyChart: { width, height: Math.round(Math.min(400, Math.max(260, width * 0.65))) },
         });
-        const { svg } = await mermaid.render(`mermaid-${++seq}`, code);
-        const node = toNode(svg);
+        const { svg } = await mermaid.render(`mermaid-${++seq}`, code, { availableWidth: width });
+        const node = toNode(svg, width);
         if (live) setState(node ? { code, theme, node } : { code, theme, failed: true });
       } catch {
         if (live) setState({ code, theme, failed: true });
@@ -137,14 +140,19 @@ export function MermaidBlock({ code, fallback }: { code: string; fallback: React
     if (current && "node" in current) box.current?.replaceChildren(current.node);
   }, [current]);
 
-  if (current && "failed" in current)
-    return (
-      <div data-testid="mermaid-failed">
-        {fallback}
-        <p className="mt-1 text-xs text-muted-foreground">{t("diagramFailed")}</p>
-      </div>
-    );
   // The old drawing stays while a new theme is drawn; the code shows until the first one.
-  if (!current) return fallback;
-  return <div ref={box} className="mermaid-block" data-testid="mermaid-diagram" role="figure" />;
+  return (
+    <div ref={wrap}>
+      {current && "failed" in current ? (
+        <div data-testid="mermaid-failed">
+          {fallback}
+          <p className="mt-1 text-xs text-muted-foreground">{t("diagramFailed")}</p>
+        </div>
+      ) : current ? (
+        <div ref={box} className="mermaid-block" data-testid="mermaid-diagram" role="figure" />
+      ) : (
+        fallback
+      )}
+    </div>
+  );
 }
