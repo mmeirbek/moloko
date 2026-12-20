@@ -65,9 +65,13 @@ The interface is in Russian and speaks to you as «вы».
   terminal (tap to see all its output), file edits as a red/green diff, then its answer. A long,
   multi-step message that the chat answered itself gets a *Передать агентам* button.
 - **Answers like ChatGPT:** headings, lists, tables (a wide one scrolls sideways on the phone),
-  code with its language and a *Копировать* button, and **charts**: when numbers help, the model
-  draws a bar, line or pie chart right in the answer (hover or tap for values, *Таблица* for the
-  numbers). Charts are drawn only in the web chat; Telegram gets plain text.
+  code with its language and a *Копировать* button, and **widgets** where they make an answer
+  clearer: coloured boxes (*Заметка*, *Совет*, *Важно*, *Осторожно*), cards with the key numbers,
+  and diagrams — a process or flow, a timeline, a mind map, a bar, line or pie chart (charts only
+  from real numbers). A wide diagram scrolls sideways on the phone; one that cannot be drawn shows
+  its code. Every model uses them except one running on the same machine as moloko (a small
+  local model, where every extra word in the request costs seconds); your other computers and
+  cloud models keep them. Widgets are drawn only in the web chat; Telegram gets plain text.
 - **The panel on the right**, *Подробности* in a chat and in a task alike (the button at the right
   of the chat's header; a sheet on the phone, closed with its ✕):
   who answers in this chat (role, model), whether it teaches moloko's memory and what the latest
