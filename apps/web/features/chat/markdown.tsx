@@ -8,16 +8,18 @@ import remarkGfm from "remark-gfm";
 
 import { Check, Copy } from "@/components/icons";
 
-import { ChartBlock } from "./chart-block";
-import { parseChart } from "./chart-spec";
 import { remarkCitations } from "./citations";
 import { webLink, workspacePicture } from "./markdown-image";
+import { Blockquote, StatsBlock } from "./widget-blocks";
+import { fenceClosed, parseStats, remarkCallouts } from "./widgets";
 import { ZoomImage } from "./zoom-image";
 
 // Loaded on first use: chess.js and react-chessboard only when an answer has a ```fen / ```pgn
-// block, highlight.js only when it has a fenced code block.
+// block, mermaid only when it has a finished ```mermaid block, highlight.js only when it has a
+// fenced code block.
 type PluggableList = NonNullable<Options["rehypePlugins"]>;
 
+const MermaidBlock = lazy(() => import("./mermaid-block").then((m) => ({ default: m.MermaidBlock })));
 const ChessCodeBlock = lazy(() => import("@/features/chess/board-block").then((m) => ({ default: m.ChessCodeBlock })));
 let highlight: PluggableList | null = null;
 let loadingHighlight: Promise<void> | null = null;
@@ -53,6 +55,9 @@ export const CitationContext = createContext<Citations | null>(null);
 
 /** The URL of a picture in the task's folder (set around an agent's answer); none = no
  *  workspace, so `![](path)` stays its alt text. */
+/** The Markdown being rendered: a block can tell whether its closing fence has arrived yet. */
+const SourceContext = createContext("");
+
 export const WorkspacePictureContext = createContext<((path: string) => string) | null>(null);
 
 function Img({ src, alt }: ComponentProps<"img"> & ExtraProps) {
@@ -72,6 +77,7 @@ function Img({ src, alt }: ComponentProps<"img"> & ExtraProps) {
 
 interface HastNode {
   type?: string;
+  position?: { start: { offset?: number }; end: { offset?: number } };
   tagName?: string;
   value?: string;
   properties?: { className?: unknown };
@@ -134,9 +140,11 @@ function CopyCode({ code }: { code: string }) {
   );
 }
 
-/** A code block as in ChatGPT: the language and a copy button above the code. A ```chart block
- *  is drawn as a chart, ```fen / ```pgn as a chess board, when their text is valid. */
+/** A code block as in ChatGPT: the language and a copy button above the code. A ```stats block
+ *  is drawn as number cards, a finished ```mermaid block as a diagram, ```fen / ```pgn as a chess
+ *  board, when their text is valid. */
 function Pre({ node, children, ...props }: ComponentProps<"pre"> & ExtraProps) {
+  const source = useContext(SourceContext);
   const fenced = fencedCode(node as HastNode | undefined);
   const pre = (
     <div className="code-block overflow-hidden rounded-[10px] bg-[var(--code-bg)] ring-1 ring-hairline" data-testid="code-block">
@@ -147,10 +155,18 @@ function Pre({ node, children, ...props }: ComponentProps<"pre"> & ExtraProps) {
       <pre {...props}>{children}</pre>
     </div>
   );
-  if (fenced?.language === "chart") {
-    const spec = parseChart(fenced.code);
-    if (spec) return <ChartBlock spec={spec} />;
-    return pre;
+  if (fenced?.language === "stats") {
+    const stats = parseStats(fenced.code);
+    return stats ? <StatsBlock stats={stats} /> : pre;
+  }
+  if (fenced?.language === "mermaid") {
+    const at = (node as HastNode | undefined)?.position;
+    if (!fenceClosed(source, at?.start.offset, at?.end.offset)) return pre;
+    return (
+      <Suspense fallback={pre}>
+        <MermaidBlock code={fenced.code} fallback={pre} />
+      </Suspense>
+    );
   }
   if (fenced?.language !== "fen" && fenced?.language !== "pgn") return pre;
   return (
@@ -179,25 +195,31 @@ const COMPONENTS: Components = {
   sup: Cite,
   pre: Pre,
   table: Table,
+  blockquote: Blockquote,
   img: Img,
 };
 
 /**
  * Model output rendered as Markdown. Raw HTML in the output is NOT rendered
- * (react-markdown escapes it by default), so a model cannot inject markup. A ```chart block is
- * drawn as a chart (chart-spec.ts), a ```fen or ```pgn block as a chess board when chess.js
- * accepts it; otherwise they are shown as code. [n] are
+ * (react-markdown escapes it by default), so a model cannot inject markup. Widgets (widgets.ts):
+ * `> [!NOTE]` callouts, ```stats number cards and ```mermaid diagrams; a ```fen or ```pgn block
+ * is a chess board when chess.js accepts it; otherwise they are shown as code. [n] are
  * citations when a CitationContext around it knows them. Images: see markdown-image.ts.
  */
 export const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
   const known = useContext(CitationContext)?.known;
-  const remarkPlugins = useMemo(() => (known && known.size > 0 ? [remarkGfm, remarkCitations(known)] : [remarkGfm]), [known]);
+  const remarkPlugins = useMemo(
+    () => (known && known.size > 0 ? [remarkGfm, remarkCallouts, remarkCitations(known)] : [remarkGfm, remarkCallouts]),
+    [known],
+  );
   const rehypePlugins = useRehypePlugins(text);
   return (
     <div className="markdown">
-      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS}>
-        {text}
-      </ReactMarkdown>
+      <SourceContext value={text}>
+        <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={COMPONENTS}>
+          {text}
+        </ReactMarkdown>
+      </SourceContext>
     </div>
   );
 });
