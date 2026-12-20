@@ -134,10 +134,12 @@ class Pipeline:
             hook = project.hook
         voice = await self._voice(project_id, scenes)
         await self._step(render_id, "words")
+        approx = False
         if voice is None:
             line = timing.silent(scenes)
         else:
             heard = await self._words(voice, scenes)
+            approx = heard is None
             line = timing.with_voice(scenes, heard, voice.duration_s or 0.0)
         await self._step(render_id, "stock")
         visuals = await self._visuals(project_id, scenes)
@@ -158,6 +160,7 @@ class Pipeline:
             "out_id": out_id,
             "poster_id": poster_id,
             "done": done,
+            "approx": approx,
         }
 
     async def _render(
@@ -408,6 +411,7 @@ class Pipeline:
                 render.timings = {
                     "seconds": round(monotonic() - started, 1),
                     "duration_s": done.get("duration_s"),
+                    "captions_approx": bool(result.get("approx")),
                 }
                 project = await db.get(VideoProject, render.project_id)
                 if project is not None and project.status in ("idea", "scripted"):

@@ -32,7 +32,10 @@ test("PWA and security headers", async ({ page, request }) => {
   await page.goto("/settings#system");
   await expect(page).toHaveURL(/\/settings\/system$/);
   await expect(page.getByRole("heading", { name: "Резервные копии" })).toBeVisible();
+  // Integrations: GitHub up front, the rest are closed rows.
   await page.goto("/settings/integrations");
+  await expect(page.getByTestId("github-mcp")).toBeHidden();
+  await page.locator("summary", { hasText: "MCP-серверы" }).click();
   await expect(page.getByTestId("github-mcp")).toBeVisible(); // official GitHub MCP preset
   expect(errors).toEqual([]);
 });

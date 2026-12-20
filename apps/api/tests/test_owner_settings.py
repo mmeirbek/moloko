@@ -6,7 +6,6 @@ import pytest
 from sqlalchemy import select
 
 from app.models.provider import ModelConfig, Provider
-from app.outreach.engine import outreach_target
 from app.providers.gateway import PaidKeysDisabled
 from app.services import owner_settings
 from app.services.usage import ensure_within_budget
@@ -76,20 +75,47 @@ async def test_owner_switches_paid_keys_off(app_factory: AppFactory) -> None:
             await ensure_within_budget(db, user.id, target)
 
 
-async def test_background_job_uses_the_owners_model(app_factory: AppFactory) -> None:
+async def test_background_jobs_use_the_owners_one_model(app_factory: AppFactory) -> None:
     app = await app_factory()
     user = await make_owner(app)
     async with logged_in_client(app) as client:
         default = await add_mock_model(client)
         other = "mock-smart" if default["model"] != "mock-smart" else "mock-fast"
         h = await csrf_headers(client)
-        unknown = await client.patch(URL, json={"outreach_model": "nope"}, headers=h)
+        unknown = await client.patch(URL, json={"background_model": "nope"}, headers=h)
         assert unknown.status_code == 422
         async with app.state.db.sessionmaker() as db:
-            before = await outreach_target(db, app.state.gateway, app.state.settings, user.id)
+            before = await owner_settings.background_target(
+                db, app.state.gateway, app.state.settings, user.id
+            )
         assert before.model == default["model"]
-        resp = await client.patch(URL, json={"outreach_model": other}, headers=h)
-        assert resp.json()["models"]["outreach_model"]["value"] == other
+        resp = await client.patch(URL, json={"background_model": other}, headers=h)
+        assert resp.json()["background_model"] == {"value": other, "server": "", "mine": True}
     async with app.state.db.sessionmaker() as db:
-        after = await outreach_target(db, app.state.gateway, app.state.settings, user.id)
-    assert after.model == other
+        gateway, settings = app.state.gateway, app.state.settings
+        after = await owner_settings.background_target(db, gateway, settings, user.id)
+        # A chat's own model is only the fallback: the chosen background model wins.
+        chat = await gateway.resolve(db, user.id, None)
+        summary = await owner_settings.background_target(db, gateway, settings, user.id, chat)
+    assert after.model == other and summary.model == other
+
+
+async def test_without_a_background_model_summaries_use_the_chats_model(
+    app_factory: AppFactory,
+) -> None:
+    app = await app_factory()
+    user = await make_owner(app)
+    async with logged_in_client(app) as client:
+        await add_mock_model(client)
+    async with app.state.db.sessionmaker() as db:
+        gateway, settings = app.state.gateway, app.state.settings
+        config = (
+            (await db.execute(select(ModelConfig).where(ModelConfig.is_default.is_(False))))
+            .scalars()
+            .first()
+        )
+        assert config is not None
+        await db.refresh(config, ["provider"])
+        chat = gateway.target_for(config)
+        target = await owner_settings.background_target(db, gateway, settings, user.id, chat)
+    assert target.model == chat.model

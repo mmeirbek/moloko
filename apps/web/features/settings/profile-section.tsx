@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
+import { OwnerSwitch } from "@/features/settings/owner-settings-cards";
 import { ErrorState, LoadingState } from "@/features/system/query-state";
 import {
   getProfile,
@@ -194,6 +195,7 @@ export function ProfileSection() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        <OwnerSwitch field="profile_enabled" />
         {profile.isPending && <LoadingState />}
         {profile.isError && !profile.data && (
           <ErrorState error={profile.error} onRetry={() => profile.refetch()} />

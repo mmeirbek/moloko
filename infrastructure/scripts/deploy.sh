@@ -91,6 +91,15 @@ done
 migrated=0
 start() {  # start the stack; recreate caddy if its Caddyfile changed
   docker compose up -d --remove-orphans || return 1
+  # Speech recognition runs only with the profile `video` now (COMPOSE_PROFILES in .env); `up`
+  # leaves a container of a service whose profile is off running, so stop it here.
+  local service active
+  active="$(docker compose config --services 2>/dev/null || true)"
+  for service in stt stt-models; do
+    if ! grep -qx "$service" <<<"$active"; then
+      docker compose rm -sf "$service" >/dev/null 2>&1 || true
+    fi
+  done
   # Caddy reads its Caddyfile (a single-file mount, pinned to the old file after `git checkout`)
   # only at start, and compose does not recreate it for a changed file: recreate it here.
   if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - infrastructure/caddy/Caddyfile; then
@@ -240,9 +249,12 @@ elif [[ ! -f "$backup_root/offsite-last.json" ]]; then
   echo "• Копии вне ноутбука указаны в .env, но ещё ни одной не сделано:"
   echo "    infrastructure/scripts/offsite-init.sh"
 fi
-stt_status="$(docker compose exec -T stt python -c "import json, urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4))['status'])" 2>/dev/null || true)"
+stt_status="off"
+if grep -qx stt < <(docker compose config --services 2>/dev/null); then
+  stt_status="$(docker compose exec -T stt python -c "import json, urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4))['status'])" 2>/dev/null || true)"
+fi
 case "$stt_status" in
-  ready) ;;
+  ready|off) ;;
   missing|loading)
     echo "• Модель для субтитров видео ещё скачивается/загружается (один раз). Ход: docker compose logs -f stt-models"
     echo "  Пока она не готова, субтитры раскладываются по голосу примерно." ;;

@@ -31,7 +31,7 @@ export const agentKeys = {
 };
 export const taskKeys = {
   all: ["tasks"] as const,
-  list: (filter: string, q: string) => ["tasks", "list", filter, q] as const,
+  list: (filter: string, q: string, agentId = "") => ["tasks", "list", filter, q, agentId] as const,
   detail: (id: string) => ["tasks", "detail", id] as const,
   events: (id: string) => ["tasks", "events", id] as const,
   turns: (id: string) => ["tasks", "turns", id] as const,
@@ -61,9 +61,10 @@ export const agentAction = (id: string, action: "pause" | "resume" | "stop") =>
 export const TASK_PAGE = 50;
 
 /** One page of tasks (newest first); pass the previous page's `next_cursor` for the next one. */
-export function listTasks(filter: string, q: string, cursor: string | null, signal?: AbortSignal) {
+export function listTasks(filter: string, q: string, cursor: string | null, signal?: AbortSignal, agentId = "") {
   const params = new URLSearchParams({ status: filter, limit: String(TASK_PAGE) });
   if (q) params.set("q", q);
+  if (agentId) params.set("agent_id", agentId);
   if (cursor) params.set("cursor", cursor);
   return api.request<TaskPage>(`/tasks?${params}`, { signal });
 }

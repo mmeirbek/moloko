@@ -149,8 +149,7 @@ class Settings(BaseSettings):
     agent_tool_images: int = Field(4, ge=0, le=20)
     # A long chat never forgets: messages that no longer fit into CHAT_CONTEXT_MAX_MESSAGES
     # are condensed into a rolling summary (stored on the conversation, made in the
-    # background after an answer). CHAT_SUMMARY_MODEL = the name of one of your models
-    # (e.g. a cheaper one); empty = the chat's own model. INPUT_MAX_CHARS = how much new
+    # background after an answer, by BACKGROUND_MODEL). INPUT_MAX_CHARS = how much new
     # conversation text one summary call reads.
     # The chat hands work (code, repositories, commands, websites, several steps) to the
     # agents by itself; questions it answers itself.
@@ -178,7 +177,6 @@ class Settings(BaseSettings):
     chat_pinned_memory: bool = True
     chat_summary_enabled: bool = True
     chat_summary_max_chars: int = Field(4000, ge=500, le=50_000)
-    chat_summary_model: str = ""
     chat_summary_input_max_chars: int = Field(30_000, ge=2000, le=500_000)
     # Recall: before answering, the best matches from the owner's other chats, tasks and
     # memory (through search) are given to the model as data. TYPES = search source types.
@@ -219,6 +217,14 @@ class Settings(BaseSettings):
     task_progress_half_steps: int = Field(4, ge=1, le=100)
     task_followup_answer_max_chars: int = Field(8000, ge=500, le=200_000)
 
+    # --- The background model --------------------------------------------------------
+    # One of your enabled models by name (a cheap or free one is enough) for everything moloko
+    # does by itself: chat summaries, memory learning and tidy-up, the profile, sorting into
+    # projects, messages it writes first, chess comments, video scripts, IDE session notes.
+    # Empty = the chat's own model for summaries and learning, else your default model. The
+    # owner may choose their own in Settings. Every call is priced and stopped by the limit.
+    background_model: str = ""
+
     # --- Memory (spec 17) ---------------------------------------------------------
     # Max characters of saved memory put into one agent's prompt (per-agent may be lower).
     memory_context_max_chars: int = Field(8000, ge=500, le=200_000)
@@ -227,9 +233,6 @@ class Settings(BaseSettings):
     # updates or closes facts about the owner. The owner switches it in Settings → Memory
     # and per chat; this is the server-wide master switch.
     memory_learn_enabled: bool = True
-    # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
-    # else the chat's own model.
-    memory_learn_model: str = ""
     memory_learn_max_facts: int = Field(5, ge=1, le=20)  # changes per message at most
     memory_learn_input_max_chars: int = Field(4000, ge=200, le=50_000)
     memory_learn_known_max: int = Field(80, ge=0, le=500)  # current facts shown to the model
@@ -268,11 +271,10 @@ class Settings(BaseSettings):
     # owner who has been quiet for MEMORY_SLEEP_IDLE_MINUTES and was tidied more than
     # MEMORY_SLEEP_HOURS ago: merges duplicate facts, closes stale ones, proposes patterns and
     # keeps the profile short. Never more than MEMORY_SLEEP_MAX_CALLS model calls and
-    # MEMORY_SLEEP_MAX_USD dollars per run. Model: MEMORY_SLEEP_MODEL, else MEMORY_LEARN_MODEL.
+    # MEMORY_SLEEP_MAX_USD dollars per run (BACKGROUND_MODEL).
     # Reply size per call: MEMORY_SLEEP_MERGE_MAX_TOKENS for merging duplicates,
     # MEMORY_SLEEP_REPLY_MAX_TOKENS for closing stale facts and finding patterns.
     memory_sleep_enabled: bool = True
-    memory_sleep_model: str = ""
     memory_sleep_idle_minutes: int = Field(120, ge=1, le=24 * 60 * 7)
     memory_sleep_hours: int = Field(24, ge=1, le=24 * 30)
     memory_sleep_max_calls: int = Field(6, ge=0, le=50)
@@ -281,10 +283,9 @@ class Settings(BaseSettings):
     memory_sleep_reply_max_tokens: int = Field(800, ge=100, le=16000)
     # Projects (#128): the worker sorts a chat that has been quiet for PROJECTS_IDLE_MINUTES and
     # where the owner wrote at least PROJECTS_MIN_MESSAGES messages into a project — once, with
-    # one call of PROJECTS_MODEL (else MEMORY_LEARN_MODEL / CHAT_SUMMARY_MODEL / the default
-    # model); at most PROJECTS_BATCH chats or tasks per owner every two minutes.
+    # one call of BACKGROUND_MODEL; at most PROJECTS_BATCH chats or tasks per owner every two
+    # minutes.
     projects_auto_enabled: bool = True
-    projects_model: str = ""
     projects_idle_minutes: int = Field(10, ge=0, le=24 * 60)
     projects_min_messages: int = Field(2, ge=1, le=50)
     projects_batch: int = Field(5, ge=1, le=50)
@@ -298,9 +299,6 @@ class Settings(BaseSettings):
     # Sprint 14: moloko writes first (heartbeat, morning digest, Telegram). The owner turns it
     # on in Settings → Notifications; false here switches it off for the whole server.
     outreach_enabled: bool = True
-    # One of your enabled models by name (a cheap one is enough); empty = CHAT_SUMMARY_MODEL,
-    # else your default model.
-    outreach_model: str = ""
     # Longest morning or evening message (tokens).
     outreach_ritual_max_tokens: int = Field(700, ge=100, le=8000)
     # Longest reply of a «should I write?» check, and of the morning digest (tokens).
@@ -507,17 +505,13 @@ class Settings(BaseSettings):
     chess_nodes_deep: int = Field(4_000_000, ge=10_000, le=20_000_000)
     chess_eval_movetime_ms: int = Field(1500, ge=100, le=5000)
     # A short review per game written by a model that only explains the engine's lines;
-    # false (or no usable model) = the template review. CHESS_REVIEW_MODEL: one of your enabled
-    # models by name; empty = CHAT_SUMMARY_MODEL, else your default model.
+    # false (or no usable model) = the template review. Model: BACKGROUND_MODEL.
     chess_review_enabled: bool = True
-    chess_review_model: str = ""
     chess_lichess_url: str = "https://lichess.org"
     chess_chesscom_url: str = "https://api.chess.com"
     # The teacher (#127): a model explains the engine's lines while the owner plays or asks.
-    # CHESS_COACH_MODEL: one of your enabled models by name; empty = CHESS_REVIEW_MODEL, then
-    # CHAT_SUMMARY_MODEL, then your default. Without a usable model the teacher uses templates.
+    # Model: BACKGROUND_MODEL. Without a usable model the teacher uses templates.
     chess_coach_enabled: bool = True
-    chess_coach_model: str = ""
     # Engine budgets: a move in a game with the teacher (the most any level may search), and
     # "what to do here?" (MultiPV 3). Nodes, not time: the laptop's load does not change them.
     chess_coach_nodes: int = Field(300_000, ge=10_000, le=5_000_000)
@@ -559,7 +553,6 @@ class Settings(BaseSettings):
     video_upload_max_bytes: int = Field(1_000_000_000, ge=1_000_000, le=20_000_000_000)
     video_max_scenes: int = Field(12, ge=1, le=40)
     video_scene_max_chars: int = Field(600, ge=50, le=4000)
-    video_script_model: str = ""  # empty = the owner's default model
     video_script_max_tokens: int = Field(2000, ge=200, le=16_000)
     video_stock_max_bytes: int = Field(60_000_000, ge=1_000_000, le=1_000_000_000)
     video_stock_cache_seconds: int = Field(86_400, ge=0, le=604_800)  # Pixabay asks for 24 h

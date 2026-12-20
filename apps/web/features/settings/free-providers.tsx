@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { modelKeys } from "@/lib/api/chat";
-import { createProvider, freeCatalog, providerKeys, syncModels } from "@/lib/api/providers";
+import { createProvider, freeCatalog, listProviders, providerKeys, syncModels } from "@/lib/api/providers";
 
 /** The address prefix that marks a provider as this platform (also with an account id in it). */
 const prefixOf = (p: FreeProviderOut) => p.base_url.replace(/\/$/, "").split("{account_id}")[0]!;
@@ -142,4 +142,10 @@ export function FreeProvidersCard({ providers }: { providers: ProviderOut[] | un
       </CardContent>
     </Card>
   );
+}
+
+/** The free platforms' card with its own provider list (Settings → AI models → «Дополнительно»). */
+export function FreeProvidersSection() {
+  const providers = useQuery({ queryKey: providerKeys.list, queryFn: ({ signal }) => listProviders(signal) });
+  return <FreeProvidersCard providers={providers.data} />;
 }

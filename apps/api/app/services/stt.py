@@ -1,7 +1,8 @@
 """The local speech-to-text service (`stt` in docker-compose: Whisper on this server's CPU,
 `apps/stt`), used only for the video studio's caption timing (#68). It speaks the OpenAI
-``/v1/audio/transcriptions`` shape and lives on the internal network only. Unset ``STT_URL``
-= no local model: captions are spread over the voice by word length instead.
+``/v1/audio/transcriptions`` shape and lives on the internal network only. It runs only with
+the compose profile ``video``; unset ``STT_URL`` or a service that is not running = captions
+are spread over the voice by word length instead, and the studio says so.
 """
 
 from __future__ import annotations
@@ -34,6 +35,17 @@ class LocalStt:
     @property
     def configured(self) -> bool:
         return self.url is not None
+
+    async def ready(self) -> bool:
+        """The service answers and its model is loaded or loadable (``/health`` says ready)."""
+        if self.url is None:
+            return False
+        try:
+            async with self._client(self._settings.stt_connect_timeout_seconds) as client:
+                resp = await client.get("/health")
+            return resp.status_code == 200 and resp.json().get("status") == "ready"
+        except (httpx2.HTTPError, ValueError, AttributeError):
+            return False
 
     def _client(self, timeout: float) -> httpx2.AsyncClient:
         assert self.url is not None

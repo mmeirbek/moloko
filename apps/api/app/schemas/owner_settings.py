@@ -1,4 +1,5 @@
-"""Settings → Background work: the owner's own values for switches that otherwise live in .env."""
+"""Settings: the owner's own values for the background model and switches that otherwise live
+in .env."""
 
 from __future__ import annotations
 
@@ -8,7 +9,9 @@ ModelName = str | None
 
 
 class ModelChoice(BaseModel):
-    value: str = Field(description="The model used now, by name; empty = the fallback chain")
+    value: str = Field(
+        description="The model used now, by name; empty = the chat's own or the default model"
+    )
     server: str = Field(description="What the server's .env says")
     mine: bool = Field(description="True = the owner's choice, False = the server's value")
 
@@ -37,7 +40,10 @@ class ServerOnly(BaseModel):
 
 
 class OwnerSettingsOut(BaseModel):
-    models: dict[str, ModelChoice] = Field(description="Background job → its model")
+    background_model: ModelChoice = Field(
+        description="The one model for everything moloko does by itself (summaries, memory, "
+        "messages it writes first, chess comments, video scripts)"
+    )
     switches: dict[str, SwitchChoice]
     approval_ttl_minutes: MinutesChoice
     allow_paid_api_keys: SwitchChoice = Field(
@@ -51,14 +57,7 @@ class OwnerSettingsIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    chat_summary_model: ModelName = Field(None, max_length=200)
-    memory_learn_model: ModelName = Field(None, max_length=200)
-    memory_sleep_model: ModelName = Field(None, max_length=200)
-    projects_model: ModelName = Field(None, max_length=200)
-    outreach_model: ModelName = Field(None, max_length=200)
-    chess_coach_model: ModelName = Field(None, max_length=200)
-    chess_review_model: ModelName = Field(None, max_length=200)
-    video_script_model: ModelName = Field(None, max_length=200)
+    background_model: ModelName = Field(None, max_length=200)
     chat_auto_handoff: bool | None = None
     projects_auto_enabled: bool | None = None
     chat_recall_enabled: bool | None = None

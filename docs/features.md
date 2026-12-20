@@ -178,8 +178,8 @@ patterns in your recent events ("плохо спит перед дедлайна
 - It also suggests help rules: from 👎 reasons that repeat, and from its own first messages you
   left without an answer three times ("write first less often").
 - Money: at most `MEMORY_SLEEP_MAX_CALLS` calls and `MEMORY_SLEEP_MAX_USD` dollars a run,
-  within your monthly limit; a model with no known price is not used (give it a price, or set a
-  priced one as `MEMORY_SLEEP_MODEL`). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
+  within your monthly limit; a model with no known price is not used (give it a price, or choose a
+  priced background model). Off while learning is off; `MEMORY_SLEEP_ENABLED=false`
   turns it off for the server.
 
 ## 🪪 Profile
@@ -297,8 +297,7 @@ Opening names from lichess and chess.com are shown in Russian when moloko knows 
 
 The teacher talks Russian. Every move it names is checked against the engine's lines — a sentence
 with a made-up move is never shown — and without a model it still answers from the engine alone.
-One cheap model call per comment or question, counted in Costs (`CHESS_COACH_MODEL` picks the
-model). The service must be on for Play and Ask; lessons work without it.
+One cheap model call per comment or question, counted in Costs (by the background model). The service must be on for Play and Ask; lessons work without it.
 
 Coming next: daily training on positions from your own games, puzzles for your weak motifs,
 chess in moloko's chat and messages.
@@ -324,8 +323,9 @@ post yourself:
   changing; cuts between scenes are hard cuts.
 - **Captions** are burned in, 2–3 words a line, the word being said highlighted in yellow and
   popping slightly; the scene's big text fades in at the top. Word
-  times come from the local speech recognition (Whisper, the `stt` service) when it is on;
-  otherwise words are spread over the voice. The spelling of your script is kept.
+  times come from the local speech recognition (Whisper, the `stt` service, on with the `video`
+  profile); when it is off the page says so and words are spread over the voice (a finished video
+  says its captions are approximate). The spelling of your script is kept.
 - **B-roll:** your own clips and photos, or Pexels / Pixabay clips when you add their free keys
   (the author is credited on the project). Without keys or clips scenes get calm gradients.
 - **Render** runs on your server, one video at a time. The page shows the stages — Script →
@@ -346,10 +346,11 @@ Coming next: view stats and a learning loop, automatic posting, music.
 ## 🤖 Agents and tasks
 
 **Where:** the sidebar (your work list), *Агенты*, the agents chip at the top; a task opens like a chat.
+All tasks are on one page, *Задачи* (`/tasks`): filter by state, by agent, search, start a new one.
 
 - **Two agents: Claude Code and Codex.** They are there from the start; you do not create or set
   them up. *Агенты* shows one card each: its state and current task, the model (pick any model of
-  its own CLI), *Пауза* / *Продолжить* / *Стоп*, a box to give it a task, its last tasks and what
+  its own CLI), *Пауза* / *Продолжить* / *Стоп*, a box to give it a task, a link to its tasks (*Задачи* filtered to it) and what
   it may do without asking (*Разрешено без вопросов*, each with *Убрать*). A CLI you have not
   signed in to says «Не подключён» with a link to Settings → AI models; a task given to it fails
   and says the same.
@@ -567,17 +568,25 @@ work. Until you set your own **monthly limit**, moloko stops paid calls at $10 a
 (`DEFAULT_MONTHLY_LIMIT_USD`); set your limit with "stop at the limit". With the limit on, a model with no known price is
 refused, so nothing can slip past it.
 
-## ⚙️ Background work
+## ⚙️ Background model and switches
 
-**Where:** Settings → *ИИ-модели* → *Фоновая работа*.
+**Where:** Settings → *ИИ-модели* → *Фоновая модель*; the switches under *Дополнительно*.
 
-The things the server's `.env` sets, changed from your phone: which of your models does each
-background job (chat summaries, learning facts, the nightly tidy-up, sorting chats into projects,
-writing first, chess, video scripts), the switches (the chat handing work to agents,
-sorting into projects, recall, GitHub in chat, episodes, the profile, the chess teacher and
-reviews), how long an approval waits (5 minutes to 7 days) and **«Разрешить платные ключи»**.
-Each value says whether it is the server's or your choice; «Как на сервере» goes back to `.env`.
-Paid keys can only be switched off here: when `.env` forbids them, the switch stays off.
+Settings show the essentials first (AI models and sign-ins, the background model, memory and the
+profile, notifications and Telegram, integrations, appearance, costs and the monthly limit);
+everything else is under a closed **«Дополнительно»**.
+
+**«Фоновая модель»** is one of your models for everything moloko does by itself: chat
+summaries, learning facts, the nightly tidy-up, the profile, sorting chats into projects, writing
+first, chess comments and video scripts. Empty: the chat's own model for summaries and learning,
+your default model for the rest. A paid model shows its price; every call is counted in Costs
+and stopped by the monthly limit. Next to it: **«Разрешить платные ключи»** (can only be
+switched off here: when `.env` forbids them, the switch stays off).
+
+Under *Дополнительно*: the switches (the chat handing work to agents, sorting into projects,
+recall, GitHub in chat, episodes, the chess teacher and reviews; the profile's own switch is on
+the profile card) and how long an approval waits (5 minutes to 7 days). Each value says whether it
+is the server's or your choice; «Как на сервере» goes back to `.env`.
 
 Settings → *Система и данные* also lists what only `.env` changes: the backup hour (UTC), how long
 folders of finished tasks are kept, and whether writing first and learning are allowed on the server.

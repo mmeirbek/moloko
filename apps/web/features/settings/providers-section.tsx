@@ -28,7 +28,6 @@ import {
 
 import { ClaudeCodeCard } from "./claude-code-card";
 import { CodexCard } from "./codex-card";
-import { FreeProvidersCard } from "./free-providers";
 
 // Brand names stay as they are; the offline test provider gets a translated name.
 const KIND_LABEL: Record<string, string> = {
@@ -340,49 +339,67 @@ function AddModelForm({ providers }: { providers: ProviderOut[] }) {
   );
 }
 
-export function ProvidersSection() {
-  const t = useTranslations("settings");
-  const kinds = useQuery({ queryKey: providerKeys.kinds, queryFn: ({ signal }) => getProviderKinds(signal) });
-  const providers = useQuery({ queryKey: providerKeys.list, queryFn: ({ signal }) => listProviders(signal) });
-  const models = useQuery({ queryKey: providerKeys.models, queryFn: ({ signal }) => listAllModels(signal) });
-  const policy = useQuery({ queryKey: providerKeys.policy, queryFn: ({ signal }) => getProviderPolicy(signal) });
+function useProviders() {
+  return useQuery({ queryKey: providerKeys.list, queryFn: ({ signal }) => listProviders(signal) });
+}
 
+/** Codex and Claude Code: signed in on the server with the owner's plan, no key in moloko. */
+export function SignInCards() {
+  const providers = useProviders();
   return (
     <>
       <CodexCard providers={providers.data} />
       <ClaudeCodeCard providers={providers.data} />
-      <FreeProvidersCard providers={providers.data} />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("providers.title")}</CardTitle>
-          <CardDescription>{t("providers.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {policy.data && !policy.data.paid_api_keys && (
-            <p className="rounded-xl border border-dashed p-3 text-sm" data-testid="paid-keys-off">
-              {t("providers.paidOff")}
-            </p>
-          )}
-          {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => !SIGNED_IN_ON_SERVER.has(k))} />}
-          <ul className="divide-y">
-            {providers.data?.map((p) => <ProviderRow key={p.id} provider={p} />)}
-          </ul>
-          {providers.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("providers.none")}</p>}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("models.title")}</CardTitle>
-          <CardDescription>{t("models.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="max-h-96 divide-y overflow-y-auto">
-            {models.data?.map((m) => <ModelRow key={m.id} model={m} />)}
-          </ul>
-          {models.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("models.none")}</p>}
-          {providers.data && <AddModelForm providers={providers.data} />}
-        </CardContent>
-      </Card>
     </>
+  );
+}
+
+/** Providers with an official API key (a local Ollama too: an OpenAI-compatible address). */
+export function ApiProvidersCard() {
+  const t = useTranslations("settings");
+  const kinds = useQuery({ queryKey: providerKeys.kinds, queryFn: ({ signal }) => getProviderKinds(signal) });
+  const providers = useProviders();
+  const policy = useQuery({ queryKey: providerKeys.policy, queryFn: ({ signal }) => getProviderPolicy(signal) });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("providers.title")}</CardTitle>
+        <CardDescription>{t("providers.description")}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {policy.data && !policy.data.paid_api_keys && (
+          <p className="rounded-xl border border-dashed p-3 text-sm" data-testid="paid-keys-off">
+            {t("providers.paidOff")}
+          </p>
+        )}
+        {kinds.data && <AddProviderForm kinds={kinds.data.filter((k) => !SIGNED_IN_ON_SERVER.has(k))} />}
+        <ul className="divide-y">
+          {providers.data?.map((p) => <ProviderRow key={p.id} provider={p} />)}
+        </ul>
+        {providers.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("providers.none")}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Which models the chat lists, and the default one. */
+export function ModelsCard() {
+  const t = useTranslations("settings");
+  const providers = useProviders();
+  const models = useQuery({ queryKey: providerKeys.models, queryFn: ({ signal }) => listAllModels(signal) });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("models.title")}</CardTitle>
+        <CardDescription>{t("models.description")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="max-h-96 divide-y overflow-y-auto">
+          {models.data?.map((m) => <ModelRow key={m.id} model={m} />)}
+        </ul>
+        {models.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("models.none")}</p>}
+        {providers.data && <AddModelForm providers={providers.data} />}
+      </CardContent>
+    </Card>
   );
 }

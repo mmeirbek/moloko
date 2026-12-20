@@ -24,13 +24,20 @@ from app.providers import mock_provider
 from app.providers.base import ChatRequest, ChatResult
 from app.schemas.videos import Scene
 from app.services import videos as video_service
+from app.services.stt import LocalStt, LocalSttFailed
 from app.services.tts import Speech, TtsUnavailable
 from app.videos import edl as edls
 from app.videos import pipeline as pipelines
 from app.videos import stock, timing
 from app.videos.render_client import Probe, RenderFailed
 from app.videos.writer import ScriptFailed, parse_script
-from tests.conftest import AppFactory, add_mock_model, csrf_headers, logged_in_client
+from tests.conftest import (
+    AppFactory,
+    add_mock_model,
+    csrf_headers,
+    logged_in_client,
+    make_settings,
+)
 
 # --- fakes ---------------------------------------------------------------------------------
 
@@ -95,6 +102,14 @@ class FakeStt:
     async def words(self, *args: Any) -> tuple[list[tuple[str, float, float]], float]:
         self.calls += 1
         return self.result, 3.0
+
+
+class DownStt(FakeStt):
+    """`STT_URL` is set but the service is not running (no compose profile `video`)."""
+
+    async def words(self, *args: Any) -> tuple[list[tuple[str, float, float]], float]:
+        self.calls += 1
+        raise LocalSttFailed("ConnectError")
 
 
 class Queue:
@@ -264,6 +279,47 @@ async def test_rerender_reuses_the_word_timing(video_app: FastAPI, owner: Any) -
             )
             assert await pipeline(video_app, stt).run(uuid.UUID(resp.json()["id"])) == "completed"
     assert stt.calls == 1
+
+
+async def test_captions_without_speech_recognition_are_marked_approximate(
+    video_app: FastAPI, owner: Any
+) -> None:
+    async with logged_in_client(video_app) as client:
+        project = await scripted(client)
+        await upload_voice(client, project["id"])
+        resp = await client.post(
+            f"/api/v1/videos/projects/{project['id']}/render", headers=await csrf_headers(client)
+        )
+        assert await pipeline(video_app, DownStt([])).run(uuid.UUID(resp.json()["id"])) == (
+            "completed"
+        )
+        down = (await client.get(f"/api/v1/videos/projects/{project['id']}")).json()
+        resp = await client.post(
+            f"/api/v1/videos/projects/{project['id']}/render", headers=await csrf_headers(client)
+        )
+        heard = FakeStt([("три", 0.1, 0.3)])
+        assert await pipeline(video_app, heard).run(uuid.UUID(resp.json()["id"])) == "completed"
+        up = (await client.get(f"/api/v1/videos/projects/{project['id']}")).json()
+    assert down["latest_render"]["captions_approx"] is True
+    assert up["latest_render"]["captions_approx"] is False
+
+
+@pytest.mark.parametrize(
+    ("answer", "ready"),
+    [
+        (lambda r: httpx2.Response(200, json={"status": "ready"}), True),
+        (lambda r: httpx2.Response(200, json={"status": "loading"}), False),
+        (lambda r: httpx2.Response(502, text="bad gateway"), False),
+        (lambda r: (_ for _ in ()).throw(httpx2.ConnectError("no stt", request=r)), False),
+    ],
+)
+async def test_speech_recognition_is_ready_only_when_its_health_says_so(
+    answer: Any, ready: bool
+) -> None:
+    settings = make_settings(stt_url="http://stt:8000")
+    stt = LocalStt(settings, transport=httpx2.MockTransport(answer))
+    assert await stt.ready() is ready
+    assert await LocalStt(make_settings(stt_url=None)).ready() is False
 
 
 async def test_own_mode_without_a_recording_fails_with_a_reason(

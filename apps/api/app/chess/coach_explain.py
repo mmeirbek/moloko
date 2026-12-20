@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.chess import coach, coach_service
 from app.chess.client import CoachEngine
-from app.chess.service import model_by_name, review_target
 from app.core.config import Settings
 from app.core.errors import AppError, NotFound
 from app.events import bus
@@ -49,24 +48,13 @@ class Prepared:
     names: list[str] = field(default_factory=list)
 
 
-async def coach_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """CHESS_COACH_MODEL → CHESS_REVIEW_MODEL → CHAT_SUMMARY_MODEL → the default model."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = settings.chess_coach_model.strip()
-    if name:
-        return await model_by_name(db, gateway, user_id, name)
-    return await review_target(db, gateway, settings, user_id)
-
-
 async def model_name(
     db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
 ) -> str | None:
     if not (await owner_settings.effective(db, user_id, settings)).chess_coach_enabled:
         return None
     try:
-        return (await coach_target(db, gateway, settings, user_id)).model
+        return (await owner_settings.background_target(db, gateway, settings, user_id)).model
     except AppError:
         return None
 
@@ -239,7 +227,7 @@ async def stream(
     try:
         async with sessionmaker() as db:
             if (await owner_settings.effective(db, user_id, settings)).chess_coach_enabled:
-                target = await coach_target(db, gateway, settings, user_id)
+                target = await owner_settings.background_target(db, gateway, settings, user_id)
                 await ensure_within_budget(db, user_id, target)
                 memory = await project_memory_context(db, user_id, PROJECT, MEMORY_CHARS)
     except AppError as exc:

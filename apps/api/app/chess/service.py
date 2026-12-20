@@ -23,9 +23,8 @@ from app.core.config import Settings
 from app.core.errors import AppError, NotFound
 from app.events import bus
 from app.models.chess import ChessGame, ChessMistake
-from app.models.provider import ModelConfig, Provider
 from app.providers.base import ChatMessage, ChatRequest, ProviderError
-from app.providers.gateway import ModelGateway, ModelTarget
+from app.providers.gateway import ModelGateway
 from app.services import owner_settings
 
 logger = logging.getLogger("moloko.chess")
@@ -232,40 +231,6 @@ async def analyse_pgn(
 # --- the review --------------------------------------------------------------------------------
 
 
-async def review_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """CHESS_REVIEW_MODEL → CHAT_SUMMARY_MODEL → the owner's default model (by name)."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    name = (settings.chess_review_model or settings.chat_summary_model).strip()
-    return await model_by_name(db, gateway, user_id, name)
-
-
-async def model_by_name(
-    db: AsyncSession, gateway: ModelGateway, user_id: uuid.UUID, name: str
-) -> ModelTarget:
-    """One of the owner's enabled models by name; the default model when the name is empty or
-    no enabled model has it."""
-    default = await gateway.resolve(db, user_id, None)
-    if not name or name == default.model:
-        return default
-    config = (
-        await db.execute(
-            select(ModelConfig)
-            .join(Provider, ModelConfig.provider_id == Provider.id)
-            .where(
-                ModelConfig.user_id == user_id,
-                ModelConfig.model == name,
-                ModelConfig.enabled.is_(True),
-                Provider.enabled.is_(True),
-            )
-            .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    return gateway.target_for(config) if config is not None else default
-
-
 async def write_review(
     sessionmaker: async_sessionmaker[AsyncSession],
     gateway: ModelGateway,
@@ -302,7 +267,7 @@ async def write_review(
         async with sessionmaker() as db:
             if not (await owner_settings.effective(db, user_id, settings)).chess_review_enabled:
                 return template, "template", None
-            target = await review_target(db, gateway, settings, user_id)
+            target = await owner_settings.background_target(db, gateway, settings, user_id)
             await ensure_within_budget(db, user_id, target)
         answer = await gateway.complete(
             target,

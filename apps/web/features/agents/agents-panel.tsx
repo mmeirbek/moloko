@@ -13,16 +13,14 @@ import { Input } from "@/components/ui/input";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { AgentTaskControl } from "@/features/tasks/task-control";
-import { agentKeys, listAgentTasks, listAgents, runAgent, setAgentModel, taskKeys } from "@/lib/api/agents";
+import { agentKeys, listAgents, runAgent, setAgentModel, taskKeys } from "@/lib/api/agents";
 import { listPickerModels, modelKeys } from "@/lib/api/chat";
 import { useRealtimeStore } from "@/lib/realtime/store";
 
 import { AgentMark } from "./agent-avatar";
 import { AgentControls, isAgentBusy } from "./agent-controls";
 import { StandingApprovals } from "./standing-approvals";
-import { StatusBadge, taskBadge } from "./status-badge";
-
-const RECENT_TASKS = 5;
+import { StatusBadge } from "./status-badge";
 
 function ModelPicker({ agent, models }: { agent: AgentOut; models: ModelOut[] }) {
   const t = useTranslations("agents");
@@ -56,26 +54,13 @@ function ModelPicker({ agent, models }: { agent: AgentOut; models: ModelOut[] })
   );
 }
 
-function RecentTasks({ agentId }: { agentId: string }) {
+/** The agent's tasks live on the one tasks page, filtered to this agent. */
+function TasksLink({ agentId, name }: { agentId: string; name: string }) {
   const t = useTranslations("agents");
-  const ts = useTranslations("status");
-  const tasks = useQuery({ queryKey: agentKeys.tasks(agentId), queryFn: ({ signal }) => listAgentTasks(agentId, null, signal) });
-  const items = (tasks.data?.items ?? []).slice(0, RECENT_TASKS);
-  if (items.length === 0) return null;
   return (
-    <section className="flex flex-col gap-1 text-sm">
-      <h3 className="text-xs font-medium text-muted-foreground">{t("recentTasks")}</h3>
-      <ul className="flex flex-col gap-1">
-        {items.map((task) => (
-          <li key={task.id} className="flex min-w-0 items-center justify-between gap-2">
-            <Link href={`/tasks/${task.id}`} className="min-w-0 truncate underline-offset-2 hover:underline">
-              {task.title}
-            </Link>
-            <span className="shrink-0 text-xs text-muted-foreground">{ts(taskBadge(task) as "completed")}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Link href={`/tasks?agent=${agentId}`} className="self-start text-sm font-medium text-sky underline-offset-2 hover:underline" data-testid="agent-tasks-link">
+      {t("allTasks", { name })} →
+    </Link>
   );
 }
 
@@ -147,7 +132,7 @@ function AgentCard({ agent, models }: { agent: AgentOut; models: ModelOut[] | un
         </form>
       )}
       {run.error && <p role="alert" className="text-sm text-destructive">{toMessage(run.error).message}</p>}
-      <RecentTasks agentId={agent.id} />
+      <TasksLink agentId={agent.id} name={live.name} />
       <StandingApprovals agentId={agent.id} permissions={live.permissions} />
     </li>
   );

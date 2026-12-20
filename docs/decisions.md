@@ -475,8 +475,8 @@ tokens (~65k per call), none of them using the prompt cache.
   neutralised (`app/memory/learn.py`).
 - **One call per answered message**, in the background after the answer (never while the owner
   waits), one run per chat at a time; messages shorter than `MEMORY_LEARN_MIN_CHARS` skipped;
-  budget and the unpriced guard apply; ledger `source = "memory"`. Model:
-  `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → the chat's model.
+  budget and the unpriced guard apply; ledger `source = "memory"`. Model: the background model,
+  else the chat's model.
 - **Operations** add / update / close (mem0 idea, our own code). The model sees known facts by
   number (1…N), never ids; at most `MEMORY_LEARN_MAX_FACTS` changes; a fact changed meanwhile by
   the owner is skipped; if the list shifted, only adds are applied.
@@ -502,7 +502,7 @@ tokens (~65k per call), none of them using the prompt cache.
   `profile_update` (`write` category, so supervised agents ask; subagents never; locked blocks
   refused), and moloko: an hourly worker job rewrites unlocked blocks from current facts when facts
   changed and `PROFILE_CONSOLIDATE_HOURS` passed (default 24), skipped when learning is off for
-  the owner. Model: `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → the owner's default; ledger
+  the owner. Model: the background model, else the owner's default; ledger
   `memory`; budget guard applies. "Update from my facts now" runs it on demand.
 - Every change is a revision; any version can be restored.
 - The web messages namespace is `ownerProfile` (`profile` already holds the account's form of
@@ -528,7 +528,7 @@ tokens (~65k per call), none of them using the prompt cache.
 - **Off by default** (`system_settings.outreach.enabled`): every check is a paid model call.
   **Changed 2026-12-03 (owner):** on by default, with the morning digest, because moloko should
   write first without being asked; silence stays the default answer of each check.
-  `OUTREACH_ENABLED` is the server switch; `OUTREACH_MODEL` → `CHAT_SUMMARY_MODEL` → default model.
+  `OUTREACH_ENABLED` is the server switch; model: the background model, else the default.
 - **Heartbeat** (worker, every minute decides if due): `interval_minutes`, quiet hours in the
   owner's time zone, `daily_cap`, "don't write today" (`pause_until`). The model gets the profile,
   current facts with dates, top-level tasks finished since the last check, pending approvals and
@@ -600,7 +600,7 @@ below); the synthesis chain stays for the video studio's synthesized voice-over.
   until 2026-12-20), recent tasks.
 - **Session log** (claude-mem idea): a Claude Code `SessionEnd` hook sends the last 20 000
   characters of user/assistant text (no tool output); a cheap model writes a ≤8-line note into
-  the project's memory (`MEMORY_LEARN_MODEL` chain).
+  the project's memory (the background model).
 - **Skills** in the SKILL.md shape (agentskills.io): front matter `name`/`description` + body;
   same name re-import updates. Agents get `skill_list` / `skill_read` (`read` tools). "Save as a
   skill" on a finished task drafts a SKILL.md (Hermes idea) that the owner reviews before saving.
@@ -992,7 +992,7 @@ every choice below is the agent's and open to change.
   `CHESS_NIGHT_HOURS` (01–07 in the owner's time zone from Settings → Notifications). Bullet is
   imported but not analysed (`CHESS_ANALYSE_SPEEDS`); "Analyse again" works for any game.
   Standard chess only. User-Agent `moloko-chess/1 (self-hosted)` without the owner's name.
-- **The review:** one model call per game (`CHESS_REVIEW_MODEL` → `CHAT_SUMMARY_MODEL` → default;
+- **The review:** one model call per game (the background model, else the default;
   ledger source `chess`; refused by the monthly limit and the paid-keys switch like any call).
   The model gets engine facts only — moves, chances, lines, tags; no player names, no PGN
   comments — fenced as data, and is told to write every move with its move number. Every move in
@@ -1037,8 +1037,8 @@ choice is the agent's and open to change.
   template is sent instead — the teacher always answers. One priced call per comment or question
   (`source="chess"`); words stored on a move are replayed, never paid twice. Good moves get the
   template by default; "Why?" asks the model.
-- **Model:** `CHESS_COACH_MODEL` → the review's chain (`CHESS_REVIEW_MODEL` → `CHAT_SUMMARY_MODEL`
-  → default), so the owner's Claude Code subscription works when it is the default.
+- **Model:** the background model, else the default, so the owner's Claude Code subscription
+  works when it is the default.
 - **Engine budget:** every level searches at most `CHESS_COACH_NODES` (300k) nodes; levels 1–2
   use `Skill Level` with fewer nodes (their ≈700/≈1000 labels are guesses), 3–7 `UCI_Elo`, 8 full
   strength. *Superseded 2026-12-05: levels 1–6 are Maia, see «Opponent: Maia» below.* The service resets the strength options before any other search, so analysis never
@@ -1162,7 +1162,7 @@ choice below is the agent's and open to change.
   script's spelling (difflib opcodes; a same-length replace keeps Whisper's times); under 50 %
   match the captions show what was actually said; with no STT the words are spread over the voice
   by their length.
-- **The script** is written synchronously by one priced call (`VIDEO_SCRIPT_MODEL`, else the
+- **The script** is written synchronously by one priced call (the background model, else the
   default model; ledger source `video`; budget and paid-keys checks as for chat). The owner's
   profile and facts come from `build_owner_context` and are fenced as data in the user turn, not
   the system prompt. A bad answer is `502 video_script_failed` (still counted).
@@ -1261,7 +1261,7 @@ Since 2026-12-19 only the video studio's synthesized voice-over uses it (voice w
 | 2026-12-04 | **Sections on top of the sidebar** (Office, Schedule, Chess, Videos; Settings only as the gear since 2026-12-05) under *New*, *Search*, *Projects*; the RU/EN switch left the footer for a settings icon (language stays in Settings → Appearance). The schedule is its own section again at `/schedules` (`/office/schedules` redirects). | Owner's reference: moloko's own sidebar with the sections moved up; «надо отделить его от офиса для агентов». |
 | 2026-12-04 | **A chat or task has one project** (`project_id` on `conversations` and `tasks`, `projects` table) and a star (`starred_at`), not a link table. A task started from a chat follows the chat. | ChatGPT and Claude put a chat in one project; a link table would add joins and no behaviour. |
 | 2026-12-04 | **Project name = `memories.project`.** Renaming or merging a project rewrites the memories' project name; moloko offers the names memory already uses to the model, so memory and projects agree. Deleting a project keeps the memories. | One vocabulary for the owner's projects. |
-| 2026-12-04 | **moloko sorts by itself in the worker** (`projects_sort`, every 2 min): a chat quiet for `PROJECTS_IDLE_MINUTES` with at least `PROJECTS_MIN_MESSAGES` owner messages is looked at **once** — one short call of `PROJECTS_MODEL` (→ `MEMORY_LEARN_MODEL` → `CHAT_SUMMARY_MODEL` → default). The answer is an existing project, a new project with the numbers of other recent unsorted chats about the same thing (a new project needs two chats), or nothing. Chats with learning switched off are not read. Budget checked first, the cost goes to the ledger as `memory`; with paid keys off and only paid models, it is skipped. Existing chats of the last 30 days are sorted after the migration. | No embeddings: moloko has them only with an OpenAI-type key, and the owner's only provider is the Claude Code subscription. Once per chat keeps the cost to one ~1–2k-token call per chat and makes the owner's manual move final. |
+| 2026-12-04 | **moloko sorts by itself in the worker** (`projects_sort`, every 2 min): a chat quiet for `PROJECTS_IDLE_MINUTES` with at least `PROJECTS_MIN_MESSAGES` owner messages is looked at **once** — one short call of the background model (else the default). The answer is an existing project, a new project with the numbers of other recent unsorted chats about the same thing (a new project needs two chats), or nothing. Chats with learning switched off are not read. Budget checked first, the cost goes to the ledger as `memory`; with paid keys off and only paid models, it is skipped. Existing chats of the last 30 days are sorted after the migration. | No embeddings: moloko has them only with an OpenAI-type key, and the owner's only provider is the Claude Code subscription. Once per chat keeps the cost to one ~1–2k-token call per chat and makes the owner's manual move final. |
 | 2026-12-04 | **A subscription signed in on the server connects itself** — taken from #124 (`services/subscriptions.py`, merged into this branch). The chat's notice and the first-steps card read one hook (`usePickerModels`). | Root cause of «ИИ-модель ещё не подключена» with Claude Code signed in: the sign-in alone never added models — that took a separate «Подключить» in Settings. |
 | 2026-12-04 | **Task links go through `taskHref()` in `lib/routes.ts`** (#131's helper) in the new code. | The task page became a view of the chat; links change in one place. |
 | 2026-12-04 | **The star and the project sit in #131's header slot** (`ChatFrame`'s `actions`, `features/chat/chat-actions.tsx`) for chats and tasks alike; the right panel's *Project* section shows the chat's project when it has one. Without a project only the folder icon shows on phones. | One place for them on both screens, as #131 planned; the header is narrow on phones. |
@@ -1534,7 +1534,8 @@ Codex and Claude Code do an agent's task with their own tools in their container
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-10 | **Background models and several switches have a per-owner value** in one `system_settings` row (`app/services/owner_settings.py`, Settings → ИИ-модели → Фоновая работа); absent = the `.env` value. Code reads them through `owner_settings.effective(db, user_id, settings)` where a request or job uses them (the `*_target` model pickers, the switch checks), never through the global `Settings` alone. A new owner-facing switch joins that list, or it is invisible from the phone. `ALLOW_PAID_API_KEYS` in `.env` stays a ceiling: the owner's value can only switch paid keys off, enforced in `ensure_within_budget` before every model call and in the providers API. The approval lifetime is bounded to 5 minutes … 7 days. | The owner runs moloko from the phone and could neither see nor change these. |
+| 2026-12-10 | **The background model and several switches have a per-owner value** in one `system_settings` row (`app/services/owner_settings.py`, Settings → ИИ-модели); absent = the `.env` value. Code reads them through `owner_settings.effective(db, user_id, settings)` where a request or job uses them (`background_target`, the switch checks), never through the global `Settings` alone. A new owner-facing switch joins that list, or it is invisible from the phone. `ALLOW_PAID_API_KEYS` in `.env` stays a ceiling: the owner's value can only switch paid keys off, enforced in `ensure_within_budget` before every model call and in the providers API. The approval lifetime is bounded to 5 minutes … 7 days. | The owner runs moloko from the phone and could neither see nor change these. |
+| 2026-12-20 | **One background model** (`BACKGROUND_MODEL`, Settings → ИИ-модели → «Фоновая модель») for everything moloko does by itself: chat summaries, memory learning, the tidy-up and the profile, sorting into projects, writing first, chess comments, video scripts, IDE notes and skill drafts — all through `owner_settings.background_target`. Empty = the chat's own model for summaries and learning, else the default model. It replaced eight per-job settings; the migration kept the owner's memory-learning choice (else the first one set). Settings show the essentials and put the rest under «Дополнительно». | The owner had all eight set to the same model and found eight pickers confusing (2026-12-20). |
 
 ## Updating an agent from its template (2026-12-13)
 

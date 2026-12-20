@@ -5,6 +5,8 @@ import { api, cliAgent, watchErrors } from "./helpers";
 test("tools: Claude Code (full access) runs them in the sandbox without asking; visible and audited", async ({ page, request }) => {
   const errors = watchErrors(page);
   await page.goto("/settings/integrations");
+  await page.locator("summary", { hasText: "Песочница и веб" }).click();
+  await page.locator("summary", { hasText: "Инструменты агентов" }).click();
   await expect(page.getByText("Песочница работает.")).toBeVisible();
   await expect(page.locator("[data-tool=fs_write]").getByText("Записать файл")).toBeVisible();
 

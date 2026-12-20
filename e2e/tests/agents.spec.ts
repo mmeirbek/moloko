@@ -4,7 +4,7 @@ import { api, cliAgent, unique, watchErrors } from "./helpers";
 
 type Task = { id: string; status: string };
 
-test("agents: the two agents, give one a task, pause/resume, its recent tasks; old addresses lead here", async ({ page, request }) => {
+test("agents: the two agents, give one a task, pause/resume, its tasks on the tasks page; old addresses lead here", async ({ page, request }) => {
   const errors = watchErrors(page);
   const claude = await cliAgent(request, "claude_code");
   await page.goto("/agents");
@@ -27,8 +27,11 @@ test("agents: the two agents, give one a task, pause/resume, its recent tasks; o
     return page_.items[0]?.status;
   };
   await expect.poll(done, { timeout: 60_000 }).toBe("completed");
-  await expect(card.getByText("Последние задачи")).toBeVisible();
-  await expect(card.locator("li").filter({ hasText: title }).getByText("Готово")).toBeVisible();
+  // Its tasks are on the one tasks page, filtered to this agent.
+  await card.getByTestId("agent-tasks-link").click();
+  await page.waitForURL(new RegExp(`/tasks\\?agent=${claude.id}$`));
+  await expect(page.getByTestId("tasks-agent")).toHaveValue(claude.id);
+  await expect(page.getByTestId("page").locator("li").filter({ hasText: title }).getByText("Готово")).toBeVisible();
 
   // The old per-agent page and the office lead to the agents.
   await page.goto(`/agents/${claude.id}`);

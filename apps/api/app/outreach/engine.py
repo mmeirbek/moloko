@@ -33,7 +33,6 @@ from app.core.fence import fence
 from app.events import bus, outbox
 from app.models.chat import Conversation, Message
 from app.models.event import AgentEvent, OutboxItem
-from app.models.provider import ModelConfig, Provider
 from app.models.task import Task
 from app.models.tooling import Approval, Integration
 from app.models.user import User
@@ -187,32 +186,6 @@ async def gather(
                 )
             )
     return Gathered("\n\n".join(parts), len(done))
-
-
-async def outreach_target(
-    db: AsyncSession, gateway: ModelGateway, settings: Settings, user_id: uuid.UUID
-) -> ModelTarget:
-    """OUTREACH_MODEL → CHAT_SUMMARY_MODEL → the owner's default model (by name)."""
-    settings = await owner_settings.effective(db, user_id, settings)
-    default = await gateway.resolve(db, user_id, None)
-    name = (settings.outreach_model or settings.chat_summary_model).strip()
-    if not name or name == default.model:
-        return default
-    config = (
-        await db.execute(
-            select(ModelConfig)
-            .join(Provider, ModelConfig.provider_id == Provider.id)
-            .where(
-                ModelConfig.user_id == user_id,
-                ModelConfig.model == name,
-                ModelConfig.enabled.is_(True),
-                Provider.enabled.is_(True),
-            )
-            .order_by(ModelConfig.is_default.desc(), ModelConfig.created_at)
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    return gateway.target_for(config) if config is not None else default
 
 
 def parse_decision(text: str) -> str | None:
@@ -404,7 +377,7 @@ async def heartbeat(
         state.last_check_at = now
         await save_state(db, user_id, state)
         await db.commit()
-        target = await outreach_target(db, gateway, settings, user_id)
+        target = await owner_settings.background_target(db, gateway, settings, user_id)
         await ensure_within_budget(db, user_id, target)
         data = await gather(
             db, user_id, settings, since=since, conversation_id=state.conversation_id, recent=True
@@ -459,7 +432,7 @@ async def digest(
         state.digest_date = local_now(s, now).date()
         await save_state(db, user_id, state)
         await db.commit()
-        target = await outreach_target(db, gateway, settings, user_id)
+        target = await owner_settings.background_target(db, gateway, settings, user_id)
         await ensure_within_budget(db, user_id, target)
         data = await gather(
             db,

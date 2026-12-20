@@ -16,6 +16,7 @@ from app.models.ide import Skill
 from app.models.task import Task
 from app.providers.base import ChatMessage, ChatRequest
 from app.schemas.ide import SkillDraft, SkillImport, SkillOut, SkillUpdate
+from app.services import owner_settings
 
 router = APIRouter(prefix="/skills", tags=["ide"])
 
@@ -105,7 +106,6 @@ async def delete_skill(skill_id: uuid.UUID, ctx: CurrentAuth, db: DbSession) -> 
 async def draft_from_task(
     task_id: uuid.UUID, ctx: CurrentAuth, db: DbSession, gateway: GatewayDep, settings: SettingsDep
 ) -> SkillDraft:
-    from app.memory.learn import learn_target
     from app.services import usage as ledger
     from app.services.usage import ensure_within_budget
 
@@ -114,8 +114,7 @@ async def draft_from_task(
         raise NotFound("Task not found.")
     if task.status != "completed":
         raise TaskNotFinished()
-    default = await gateway.resolve(db, ctx.user.id, None)
-    target = await learn_target(db, gateway, settings, ctx.user.id, default)
+    target = await owner_settings.background_target(db, gateway, settings, ctx.user.id)
     await ensure_within_budget(db, ctx.user.id, target)
     data = f"Title: {task.title}\n\nRequest:\n{task.description}\n\nResult:\n{task.result or ''}"
     data = neutralise(data[: settings.skill_draft_input_max_chars])
