@@ -5,6 +5,7 @@ import { watchErrors } from "./helpers";
 test("free models: official platforms with a link for the key and a field to paste it", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/settings/ai");
+  await page.getByTestId("settings-more").locator("summary").click(); // under «Дополнительно»
   const card = page.getByTestId("free-providers");
   await expect(card.getByRole("heading", { name: "Бесплатные модели" })).toBeVisible();
   const groq = card.getByTestId("free-groq");

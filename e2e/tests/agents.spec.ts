@@ -31,7 +31,7 @@ test("agents: the two agents, give one a task, pause/resume, its tasks on the ta
   await card.getByTestId("agent-tasks-link").click();
   await page.waitForURL(new RegExp(`/tasks\\?agent=${claude.id}$`));
   await expect(page.getByTestId("tasks-agent")).toHaveValue(claude.id);
-  await expect(page.locator("li").filter({ hasText: title }).getByText("Готово")).toBeVisible();
+  await expect(page.getByTestId("page").locator("li").filter({ hasText: title }).getByText("Готово")).toBeVisible();
 
   // The old per-agent page and the office lead to the agents.
   await page.goto(`/agents/${claude.id}`);
