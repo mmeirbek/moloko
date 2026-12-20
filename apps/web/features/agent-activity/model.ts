@@ -193,23 +193,55 @@ export function workTree(src: ActivitySource): WorkNode[] {
   return roots.filter((t) => !seen.has(t.id)).map((t) => build(t, 0, seen));
 }
 
-/** Busy agents whose task is not in the tree (the store has not got it yet), and the free ones. */
-export function agentsAside(src: ActivitySource, tree: WorkNode[]): { busy: ActivityAgent[]; free: ActivityAgent[] } {
-  const inTree = new Set<string>();
-  const walk = (n: WorkNode) => {
-    if (n.agent && n.until === null) inTree.add(n.agent.id);
-    n.children.forEach(walk);
-  };
-  tree.forEach(walk);
-  const agents = shownAgents(src.agents).sort((a, b) => a.name.localeCompare(b.name));
-  return {
-    busy: agents.filter((a) => BUSY_AGENT.has(a.status) && !inTree.has(a.id)),
-    free: agents.filter((a) => !BUSY_AGENT.has(a.status) && a.status !== "paused" && !inTree.has(a.id)),
-  };
-}
-
 /** "3 min", "1 h 5 min" — how long, in whole minutes (under a minute: "<1 min"). */
 export function minutesOf(ms: number): { h: number; m: number } {
   const total = Math.max(0, Math.floor(ms / 60_000));
   return { h: Math.floor(total / 60), m: total % 60 };
+}
+
+/** One agent in words: free, at work, waiting for the owner, or stopped by an error. */
+export type AgentState = "free" | "working" | "needsYou" | "failed";
+
+export interface AgentNow {
+  agent: ActivityAgent;
+  state: AgentState;
+  /** paused by the owner (a kind of «ждёт вас»: it goes on only when resumed) */
+  paused: boolean;
+  /** the task it holds now; when it failed, the task that failed */
+  task: ActivityTask | undefined;
+  /** a few words of its latest message while the task runs */
+  lastStep: string | null;
+  /** the run's step, 0 = unknown */
+  step: number;
+}
+
+const byNewest = (a: ActivityTask, b: ActivityTask) => endedAt(b) - endedAt(a);
+
+/**
+ * What one agent is doing, for the agents page and the chip's panel. Only reads the backend's
+ * state: the agent's status, the task it holds, pending approvals and its run's latest message.
+ */
+export function agentNow(src: ActivitySource, agent: ActivityAgent): AgentNow {
+  const own = Object.values(src.tasks).filter((t) => t.agent_id === agent.id);
+  const held = agent.current_task_id ? src.tasks[agent.current_task_id] : undefined;
+  const task = held ?? own.filter(isLive).sort(byNewest)[0];
+  const asking = Object.values(src.approvals).some((a) => a.status === "pending" && a.agent_id === agent.id);
+  const paused = agent.status === "paused";
+  let state: AgentState;
+  if (asking || paused || task?.status === "waiting_approval") state = "needsYou";
+  else if (agent.status === "failed") state = "failed";
+  else if (BUSY_AGENT.has(agent.status) || (task && isLive(task))) state = "working";
+  else state = "free";
+  const failedTask = state === "failed" && !task ? own.filter((t) => t.status === "failed").sort(byNewest)[0] : undefined;
+  const live = task && isLive(task) ? task : undefined;
+  const message = live?.run_id ? src.lastMessage[live.run_id] : undefined;
+  const run = live?.run_id ? src.runs[live.run_id] : undefined;
+  return {
+    agent,
+    state,
+    paused,
+    task: task ?? failedTask,
+    lastStep: live ? cleanActivity(message?.text, { words: 12, chars: 90 }) : null,
+    step: live ? Math.max(0, Math.floor(Math.max(message?.step ?? 0, run?.steps ?? 0))) : 0,
+  };
 }

@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { SkeletonRows } from "@/components/ui/skeleton";
+import { AgentNowDetails, AgentStatePill, useAgentNow } from "@/features/agent-activity/agent-now";
 import { useErrorMessage } from "@/features/auth/use-error-message";
 import { AgentTaskControl } from "@/features/tasks/task-control";
+import { ErrorState } from "@/features/system/query-state";
 import { agentKeys, listAgents, runAgent, setAgentModel, taskKeys } from "@/lib/api/agents";
 import { listPickerModels, modelKeys } from "@/lib/api/chat";
 import { useRealtimeStore } from "@/lib/realtime/store";
@@ -20,7 +22,6 @@ import { useRealtimeStore } from "@/lib/realtime/store";
 import { AgentMark } from "./agent-avatar";
 import { AgentControls, isAgentBusy } from "./agent-controls";
 import { StandingApprovals } from "./standing-approvals";
-import { StatusBadge } from "./status-badge";
 
 function ModelPicker({ agent, models }: { agent: AgentOut; models: ModelOut[] }) {
   const t = useTranslations("agents");
@@ -40,7 +41,7 @@ function ModelPicker({ agent, models }: { agent: AgentOut; models: ModelOut[] })
           value={current}
           disabled={save.isPending}
           onChange={(e) => save.mutate(e.target.value)}
-          className="h-9 min-w-0 flex-1 bg-background px-2 text-sm card-frame"
+          className="field h-9 min-w-0 flex-1 px-2 text-sm"
         >
           {models.map((m) => (
             <option key={m.id} value={m.id}>
@@ -69,7 +70,7 @@ function AgentCard({ agent, models }: { agent: AgentOut; models: ModelOut[] | un
   const toMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const live = useRealtimeStore((s) => s.agents[agent.id]) ?? agent;
-  const task = useRealtimeStore((s) => (live.current_task_id ? s.tasks[live.current_task_id] : undefined));
+  const now = useAgentNow(live);
   const [taskTitle, setTaskTitle] = useState("");
   const run = useMutation({
     mutationFn: () => runAgent(agent.id, { title: taskTitle.trim(), description: "" }),
@@ -84,7 +85,7 @@ function AgentCard({ agent, models }: { agent: AgentOut; models: ModelOut[] | un
 
   return (
     // max-w-full: a long task title (a URL, a script) is cut, it never widens the page.
-    <li className="flex max-w-full min-w-0 flex-col gap-3 rounded-2xl bg-surface p-4 card-frame" data-agent-id={agent.id}>
+    <li className="surface flex max-w-full min-w-0 flex-col gap-3 p-4" data-agent-id={agent.id}>
       <div className="flex items-start justify-between gap-2">
         <AgentMark name={live.name} size={36} />
         <div className="min-w-0 flex-1">
@@ -101,13 +102,10 @@ function AgentCard({ agent, models }: { agent: AgentOut; models: ModelOut[] | un
             </p>
           )}
         </div>
-        <StatusBadge status={live.status} />
+        <AgentStatePill now={now} />
       </div>
-      {task && (
-        <Link href={`/tasks/${task.id}`} className="truncate text-sm underline-offset-2 hover:underline">
-          {t("currentTask")}: {task.title}
-        </Link>
-      )}
+      {/* Free: the task field below says it; failed: the stopped task's box below says it. */}
+      {(now.state === "working" || now.state === "needsYou") && <AgentNowDetails now={now} className="rounded-xl bg-muted/60 px-3 py-2.5" />}
       {connected && <ModelPicker agent={live} models={own} />}
       <AgentControls agent={live} />
       <AgentTaskControl agentId={agent.id} currentTaskId={live.current_task_id} />
@@ -142,7 +140,6 @@ function AgentCard({ agent, models }: { agent: AgentOut; models: ModelOut[] | un
 export function AgentsPanel() {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
-  const toMessage = useErrorMessage();
   const agents = useQuery({ queryKey: agentKeys.all, queryFn: ({ signal }) => listAgents(signal) });
   const models = useQuery({ queryKey: modelKeys.picker, queryFn: ({ signal }) => listPickerModels(signal) });
   const shown = (agents.data ?? []).filter((a) => !a.archived_at);
@@ -160,14 +157,9 @@ export function AgentsPanel() {
         </div>
       )}
       {agents.isError && !agents.data && (
-        <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
-          <p>{toMessage(agents.error).message}</p>
-          <Button variant="outline" size="sm" onClick={() => agents.refetch()}>
-            {tc("retry")}
-          </Button>
-        </div>
+        <ErrorState error={agents.error} onRetry={() => void agents.refetch()} />
       )}
-      {agents.data && shown.length === 0 && <EmptyState title={t("empty")} className="rounded-2xl border border-dashed" />}
+      {agents.data && shown.length === 0 && <EmptyState title={t("empty")} />}
     </div>
   );
 }

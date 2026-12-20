@@ -80,7 +80,7 @@ export function AgentsChip({ className }: { className?: string }) {
           </div>
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3 pb-4">
             <WorkTree seenAt={shownSince} onNavigate={() => setOpen(false)} />
-            <div className="flex gap-4 border-t border-(--glass-line) px-2 pt-3 text-sm font-medium text-sky">
+            <div className="flex gap-4 border-t border-hairline px-2 pt-3 text-sm font-medium text-sky">
               <Link href="/agents" onClick={() => setOpen(false)} className="underline-offset-2 hover:underline">
                 {t("allAgents")}
               </Link>

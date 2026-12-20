@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  agentsAside,
+  agentNow,
   FAILED_FOR_MS,
   summarize,
   unseenFailures,
@@ -128,14 +128,35 @@ describe("the work tree", () => {
     // x and y are each other's parent and both live: neither is a root, nothing loops
     expect(workTree(src).map((n) => n.task.id)).toEqual(["b"]);
   });
+});
 
-  it("lists free agents and busy ones whose task is not loaded", () => {
-    const src = source({
-      agents: byId(agent("free"), agent("busy", "working"), agent("inTree", "working")),
-      tasks: byId(task("t", { agent_id: "inTree" })),
-    });
-    const aside = agentsAside(src, workTree(src));
-    expect(aside.free.map((a) => a.id)).toEqual(["free"]);
-    expect(aside.busy.map((a) => a.id)).toEqual(["busy"]);
+describe("one agent now", () => {
+  it("is free with nothing in hand", () => {
+    const cc = agent("cc");
+    expect(agentNow(source({ agents: byId(cc) }), cc)).toMatchObject({ state: "free", task: undefined, lastStep: null });
+  });
+
+  it("works on the task it holds and says its latest step", () => {
+    const cc = { ...agent("cc", "working"), current_task_id: "t1" };
+    const t1 = task("t1", { agent_id: "cc", run_id: "r1" });
+    const src = source({ agents: byId(cc), tasks: byId(t1), lastMessage: { r1: { step: 3, text: "Читаю **файлы** проекта" } }, runs: { r1: { steps: 2 } } });
+    expect(agentNow(src, cc)).toMatchObject({ state: "working", task: t1, lastStep: "Читаю файлы проекта", step: 3 });
+  });
+
+  it("waits for the owner on a pending approval or when paused", () => {
+    const cc = { ...agent("cc", "working"), current_task_id: "t1" };
+    const t1 = task("t1", { agent_id: "cc" });
+    const asking = source({ agents: byId(cc), tasks: byId(t1), approvals: { a1: { agent_id: "cc", task_id: "t1", status: "pending" } } });
+    expect(agentNow(asking, cc).state).toBe("needsYou");
+    const paused = { ...cc, status: "paused" };
+    expect(agentNow(source({ agents: byId(paused), tasks: byId(t1) }), paused)).toMatchObject({ state: "needsYou", paused: true });
+  });
+
+  it("names the failed task when the agent stopped on an error", () => {
+    const cx = agent("cx", "failed");
+    const old = task("old", { agent_id: "cx", status: "failed", completed_at: ago(3_600_000) });
+    const last = task("last", { agent_id: "cx", status: "failed", completed_at: ago(60_000) });
+    const src = source({ agents: byId(cx), tasks: byId(old, last) });
+    expect(agentNow(src, cx)).toMatchObject({ state: "failed", task: last, lastStep: null });
   });
 });

@@ -1154,7 +1154,6 @@
   },
   "agents": {
     "model": "Модель",
-    "currentTask": "Задача",
     "pause": "Пауза",
     "resume": "Продолжить",
     "stop": "Стоп",
@@ -1180,10 +1179,7 @@
       "idle": "Агенты свободны"
     },
     "close": "Закрыть",
-    "nowTitle": "Сейчас работают",
-    "quiet": "Сейчас никто не работает.",
     "failedTitle": "Недавние ошибки",
-    "free": "Свободны",
     "needsYou": "{count, plural, one {# ждёт вашего ответа} few {# ждут вашего ответа} other {# ждут вашего ответа}}",
     "openApprovals": "Открыть",
     "allAgents": "Все агенты",
@@ -1206,7 +1202,24 @@
       "done": "готово",
       "failed": "ошибка",
       "cancelled": "отменена"
-    }
+    },
+    "agent": {
+      "state": {
+        "free": "свободен",
+        "working": "работает",
+        "needsYou": "ждёт вас",
+        "failed": "ошибка"
+      },
+      "paused": "на паузе",
+      "task": "Задача:",
+      "stoppedOn": "Остановился на:",
+      "noTask": "Задачи нет — можно дать новую.",
+      "failedNoTask": "Последняя задача не удалась.",
+      "lastStep": "Последний шаг: {what}",
+      "lastStepN": "Шаг {step}: {what}"
+    },
+    "agentsTitle": "Агенты",
+    "tasksTitle": "Задачи сейчас"
   },
   "memory": {
     "sharedTitle": "Память",
