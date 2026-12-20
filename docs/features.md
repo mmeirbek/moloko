@@ -16,12 +16,13 @@ New here? Install first: [getting-started.md](getting-started.md).
 
 ## 💬 Chat
 
-**Where:** the sidebar → *New*, or any chat in the list.
+**Where:** the left bar → *Новый чат* (on the phone: the bar at the bottom), or any chat in the list.
 
-The sidebar, top to bottom: *New*, *Search*, *Projects*, the sections (Агенты, Schedule,
-Chess, Videos), then your chats and tasks in one list (below). At the bottom, one line: a dot
-for the live connection and your name, then a gear (Settings — the only way in on a computer),
-the theme switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
+The left bar, top to bottom: *Новый чат*, *Поиск*, then the places — Чаты, Проекты, Задачи,
+Одобрения (with the number waiting for you), Память, Агенты, Расписание, Видео, Шахматы,
+Артефакты — and under them your chats and tasks in one list (below); they scroll together. At
+the bottom: *Настройки*, then one line with a dot for the live connection, your name, the theme
+switch and sign-out. The agents chip sits in the top right corner (see *Agents chip*).
 The interface is in Russian and speaks to you as «вы».
 
 - The input field says *Спросить moloko*; hover it for the tip on «@Codex …» (a task for one agent).
@@ -53,7 +54,7 @@ The interface is in Russian and speaks to you as «вы».
   see the facts, profile, events, help rules and past chats the answer relied on. Numbers like
   [1] in the text lead to the source. Fix memory right there: *Неверно* (then type what is right),
   *Не упоминать* (moloko still knows it but does not bring it up by itself; turn it back on in
-  Settings → Память и профиль), close an event, switch off a rule, or *Отменить всё* that the answer
+  *Память*), close an event, switch off a rule, or *Отменить всё* that the answer
   changed in memory.
 - When a request is real work, moloko hands it to its agents by itself (`CHAT_AUTO_HANDOFF`) and
   says so under your message: «Передаю агентам: <task>» — tap it to open the task, or *Отменить*
@@ -81,13 +82,15 @@ The interface is in Russian and speaks to you as «вы».
   on top, then **Избранное** (starred), then the rest by date (*Сегодня / Вчера / 7 дней /
   30 дней / Раньше*); more loads as you scroll. A row's **⋯** menu: star, move to a project,
   delete.
-- **«Работа» on the phone** (the left button of the bottom bar) is the same in a sheet: *New* and
-  *Search* in its header, the places as five tiles (*Агенты*, Schedule, Chess, Videos, Settings),
-  *Projects*, then the same list.
+- **On the phone** the bar at the bottom has three buttons: *Новый чат*, *Расписание*, *Поиск*.
+  The menu button at the top left (with the number of approvals waiting) opens the same left bar
+  as a drawer: the places, *Настройки*, then the same list.
+- **Чаты** (`/chats`): all your chats by date, more as you scroll.
 - **Projects**: moloko gathers your chats into projects by itself — a chat about a project it
   already knows goes into it; when two or more chats are about the same new thing, it makes a new
-  project. Open *Projects* to see them (*собрал moloko* marks its own), rename, merge, delete
-  (the chats stay) or make one yourself; move a chat from its ⋯ menu or from the folder button at
+  project. Open *Проекты* to see them (*собрал moloko* marks its own); each project has its own
+  page with its chats and tasks, where you rename, merge or delete it (the chats stay). Make one
+  yourself on *Проекты*; move a chat from its ⋯ menu or from the folder button at
   the top of the chat, next to its star. A project's name is the same as in memory.
 
 - **On the phone** (add moloko to the home screen): the message box is one line at the bottom, like
@@ -116,7 +119,7 @@ start with the default role. moloko may suggest a better-fitting role in one sho
 
 ## 🔎 Search
 
-**Where:** ⌘K / Ctrl+K, or *Search* in «Работа» · Settings → ИИ-модели → *Поиск*.
+**Where:** ⌘K / Ctrl+K, *Поиск* in the left bar or the phone's bottom bar · Settings → ИИ-модели → *Поиск*.
 
 - **Search by meaning** (the search page, moloko's memory search, agents' `knowledge_search`):
   the local embedding model **bge-m3** on the server if installed (optional service `embed`,
@@ -126,7 +129,7 @@ start with the default role. moloko may suggest a better-fitting role in one sho
 
 ## 🧠 Memory
 
-**Where:** Settings → Память и профиль → *Memory*.
+**Where:** *Память* in the left bar (`/memory`; Settings has a row leading there).
 
 moloko learns facts about you from **your own messages** — never from web pages, files or agents'
 text, so nothing can plant a "fact" about you.
@@ -163,7 +166,7 @@ flowchart LR
 
 ### 🌙 Memory tidy-up
 
-**Where:** Settings → Память и профиль → *Уборка памяти*.
+**Where:** *Память* → *Дополнительно* → *Уборка памяти*.
 
 Once a day, when you have been quiet for a couple of hours, moloko tidies its memory with a
 cheap model: it merges facts that say the same thing, closes facts whose date has passed (or
@@ -184,7 +187,7 @@ patterns in your recent events ("плохо спит перед дедлайна
 
 ## 🪪 Profile
 
-**Where:** Settings → Память и профиль → *Your profile*.
+**Where:** *Память* → *Your profile*.
 
 Five short notes that every chat and agent always sees: **Who I am**, **Goals**, **Current
 projects**, **Skills and gaps**, **How I like to be helped**. moloko rewrites them from your facts
@@ -194,7 +197,7 @@ write or lock it yourself.
 
 ## 👍 How to help me
 
-**Where:** under every answer, and Settings → Память и профиль → *How to help me*.
+**Where:** under every answer, and *Память* → *Дополнительно* → *How to help me*.
 
 - Tap 👍 or 👎 under an answer; a small row of reasons opens (*Too long*, *Tone*, *Pushy*…) with
   an optional "how should I answer next time?". A note like "пиши короче" becomes a rule at once.
@@ -345,7 +348,7 @@ Coming next: view stats and a learning loop, automatic posting, music.
 
 ## 🤖 Agents and tasks
 
-**Where:** the sidebar (your work list), *Агенты*, the agents chip at the top; a task opens like a chat.
+**Where:** the left bar (your work list), *Задачи*, *Агенты*, the agents chip at the top; a task opens like a chat.
 All tasks are on one page, *Задачи* (`/tasks`): filter by state, by agent, search, start a new one.
 
 - **Two agents: Claude Code and Codex.** They are there from the start; you do not create or set
@@ -434,8 +437,8 @@ they are allowed `skill_read`.
 
 ## 🖼️ Artifacts
 
-**Where:** under the chat answer or task that made it, and in **Artifacts** in the sidebar (on the
-phone: the «Работа» sheet).
+**Where:** under the chat answer or task that made it, and in **Artifacts** in the left bar (on the
+phone: the menu's drawer).
 
 Ask an agent or the chat for a page — "сделай отчёт страницей", "нарисуй график расходов",
 "небольшое приложение-таймер" — and it makes an **artifact**: a report, chart, dashboard, small
@@ -516,8 +519,8 @@ Your coding agent gets six tools: who you are, search your memory and work, reme
 hand a task to moloko's agents, list recent tasks. Details: [apps/mcp/README.md](../apps/mcp/README.md).
 
 The coding agent saves to memory only when you ask it to, and only while learning is on: with
-learning off, «remember» and the session note are refused. What it saved shows in Settings →
-Память и профиль → *Memory* marked «Из IDE»; *Undo* or delete it there.
+learning off, «remember» and the session note are refused. What it saved shows in *Память*
+marked «Из IDE»; *Undo* or delete it there.
 
 ## 🔌 Tools and integrations
 

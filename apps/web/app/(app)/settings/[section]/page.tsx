@@ -11,11 +11,8 @@ import { AppearanceSection } from "@/features/settings/appearance-section";
 import { BackupsSection } from "@/features/settings/backups-section";
 import { CardBoundary } from "@/features/settings/card-boundary";
 import { Collapsed } from "@/features/settings/collapsed";
-import { HelpSection } from "@/features/settings/help-section";
-import { MemoryMoreCards, SharedMemoryCard } from "@/features/settings/memory-section";
 import { BackgroundModelCard, OwnerSwitchesCard, ServerOnlyCard } from "@/features/settings/owner-settings-cards";
 import { PersonasSection } from "@/features/settings/personas-section";
-import { ProfileSection } from "@/features/settings/profile-section";
 import { OutreachSection } from "@/features/settings/outreach-section";
 import { NotificationsSection } from "@/features/settings/notifications-section";
 import { PasskeysCard } from "@/features/settings/passkeys-card";
@@ -84,18 +81,6 @@ const CONTENT: Record<SectionId, (t: T, ti: T) => ReactNode> = {
     <>
       <CardBoundary><KillSwitchCard /></CardBoundary>
       <CardBoundary><PersonasSection /></CardBoundary>
-    </>
-  ),
-  // What moloko knows about the owner: the profile every chat sees and the facts (with the
-  // learning switch) up front; rules, events and the tidy-up journal behind «Дополнительно».
-  memory: (t) => (
-    <>
-      <CardBoundary><ProfileSection /></CardBoundary>
-      <CardBoundary><SharedMemoryCard /></CardBoundary>
-      <More t={t}>
-        <CardBoundary><HelpSection /></CardBoundary>
-        <CardBoundary><MemoryMoreCards /></CardBoundary>
-      </More>
     </>
   ),
   // GitHub first; every other integration is one closed row (owner: one simple screen).

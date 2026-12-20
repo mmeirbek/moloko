@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { watchErrors } from "./helpers";
 
-const PAGES = ["/chat", "/chat/new", "/agents", "/tasks", "/schedules", "/approvals", "/settings", "/settings/ai", "/settings/notifications", "/settings/agents", "/settings/integrations", "/settings/appearance", "/settings/system", "/settings/audit", "/settings/costs", "/search"];
+const PAGES = ["/chat", "/chat/new", "/chats", "/projects", "/memory", "/agents", "/tasks", "/schedules", "/approvals", "/settings", "/settings/ai", "/settings/notifications", "/settings/agents", "/settings/integrations", "/settings/appearance", "/settings/system", "/settings/audit", "/settings/costs", "/search"];
 
 test("phone: every section fits the screen and the bottom bar works", async ({ page }) => {
   const errors = watchErrors(page);
@@ -18,20 +18,19 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   // The first screen is the message box.
   await page.goto("/");
   await expect(page.getByPlaceholder("Спросить moloko")).toBeVisible();
-  // «Работа»: the sections as tiles, «Проекты», then the chats and tasks in one list.
-  await page.getByTestId("work-tab").click();
-  const sheet = page.getByTestId("work-sheet");
-  await expect(sheet.getByTestId("work-list")).toBeVisible();
-  await sheet.getByTestId("work-sheet-projects").click();
-  await expect(page.getByTestId("projects-dialog")).toBeVisible();
-  await page.getByTestId("projects-dialog").getByRole("button", { name: "Закрыть" }).click();
-  await page.getByTestId("work-tab").click();
-  await sheet.getByTestId("work-sections").getByRole("link", { name: "Расписание" }).click();
-  await expect(page).toHaveURL(/\/schedules$/);
-  // «Новое» and «Поиск» are icons in the sheet's header; what moved says where.
-  await page.getByTestId("work-tab").click();
-  await expect(sheet.getByTestId("work-sheet-new")).toBeVisible();
-  await sheet.getByTestId("work-sections").getByRole("link", { name: "Настройки" }).click();
+  // The menu opens the left bar as a drawer: the places, «Настройки», then the chats and tasks.
+  await page.getByTestId("menu-open").click();
+  const drawer = page.getByTestId("drawer");
+  await expect(drawer.getByTestId("work-list")).toBeVisible();
+  await drawer.getByTestId("drawer-places").getByRole("link", { name: "Проекты" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(drawer).not.toBeVisible();
+  await page.getByTestId("menu-open").click();
+  await drawer.getByTestId("drawer-places").getByRole("link", { name: "Память" }).click();
+  await expect(page).toHaveURL(/\/memory$/);
+  await expect(page.getByTestId("memory-page")).toBeVisible();
+  await page.getByTestId("menu-open").click();
+  await drawer.getByTestId("drawer-settings").click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("link", { name: /Интеграции/ }).click();
   await expect(page).toHaveURL(/\/settings\/integrations$/);
@@ -40,9 +39,16 @@ test("phone: every section fits the screen and the bottom bar works", async ({ p
   await expect(page).toHaveURL(/\/settings\/integrations$/);
   await page.goto("/office/schedules");
   await expect(page).toHaveURL(/\/schedules$/);
-  await page.getByRole("navigation", { name: "Основная навигация" }).last().getByRole("link", { name: "Агенты" }).click();
-  await expect(page).toHaveURL(/\/agents$/);
-  await page.getByTestId("new-work").click(); // «Новое»
+  await page.goto("/settings/memory");
+  await expect(page).toHaveURL(/\/memory$/);
+  // The bottom bar: a new chat, the schedule, search.
+  const tabs = page.getByTestId("phone-tabs");
+  await expect(tabs.getByRole("link")).toHaveCount(3);
+  await tabs.getByRole("link", { name: "Расписание" }).click();
+  await expect(page).toHaveURL(/\/schedules$/);
+  await tabs.getByRole("link", { name: "Поиск" }).click();
+  await expect(page).toHaveURL(/\/search$/);
+  await page.getByTestId("new-work").click(); // «Новый чат»
   await expect(page).toHaveURL(/\/chat\/new$/);
   expect(errors).toEqual([]);
 });

@@ -1,43 +1,66 @@
-import { AppWindow, Bot, CalendarDays, ChessKnight, Clapperboard, Search, Settings, type IconComponent } from "@/components/icons";
+import {
+  AppWindow,
+  BookUser,
+  Bot,
+  CalendarDays,
+  ChessKnight,
+  Clapperboard,
+  Folders,
+  ListChecks,
+  MessageSquare,
+  Search,
+  Settings,
+  ShieldAlert,
+  type IconComponent,
+} from "@/components/icons";
 
 type LabelKey =
-  | "chat"
-  | "agents"
+  | "chats"
+  | "projects"
   | "tasks"
+  | "approvals"
+  | "memory"
+  | "agents"
   | "schedules"
   | "videos"
-  | "artifacts"
   | "chess"
-  | "approvals"
+  | "artifacts"
   | "search"
-  | "integrations"
   | "settings";
 
 export interface NavItem {
   href: string;
   /** `nav.<labelKey>` is the name, `nav.hints.<labelKey>` a one-line "what is this". */
   labelKey: LabelKey;
-  /** Highlighted on every page under this path, not only on `href`. */
-  match?: string;
   icon: IconComponent;
 }
 
-const VIDEOS: NavItem = { href: "/videos", labelKey: "videos", icon: Clapperboard };
-const CHESS: NavItem = { href: "/chess", labelKey: "chess", icon: ChessKnight };
-const ARTIFACTS: NavItem = { href: "/artifacts", labelKey: "artifacts", icon: AppWindow };
-const SCHEDULES: NavItem = { href: "/schedules", labelKey: "schedules", icon: CalendarDays };
-const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Settings };
-
-/** The phone's bottom bar has the agents next to «Работа» and «Новое». */
-export const AGENTS: NavItem = { href: "/agents", labelKey: "agents", icon: Bot };
-
-/** Next to «Новое» at the top of the sidebar. */
 export const SEARCH: NavItem = { href: "/search", labelKey: "search", icon: Search };
+export const SCHEDULES: NavItem = { href: "/schedules", labelKey: "schedules", icon: CalendarDays };
+export const SETTINGS: NavItem = { href: "/settings", labelKey: "settings", icon: Settings };
+export const APPROVALS: NavItem = { href: "/approvals", labelKey: "approvals", icon: ShieldAlert };
 
-// The places, right under «Новое», «Поиск» and «Проекты» (owner, 2026-12-04, #123); below them
-// the owner's chats and tasks fill the rest (features/work). On the phone: tiles of the
-// «Работа» sheet. The schedule is its own section again (#128, owner: «надо отделить его от
-// офиса для агентов»); integrations, theme and language are sections of the settings.
-export const SECTIONS: NavItem[] = [AGENTS, SCHEDULES, ARTIFACTS, CHESS, VIDEOS, SETTINGS];
-/** The desktop sidebar has the settings once, as the gear next to the owner's name. */
-export const SIDEBAR_SECTIONS: NavItem[] = SECTIONS.filter((s) => s !== SETTINGS);
+/**
+ * The places of the left bar, under «Новый чат», in the owner's order (2026-12-20: «настройки,
+ * чаты, проекты и т.д. будут в левом баре»); «Настройки» sits apart at the bottom. On the phone
+ * the same list is the drawer behind the menu button.
+ */
+export const PLACES: NavItem[] = [
+  { href: "/chats", labelKey: "chats", icon: MessageSquare },
+  { href: "/projects", labelKey: "projects", icon: Folders },
+  { href: "/tasks", labelKey: "tasks", icon: ListChecks },
+  APPROVALS,
+  { href: "/memory", labelKey: "memory", icon: BookUser },
+  { href: "/agents", labelKey: "agents", icon: Bot },
+  SCHEDULES,
+  { href: "/videos", labelKey: "videos", icon: Clapperboard },
+  { href: "/chess", labelKey: "chess", icon: ChessKnight },
+  { href: "/artifacts", labelKey: "artifacts", icon: AppWindow },
+];
+
+/** The phone's bottom bar besides «Новый чат» (owner, 2026-12-20). */
+export const PHONE_TABS: NavItem[] = [SCHEDULES, SEARCH];
+
+export function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

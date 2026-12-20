@@ -101,7 +101,7 @@ export function WorkList({ onNavigate, className }: { onNavigate?: () => void; c
 }
 
 /** Loads the next page when it scrolls into view; a button for keyboards and old browsers. */
-function More({ onMore, busy }: { onMore: () => void; busy: boolean }) {
+export function More({ onMore, busy }: { onMore: () => void; busy: boolean }) {
   const t = useTranslations("work");
   const ref = useRef<HTMLButtonElement>(null);
   const latest = useRef(onMore);
@@ -134,7 +134,7 @@ function More({ onMore, busy }: { onMore: () => void; busy: boolean }) {
 
 const key = (item: WorkItem) => (item.kind === "task" ? `t:${item.task.id}` : `c:${item.chat.id}`);
 
-function Group({
+export function Group({
   title,
   count,
   accent,
@@ -250,7 +250,7 @@ function TaskRow({
   );
 }
 
-function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () => void }) {
+export function ChatRow({ chat, onNavigate }: { chat: ConversationOut; onNavigate?: () => void }) {
   const t = useTranslations("chat");
   const tc = useTranslations("common");
   const confirm = useConfirm();

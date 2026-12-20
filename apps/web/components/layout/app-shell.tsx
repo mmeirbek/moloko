@@ -6,8 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Logo, LogoMark } from "@/components/brand/logo";
-import { Folders, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, SquarePen, WifiOff, X } from "@/components/icons";
+import { Logo } from "@/components/brand/logo";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, SquarePen, WifiOff, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,9 +16,9 @@ import { useErrorMessage } from "@/features/auth/use-error-message";
 import { Notifier } from "@/features/notifications/notifier";
 import { RegisterServiceWorker } from "@/features/notifications/register-sw";
 import { ThemeToggle } from "@/features/preferences/theme-toggle";
-import { ProjectsDialog } from "@/features/projects/projects-dialog";
 import { TimeZoneSync } from "@/features/settings/time-zone-sync";
-import { useWaitingCount, WorkList } from "@/features/work/work-list";
+import { usePendingApprovalCount } from "@/features/approvals/approvals-badge";
+import { WorkList } from "@/features/work/work-list";
 import { authKeys, getMe, logout } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/errors";
 import { ConnectionDot, RealtimeProvider } from "@/lib/realtime/provider";
@@ -26,15 +26,12 @@ import { useRealtimeStore } from "@/lib/realtime/store";
 import { cn } from "@/lib/utils";
 
 import { MilkGlass } from "./milk-glass";
-import { AGENTS, SEARCH, SECTIONS, SIDEBAR_SECTIONS, type NavItem } from "./nav-items";
+import { isActive, PHONE_TABS, SEARCH, SETTINGS, type NavItem } from "./nav-items";
+import { CountBadge, PlaceLink, PlacesNav } from "./places-nav";
 import { setCollapsed, useSidebarCollapsed } from "./use-sidebar";
 import { SidebarResizer } from "./sidebar-resizer";
 import { shortcutTarget } from "./shortcuts";
 import { useKeyboard } from "./use-keyboard";
-
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
@@ -42,8 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const toMessage = useErrorMessage();
-  const [work, setWork] = useState(false);
-  const [projects, setProjects] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const status = useRealtimeStore((s) => s.status);
   useKeyboard();
 
@@ -143,38 +139,20 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="sidebar-collapsed:sr-only">{t("work.new")}</span>
             </Link>
           </Button>
-          <SidebarLink
-            item={SEARCH}
-            title={`${t("work.search")} · ⌘K / Ctrl+K`}
-            active={isActive(pathname, SEARCH.href)}
-          />
-          {/* «Проекты» (#128): moloko's own folders of chats and tasks, in a window. */}
-          <button
-            type="button"
-            onClick={() => setProjects(true)}
-            title={t("work.projectsHint")}
-            aria-haspopup="dialog"
-            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0"
-            data-testid="projects-open"
-          >
-            <Folders className="size-4 shrink-0" />
-            <span className="flex-1 truncate text-left sidebar-collapsed:sr-only">{t("work.projects")}</span>
-          </button>
-          {/* The places, right under «Новое» and «Поиск» (owner, 2026-12-04); the work list below them. */}
-          <nav aria-label={t("nav.label")} className="contents" data-testid="sidebar-sections">
-            {SIDEBAR_SECTIONS.map((item) => (
-              <SidebarLink key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} />
-            ))}
-          </nav>
+          <PlaceLink item={SEARCH} title={`${t("work.search")} · ⌘K / Ctrl+K`} active={isActive(pathname, SEARCH.href)} rail />
         </div>
-        {/* The owner's work, like Claude's sidebar: what waits for them, what runs, recent chats and tasks. */}
-        <div className="mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-(--glass-line) pt-3 pb-2 sidebar-collapsed:hidden">
-          <WorkList />
+        {/* The places, then the owner's work, like ChatGPT's sidebar: they scroll together, so a
+            short screen still reaches everything. */}
+        <div className="mx-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t border-(--glass-line) pt-2 pb-2 sidebar-collapsed:mx-0 sidebar-collapsed:items-center">
+          <PlacesNav pathname={pathname} testId="sidebar-sections" rail />
+          <WorkList className="border-t border-(--glass-line) pt-3 sidebar-collapsed:hidden" />
         </div>
-        <div className="hidden flex-1 sidebar-collapsed:block" />
-        {/* Who is signed in and the live connection in one line; settings, theme and sign-out next to it. */}
+        <div className="mx-2 shrink-0 border-t border-(--glass-line) pt-2 sidebar-collapsed:mx-0 sidebar-collapsed:flex sidebar-collapsed:justify-center">
+          <PlaceLink item={SETTINGS} active={isActive(pathname, SETTINGS.href)} testId="sidebar-settings" rail />
+        </div>
+        {/* Who is signed in and the live connection in one line; theme and sign-out next to it. */}
         <div
-          className="mx-2 flex shrink-0 items-center gap-1 border-t border-(--glass-line) py-2 pl-2 sidebar-collapsed:flex-col sidebar-collapsed:mx-0 sidebar-collapsed:px-2"
+          className="mx-2 flex shrink-0 items-center gap-1 py-2 pl-2 sidebar-collapsed:flex-col sidebar-collapsed:mx-0 sidebar-collapsed:px-2"
           data-testid="sidebar-account"
         >
           <p
@@ -189,7 +167,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </p>
           <div className="flex shrink-0 items-center sidebar-collapsed:flex-col">
-            <SettingsButton active={isActive(pathname, "/settings")} />
             <ThemeToggle />
             {signOutButton}
           </div>
@@ -198,23 +175,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phone top bar: brand, (the agents chip, below), search. Everything else lives under «Работа». */}
-        <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between gap-2 glass pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:hidden">
+        {/* Phone top bar: the menu (the left bar as a drawer), the brand, (the agents chip, below). */}
+        <header className="sticky top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-1 glass pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] md:hidden">
+          <MenuButton open={drawer} onOpen={() => setDrawer(true)} />
           <Link href="/chat" aria-label="moloko">
             <Logo size="sm" />
           </Link>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/search" aria-label={t("nav.search")}>
-                <Search />
-              </Link>
-            </Button>
-          </div>
         </header>
 
-        {/* The agents chip, one for every width: on a phone in the top bar left of search, on a
+        {/* The agents chip, one for every width: on a phone at the right of the top bar, on a
             desktop in the top right corner, over the page's top padding. */}
-        <div className="fixed top-[calc(env(safe-area-inset-top)+0.625rem)] right-[calc(max(1rem,env(safe-area-inset-right))+2.5rem)] z-20 md:top-3 md:right-6">
+        <div className="fixed top-[calc(env(safe-area-inset-top)+0.625rem)] right-[max(1rem,env(safe-area-inset-right))] z-20 md:top-3 md:right-6">
           <AgentsChip />
         </div>
 
@@ -228,75 +199,61 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        {/* Phone bar, one-handed, a glass capsule floating over the page: the work list, «Новое»
-            (the logo) in the middle, the agents. */}
+        {/* Phone bar, one-handed, a glass capsule floating over the page (owner, 2026-12-20):
+            a new chat, the schedule, search. Everything else is in the menu's drawer. */}
         <nav
-          aria-label={t("nav.label")}
+          aria-label={t("nav.tabs")}
           className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-10 mx-auto grid max-w-md grid-cols-3 rounded-full glass md:hidden keyboard-open:hidden"
+          data-testid="phone-tabs"
         >
-          <WorkTab open={work} onOpen={() => setWork(true)} />
           <Link
             href="/chat/new"
             data-testid="new-work"
             aria-current={pathname === "/chat/new" ? "page" : undefined}
-            className="relative flex min-h-14 flex-col items-center justify-end gap-0.5 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium"
+            className={cn(TAB, pathname === "/chat/new" ? "text-sky" : "text-muted-foreground")}
           >
-            <LogoMark className="size-9 active:scale-95" />
+            <SquarePen className="size-5" aria-hidden />
             <span>{t("work.new")}</span>
           </Link>
-          <TabLink item={AGENTS} active={isActive(pathname, AGENTS.match ?? AGENTS.href)} />
+          {PHONE_TABS.map((item) => (
+            <TabLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+          ))}
         </nav>
       </div>
     </div>
-    <Dialog open={work} onClose={() => setWork(false)} variant="sheet" labelledBy="work-title" data-testid="work-sheet">
-      <div className="flex max-h-[85dvh] flex-col">
-        {/* Stays on top while the list under it scrolls; the sheet closes with its button, not only the strip above. */}
-        <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <p id="work-title" className="font-semibold text-xl">
-            {t("work.open")}
+    <Dialog open={drawer} onClose={() => setDrawer(false)} variant="drawer" labelledBy="drawer-title" data-testid="drawer">
+      <div className="flex h-full flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2">
+          <p id="drawer-title" className="sr-only">
+            {t("nav.sidebar")}
           </p>
+          <Link href="/chat" onClick={() => setDrawer(false)} aria-label="moloko">
+            <Logo size="sm" />
+          </Link>
           <div className="flex items-center gap-1">
             <ConnectionStatus />
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/chat/new" onClick={() => setWork(false)} aria-label={t("work.newLabel")} title={t("work.newLabel")} data-testid="work-sheet-new">
-                <SquarePen />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/search" onClick={() => setWork(false)} aria-label={t("work.searchLabel")} title={t("work.searchLabel")} data-testid="work-sheet-search">
-                <Search />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => setWork(false)} aria-label={t("common.close")} data-testid="work-sheet-close">
+            <Button variant="ghost" size="icon" onClick={() => setDrawer(false)} aria-label={t("common.close")} data-testid="drawer-close">
               <X />
             </Button>
           </div>
         </div>
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4">
-          {/* The places as tiles, then «Проекты», then the owner's chats and tasks (#128). */}
-          <nav aria-label={t("work.more")} className="flex flex-col gap-2" data-testid="work-sections">
-            <div className="grid grid-cols-5 gap-1.5">
-              {SECTIONS.map((item) => (
-                <SheetTile key={item.href} item={item} active={isActive(pathname, item.match ?? item.href)} onNavigate={() => setWork(false)} />
-              ))}
-            </div>
-          </nav>
-          <Button
-            variant="outline"
-            className="justify-start gap-2 rounded-2xl"
-            onClick={() => {
-              setWork(false);
-              setProjects(true);
-            }}
-            data-testid="work-sheet-projects"
-          >
-            <Folders /> {t("work.projects")}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
+          <Button asChild className="w-full justify-start gap-2.5 px-3.5">
+            <Link href="/chat/new" onClick={() => setDrawer(false)} data-testid="drawer-new">
+              <SquarePen /> {t("work.new")}
+            </Link>
           </Button>
-          <WorkList onNavigate={() => setWork(false)} className="border-t border-(--glass-line) pt-3" />
+          <PlacesNav pathname={pathname} onNavigate={() => setDrawer(false)} testId="drawer-places" />
+          <PlaceLink item={SETTINGS} active={isActive(pathname, SETTINGS.href)} onNavigate={() => setDrawer(false)} testId="drawer-settings" />
+          <WorkList onNavigate={() => setDrawer(false)} className="border-t border-(--glass-line) pt-3" />
+        </div>
+        <div className="flex shrink-0 items-center gap-1 border-t border-(--glass-line) px-3 py-2">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</span>
+          <ThemeToggle />
+          {signOutButton}
         </div>
       </div>
     </Dialog>
-    <ProjectsDialog open={projects} onClose={() => setProjects(false)} />
     <Notifier />
     <RegisterServiceWorker />
     <TimeZoneSync />
@@ -305,42 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarLink({ item, active, title }: { item: NavItem; active: boolean; title?: string }) {
-  const t = useTranslations("nav");
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      title={title ?? `${t(item.labelKey)} — ${t(`hints.${item.labelKey}`)}`}
-      className={cn(
-        "flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors sidebar-collapsed:size-10 sidebar-collapsed:justify-center sidebar-collapsed:p-0",
-        active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-      )}
-    >
-      <Icon className="size-4 shrink-0" />
-      <span className="flex-1 truncate sidebar-collapsed:sr-only">{t(item.labelKey)}</span>
-    </Link>
-  );
-}
-
-/** In the place of the old RU/EN switch (owner, 2026-12-04): the gear opens the settings. */
-function SettingsButton({ active }: { active: boolean }) {
-  const t = useTranslations("nav");
-  return (
-    <Button variant="ghost" size="icon" asChild className={cn(active && "bg-accent text-foreground")}>
-      <Link
-        href="/settings"
-        aria-label={t("settings")}
-        title={t("settings")}
-        aria-current={active ? "page" : undefined}
-        data-testid="sidebar-settings"
-      >
-        <Settings />
-      </Link>
-    </Button>
-  );
-}
+const TAB = "flex min-h-14 flex-col items-center justify-end gap-1 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium";
 
 function SidebarToggle() {
   const t = useTranslations("nav");
@@ -366,66 +288,31 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
   return (
-    <Link
-      href={item.href}
-      aria-label={t(item.labelKey)}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex min-h-14 flex-col items-center justify-end gap-1 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium",
-        active ? "text-sky" : "text-muted-foreground",
-      )}
-    >
-      <Icon className="size-5" />
-      <span className="line-clamp-1 text-center" aria-hidden="true">
-        {t(item.labelKey)}
-      </span>
+    <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(TAB, active ? "text-sky" : "text-muted-foreground")}>
+      <Icon className="size-5" aria-hidden />
+      <span className="line-clamp-1 text-center">{t(item.labelKey)}</span>
     </Link>
   );
 }
 
-/** Opens the work list; a dot and the number say that something waits for the owner. */
-function WorkTab({ open, onOpen }: { open: boolean; onOpen: () => void }) {
-  const t = useTranslations();
-  const waiting = useWaitingCount();
+/** Opens the left bar as a drawer; the number says how many approvals wait for the owner. */
+function MenuButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const t = useTranslations("nav");
+  const pending = usePendingApprovalCount();
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-expanded={open}
-      title={t("work.openHint")}
-      data-testid="work-tab"
-      className="relative flex min-h-14 flex-col items-center justify-end gap-1 px-1 py-1.5 text-[0.6875rem] leading-tight font-medium text-muted-foreground"
+      aria-label={t("menu")}
+      title={t("menu")}
+      data-testid="menu-open"
     >
-      <Menu className="size-5" aria-hidden />
-      <span>{t("work.open")}</span>
-      {waiting > 0 && (
-        <span className="absolute top-1 right-[calc(50%-1.6rem)] min-w-4 rounded-full bg-amber-400 px-1 text-center text-xs leading-4 font-semibold text-amber-950">
-          {waiting}
-          <span className="sr-only"> — {t("work.waiting")}</span>
-        </span>
-      )}
-    </button>
-  );
-}
-
-function SheetTile({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
-  const t = useTranslations("nav");
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      aria-current={active ? "page" : undefined}
-      title={t(`hints.${item.labelKey}`)}
-      className={cn(
-        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-center transition-colors",
-        active ? "bg-primary text-primary-foreground" : "bg-foreground/5 hover:bg-foreground/10",
-      )}
-    >
-      <Icon className={cn("size-5 shrink-0", active ? "" : "text-muted-foreground")} aria-hidden />
-      <span className="w-full truncate text-[0.6875rem] leading-tight font-medium">{t(item.labelKey)}</span>
-    </Link>
+      <Menu />
+      {pending > 0 && <CountBadge count={pending} className="absolute -top-0.5 -right-0.5" />}
+    </Button>
   );
 }
 

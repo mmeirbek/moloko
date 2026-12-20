@@ -7,9 +7,9 @@ const base = { source_id: "s", title: "t", snippet: "", score: 1, mode: "semanti
 describe("search hits", () => {
   it("link to where the thing lives", () => {
     expect(hitHref({ ...base, source_type: "attachment", conversation_id: "c1" })).toBe("/chat/c1");
-    expect(hitHref({ ...base, source_type: "memory", agent_id: "a1" })).toBe("/settings/memory");
+    expect(hitHref({ ...base, source_type: "memory", agent_id: "a1" })).toBe("/memory");
     expect(hitHref({ ...base, source_type: "file", workspace_id: "w" })).toBe("/settings/integrations");
-    expect(hitHref({ ...base, source_type: "episode" })).toBe("/settings/memory#episodes");
+    expect(hitHref({ ...base, source_type: "episode" })).toBe("/memory#episodes");
   });
 
   it("link work history to the task and the chat", () => {
