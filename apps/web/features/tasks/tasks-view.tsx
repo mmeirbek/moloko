@@ -172,7 +172,7 @@ export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) 
           aria-label={t("agent")}
           value={agentId}
           onChange={(e) => setAgentId(e.target.value)}
-          className="field h-11 shrink-0 px-2 text-base md:text-sm"
+          className="field h-11 shrink-0 px-2 text-base md:h-9 md:text-sm"
           data-testid="tasks-agent"
         >
           <option value="">{t("allAgents")}</option>
@@ -191,7 +191,7 @@ export function TasksView({ agentId: initialAgent = "" }: { agentId?: string }) 
             placeholder={t("search")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="pl-12"
+            className="h-11 pl-9 md:h-9"
           />
         </div>
       </div>
